@@ -78,6 +78,7 @@
     "loading": "Loading…"
   },
   "errors": {
+    "catalog_self_only": "You can only look up your own enrollments at a specific school.",
     "network": "The connection failed or timed out. Valid input is kept; please try again.",
     "timeout": "The service took too long to respond. Please try again.",
     "cancelled": "The request was cancelled.",
@@ -1224,7 +1225,7 @@
       "reject": "Reject refund",
       "manual": "Pay out manually",
       "manualHint": "Use this when the original channel cannot return the money. The user enters payout details, then an administrator pays and records the result.",
-      "reasonHint": "Required to reject. The user sees this note.",
+      "reasonHint": "Give a reason for the decision. The user can see this note.",
       "confirmApprove": "Approve",
       "confirmReject": "Reject",
       "manualIntro": "Record the result after the payout was made. A success completes the refund; a failure returns the amount to the user’s balance.",

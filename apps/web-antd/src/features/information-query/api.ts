@@ -1,5 +1,7 @@
 import type { components } from '#/api/information-query.gen';
 
+import { parseAccountIdentifier } from '#/shared/account-jump';
+import { ApiError } from '#/shared/api/errors';
 import { type Http } from '#/shared/api/http';
 import { schemaOf, validates } from '#/shared/api/schema';
 import { useHttp } from '#/shared/session';
@@ -64,6 +66,16 @@ export function mergeGroups(shown: CandidateGroup[], page: CandidateGroup[]) {
  * including refusals, before releasing any result. Both calls are POST reads: a
  * repeated query is safe and is recorded again.
  */
+function queryFailure(error: unknown): never {
+  if (error instanceof ApiError && error.status === 403) {
+    const detail = error.detail;
+    if (detail && typeof detail === 'object' && 'reason' in detail && detail.reason === 'catalog_self_only' && 'domain' in detail && detail.domain === 'catalog') {
+      throw new ApiError('catalog_self_only', false, 403);
+    }
+  }
+  throw error;
+}
+
 export class InformationQuery {
   constructor(private readonly http: Http) {}
 
@@ -71,12 +83,21 @@ export class InformationQuery {
     return this.http.json('/api/v1/information-query/audit/query', parse.audit, { method: 'POST', body: { scope, purpose, after, limit: pageSize }, signal });
   }
 
+  async currentAccount(signal?: AbortSignal) {
+    const response = await this.http.send('/api/v1/information-query/capabilities', { method: 'POST', body: {}, signal });
+    const key = response.headers.get('StuHelper-Account-Key');
+    if (!key) return undefined;
+    const target = parseAccountIdentifier(key);
+    if (!target.issuer || target.principalKey !== key) throw new ApiError('incompatible');
+    return key;
+  }
+
   preview(body: BatchPreviewRequest, signal?: AbortSignal) {
-    return this.http.json('/api/v1/information-query/preview', parse.preview, { method: 'POST', body, signal });
+    return this.http.json('/api/v1/information-query/preview', parse.preview, { method: 'POST', body, signal }).catch(queryFailure);
   }
 
   query(body: Query, signal?: AbortSignal) {
-    return this.http.json('/api/v1/information-query/query', parse.result, { method: 'POST', body, signal });
+    return this.http.json('/api/v1/information-query/query', parse.result, { method: 'POST', body, signal }).catch(queryFailure);
   }
 }
 

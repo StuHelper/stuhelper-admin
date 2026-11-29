@@ -78,6 +78,7 @@
     "loading": "Cargando…"
   },
   "errors": {
+    "catalog_self_only": "Solo puedes consultar tus propias matrículas en un centro educativo concreto.",
     "network": "La conexión falló o caducó. Se conservan los datos válidos; inténtalo de nuevo.",
     "timeout": "El servicio tardó demasiado en responder. Inténtalo de nuevo.",
     "cancelled": "La solicitud se canceló.",
@@ -1224,7 +1225,7 @@
       "reject": "Rechazar reembolso",
       "manual": "Pagar manualmente",
       "manualHint": "Úsalo cuando el medio original no pueda devolver el dinero. El usuario introduce sus datos de cobro y luego un administrador paga y registra el resultado.",
-      "reasonHint": "Obligatorio para rechazar. El usuario verá esta nota.",
+      "reasonHint": "Indica el motivo de la decisión. La persona usuaria verá esta nota.",
       "confirmApprove": "Aprobar",
       "confirmReject": "Rechazar",
       "manualIntro": "Registra el resultado cuando hayas hecho el pago. Un éxito completa el reembolso; un fallo devuelve el importe al saldo del usuario.",

@@ -120,9 +120,14 @@ watch(refunds.error, (code) => {
   }
 });
 
-// Rejecting needs a reason the user can read; a failed payout needs the cause.
-const reviewReady = computed(() => reviewForm.approve || !!reviewForm.reason.trim());
-const manualReady = computed(() => !!manualForm.channel.trim() && (manualForm.succeeded ? !!manualForm.reference.trim() : !!manualForm.reason.trim()));
+// Billing validates text in UTF-8 bytes and records the reason for every outcome.
+function validInput(value: string, limit: number) {
+  const text = value.trim();
+  return !!text && new TextEncoder().encode(text).length <= limit && !/\p{Cc}/u.test(text);
+}
+const reviewReady = computed(() => validInput(reviewForm.reason, 1000));
+const manualReady = computed(() => /^[A-Z\d._:-]{1,128}$/iu.test(manualForm.channel.trim()) && validInput(manualForm.reason, 1000)
+  && (!manualForm.succeeded && !manualForm.reference.trim() || validInput(manualForm.reference, 256)));
 
 async function submitReview() {
   const order = selected.value;
@@ -137,7 +142,7 @@ async function submitManual() {
   const order = selected.value;
   if (!order || !manualReady.value) return;
   revokedError.value = '';
-  const body: ManualInput = { target: order.target, succeeded: manualForm.succeeded, payment_channel: manualForm.channel.trim(), payment_reference: manualForm.succeeded ? manualForm.reference.trim() : '', reason: manualForm.reason.trim() };
+  const body: ManualInput = { target: order.target, succeeded: manualForm.succeeded, payment_channel: manualForm.channel.trim(), payment_reference: manualForm.reference.trim(), reason: manualForm.reason.trim() };
   const result = await write.run(`manual:${order.id}`, body, (value, key) => api.manualResult(order.id, value, key));
   if (result) done(order, result, manualForm.succeeded ? 'paid' : 'payoutFailed');
   else if (isDeniedCode(write.error.value)) revokeAccess(write.error.value);
@@ -243,8 +248,8 @@ const columns = computed(() => [
           <FormItem v-if="reviewForm.approve" :extra="t('page.billing.refunds.manualHint')">
             <Checkbox v-model:checked="reviewForm.manual" :disabled="locked">{{ t('page.billing.refunds.manual') }}</Checkbox>
           </FormItem>
-          <FormItem :label="t('page.common.reason')" :required="!reviewForm.approve" :extra="t('page.billing.refunds.reasonHint')" html-for="refund-review-reason">
-            <Textarea id="refund-review-reason" v-model:value="reviewForm.reason" :rows="3" :maxlength="500" :disabled="locked" />
+          <FormItem :label="t('page.common.reason')" required :extra="t('page.billing.refunds.reasonHint')" html-for="refund-review-reason">
+            <Textarea id="refund-review-reason" v-model:value="reviewForm.reason" :rows="3" :maxlength="1000" :disabled="locked" />
           </FormItem>
           <Button type="primary" html-type="submit" :danger="!reviewForm.approve" :loading="write.busy.value" :disabled="!reviewReady || write.uncertain.value">{{ t(reviewForm.approve ? 'page.billing.refunds.confirmApprove' : 'page.billing.refunds.confirmReject') }}</Button>
         </Form>
@@ -260,11 +265,11 @@ const columns = computed(() => [
           <FormItem :label="t('page.billing.refunds.paymentChannel')" required :extra="t('page.billing.refunds.paymentChannelHint')" html-for="refund-payment-channel">
             <Input id="refund-payment-channel" v-model:value="manualForm.channel" :maxlength="128" :disabled="locked" autocomplete="off" />
           </FormItem>
-          <FormItem v-if="manualForm.succeeded" :label="t('page.billing.refunds.paymentReference')" required html-for="refund-payment-reference">
+          <FormItem :label="t('page.billing.refunds.paymentReference')" :required="manualForm.succeeded" html-for="refund-payment-reference">
             <Input id="refund-payment-reference" v-model:value="manualForm.reference" :maxlength="256" :disabled="locked" autocomplete="off" />
           </FormItem>
-          <FormItem :label="t('page.common.reason')" :required="!manualForm.succeeded" html-for="refund-manual-reason">
-            <Textarea id="refund-manual-reason" v-model:value="manualForm.reason" :rows="2" :maxlength="500" :disabled="locked" />
+          <FormItem :label="t('page.common.reason')" required html-for="refund-manual-reason">
+            <Textarea id="refund-manual-reason" v-model:value="manualForm.reason" :rows="2" :maxlength="1000" :disabled="locked" />
           </FormItem>
           <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="!manualReady || write.uncertain.value">{{ t('page.billing.refunds.record') }}</Button>
         </Form>
