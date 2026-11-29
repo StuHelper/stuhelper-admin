@@ -29,7 +29,7 @@ async function server(page) {
     state.writes.push({ path, body, key: request.headers()['idempotency-key'] });
     if (path === '/refunds/r1/review') return route.fulfill({ json: order({ id: 'r1', kind: 'refund', state: 'processing', amount_minor: 3000 }) });
     if (path === '/orders/r3/payment-review') return route.fulfill({ json: order({ id: 'r3', kind: 'refund', state: 'review_query_pending', amount_minor: 500 }) });
-    if (path === '/refunds/r2/manual-result') return route.fulfill({ json: order({ id: 'r2', kind: 'refund', state: 'succeeded', amount_minor: 1000 }) });
+    if (path === '/refunds/r2/manual-result') return route.fulfill({ json: order({ id: 'r2', kind: 'refund', state: body.succeeded ? 'succeeded' : 'failed', amount_minor: 1000 }) });
     if (path === '/offers/points-120') {
       if (body.version !== state.offers[0].version) return route.fulfill({ status: 409, json: { code: 'billing_closure_conflict' } });
       state.offers = [{ ...body, version: body.version + 1 }];
@@ -68,9 +68,12 @@ test('a submitted refund is approved for manual payout and the payout result is 
   await expect(confirmReject).toBeDisabled();
   await drawer.getByRole('radio', { name: b.refunds.approve, exact: true }).check();
   await drawer.getByRole('checkbox', { name: b.refunds.manual, exact: true }).check();
-  await drawer.getByRole('button', { name: b.refunds.confirmApprove, exact: true }).click();
+  const approve = drawer.getByRole('button', { name: b.refunds.confirmApprove, exact: true });
+  await expect(approve).toBeDisabled();
+  await drawer.locator('#refund-review-reason').fill('Approved under the refund policy');
+  await approve.click();
   await expect(drawer.getByText(b.refunds.done.approved, { exact: true })).toBeVisible();
-  expect(state.writes[0]).toEqual({ path: '/refunds/r1/review', key: expect.any(String), body: { target, approve: true, manual: true, reason: '' } });
+  expect(state.writes[0]).toEqual({ path: '/refunds/r1/review', key: expect.any(String), body: { target, approve: true, manual: true, reason: 'Approved under the refund policy' } });
   await drawer.locator('.ant-drawer-close').click();
   await expect(page.getByText(b.refunds.empty, { exact: true })).toBeVisible();
 
@@ -82,9 +85,36 @@ test('a submitted refund is approved for manual payout and the payout result is 
   await drawer.getByLabel(b.refunds.paymentReference).fill('bank-777');
   await expect(record).toBeDisabled();
   await drawer.getByLabel(b.refunds.paymentChannel).fill('bank-a-corporate');
+  await expect(record).toBeDisabled();
+  await drawer.locator('#refund-manual-reason').fill('Confirmed transfer');
   await record.click();
   await expect(drawer.getByText(b.refunds.done.paid, { exact: true })).toBeVisible();
-  expect(state.writes[1]).toEqual({ path: '/refunds/r2/manual-result', key: expect.any(String), body: { target, succeeded: true, payment_channel: 'bank-a-corporate', payment_reference: 'bank-777', reason: '' } });
+  expect(state.writes[1]).toEqual({ path: '/refunds/r2/manual-result', key: expect.any(String), body: { target, succeeded: true, payment_channel: 'bank-a-corporate', payment_reference: 'bank-777', reason: 'Confirmed transfer' } });
+});
+
+test('a failed manual payout can be recorded without a payment reference', async ({ page }, info) => {
+  const { billing: b } = catalogue(info);
+  const state = await server(page);
+  await page.goto(`${base}/billing/refunds?lang=${info.project.metadata.locale}`);
+  await chooseRefundState(page, b.orderState.awaiting_manual);
+  await page.getByRole('button', { name: b.refunds.handle, exact: true }).click();
+  const drawer = page.locator('.ant-drawer-content');
+  const record = drawer.getByRole('button', { name: b.refunds.record, exact: true });
+  await drawer.getByRole('radio', { name: b.refunds.notPaid, exact: true }).check();
+  const channel = drawer.getByLabel(b.refunds.paymentChannel);
+  await channel.fill('banK-a-corporate');
+  await expect(record).toBeDisabled();
+  await drawer.locator('#refund-manual-reason').fill('Bank rejected the transfer');
+  await expect(record).toBeDisabled();
+  await channel.fill('bank-a-corporate');
+  await expect(drawer.getByLabel(b.refunds.paymentReference)).toHaveValue('');
+  await record.click();
+  await expect(drawer.getByText(b.refunds.done.payoutFailed, { exact: true })).toBeVisible();
+  expect(state.writes).toEqual([{
+    path: '/refunds/r2/manual-result',
+    key: expect.any(String),
+    body: { target, succeeded: false, payment_channel: 'bank-a-corporate', payment_reference: '', reason: 'Bank rejected the transfer' },
+  }]);
 });
 
 test('an offer is saved with the version that was read and disabled channels are listed', async ({ page }, info) => {

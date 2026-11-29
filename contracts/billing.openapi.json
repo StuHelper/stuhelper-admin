@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "StuHelper Billing",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "description": "Ivory 以最小单位（0.01 Ivory）整数表示，CNY 按 1:1 入账。积分为整数，时间为 UTC RFC3339。长期积分不返回 expires_at。分页默认按稳定 ID 升序，订单与流水可选 order=desc 按最新优先，批次可选 active_only=true 与 sort=expires_at，next 为空表示结束。所有写入要求幂等键，同键不同内容返回 409。错误用 missing 返回差额，用 reason 标明冲突原因。支持资料批量查价与价格保护解锁、会员商业条款、管理异常订单巡检、待审退款撤回、奖励进度与追回明细及加密退款收款资料。"
   },
   "security": [
@@ -6355,7 +6355,10 @@
             "type": "boolean"
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "必填原因。去除首尾空白后须有正文，UTF-8 最多 1000 字节，不接受控制字符。"
           },
           "manual": {
             "type": "boolean"
@@ -6393,25 +6396,29 @@
           },
           "payment_reference": {
             "type": "string",
-            "maxLength": 256
+            "maxLength": 256,
+            "description": "付款成功必须填写真实渠道流水。失败时可以省略或留空，提供的失败流水也不占用成功流水。UTF-8 最多 256 字节。"
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "必填原因。去除首尾空白后须有正文，UTF-8 最多 1000 字节，不接受控制字符。"
           },
           "payment_channel": {
             "type": "string",
             "minLength": 1,
             "maxLength": 128,
-            "description": "实际人工付款渠道的稳定标识；与 payment_reference 共同跨用户唯一。不同付款账户必须使用不同渠道标识。"
+            "description": "实际人工付款渠道的稳定标识。只有付款成功才唯一占用该渠道的流水号。"
           }
         },
         "required": [
           "target",
           "succeeded",
-          "payment_reference",
           "reason",
           "payment_channel"
-        ]
+        ],
+        "description": "所有付款结果都记录渠道和原因。succeeded 为 true 时 payment_reference 必填且须有非空白正文。"
       },
       "Callback": {
         "type": "object",
