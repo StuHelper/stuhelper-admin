@@ -101,9 +101,12 @@ test('a failed manual payout can be recorded without a payment reference', async
   const drawer = page.locator('.ant-drawer-content');
   const record = drawer.getByRole('button', { name: b.refunds.record, exact: true });
   await drawer.getByRole('radio', { name: b.refunds.notPaid, exact: true }).check();
-  await drawer.getByLabel(b.refunds.paymentChannel).fill('bank-a-corporate');
+  const channel = drawer.getByLabel(b.refunds.paymentChannel);
+  await channel.fill('banK-a-corporate');
   await expect(record).toBeDisabled();
   await drawer.locator('#refund-manual-reason').fill('Bank rejected the transfer');
+  await expect(record).toBeDisabled();
+  await channel.fill('bank-a-corporate');
   await expect(drawer.getByLabel(b.refunds.paymentReference)).toHaveValue('');
   await record.click();
   await expect(drawer.getByText(b.refunds.done.payoutFailed, { exact: true })).toBeVisible();

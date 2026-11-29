@@ -126,7 +126,7 @@ function validInput(value: string, limit: number) {
   return !!text && new TextEncoder().encode(text).length <= limit && !/\p{Cc}/u.test(text);
 }
 const reviewReady = computed(() => validInput(reviewForm.reason, 1000));
-const manualReady = computed(() => /^[A-Z\d._:-]{1,128}$/iu.test(manualForm.channel.trim()) && validInput(manualForm.reason, 1000)
+const manualReady = computed(() => /^[A-Za-z0-9._:-]{1,128}$/.test(manualForm.channel.trim()) && validInput(manualForm.reason, 1000)
   && (!manualForm.succeeded && !manualForm.reference.trim() || validInput(manualForm.reference, 256)));
 
 async function submitReview() {
