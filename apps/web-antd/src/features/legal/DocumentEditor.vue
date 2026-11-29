@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AdminDocument, DraftContent, ValidationIssue } from './api';
+import type { AdminDocument, DocumentLocale, DraftContent, ValidationIssue } from './api';
 
 import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue';
 
@@ -9,6 +9,7 @@ import {
   Alert,
   Button,
   Card,
+  Checkbox,
   Form,
   FormItem,
   Input,
@@ -24,7 +25,7 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
-import { useLegalApi, validationIssues } from './api';
+import { defaultDocumentLocale, documentLocales, useLegalApi, validationIssues } from './api';
 import DocumentPreview from './DocumentPreview.vue';
 import DocumentValidation from './DocumentValidation.vue';
 import DraftMarkdownInput from './DraftMarkdownInput.vue';
@@ -38,7 +39,7 @@ type WriteResult =
 
 const props = defineProps<{ selection?: Selection }>();
 const emit = defineEmits<{ close: [deleted: boolean]; denied: [code: string] }>();
-const { t } = useI18n();
+const { locale: interfaceLocale, t } = useI18n();
 const api = useLegalApi();
 const format = useFormat();
 const errorText = useErrorText();
@@ -49,6 +50,8 @@ const form = ref<Draft>(draftOf());
 const baseline = shallowRef<Draft>(draftOf());
 const slug = ref('');
 const version = ref('');
+const language = ref<DocumentLocale>(defaultDocumentLocale);
+const requireReread = ref(false);
 const copied = ref('');
 const dialog = ref<Dialog>();
 const conflictPending = ref(false);
@@ -62,16 +65,25 @@ const previewIssues = shallowRef<ValidationIssue[]>([]);
 const success = ref('');
 let active = true;
 
-const detail = useAsync((signal) => {
+const detail = useAsync(async (signal) => {
   if (!target.value) throw new ApiError('invalid_input');
-  return api.getVersion(target.value.slug, target.value.version, signal);
+  const { slug, version } = target.value;
+  const locale = language.value;
+  try {
+    return await api.getVersion(slug, version, signal, locale);
+  } catch (error) {
+    if (locale === defaultDocumentLocale || !(error instanceof ApiError) || error.code !== 'not_found') throw error;
+    const canonical = await api.getVersion(slug, version, signal);
+    if (canonical.status !== 'draft') return canonical;
+    return { ...canonical, locale, title: '', markdown: '' };
+  }
 }, { onDenied: deny });
 const preview = useAsync(async (signal) => {
   const server = stored.value;
   if (!server) throw new ApiError('invalid_input');
   try {
     const body = dialog.value === 'preview' && canEdit.value ? content() : undefined;
-    return await api.previewVersion(server.slug, server.version, body, signal);
+    return await api.previewVersion(server.slug, server.version, body, signal, server.locale);
   } catch (error) {
     if (!signal.aborted) previewIssues.value = validationIssues(error);
     throw error;
@@ -93,6 +105,9 @@ const dirty = computed(() => {
 });
 const locked = computed(() => write.busy.value || write.uncertain.value);
 const busy = computed(() => locked.value || checkingPublication.value || detail.status.value === 'loading');
+const languageNames = computed(() => new Intl.DisplayNames([interfaceLocale.value], { type: 'language' }));
+const missingLanguages = computed(() => documentLocales.filter(locale => !stored.value?.available_locales.includes(locale)));
+const canonicalLanguage = computed(() => language.value === defaultDocumentLocale);
 const retained = computed(() => !canEdit.value && dirty.value);
 const colors = { archived: 'default', draft: 'gold', published: 'green' };
 const title = computed(() =>
@@ -123,6 +138,7 @@ function draftOf(value?: AdminDocument): Draft {
 
 function adopt(document: AdminDocument, keepEdits = false) {
   stored.value = document;
+  language.value = document.locale;
   target.value = { slug: document.slug, version: document.version };
   baseline.value = draftOf(document);
   if (!keepEdits) form.value = { ...baseline.value };
@@ -132,10 +148,26 @@ function adopt(document: AdminDocument, keepEdits = false) {
 
 function content(): DraftContent {
   return {
-    effective_date: form.value.date || null,
+    ...(canonicalLanguage.value ? { effective_date: form.value.date || null } : {}),
     markdown: form.value.markdown,
     title: form.value.title,
   };
+}
+
+async function selectLanguage(event: Event) {
+  if (!(event.target instanceof HTMLSelectElement)) return;
+  const selection = event.target;
+  const locale = documentLocales.find(value => value === selection.value);
+  if (!locale || !stored.value || busy.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) {
+    selection.value = language.value;
+    return;
+  }
+  language.value = locale;
+  stored.value = undefined;
+  write.dismiss();
+  writeIssues.value = [];
+  success.value = '';
+  await loadVersion();
 }
 
 function deny(error: ApiError) {
@@ -146,6 +178,7 @@ function deny(error: ApiError) {
   baseline.value = draftOf();
   slug.value = '';
   version.value = '';
+  language.value = defaultDocumentLocale;
   copied.value = '';
   cancelDialog();
   writeIssues.value = [];
@@ -258,7 +291,7 @@ async function save() {
   writeIssues.value = [];
   const result = server
     ? await write.run('save-draft', content(), (body, key) =>
-        observeWrite(api.updateDraft(server.slug, server.version, server.revision, body, key)
+        observeWrite(api.updateDraft(server.slug, server.version, server.revision, body, key, server.locale)
           .then((document) => ({ kind: 'save' as const, document }))),
       )
     : await write.run('create-draft', { ...content(), version: version.value }, (body, key) =>
@@ -280,6 +313,10 @@ function showDialog(kind: Dialog) {
   if (kind === 'preview' && canEdit.value && !validateFields()) return;
   if (kind === 'publish') {
     if (dirty.value) return;
+    if (missingLanguages.value.length > 0) {
+      writeIssues.value = missingLanguages.value.map(key => ({ code: 'missing_translation', key }));
+      return;
+    }
     if (!stored.value.effective_date) {
       write.dismiss();
       success.value = '';
@@ -288,6 +325,7 @@ function showDialog(kind: Dialog) {
     }
   }
   dialog.value = kind;
+  requireReread.value = false;
   if (kind === 'preview' || kind === 'publish') void loadPreview();
 }
 
@@ -327,6 +365,7 @@ async function confirmWrite() {
   const kind = dialog.value;
   if (busy.value || conflictPending.value || !server || !kind || kind === 'preview') return;
   if (kind === 'publish' && (dirty.value || preview.status.value !== 'ready' || !(await verifyPublicationPreview()))) return;
+  const reread = requireReread.value;
   cancelDialog();
   success.value = '';
   writeIssues.value = [];
@@ -337,7 +376,7 @@ async function confirmWrite() {
         .then(() => ({ kind })));
     }
     const request = kind === 'publish'
-      ? api.publishVersion(keySlug, keyVersion, revision, key)
+      ? api.publishVersion(keySlug, keyVersion, revision, key, reread)
       : api.archiveVersion(keySlug, keyVersion, revision, key);
     return observeWrite(request.then((document) => ({ kind, document })));
   });
@@ -365,6 +404,7 @@ const writeError = computed(() => {
         <div v-if="target" class="mt-1 flex flex-wrap items-center gap-2">
           <bdi class="break-all font-mono">{{ target.slug }}</bdi>
           <Tag v-if="stored" :color="colors[stored.status]">{{ caption(stored.status) }}</Tag>
+          <Tag v-if="stored">{{ t(stored.kind === 'help' ? 'siteDocuments.helpDocument' : 'siteDocuments.legalDocument') }}</Tag>
           <span v-if="stored">{{ t('page.common.revisionValue', { value: format.number(stored.revision) }) }}</span>
         </div>
         <p v-if="copied && !target" class="mt-1">{{ caption('copySource', { version: copied }) }}</p>
@@ -378,6 +418,26 @@ const writeError = computed(() => {
       />
 
       <div v-else class="flex min-w-0 flex-col gap-4">
+        <div v-if="stored" class="flex flex-wrap items-center gap-2">
+          <label for="legal-document-locale">{{ t('siteDocuments.language') }}</label>
+          <select
+            id="legal-document-locale"
+            class="ant-input max-w-full sm:w-72"
+            :disabled="busy || conflictPending"
+            :value="language"
+            @change="selectLanguage"
+          >
+            <option
+              v-for="locale in documentLocales"
+              :key="locale"
+              :value="locale"
+              :disabled="!canEdit && !stored.available_locales.includes(locale)"
+            >
+              {{ languageNames.of(locale) }} · {{ t(stored.available_locales.includes(locale) ? 'siteDocuments.languageSaved' : 'siteDocuments.languageMissing') }}
+            </option>
+          </select>
+          <span role="status">{{ t('siteDocuments.languageCount', { saved: format.number(stored.available_locales.length), total: format.number(documentLocales.length) }) }}</span>
+        </div>
         <Alert v-if="missing" type="warning" show-icon role="alert" :message="retained ? caption('versionUnavailable') : errorText('not_found')" />
         <Alert v-else-if="retained" type="warning" show-icon role="alert" :message="caption('editClosed')" />
 
@@ -451,7 +511,7 @@ const writeError = computed(() => {
               <FormItem :label="caption('documentTitle')" html-for="legal-document-title" required>
                 <Input id="legal-document-title" v-model:value="form.title" dir="auto" :maxlength="256" required />
               </FormItem>
-              <FormItem :label="caption('effectiveDate')" html-for="legal-document-date" :extra="caption('dateHint')">
+              <FormItem v-if="canonicalLanguage" :label="caption('effectiveDate')" html-for="legal-document-date" :extra="caption('dateHint')">
                 <input
                   id="legal-document-date"
                   v-model="form.date"
@@ -494,7 +554,7 @@ const writeError = computed(() => {
           </dl>
           <div class="flex flex-wrap gap-2">
             <Button :disabled="busy" @click="showDialog('preview')">{{ caption('preview') }}</Button>
-            <Button v-if="!retained" :disabled="busy" @click="copyDraft()">{{ caption('copyDraft') }}</Button>
+            <Button v-if="!retained && canonicalLanguage" :disabled="busy" @click="copyDraft()">{{ caption('copyDraft') }}</Button>
             <Button v-if="stored.status === 'published'" danger :disabled="busy || retained" @click="showDialog('archive')">{{ caption('archive') }}</Button>
           </div>
         </template>
@@ -521,6 +581,14 @@ const writeError = computed(() => {
         <p v-if="dialog === 'publish' && stored?.effective_date" class="mb-4">
           {{ caption('publishHint', { date: format.calendarDate(stored.effective_date) }) }}
         </p>
+        <Checkbox
+          v-if="dialog === 'publish' && stored?.kind === 'help'"
+          v-model:checked="requireReread"
+          :disabled="checkingPublication"
+          class="mb-4"
+        >
+          {{ t('siteDocuments.requireReread') }}
+        </Checkbox>
         <Alert
           v-if="publicationChanged"
           class="mb-4"
@@ -531,7 +599,7 @@ const writeError = computed(() => {
         />
         <DocumentValidation v-if="previewIssues.length > 0" :issues="previewIssues" />
         <LoadState v-else :status="preview.status.value" :error="preview.error.value" @retry="loadPreview">
-          <DocumentPreview v-if="preview.data.value" :html="preview.data.value.html" :digest="preview.data.value.digest" />
+          <DocumentPreview v-if="preview.data.value" :html="preview.data.value.html" :digest="preview.data.value.digest" :locale="preview.data.value.locale" />
         </LoadState>
       </template>
       <p v-else-if="dialog">{{ caption(`${dialog}Hint`) }}</p>

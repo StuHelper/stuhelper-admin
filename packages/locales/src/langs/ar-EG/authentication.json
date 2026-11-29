@@ -61,5 +61,6 @@
     "center": "محاذاة للوسط",
     "alignLeft": "محاذاة لليسار",
     "alignRight": "محاذاة لليمين"
-  }
+  },
+  "dingdingLoginFailed": "تعذّر تسجيل الدخول عبر DingTalk. حاول مرة أخرى."
 }

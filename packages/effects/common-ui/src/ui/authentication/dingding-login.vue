@@ -71,9 +71,8 @@ const handleQrCodeLogin = async () => {
       // 这里可以直接进行重定向
       window.location.href = redirectUrl;
     },
-    (errorMsg: string) => {
-      // 这里一般需要展示登录失败的具体原因
-      alert(`Login Error: ${errorMsg}`);
+    () => {
+      alert($t('authentication.dingdingLoginFailed'));
     },
   );
 };

@@ -9,6 +9,10 @@ import { sessionFetch } from '#/shared/api/transport';
 import { LegalApi, validationIssues } from './api';
 
 const documentDraft: AdminDocument = {
+  available_locales: ['zh-CN'],
+  locale: 'zh-CN',
+  kind: 'legal',
+  require_reread: false,
   slug: 'terms',
   title: 'Terms',
   version: '2.0',
@@ -177,6 +181,7 @@ describe('legal administration API', () => {
 
   it('previews unsaved content and returns typed validation issues', async () => {
     const preview = {
+      locale: 'zh-CN',
       title: 'Terms',
       html: '<h1>Terms</h1><p>Updated text.</p>',
       digest: 'a'.repeat(64),

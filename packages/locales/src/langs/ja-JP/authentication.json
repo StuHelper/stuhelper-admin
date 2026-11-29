@@ -61,5 +61,6 @@
     "center": "中央揃え",
     "alignLeft": "左揃え",
     "alignRight": "右揃え"
-  }
+  },
+  "dingdingLoginFailed": "DingTalk でのログインに失敗しました。もう一度お試しください。"
 }

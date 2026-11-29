@@ -61,5 +61,6 @@
     "center": "居中",
     "alignLeft": "居左",
     "alignRight": "居右"
-  }
+  },
+  "dingdingLoginFailed": "钉钉登录失败，请重试。"
 }

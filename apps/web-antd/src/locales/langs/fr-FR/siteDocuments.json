@@ -1,0 +1,16 @@
+{
+  "title": "Documents du site",
+  "helpDocument": "Document d’aide",
+  "legalDocument": "Document juridique",
+  "language": "Langue du document",
+  "languageSaved": "Enregistré",
+  "languageMissing": "Manquant",
+  "languageCount": "{saved} langues enregistrées sur {total}",
+  "requireReread": "Demander aux lecteurs de confirmer à nouveau",
+  "validation": {
+    "missing_translation": "Saisissez le titre et le texte dans cette langue.",
+    "missing_article_8": "L’article 8 des conditions ne comporte pas le marqueur article-8.",
+    "invalid_heading_id": "L’ancre du titre est invalide.",
+    "duplicate_heading_id": "Cette ancre de titre est déjà utilisée."
+  }
+}

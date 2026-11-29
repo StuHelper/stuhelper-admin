@@ -2,7 +2,7 @@ import type { components } from '../api/legal.gen';
 
 type Issue = components['schemas']['ValidationIssue'];
 type Draft = components['schemas']['DraftContent'];
-type Preview = components['schemas']['Preview'];
+type Preview = Omit<components['schemas']['Preview'], 'locale'>;
 
 const escape = (value: string) => value
   .replaceAll('&', '&amp;')
