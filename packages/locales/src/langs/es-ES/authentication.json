@@ -61,5 +61,6 @@
     "center": "Centrar",
     "alignLeft": "Alinear a la izquierda",
     "alignRight": "Alinear a la derecha"
-  }
+  },
+  "dingdingLoginFailed": "No se pudo iniciar sesión con DingTalk. Inténtalo de nuevo."
 }

@@ -10,10 +10,10 @@ const children: RouteRecordRaw[] = [
   {
     path: 'system/legal',
     redirect: { name: 'LegalDocuments' },
-    meta: { hideInBreadcrumb: true, title: 'page.menu.legalDocuments' },
+    meta: { hideInBreadcrumb: true, title: 'siteDocuments.title' },
     component: () => import('#/features/legal/LegalSessionScope.vue'),
     children: [
-      { name: 'LegalDocuments', path: 'documents', component: () => import('#/features/legal/DocumentsView.vue'), meta: { title: 'page.menu.legalDocuments' } },
+      { name: 'LegalDocuments', path: 'documents', component: () => import('#/features/legal/DocumentsView.vue'), meta: { title: 'siteDocuments.title' } },
       { name: 'LegalVariables', path: 'variables', component: () => import('#/features/legal/VariablesView.vue'), meta: { title: 'page.menu.legalVariables' } },
     ],
   },

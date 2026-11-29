@@ -61,5 +61,6 @@
     "center": "가운데 정렬",
     "alignLeft": "왼쪽 정렬",
     "alignRight": "오른쪽 정렬"
-  }
+  },
+  "dingdingLoginFailed": "DingTalk 로그인에 실패했습니다. 다시 시도하세요."
 }

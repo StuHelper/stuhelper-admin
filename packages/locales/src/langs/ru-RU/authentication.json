@@ -61,5 +61,6 @@
     "center": "По центру",
     "alignLeft": "По левому краю",
     "alignRight": "По правому краю"
-  }
+  },
+  "dingdingLoginFailed": "Не удалось войти через DingTalk. Повторите попытку."
 }

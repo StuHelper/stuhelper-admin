@@ -52,6 +52,10 @@ function version(
   changed_variables: string[],
 ): AdminDocumentMetadata {
   return {
+    available_locales: ['zh-CN'],
+    locale: 'zh-CN',
+    kind: 'legal',
+    require_reread: false,
     changed_variables,
     revision: 3,
     slug: title.toLowerCase(),

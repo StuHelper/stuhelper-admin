@@ -214,6 +214,9 @@
     "AO-05": [
       "tests/e2e/legal.spec.mjs#legal menu follows platform permission for a consent-pending session and revokes displayed data"
     ],
+    "REVIEWFAQ-05": [
+      "apps/web-antd/src/features/legal/DocumentEditor.test.ts#edits and previews one language with the shared revision, then submits the FAQ reread flag"
+    ],
     "IQ-12": [
       "tests/e2e/lookup.spec.mjs#batch preview sends only the scoped leads and removes the result after denial"
     ],

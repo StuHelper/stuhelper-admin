@@ -71,7 +71,7 @@ onMounted(listing.reload);
 </script>
 
 <template>
-  <AdminPage :title="caption('title')">
+  <AdminPage :title="t('siteDocuments.title')">
     <template v-if="!editor && listing.status.value === 'ready' && !denied" #extra>
       <Button type="primary" @click="open()">{{ caption('newDraft') }}</Button>
     </template>

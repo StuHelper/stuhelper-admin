@@ -136,7 +136,22 @@ describe('legal demo server', () => {
     expect(affected.body.changed_variables).toEqual(['service_operator']);
     expect(affected.body.html).toBe(original.body.html);
 
-    const publish = { method: 'POST', key: 'publish', revision: 1 };
+    let revision = 1;
+    const incomplete = await call(`${termsDraft}/publish`, {
+      method: 'POST', key: 'incomplete', revision, body: { require_reread: false },
+    });
+    expect(incomplete.status).toBe(422);
+    expect(incomplete.body.issues).toContainEqual({ code: 'missing_translation', key: 'ar-EG' });
+    for (const locale of ['en-US', 'fr-FR', 'ru-RU', 'ja-JP', 'ko-KR', 'es-ES', 'ar-EG']) {
+      const localized = await call(`${termsDraft}?locale=${locale}`, {
+        method: 'PUT', key: `translation-${locale}`, revision,
+        body: { title: locale, markdown: 'Document text {{service_operator}}.' },
+      });
+      expect(localized.status).toBe(200);
+      expect(localized.body.locale).toBe(locale);
+      revision = localized.body.revision;
+    }
+    const publish = { method: 'POST', key: 'publish', revision, body: { require_reread: false } };
     const [published, replay] = await Promise.all([
       call(`${termsDraft}/publish`, publish),
       call(`${termsDraft}/publish`, publish),

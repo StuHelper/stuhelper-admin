@@ -16,6 +16,7 @@ export type AdminDocumentPage = Schemas['AdminDocumentPage'];
 export type CreateDraft = Schemas['CreateDraft'];
 export type CreateVariable = Schemas['CreateVariable'];
 export type DraftContent = Schemas['DraftContent'];
+export type DocumentLocale = Schemas['DocumentLocale'];
 export type Preview = Schemas['Preview'];
 export type PublicDocument = Schemas['PublicDocument'];
 export type ValidationIssue = Schemas['ValidationIssue'];
@@ -24,6 +25,10 @@ export type VariableContent = Schemas['VariableContent'];
 export type VariablePage = Schemas['VariablePage'];
 
 const { parameters, schemas } = contract.components;
+export const documentLocales = schemas.DocumentLocale.enum.filter(
+  (value): value is DocumentLocale => validates(value, schemas.DocumentLocale, schemas),
+);
+export const defaultDocumentLocale: DocumentLocale = 'zh-CN';
 const parse = {
   current: schemaOf<PublicDocument>(schemas, 'PublicDocument'),
   document: schemaOf<AdminDocument>(schemas, 'AdminDocument'),
@@ -139,8 +144,9 @@ export class LegalApi {
     return this.http.json(variablePath(key), parse.variable, { signal });
   }
 
-  getVersion(slug: string, version: string, signal?: AbortSignal) {
+  getVersion(slug: string, version: string, signal?: AbortSignal, locale = defaultDocumentLocale) {
     return this.http.json(versionPath(slug, version), parse.document, {
+      query: locale === defaultDocumentLocale ? undefined : { locale },
       signal,
     });
   }
@@ -174,6 +180,7 @@ export class LegalApi {
     version: string,
     body?: DraftContent,
     signal?: AbortSignal,
+    locale = defaultDocumentLocale,
   ) {
     if (body !== undefined) checkInput(body, schemas.DraftContent);
     try {
@@ -183,6 +190,7 @@ export class LegalApi {
         {
           method: 'POST',
           body,
+          query: locale === defaultDocumentLocale ? undefined : { locale },
           signal,
         },
       );
@@ -201,11 +209,14 @@ export class LegalApi {
     }
   }
 
-  publishVersion(slug: string, version: string, revision: number, key: string) {
+  publishVersion(slug: string, version: string, revision: number, key: string, requireReread = false) {
     return this.http.json(
       `${versionPath(slug, version)}/publish`,
       parse.document,
-      revisionOptions('POST', key, revision),
+      {
+        ...revisionOptions('POST', key, revision),
+        body: { require_reread: requireReread } satisfies Schemas['PublishDocument'],
+      },
     );
   }
 
@@ -215,11 +226,13 @@ export class LegalApi {
     revision: number,
     body: DraftContent,
     key: string,
+    locale = defaultDocumentLocale,
   ) {
     checkInput(body, schemas.DraftContent);
     return this.http.json(versionPath(slug, version), parse.document, {
       ...revisionOptions('PUT', key, revision),
       body,
+      query: locale === defaultDocumentLocale ? undefined : { locale },
     });
   }
 

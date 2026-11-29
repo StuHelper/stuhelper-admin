@@ -7,6 +7,10 @@ import { ApiError } from '#/shared/api/errors';
 import { loadDocumentPage } from './document-page';
 
 const version = (slug: string, number: string): AdminDocumentMetadata => ({
+  available_locales: ['zh-CN'],
+  locale: 'zh-CN',
+  kind: 'legal',
+  require_reread: false,
   changed_variables: [],
   revision: 1,
   slug,
@@ -25,6 +29,9 @@ describe('loadDocumentPage', () => {
       version('email-transfer', '1.0'),
     ];
     const current: PublicDocument = {
+      available_locales: ['zh-CN'],
+      locale: 'zh-CN',
+      kind: 'legal',
       digest: 'a'.repeat(64),
       effective_date: '2026-11-22',
       html: '<h1>Terms</h1>',

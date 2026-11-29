@@ -61,5 +61,6 @@
     "center": "Centrer",
     "alignLeft": "Aligner à gauche",
     "alignRight": "Aligner à droite"
-  }
+  },
+  "dingdingLoginFailed": "La connexion via DingTalk a échoué. Réessayez."
 }
