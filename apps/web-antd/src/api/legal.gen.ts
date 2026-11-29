@@ -13,7 +13,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Read the unarchived publication effective by today in Asia/Shanghai, ordered by effective date, publication time, and version descending. Return 404 when no version is in effect. */
+        /** @description Read the unarchived publication effective by today in Asia/Shanghai, ordered by effective date, publication time, and version descending. Return 404 when no version is in effect. Send If-None-Match with a previous ETag to revalidate the representation. */
         get: operations["getCurrentLegalDocument"];
         put?: never;
         post?: never;
@@ -52,7 +52,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Read the immutable publication snapshot for consent evidence or historical display. Published and archived versions remain readable. */
+        /** @description Read the immutable publication snapshot for consent evidence or historical display. Published and archived versions remain readable. Send If-None-Match with a previous ETag to revalidate the representation. */
         get: operations["getPublishedLegalDocumentVersion"];
         put?: never;
         post?: never;
@@ -229,7 +229,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Return the exact UTF-8 HTML fragment from the corresponding JSON endpoint as text/html. The SSO documents permit cross-origin reads from the configured Casdoor origin without credentials. */
+        /** @description Return the exact UTF-8 HTML fragment from the corresponding JSON endpoint as text/html. The SSO documents permit cross-origin reads from the configured Casdoor origin without credentials. Send If-None-Match with a previous ETag to revalidate the representation. */
         get: operations["getCurrentLegalDocumentHTML"];
         put?: never;
         post?: never;
@@ -249,7 +249,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Return the exact UTF-8 HTML fragment from the corresponding JSON endpoint as text/html. The SSO documents permit cross-origin reads from the configured Casdoor origin without credentials. */
+        /** @description Return the exact UTF-8 HTML fragment from the corresponding JSON endpoint as text/html. The SSO documents permit cross-origin reads from the configured Casdoor origin without credentials. Send If-None-Match with a previous ETag to revalidate the representation. */
         get: operations["getPublishedLegalDocumentVersionHTML"];
         put?: never;
         post?: never;
@@ -562,11 +562,22 @@ export interface operations {
             /** @description Success */
             200: {
                 headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["PublicDocument"];
                 };
+            };
+            /** @description The requested publication matches the supplied entity tag. */
+            304: {
+                headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["InvalidInput"];
             404: components["responses"]["NotFound"];
@@ -615,11 +626,22 @@ export interface operations {
             /** @description Success */
             200: {
                 headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["PublicDocument"];
                 };
+            };
+            /** @description The requested publication matches the supplied entity tag. */
+            304: {
+                headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["InvalidInput"];
             404: components["responses"]["NotFound"];
@@ -1114,11 +1136,22 @@ export interface operations {
             /** @description Frozen rendered HTML */
             200: {
                 headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "text/html": components["schemas"]["RenderedHTML"];
                 };
+            };
+            /** @description The requested publication matches the supplied entity tag. */
+            304: {
+                headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["InvalidInput"];
             404: components["responses"]["NotFound"];
@@ -1140,11 +1173,22 @@ export interface operations {
             /** @description Frozen rendered HTML */
             200: {
                 headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "text/html": components["schemas"]["RenderedHTML"];
                 };
+            };
+            /** @description The requested publication matches the supplied entity tag. */
+            304: {
+                headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["InvalidInput"];
             404: components["responses"]["NotFound"];

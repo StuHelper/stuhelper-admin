@@ -21,14 +21,30 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function calendarDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+// JSON Schema compares objects independently of their member order.
+function sortedJson(_key: string, value: unknown): unknown {
+  return record(value)
+    ? Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => a < b ? -1 : Number(a > b)))
+    : value;
+}
+
 function validString(value: string, schema: Schema) {
   const length = [...value].length;
   if (typeof schema.maxLength === 'number' && length > schema.maxLength)
     return false;
   if (typeof schema.minLength === 'number' && length < schema.minLength)
     return false;
-  if (schema.format === 'date-time')
-    return dateTime.test(value) && Number.isFinite(Date.parse(value));
+  if (schema.format === 'date' && !calendarDate(value)) return false;
+  if (schema.format === 'date-time' && !(dateTime.test(value) && calendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value)))) return false;
+  if (schema.format === 'uuid' && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)) return false;
+  if (schema.format === 'byte' && !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) return false;
+  if (schema.format === 'uri' && (!URL.canParse(value) || /\s/u.test(value) || [...value].some(char => (char.codePointAt(0) ?? 0) < 32))) return false;
   if (typeof schema.pattern === 'string') {
     try {
       return new RegExp(schema.pattern, 'u').test(value);
@@ -42,6 +58,7 @@ function validString(value: string, schema: Schema) {
 function validNumber(value: number, schema: Schema) {
   if (!Number.isFinite(value)) return false;
   if (schema.type === 'integer' && !Number.isSafeInteger(value)) return false;
+  if (schema.format === 'int32' && (value < -2_147_483_648 || value > 2_147_483_647)) return false;
   const { minimum, maximum } = schema;
   if (
     typeof minimum === 'number' &&
@@ -73,11 +90,13 @@ export function validates(
   }
   if (value === null) return schema.nullable === true;
   if (Array.isArray(schema.enum) && !schema.enum.includes(value)) return false;
+  if (schema.not !== undefined && validates(value, schema.not, schemas, depth + 1, options)) return false;
   if (Array.isArray(schema.allOf) && !schema.allOf.every(part => validates(value, part, schemas, depth + 1, options))) return false;
   if (Array.isArray(schema.oneOf) && schema.oneOf.filter(part => validates(value, part, schemas, depth + 1, options)).length !== 1) return false;
   if (Array.isArray(schema.anyOf) && !schema.anyOf.some(part => validates(value, part, schemas, depth + 1, options))) return false;
-  if (schema.type === undefined && (schema.allOf || schema.oneOf || schema.anyOf)) return true;
-  switch (schema.type) {
+  // Subschemas in not/allOf can constrain a value without declaring its type.
+  const type = schema.type ?? (Array.isArray(value) ? 'array' : typeof value);
+  switch (type) {
     case 'array': {
       const arrayLimit =
         typeof schema.maxItems === 'number'
@@ -86,9 +105,16 @@ export function validates(
       if (!Array.isArray(value) || value.length > arrayLimit) return false;
       if (typeof schema.minItems === 'number' && value.length < schema.minItems)
         return false;
-      return value.every((item) =>
-        validates(item, schema.items, schemas, depth + 1, options),
-      );
+      if (schema.items !== undefined && !value.every((item) => validates(item, schema.items, schemas, depth + 1, options))) return false;
+      if (schema.uniqueItems === true) {
+        const seen = new Set<string>();
+        for (const item of value) {
+          const key = JSON.stringify(item, sortedJson);
+          if (seen.has(key)) return false;
+          seen.add(key);
+        }
+      }
+      return true;
     }
     case 'boolean': {
       return typeof value === 'boolean';

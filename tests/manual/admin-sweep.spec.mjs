@@ -1,0 +1,383 @@
+import fs from 'node:fs/promises';
+import process from 'node:process';
+
+import { expect, test } from 'playwright/test';
+
+import { signIn } from './session.mjs';
+
+test('synthetic administrator signs in through the isolated Casdoor and reaches the queue', async ({
+  page,
+}) => {
+  await signIn(page, 'reviewer');
+  const result = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/api/v1/moderation/tasks',
+  );
+  await page.goto('/moderation/queue');
+  const tasks = await result;
+  expect(tasks.status()).toBe(200);
+  expect(await tasks.json()).toEqual([]);
+});
+
+test('inventory every Admin menu against the isolated backend', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await signIn(page, 'reviewer');
+  await fixture('enable-event-operator', 'POST');
+  const menus = await fs.readFile('apps/web-antd/src/menus.ts', 'utf8');
+  const routes = [
+    ...menus.matchAll(/\{ name: 'page\.[^']+', path: '([^']+)'/g),
+  ].map((match) => match[1]);
+  expect(routes.length).toBeGreaterThan(0);
+  let observation;
+  const endpoint = (request) => new URL(request.url()).pathname;
+  page.on('console', (msg) => {
+    if (observation && msg.type() === 'error')
+      observation.console.push(
+        msg
+          .text()
+          .replaceAll(/https?:\/\/\S+/g, '[url]')
+          .slice(0, 180),
+      );
+  });
+  page.on('pageerror', (error) => {
+    if (observation) observation.exceptions.push(error.name);
+  });
+  page.on('requestfailed', (request) => {
+    if (observation && request.failure()?.errorText !== 'net::ERR_ABORTED')
+      observation.failed.push([
+        request.method(),
+        endpoint(request),
+        request.failure()?.errorText,
+      ]);
+  });
+  page.on('response', (response) => {
+    if (observation && endpoint(response).startsWith('/api/'))
+      observation.responses.push([
+        response.request().method(),
+        endpoint(response),
+        response.status(),
+      ]);
+  });
+  const rows = [];
+  for (const route of routes) {
+    observation = undefined;
+    await page.goto('about:blank');
+    observation = {
+      route,
+      console: [],
+      exceptions: [],
+      failed: [],
+      responses: [],
+      alerts: [],
+    };
+    await page.goto(route);
+    await page.waitForLoadState('networkidle', { timeout: 10_000 });
+    observation.title = await page.locator('h1').allTextContents();
+    observation.alerts = await page
+      .locator('.ant-alert-error:visible')
+      .allTextContents();
+    observation.empty = await page.locator('.ant-empty:visible').count();
+    rows.push(observation);
+  }
+  observation = undefined;
+  await fs.writeFile(
+    process.env.ADMIN_SWEEP_REPORT,
+    JSON.stringify(rows, null, 2) + '\n',
+  );
+  const faults = rows.filter(
+    (row) =>
+      row.title.length === 0 ||
+      row.alerts.length ||
+      row.console.length ||
+      row.exceptions.length ||
+      row.failed.length ||
+      row.responses.some((response) => response[2] >= 400),
+  );
+  expect(
+    faults.map((row) => row.route),
+    'pages with errors (details in the sweep report)',
+  ).toEqual([]);
+});
+
+async function fixture(operation, method = 'GET') {
+  const response = await fetch('http://127.0.0.1:18853/fixture/' + operation, {
+    method,
+    headers: { Authorization: 'Bearer ' + process.env.ADMIN_SWEEP_CONTROL },
+  });
+  if (!response.ok)
+    throw new Error(operation + ' failed with status ' + response.status);
+  return response.json();
+}
+
+test('seven published course reviews open with their catalog teacher and a decision changes the stored task and review', async ({
+  page,
+}) => {
+  await signIn(page, 'reviewer');
+  const sessionResponse = await page.request.get('/api/v1/auth/session');
+  const { csrf_token: csrf } = await sessionResponse.json();
+  const school = await page.request.put(
+    '/api/v1/admin/verification/schools/school',
+    {
+      headers: {
+        Origin: 'http://127.0.0.1:18852',
+        'X-CSRF-Token': csrf,
+        'Idempotency-Key': 'manual-sweep-school',
+      },
+      data: {
+        id: 'school',
+        name: '隔离验收学校',
+        enabled: true,
+        methods: ['manual_material_review'],
+        notice_version: 'v1',
+        newcomer_days: 90,
+        material_types: ['student_card'],
+        revision: 0,
+      },
+    },
+  );
+  expect(school.status()).toBe(200);
+  expect(await fixture('admin-review-seed', 'POST')).toEqual({ reviews: 7 });
+  const stored = await fixture('admin-review-state');
+  expect(stored.waiting).toBe(7);
+  await page.goto('/moderation/queue');
+  const open = page.getByRole('button', { name: '处理', exact: true });
+  await expect(open).toHaveCount(7);
+  const drawer = page.locator('.ant-drawer-content:visible');
+  for (let i = 0; i < 7; i++) {
+    const detail = page.waitForResponse((response) =>
+      /\/reviews\/admin\/entries\/sweep-review-\d+$/.test(
+        new URL(response.url()).pathname,
+      ),
+    );
+    await open.nth(i).click();
+    const detailResponse = await detail;
+    expect(detailResponse.status()).toBe(200);
+    await expect(
+      drawer.getByText('用于隔离审核验收的课程评价。', { exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      drawer.getByText('验收教师', { exact: true }).first(),
+    ).toBeVisible();
+    if (i < 6) await drawer.locator('.ant-drawer-close').click();
+  }
+  const messages = JSON.parse(
+    await fs.readFile(
+      'apps/web-antd/src/locales/langs/zh-CN/page.json',
+      'utf8',
+    ),
+  ).moderation;
+  await drawer.locator('.ant-select').first().click();
+  await page
+    .locator('.ant-select-dropdown:visible')
+    .getByText(messages.actions.hide, { exact: true })
+    .click();
+  await drawer
+    .getByLabel(messages.reason, { exact: true })
+    .fill('合成验收下架');
+  const result = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname.endsWith('/decisions'),
+  );
+  await drawer
+    .getByRole('button', { name: messages.applyDecision, exact: true })
+    .click();
+  const resultResponse = await result;
+  expect(resultResponse.status()).toBe(200);
+  await expect
+    .poll(() => fixture('admin-review-state'), { timeout: 30_000 })
+    .toEqual({ waiting: 6, decided: 0, applied: 1, hidden: 1 });
+});
+
+test('session policy persists the saved values and refuses an ordinary member', async ({
+  browser,
+  page,
+}) => {
+  await signIn(page, 'reviewer');
+  const previous = await fixture('admin-system-state');
+  await page.goto('/system/sessions');
+  const save = page.locator('form').first().locator('button[type=submit]');
+  const input = page.locator('#session-review');
+  await expect(input).toHaveValue(String(previous.interval));
+  await input.fill('1');
+  await save.click();
+  expect(
+    await input.evaluate((element) => element.validity.rangeUnderflow),
+  ).toBe(true);
+  expect(await fixture('admin-system-state')).toEqual(previous);
+  await input.fill('19');
+  await page.locator('#session-grace').fill('7');
+  const saved = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'PUT' &&
+      new URL(r.url()).pathname === '/api/v1/admin/session-policy',
+  );
+  await save.click();
+  const savedResponse = await saved;
+  expect(savedResponse.status()).toBe(200);
+  const updated = await fixture('admin-system-state');
+  expect(updated).toMatchObject({
+    interval: 19,
+    grace: 7,
+    revision: previous.revision + 1,
+  });
+  await page.reload();
+  await expect(input).toHaveValue('19');
+  const member = await browser.newContext({
+    baseURL: 'http://127.0.0.1:18852',
+    ignoreHTTPSErrors: true,
+  });
+  try {
+    const denied = await member.newPage();
+    await signIn(denied, 'member');
+    const refusal = denied.waitForResponse(
+      (r) => new URL(r.url()).pathname === '/api/v1/admin/session-policy',
+    );
+    await denied.goto('/system/sessions');
+    const refusalResponse = await refusal;
+    expect(refusalResponse.status()).toBe(403);
+    await expect(denied.locator('[role=alert]').first()).toBeVisible();
+    expect(await fixture('admin-system-state')).toEqual(updated);
+  } finally {
+    await member.close();
+  }
+});
+
+test('legal variables validate, create, edit and delete with database readback', async ({
+  page,
+}) => {
+  const texts = JSON.parse(
+    await fs.readFile(
+      'apps/web-antd/src/locales/langs/zh-CN/page.json',
+      'utf8',
+    ),
+  );
+  const common = texts.common;
+    const copy = texts.legal.variables;
+  await signIn(page, 'reviewer');
+  await page.goto('/system/legal/variables');
+  const stored = await fixture('admin-system-state');
+  expect(stored.variables).toBe(0);
+  const button = (root, name) =>
+    root.getByRole('button', { name, exact: true });
+  const dialog = page.getByRole('dialog');
+  await button(page, copy.newVariable).click();
+  await dialog.getByLabel(copy.key, { exact: true }).fill('INVALID KEY');
+  await dialog.getByLabel(copy.description, { exact: true }).fill('合成变量');
+  await dialog.getByLabel(copy.value, { exact: true }).fill('值一');
+  await button(dialog, common.save).click();
+  await expect(dialog.locator('[aria-invalid=true]').first()).toBeVisible();
+  await dialog.getByLabel(copy.key, { exact: true }).fill('sweep_label');
+  async function submit(method, label) {
+    const result = page.waitForResponse(
+      (r) =>
+        r.request().method() === method &&
+        new URL(r.url()).pathname.includes('/admin/legal/variables'),
+    );
+    await button(dialog, label).click();
+    const resultResponse = await result;
+    expect(resultResponse.ok()).toBe(true);
+    await expect(dialog).toHaveCount(0);
+  }
+  await submit('POST', common.save);
+  expect(await fixture('admin-system-state')).toMatchObject({
+    variables: 1,
+    value: '值一',
+  });
+  const row = page
+    .locator('article')
+    .filter({
+      has: page.getByRole('heading', { name: 'sweep_label', exact: true }),
+    });
+  await button(row, common.edit).click();
+  await dialog.getByLabel(copy.value, { exact: true }).fill('值二');
+  await submit('PUT', common.save);
+  expect(await fixture('admin-system-state')).toMatchObject({
+    variables: 1,
+    value: '值二',
+  });
+  await button(row, copy.deleteVariable).click();
+  await submit('DELETE', copy.deleteVariable);
+  expect(await fixture('admin-system-state')).toMatchObject({
+    variables: 0,
+    value: '',
+  });
+  await expect(row).toHaveCount(0);
+});
+
+test('event retry uses the explicit synthetic operator grant and records one retry', async ({
+  page,
+}) => {
+  const labels = JSON.parse(
+    await fs.readFile(
+      'apps/web-antd/src/locales/langs/zh-CN/page.json',
+      'utf8',
+    ),
+  );
+  await signIn(page, 'reviewer');
+  await fixture('enable-event-operator', 'POST');
+  expect(await fixture('manual-event', 'POST')).toEqual({
+    pending: 1,
+    audited: 0,
+  });
+  await page.goto('/system/event-retries');
+  const row = page.getByRole('row').filter({ hasText: 'sweep-manual' });
+  const result = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      new URL(r.url()).pathname === '/api/v1/admin/event-retries',
+  );
+  await row.getByRole('button', { name: labels.common.retry }).click();
+  const resultResponse = await result;
+  expect(resultResponse.ok()).toBe(true);
+  await expect(row).toHaveCount(0);
+  expect(await fixture('manual-event')).toEqual({ pending: 0, audited: 1 });
+});
+
+test('feedback enters through IMAP and a saved note and SMTP reply survive reload', async ({
+  page,
+}) => {
+  const { feedback: text } = JSON.parse(
+    await fs.readFile(
+      'apps/web-antd/src/locales/langs/zh-CN/page.json',
+      'utf8',
+    ),
+  );
+  await signIn(page, 'reviewer');
+  expect(await fixture('mail-state')).toEqual({ messages: 0, smtp: 0 });
+  await fixture('mail-seed', 'POST');
+  await expect
+    .poll(() => fixture('mail-state'), { timeout: 45_000 })
+    .toEqual({ messages: 1, smtp: 0 });
+  await page.goto('/moderation/feedback');
+  const item = page
+    .getByRole('button')
+    .filter({ hasText: 'Synthetic feedback' });
+  await item.click();
+  await page.getByLabel(text.note, { exact: true }).fill('Synthetic note');
+  const patch = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'PATCH' &&
+      new URL(r.url()).pathname.includes('/moderation/feedback/'),
+  );
+  await page.getByRole('button', { name: text.save, exact: true }).click();
+  const patchResponse = await patch;
+  expect(patchResponse.status()).toBe(200);
+  await page.reload();
+  await item.click();
+  await expect(page.getByLabel(text.note, { exact: true })).toHaveValue(
+    'Synthetic note',
+  );
+  await page.getByLabel(text.reply, { exact: true }).fill('Synthetic reply');
+  const reply = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      new URL(r.url()).pathname.includes('/moderation/feedback/'),
+  );
+  await page.getByRole('button', { name: text.send, exact: true }).click();
+  const replyResponse = await reply;
+  expect(replyResponse.ok()).toBe(true);
+  expect(await fixture('mail-state')).toEqual({ messages: 1, smtp: 1 });
+});

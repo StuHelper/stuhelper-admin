@@ -12,7 +12,7 @@ const stored = { school_id: 'school', term_id: 'fall', revision: 3, week_one_sta
 // Catalog server: one school, two terms, and a timetable store with revision checks.
 async function server(page, options = {}) {
   const state = { timetables: { fall: 'fall' in options ? options.fall : stored }, writes: [] };
-  await page.route('**/api/v1/catalog/objects**', (route) => {
+  await page.route('**/api/v1/catalog/admin/objects**', (route) => {
     const kind = new URL(route.request().url()).searchParams.get('kind');
     const items = kind === 'school' ? [object('school', 'school', 'Demo University')] : (kind === 'term' ? [object('spring', 'term', 'Spring'), object('fall', 'term', 'Fall')] : []);
     return route.fulfill({ json: { items, next: '' } });

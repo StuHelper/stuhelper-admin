@@ -1,13 +1,13 @@
 {
   "repository": "StuHelper/stuhelper-backend",
-  "revision": "1f61daa7c77fcf96bc3a74df60f40ccdb43cf418",
+  "revision": "3937b92143095110ebf0f5d0ec9509fcc34f278b",
   "version": "0.1.0",
   "files": {
     "contracts/legal.openapi.json": "contracts/legal.openapi.json",
     "sdk/legal/legal.gen.ts": "apps/web-antd/src/api/legal.gen.ts"
   },
   "sha256": {
-    "contracts/legal.openapi.json": "34293afaa116090a7881941c47f1962874041d2dc5f4e449cc120d0f6718f17b",
-    "apps/web-antd/src/api/legal.gen.ts": "9142c7fa91ffdc989e7717f520f03180a0e74621b282596307c914461c8aa99f"
+    "contracts/legal.openapi.json": "bccea0852b018c9cc2b47efe63ba44912b782d3413122b122d9fcd03b06ec1ef",
+    "apps/web-antd/src/api/legal.gen.ts": "390f8430749fa85425aac96f28790d1d92b9daddab5205468e288fdca02fe638"
   }
 }
