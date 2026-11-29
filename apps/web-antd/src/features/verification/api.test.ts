@@ -90,3 +90,16 @@ for (const sample of sharedCases.cases) {
     else expect(parse).toThrow('incompatible')
   })
 }
+
+describe('production verification contract', () => {
+  it('accepts the documented minimal identity request and validates optional market consent', () => {
+    const minimal = { name: '验收姓名', document_number: 'XYZ', consent: true };
+    expect(parseEntity('IdentityInput', minimal)).toEqual(minimal);
+    expect(() => parseEntity('IdentityInput',{...minimal, market_consent:{accepted:false}})).toThrow('incompatible');
+    expect(() => parseEntity('IdentityInput',{...minimal, extra:true})).toThrow('incompatible');
+  });
+  it('validates the absolute retry time and the positive retry interval in a problem', () => {
+    expect(() => parseEntity('Problem', {code:'limited',retry_at:'yesterday'})).toThrow('incompatible');
+    expect(() => parseEntity('Problem', {code:'limited',retry_after_seconds:0})).toThrow('incompatible');
+  });
+});

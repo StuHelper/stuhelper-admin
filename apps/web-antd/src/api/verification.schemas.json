@@ -1,0 +1,1788 @@
+{
+  "SchoolDataSubmission": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "student_id",
+      "password",
+      "accepted"
+    ],
+    "properties": {
+      "student_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "writeOnly": true
+      },
+      "password": {
+        "type": "string",
+        "format": "password",
+        "minLength": 1,
+        "maxLength": 256,
+        "writeOnly": true
+      },
+      "accepted": {
+        "type": "boolean",
+        "description": "Explicit consent to encrypted retention and to rechecks scheduled by the school setting or by an administrator, for personal enrollment reads."
+      },
+      "history_notice_version": {
+        "$ref": "#/components/schemas/SchoolDataHistoryNoticeVersion"
+      }
+    }
+  },
+  "SchoolDataHistoryNoticeVersion": {
+    "type": "string",
+    "enum": [
+      "termscope-v1"
+    ],
+    "description": "Supply this version only after the user explicitly agrees to the corresponding notice about using authorized historical terms after rechecks stop."
+  },
+  "SchoolDataHistoryConsent": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "accepted",
+      "history_notice_version"
+    ],
+    "properties": {
+      "accepted": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      },
+      "history_notice_version": {
+        "$ref": "#/components/schemas/SchoolDataHistoryNoticeVersion"
+      }
+    }
+  },
+  "SchoolDataTerm": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "year",
+      "season"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "year": {
+        "type": "integer",
+        "minimum": 1900,
+        "maximum": 2200
+      },
+      "season": {
+        "type": "string",
+        "enum": [
+          "spring",
+          "summer",
+          "autumn"
+        ]
+      }
+    }
+  },
+  "SchoolDataAuthorization": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "state"
+    ],
+    "description": "Active authorizations can advance through successful rechecks. Historical authorizations retain a fixed term after rechecks stop. Inactive means there is no authorization.",
+    "properties": {
+      "state": {
+        "type": "string",
+        "enum": [
+          "inactive",
+          "active",
+          "historical"
+        ]
+      },
+      "verified_at": {
+        "type": "string",
+        "format": "date-time",
+        "description": "Last successful check."
+      },
+      "authorized_through": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SchoolDataTerm"
+          }
+        ],
+        "description": "Inclusive last authorized term. Omitted if there is no resolved authorized term. Personal enrollment reads require a resolved term."
+      },
+      "history_consent_required": {
+        "type": "boolean",
+        "description": "When true, obtain explicit consent before allowing historical reads after rechecks stop."
+      }
+    }
+  },
+  "SchoolDataRecheckRequest": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "credential_id": {
+        "type": "string",
+        "maxLength": 128,
+        "description": "Campus credential whose owner is rechecked; omit to schedule every active authorization."
+      }
+    }
+  },
+  "SchoolDataRecheckReceipt": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "scheduled"
+    ],
+    "properties": {
+      "scheduled": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Authorizations scheduled, or taken back by a cancellation."
+      }
+    }
+  },
+  "TeacherCreateInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "school_id",
+      "notice_version",
+      "consent"
+    ],
+    "properties": {
+      "school_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "notice_version": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "consent": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      }
+    }
+  },
+  "TeacherDisclosures": {
+    "type": "array",
+    "maxItems": 4,
+    "uniqueItems": true,
+    "items": {
+      "type": "string",
+      "enum": [
+        "real_name",
+        "teacher",
+        "gender",
+        "organization"
+      ]
+    }
+  },
+  "TeacherForm": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "organization",
+      "email",
+      "material_type",
+      "material_ids",
+      "disclosures",
+      "revision"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "organization": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "gender": {
+        "type": "string",
+        "maxLength": 32
+      },
+      "email": {
+        "type": "string",
+        "format": "email",
+        "maxLength": 254
+      },
+      "material_type": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "material_ids": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 5,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "disclosures": {
+        "$ref": "#/components/schemas/TeacherDisclosures"
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      }
+    }
+  },
+  "TeacherReviewInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "decision",
+      "note",
+      "revision",
+      "teacher_ids"
+    ],
+    "properties": {
+      "decision": {
+        "type": "string",
+        "enum": [
+          "approve",
+          "reject",
+          "supplement"
+        ]
+      },
+      "note": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "teacher_ids": {
+        "type": "array",
+        "maxItems": 100,
+        "uniqueItems": true,
+        "description": "Nonempty on approval, otherwise empty. All canonical teacher profiles must belong to the application school.",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true,
+        "description": "Null means valid until revoked."
+      }
+    }
+  },
+  "TeacherCredential": {
+    "type": "object",
+    "required": [
+      "id",
+      "school_id",
+      "teacher_ids",
+      "state",
+      "revision",
+      "verified_at",
+      "expires_at",
+      "source",
+      "disclosures",
+      "note"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "school_id": {
+        "type": "string"
+      },
+      "teacher_ids": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "active",
+          "revoked",
+          "expired"
+        ]
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64"
+      },
+      "verified_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "source": {
+        "type": "string",
+        "description": "Manual approval evidence reference; no raw material."
+      },
+      "note": {
+        "type": "string",
+        "description": "Approval or revocation explanation."
+      },
+      "disclosures": {
+        "$ref": "#/components/schemas/TeacherDisclosures"
+      }
+    }
+  },
+  "TeacherDisclosureInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "disclosures"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "disclosures": {
+        "$ref": "#/components/schemas/TeacherDisclosures"
+      }
+    }
+  },
+  "Method": {
+    "type": "string",
+    "enum": [
+      "real_name_identity_check",
+      "school_sso",
+      "student_email_outbound_otp",
+      "student_email_inbound_challenge",
+      "manual_material_review"
+    ]
+  },
+  "Stage": {
+    "type": "string",
+    "enum": [
+      "bachelor",
+      "master",
+      "doctor",
+      "other",
+      "unknown"
+    ]
+  },
+  "Kind": {
+    "type": "string",
+    "enum": [
+      "student",
+      "alumni",
+      "newcomer",
+      "unknown"
+    ]
+  },
+  "MethodCapabilities": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "study_stage_required"
+    ],
+    "properties": {
+      "study_stage_required": {
+        "type": "boolean",
+        "description": "When false the applicant stage is ignored and source facts determine the recorded stage. Defaults to true when absent."
+      },
+      "allowed_kinds": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "$ref": "#/components/schemas/Kind"
+        }
+      }
+    }
+  },
+  "MethodDescriptionKeys": {
+    "type": "object",
+    "maxProperties": 5,
+    "additionalProperties": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^verification\\.methodDescriptions\\.[a-z_]+$"
+    },
+    "description": "User-visible explanation keys by method. Real-name checks use verification.methodDescriptions.real_name_identity_check for both school and authorized third-party providers."
+  },
+  "School": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "name",
+      "enabled",
+      "methods",
+      "notice_version",
+      "opening_date",
+      "newcomer_days",
+      "email_domain",
+      "material_types",
+      "revision"
+    ],
+    "properties": {
+      "method_description_keys": {
+        "$ref": "#/components/schemas/MethodDescriptionKeys"
+      },
+      "method_capabilities": {
+        "type": "object",
+        "readOnly": true,
+        "additionalProperties": {
+          "$ref": "#/components/schemas/MethodCapabilities"
+        }
+      },
+      "profile_schema": {
+        "type": "string",
+        "readOnly": true,
+        "description": "Data schema advertised by the school adapter; independent from the selected authentication method."
+      },
+      "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "enabled": {
+        "type": "boolean"
+      },
+      "methods": {
+        "type": "array",
+        "maxItems": 5,
+        "uniqueItems": true,
+        "items": {
+          "$ref": "#/components/schemas/Method"
+        }
+      },
+      "notice_version": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "opening_date": {
+        "type": "string",
+        "description": "YYYY-MM-DD in Asia/Shanghai, or empty when newcomer applications are disabled."
+      },
+      "newcomer_days": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 366,
+        "default": 90
+      },
+      "school_data_recheck_days": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 365,
+        "default": 0,
+        "description": "Automatic recheck period of school data authorizations in days; 0 or omitted turns automatic rechecks off."
+      },
+      "email_domain": {
+        "type": "string",
+        "maxLength": 253
+      },
+      "material_types": {
+        "type": "array",
+        "minItems": 0,
+        "maxItems": 20,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "description": "Allowed material types for student manual verification; may be empty when manual_material_review is not enabled."
+      },
+      "teacher_enabled": {
+        "type": "boolean",
+        "description": "Independent switch for manual teacher verification. Disabled by default."
+      },
+      "teacher_material_types": {
+        "type": "array",
+        "maxItems": 20,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "description": "Allowed materials for teachers. Enabling teacher verification requires at least one teacher material type."
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0
+      }
+    }
+  },
+  "CreateApplication": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "school_id",
+      "method",
+      "kind",
+      "notice_version",
+      "consent"
+    ],
+    "properties": {
+      "school_id": {
+        "type": "string",
+        "maxLength": 64
+      },
+      "method": {
+        "$ref": "#/components/schemas/Method"
+      },
+      "stage": {
+        "$ref": "#/components/schemas/Stage"
+      },
+      "kind": {
+        "$ref": "#/components/schemas/Kind"
+      },
+      "notice_version": {
+        "type": "string",
+        "maxLength": 64
+      },
+      "consent": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      }
+    }
+  },
+  "Application": {
+    "type": "object",
+    "required": [
+      "id",
+      "school_id",
+      "method",
+      "stage",
+      "kind",
+      "state",
+      "revision",
+      "created_at",
+      "updated_at",
+      "expires_at",
+      "credential_id",
+      "result_code"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "school_id": {
+        "type": "string"
+      },
+      "method": {
+        "$ref": "#/components/schemas/Method"
+      },
+      "stage": {
+        "$ref": "#/components/schemas/Stage"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "student",
+          "alumni",
+          "newcomer",
+          "unknown",
+          "teacher"
+        ]
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "in_progress",
+          "pending_review",
+          "supplement_required",
+          "approved",
+          "rejected",
+          "expired",
+          "cancelled",
+          "deleted"
+        ]
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updated_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "credential_id": {
+        "type": "string"
+      },
+      "result_code": {
+        "type": "string"
+      },
+      "review_note": {
+        "type": "string"
+      },
+      "material_type": {
+        "type": "string",
+        "maxLength": 64,
+        "description": "Non-sensitive material category selected in manual submission."
+      },
+      "material_count": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5,
+        "description": "Number of captured images submitted with the manual form."
+      },
+      "school_challenge": {
+        "$ref": "#/components/schemas/SchoolChallenge"
+      },
+      "qualification_expires_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      }
+    }
+  },
+  "VerifyInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "student_id",
+      "name",
+      "document_number",
+      "password"
+    ],
+    "properties": {
+      "student_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "name": {
+        "type": "string",
+        "maxLength": 100
+      },
+      "document_number": {
+        "type": "string",
+        "maxLength": 32,
+        "description": "Required only for real-name matching; never persisted."
+      },
+      "password": {
+        "type": "string",
+        "maxLength": 256,
+        "format": "password",
+        "description": "Required only for school SSO; never persisted."
+      }
+    },
+    "oneOf": [
+      {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2
+          },
+          "document_number": {
+            "type": "string",
+            "minLength": 3
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 0
+          }
+        }
+      },
+      {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 0
+          },
+          "document_number": {
+            "type": "string",
+            "maxLength": 0
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    ]
+  },
+  "IdentityInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "document_number",
+      "consent"
+    ],
+    "properties": {
+      "student_id": {
+        "type": "string",
+        "x-go-type-skip-optional-pointer": true,
+        "maxLength": 64,
+        "description": "Required for roster matching."
+      },
+      "name": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100
+      },
+      "document_number": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 32
+      },
+      "password": {
+        "type": "string",
+        "x-go-type-skip-optional-pointer": true,
+        "maxLength": 0
+      },
+      "school_id": {
+        "type": "string",
+        "x-go-type-skip-optional-pointer": true,
+        "maxLength": 64
+      },
+      "notice_version": {
+        "type": "string",
+        "x-go-type-skip-optional-pointer": true,
+        "maxLength": 64
+      },
+      "consent": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      },
+      "market_consent": {
+        "$ref": "#/components/schemas/MarketConsentInput"
+      }
+    }
+  },
+  "MarketConsentInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "accepted",
+      "version",
+      "locale",
+      "digest",
+      "revision"
+    ],
+    "properties": {
+      "accepted": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      },
+      "version": {
+        "type": "string"
+      },
+      "locale": {
+        "type": "string"
+      },
+      "digest": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0
+      }
+    }
+  },
+  "MarketConsentState": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "active",
+      "revision"
+    ],
+    "properties": {
+      "active": {
+        "type": "boolean"
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64"
+      },
+      "consented_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "withdrawn_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    }
+  },
+  "MarketConsentNotice": {
+    "description": "When unavailable, show the unsupported document message and omit the third-party form. The withdrawal action remains accessible.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "available",
+      "text",
+      "locale",
+      "version",
+      "digest",
+      "state"
+    ],
+    "properties": {
+      "available": {
+        "type": "boolean"
+      },
+      "text": {
+        "type": "string"
+      },
+      "locale": {
+        "type": "string"
+      },
+      "version": {
+        "type": "string"
+      },
+      "digest": {
+        "type": "string"
+      },
+      "state": {
+        "$ref": "#/components/schemas/MarketConsentState"
+      }
+    }
+  },
+  "EmailInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "student_id",
+      "name"
+    ],
+    "properties": {
+      "student_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "email_transfer_consent": {
+        "$ref": "#/components/schemas/EmailTransferConsentInput"
+      },
+      "locale": {
+        "type": "string",
+        "enum": [
+          "zh-CN",
+          "en-US",
+          "fr-FR",
+          "ru-RU",
+          "ja-JP",
+          "ko-KR",
+          "es-ES",
+          "ar-EG"
+        ],
+        "description": "Preferred message locale; defaults to zh-CN when omitted."
+      }
+    }
+  },
+  "EmailTransferConsentInput": {
+    "description": "Affirmative choice for the document shown before requesting outbound school email delivery. Omit for inbound challenges and when the account has active consent for this publication.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "document_id",
+      "version",
+      "digest",
+      "accepted"
+    ],
+    "properties": {
+      "document_id": {
+        "type": "string",
+        "enum": [
+          "email-transfer"
+        ]
+      },
+      "version": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+      },
+      "digest": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$",
+        "description": "SHA-256 of the published HTML bytes."
+      },
+      "accepted": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      }
+    }
+  },
+  "EmailTransferDocument": {
+    "type": "object",
+    "required": [
+      "document_id",
+      "version",
+      "digest",
+      "url"
+    ],
+    "properties": {
+      "document_id": {
+        "type": "string",
+        "enum": [
+          "email-transfer"
+        ]
+      },
+      "version": {
+        "type": "string"
+      },
+      "digest": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      },
+      "url": {
+        "type": "string",
+        "format": "uri",
+        "description": "Read this immutable publication before accepting."
+      }
+    }
+  },
+  "EmailTransferConsentStatus": {
+    "type": "object",
+    "required": [
+      "document",
+      "accepted"
+    ],
+    "properties": {
+      "document": {
+        "$ref": "#/components/schemas/EmailTransferDocument"
+      },
+      "accepted": {
+        "type": "boolean"
+      },
+      "accepted_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    }
+  },
+  "EmailTransferWithdrawal": {
+    "type": "object",
+    "required": [
+      "withdrawn"
+    ],
+    "properties": {
+      "withdrawn": {
+        "type": "boolean",
+        "enum": [
+          true
+        ]
+      }
+    }
+  },
+  "EmailChallenge": {
+    "type": "object",
+    "required": [
+      "id",
+      "application_id",
+      "expires_at",
+      "state",
+      "masked_email",
+      "target_address"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "application_id": {
+        "type": "string"
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "resend_available_at": {
+        "type": "string",
+        "format": "date-time",
+        "description": "Earliest UTC timestamp when resending is permitted."
+      },
+      "remaining_attempts": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5,
+        "description": "Remaining OTP confirmation attempts for outbound challenges."
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "waiting",
+          "delivered",
+          "used",
+          "failed"
+        ]
+      },
+      "masked_email": {
+        "type": "string"
+      },
+      "target_address": {
+        "type": "string",
+        "description": "Only inbound challenges expose a random one-use destination."
+      }
+    }
+  },
+  "CaptureSession": {
+    "type": "object",
+    "required": [
+      "token",
+      "expires_at"
+    ],
+    "properties": {
+      "token": {
+        "type": "string"
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    }
+  },
+  "Material": {
+    "type": "object",
+    "required": [
+      "id",
+      "application_id",
+      "content_type",
+      "size",
+      "created_at"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "application_id": {
+        "type": "string"
+      },
+      "content_type": {
+        "type": "string",
+        "enum": [
+          "image/jpeg",
+          "image/png",
+          "application/pdf"
+        ],
+        "description": "PDF is retained only for imported historical materials."
+      },
+      "size": {
+        "type": "integer"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    }
+  },
+  "ManualInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "student_id",
+      "name",
+      "department",
+      "email",
+      "material_type",
+      "material_ids",
+      "revision"
+    ],
+    "properties": {
+      "student_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "department": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "email": {
+        "type": "string",
+        "format": "email",
+        "maxLength": 254
+      },
+      "material_type": {
+        "type": "string",
+        "maxLength": 64
+      },
+      "material_ids": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 5,
+        "uniqueItems": true,
+        "items": {
+          "type": "string"
+        }
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      }
+    }
+  },
+  "ReviewInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "decision",
+      "note",
+      "revision"
+    ],
+    "properties": {
+      "decision": {
+        "type": "string",
+        "enum": [
+          "approve",
+          "reject",
+          "supplement"
+        ]
+      },
+      "note": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true,
+        "description": "Optional reviewer override, only for newcomers."
+      }
+    }
+  },
+  "Credential": {
+    "type": "object",
+    "required": [
+      "id",
+      "school_id",
+      "method",
+      "stage",
+      "kind",
+      "state",
+      "student_display",
+      "revision",
+      "verified_at",
+      "expires_at"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "school_id": {
+        "type": "string"
+      },
+      "method": {
+        "$ref": "#/components/schemas/Method"
+      },
+      "stage": {
+        "$ref": "#/components/schemas/Stage"
+      },
+      "kind": {
+        "$ref": "#/components/schemas/Kind"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "active",
+          "revoked",
+          "expired",
+          "deleted"
+        ]
+      },
+      "student_display": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64"
+      },
+      "verified_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      }
+    }
+  },
+  "DocumentType": {
+    "type": "string",
+    "enum": [
+      "cn_resident_id_card"
+    ],
+    "description": "Document type confirmed by the real-name verification source."
+  },
+  "IdentityMasked": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "document_type",
+      "document_number"
+    ],
+    "description": "Server-generated mask from successful real-name verification. Star counts follow original Unicode code-point lengths. Never contains full identity values.",
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 100,
+        "description": "All characters except the last are replaced with stars."
+      },
+      "document_type": {
+        "$ref": "#/components/schemas/DocumentType"
+      },
+      "document_number": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 32,
+        "description": "All characters except the first and last are replaced with stars."
+      }
+    }
+  },
+  "Summary": {
+    "type": "object",
+    "required": [
+      "campus_eligibility",
+      "teacher_verified",
+      "identity_verified",
+      "evaluated_at",
+      "revision",
+      "next_evaluation_at"
+    ],
+    "properties": {
+      "campus_eligibility": {
+        "type": "boolean"
+      },
+      "teacher_verified": {
+        "type": "boolean",
+        "description": "Current manually reviewed teacher qualification in the requested school; independent of student eligibility."
+      },
+      "identity_verified": {
+        "type": "boolean"
+      },
+      "identity_masked": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/IdentityMasked"
+          }
+        ],
+        "description": "Present for every successful own summary with identity_verified=true. Absent when not verified and from trusted eligibility-fact reads. Missing stored proof is a service error, never an apparently verified summary without masks."
+      },
+      "evaluated_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64"
+      },
+      "next_evaluation_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "next_evaluation_school_id": {
+        "type": "string",
+        "description": "School ID of the earliest expiring active qualification, guiding temporary newcomers to formal verification."
+      }
+    }
+  },
+  "RemovalInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "kind",
+      "reason"
+    ],
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "revoke",
+          "delete"
+        ]
+      },
+      "reason": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    }
+  },
+  "RemovalRequest": {
+    "type": "object",
+    "required": [
+      "id",
+      "credential_id",
+      "school_id",
+      "kind",
+      "state",
+      "reason",
+      "note",
+      "revision",
+      "created_at"
+    ],
+    "properties": {
+      "target_type": {
+        "type": "string",
+        "enum": [
+          "student",
+          "teacher"
+        ],
+        "description": "Qualification category; defaults to student when omitted."
+      },
+      "id": {
+        "type": "string"
+      },
+      "credential_id": {
+        "type": "string"
+      },
+      "school_id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "revoke",
+          "delete"
+        ]
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "approved",
+          "rejected"
+        ]
+      },
+      "reason": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    }
+  },
+  "DecisionInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "approve",
+      "note",
+      "revision"
+    ],
+    "properties": {
+      "approve": {
+        "type": "boolean"
+      },
+      "note": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      }
+    }
+  },
+  "SuggestionInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "website"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "website": {
+        "type": "string",
+        "format": "uri",
+        "maxLength": 500,
+        "pattern": "^[Hh][Tt][Tt][Pp][Ss]://[^/@?#]+([/?#]|$)",
+        "description": "HTTPS school website with a host and no user information."
+      }
+    }
+  },
+  "Suggestion": {
+    "type": "object",
+    "required": [
+      "id",
+      "name",
+      "website",
+      "state",
+      "note",
+      "revision"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "website": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "approved",
+          "rejected"
+        ]
+      },
+      "note": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64"
+      }
+    }
+  },
+  "Operation": {
+    "type": "object",
+    "required": [
+      "id",
+      "state",
+      "code",
+      "expires_at"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "processing",
+          "completed",
+          "failed"
+        ]
+      },
+      "code": {
+        "type": "string"
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    }
+  },
+  "AdminOverview": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "pending_student_applications",
+      "pending_teacher_applications",
+      "pending_removal_requests",
+      "pending_suggestions",
+      "abnormal_jobs"
+    ],
+    "properties": {
+      "pending_student_applications": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "pending_teacher_applications": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "pending_removal_requests": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "pending_suggestions": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "abnormal_jobs": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "Job": {
+    "type": "object",
+    "required": [
+      "id",
+      "school_id",
+      "kind",
+      "state",
+      "attempts",
+      "code"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "school_id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "mail"
+        ]
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "running",
+          "manual",
+          "done"
+        ]
+      },
+      "attempts": {
+        "type": "integer"
+      },
+      "code": {
+        "type": "string"
+      }
+    }
+  },
+  "Problem": {
+    "type": "object",
+    "required": [
+      "code"
+    ],
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "operation_id": {
+        "type": "string"
+      },
+      "retry_at": {
+        "type": "string",
+        "format": "date-time",
+        "description": "Absolute reopening time for a daily identity verification limit."
+      },
+      "retry_after_seconds": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "remaining_attempts": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "RateLimitedProblem": {
+    "allOf": [
+      {
+        "$ref": "#/components/schemas/Problem"
+      },
+      {
+        "type": "object",
+        "required": [
+          "retry_after_seconds"
+        ]
+      }
+    ]
+  },
+  "SchoolChallenge": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "state",
+      "code",
+      "masked_phone",
+      "expires_at"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "processing",
+          "waiting_sms",
+          "authenticated",
+          "failed",
+          "cancelled",
+          "expired"
+        ]
+      },
+      "code": {
+        "type": "string"
+      },
+      "masked_phone": {
+        "type": "string"
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time"
+      }
+    }
+  },
+  "SchoolChallengeInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "action",
+      "challenge_id",
+      "revision"
+    ],
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "poll",
+          "submit_sms",
+          "cancel"
+        ]
+      },
+      "challenge_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "code": {
+        "type": "string",
+        "maxLength": 8,
+        "description": "School SMS code; used once and never persisted."
+      }
+    }
+  },
+  "StudentProfile": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "school_id",
+      "data_status",
+      "schema",
+      "revision",
+      "collected_at",
+      "fields",
+      "field_sources",
+      "source_revision"
+    ],
+    "properties": {
+      "school_id": {
+        "type": "string"
+      },
+      "data_status": {
+        "type": "string",
+        "enum": [
+          "complete",
+          "partial",
+          "reference_only",
+          "unavailable"
+        ]
+      },
+      "schema": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0
+      },
+      "collected_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+      },
+      "source_revision": {
+        "type": "string"
+      },
+      "fields": {
+        "type": "object",
+        "maxProperties": 64,
+        "additionalProperties": true,
+        "description": "School-specific business fields; absent and explicit null remain distinct. Exact decimal quantities use decimal strings and known timestamps use RFC 3339. Sensitive fields are masked or omitted according to current authorization."
+      },
+      "field_sources": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "raw_data": {
+        "type": "string",
+        "maxLength": 1048576,
+        "description": "Classified business JSON only; omitted without explicit raw-data authorization."
+      }
+    }
+  }
+}

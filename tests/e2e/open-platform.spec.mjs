@@ -12,7 +12,7 @@ async function server(page, apps, { loseFirst = true } = {}) {
   const state = { apps, reviews: [] };
   await page.route('**/api/v1/open-platform/admin/apps**', async (route) => {
     const request = route.request();
-    if (request.method() === 'GET') return route.fulfill({ json: { items: state.apps } });
+    if (request.method() === 'GET') return route.fulfill({ json: { items: state.apps.map((app) => ({ ...app, owner: 'synthetic-owner', active_grants: 0, updated_at: app.created_at })) } });
     const body = request.postDataJSON();
     state.reviews.push({ body, key: request.headers()['idempotency-key'] });
     if (loseFirst && state.reviews.length === 1) return route.abort();

@@ -1,11 +1,13 @@
 import { defineOverridesPreferences } from '@vben/preferences';
 
+const brand = `${import.meta.env.BASE_URL}brand.png`;
+
 export const overridesPreferences = defineOverridesPreferences({
   app: {
     name: 'stuhelper-admin',
     locale: 'zh-CN',
     defaultHomePath: '/',
-    defaultAvatar: '/brand.png',
+    defaultAvatar: brand,
     enableCheckUpdates: false,
     enablePreferences: false,
   },
@@ -14,7 +16,7 @@ export const overridesPreferences = defineOverridesPreferences({
   tabbar: { enable: false },
   breadcrumb: { showIcon: false },
   sidebar: { width: 248 },
-  logo: { source: '/brand.png', sourceDark: '/brand.png' },
+  logo: { source: brand, sourceDark: brand },
   copyright: { companyName: 'StuHelper', companySiteLink: '', date: '2026' },
   footer: { enable: true },
   widget: { fullscreen: false, globalSearch: false, lockScreen: false, notification: false, refresh: false, sidebarToggle: true },

@@ -155,11 +155,12 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
           if (schoolOutage) return Response.json({ code: 'unavailable' }, { status: 503 });
           return Response.json({ items: [schoolObj], next: '' });
         }
-        if (kind === 'term') {
+
+      }
+        if (path === '/api/v1/catalog/admin/objects' && url.searchParams.get('kind') === 'term') {
           if (termOutage) return Response.json({ code: 'unavailable' }, { status: 503 });
           return Response.json({ items: termsEmpty ? [] : [], next: '' });
         }
-      }
       if (path === '/api/v1/moderation/tasks') {
         const contentKind = url.searchParams.get('content_kind') ?? '';
         const after = url.searchParams.get('after') ?? '';

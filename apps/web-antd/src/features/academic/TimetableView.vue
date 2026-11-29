@@ -90,7 +90,7 @@ async function initTerms(id = school.value) {
   loadError.value = '';
   termsLoaded.value = false;
   try {
-    terms.value = await api.options({ kind: 'term', school_id: id });
+    terms.value = await api.options({ kind: 'term', school_id: id }, undefined, true);
     termsLoaded.value = true;
     const latest = terms.value.at(-1)?.id;
     if (!latest) {
