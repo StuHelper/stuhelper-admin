@@ -23,7 +23,8 @@
       "tests/e2e/student-verification.spec.mjs#school data authorization displays the retained term for a credential"
     ],
     "REVIEWUX-04": [
-      "tests/e2e/moderation.spec.mjs#moderation previews and applies multiple teachers from the review term"
+      "tests/e2e/moderation.spec.mjs#moderation previews and applies multiple teachers from the review term",
+      "apps/web-antd/src/features/academic/api.test.ts#loads the review drawer teacher options and target lookup with catalog public addresses"
     ],
     "ST-09": [
       "apps/web-antd/src/api/contribution.test.ts#keeps the operations record when the provider has no successful quota observation",

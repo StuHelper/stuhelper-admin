@@ -1,13 +1,13 @@
 {
   "repository": "StuHelper/stuhelper-catalog",
-  "revision": "0c68b39f781a4bad12b3bb207f1d9df56cfa77ee",
-  "version": "0.20.0",
+  "revision": "d6c24b0dca53afc9721627a06339c982bd7bf4c4",
+  "version": "0.24.0",
   "files": {
     "contracts/catalog.openapi.json": "contracts/catalog.openapi.json",
     "sdk/catalog.gen.ts": "apps/web-antd/src/api/catalog.gen.ts"
   },
   "sha256": {
-    "contracts/catalog.openapi.json": "330c62103ba52e8702d0221073f41ea547fa36ac0ec2a4bc7e2af67278c62f7f",
-    "apps/web-antd/src/api/catalog.gen.ts": "8559aef0eee0075d0d6ebda3b28e8ce8efa10d1922a4839c6976859a376d1b38"
+    "contracts/catalog.openapi.json": "525f3824b141e62ac8ccdf1121b3712cfcdc844c2796a43f6693dc41f127488a",
+    "apps/web-antd/src/api/catalog.gen.ts": "72147705f659105886bec9ffa949413211209533aa809b7d55869d8700192710"
   }
 }
