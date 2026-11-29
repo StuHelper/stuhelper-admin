@@ -15,7 +15,7 @@ export type ReviewInput = Schemas['ReviewInput'];
 const schemas = contract.components.schemas;
 const parse = {
   app: schemaOf<Application>(schemas, 'Application'),
-  apps: schemaOf<Schemas['Applications']>(schemas, 'Applications'),
+  apps: schemaOf<Schemas['AdminApplications']>(schemas, 'AdminApplications'),
 };
 
 /** Scopes in contract order; each is approved separately. */

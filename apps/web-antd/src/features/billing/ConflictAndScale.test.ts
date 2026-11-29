@@ -256,6 +256,9 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
       if (path === '/api/v1/open-platform/admin/apps') {
         const after = url.searchParams.get('after') ?? '';
         const makeApp = (id: string, name: string, state: string) => ({
+          active_grants: 0,
+          owner: 'synthetic-owner',
+          updated_at: '2026-11-18T00:00:00Z',
           approved_scopes: [],
           client_type: 'confidential',
           created_at: '2026-11-18T00:00:00Z',

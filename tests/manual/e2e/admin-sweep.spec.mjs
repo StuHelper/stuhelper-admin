@@ -54,7 +54,7 @@ test('inventory every Admin menu against the isolated backend', async ({
       ]);
   });
   page.on('response', (response) => {
-    if (observation && endpoint(response).startsWith('/api/'))
+    if (observation && (endpoint(response).startsWith('/api/') || response.status() >= 400))
       observation.responses.push([
         response.request().method(),
         endpoint(response),
