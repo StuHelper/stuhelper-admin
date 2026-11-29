@@ -3,7 +3,7 @@ import process from 'node:process';
 
 import { expect, test } from 'playwright/test';
 
-import { signIn } from './session.mjs';
+import { adminPage, signIn } from './session.mjs';
 
 test('synthetic administrator signs in through the isolated Casdoor and reaches the queue', async ({
   page,
@@ -13,7 +13,7 @@ test('synthetic administrator signs in through the isolated Casdoor and reaches 
     (response) =>
       new URL(response.url()).pathname === '/api/v1/moderation/tasks',
   );
-  await page.goto('/moderation/queue');
+  await page.goto(adminPage('/moderation/queue'));
   const tasks = await result;
   expect(tasks.status()).toBe(200);
   expect(await tasks.json()).toEqual([]);
@@ -72,7 +72,7 @@ test('inventory every Admin menu against the isolated backend', async ({
       responses: [],
       alerts: [],
     };
-    await page.goto(route);
+    await page.goto(adminPage(route));
     await page.waitForLoadState('networkidle', { timeout: 10_000 });
     observation.title = await page.locator('h1').allTextContents();
     observation.alerts = await page
@@ -141,7 +141,7 @@ test('seven published course reviews open with their catalog teacher and a decis
   expect(await fixture('admin-review-seed', 'POST')).toEqual({ reviews: 7 });
   const stored = await fixture('admin-review-state');
   expect(stored.waiting).toBe(7);
-  await page.goto('/moderation/queue');
+  await page.goto(adminPage('/moderation/queue'));
   const open = page.getByRole('button', { name: '处理', exact: true });
   await expect(open).toHaveCount(7);
   const drawer = page.locator('.ant-drawer-content:visible');
@@ -197,7 +197,7 @@ test('session policy persists the saved values and refuses an ordinary member', 
 }) => {
   await signIn(page, 'reviewer');
   const previous = await fixture('admin-system-state');
-  await page.goto('/system/sessions');
+  await page.goto(adminPage('/system/sessions'));
   const save = page.locator('form').first().locator('button[type=submit]');
   const input = page.locator('#session-review');
   await expect(input).toHaveValue(String(previous.interval));
@@ -235,7 +235,7 @@ test('session policy persists the saved values and refuses an ordinary member', 
     const refusal = denied.waitForResponse(
       (r) => new URL(r.url()).pathname === '/api/v1/admin/session-policy',
     );
-    await denied.goto('/system/sessions');
+    await denied.goto(adminPage('/system/sessions'));
     const refusalResponse = await refusal;
     expect(refusalResponse.status()).toBe(403);
     await expect(denied.locator('[role=alert]').first()).toBeVisible();
@@ -257,7 +257,7 @@ test('legal variables validate, create, edit and delete with database readback',
   const common = texts.common;
     const copy = texts.legal.variables;
   await signIn(page, 'reviewer');
-  await page.goto('/system/legal/variables');
+  await page.goto(adminPage('/system/legal/variables'));
   const stored = await fixture('admin-system-state');
   expect(stored.variables).toBe(0);
   const button = (root, name) =>
@@ -322,7 +322,7 @@ test('event retry uses the explicit synthetic operator grant and records one ret
     pending: 1,
     audited: 0,
   });
-  await page.goto('/system/event-retries');
+  await page.goto(adminPage('/system/event-retries'));
   const row = page.getByRole('row').filter({ hasText: 'sweep-manual' });
   const result = page.waitForResponse(
     (r) =>
@@ -351,7 +351,7 @@ test('feedback enters through IMAP and a saved note and SMTP reply survive reloa
   await expect
     .poll(() => fixture('mail-state'), { timeout: 45_000 })
     .toEqual({ messages: 1, smtp: 0 });
-  await page.goto('/moderation/feedback');
+  await page.goto(adminPage('/moderation/feedback'));
   const item = page
     .getByRole('button')
     .filter({ hasText: 'Synthetic feedback' });

@@ -6,13 +6,18 @@ import { expect } from 'playwright/test';
 const base = 'http://127.0.0.1:18852';
 const issuer = 'https://127.0.0.1:18854';
 
+export function adminPage(route) {
+  // Keep API requests at the origin root. Only application routes use VITE_BASE.
+  return process.env.ADMIN_SWEEP_BASE === '/admin/' ? '/admin' + route : route;
+}
+
 export async function signIn(page, name) {
   const password =
     name === 'reviewer'
       ? process.env.ADMIN_SWEEP_PASSWORD
       : process.env.ADMIN_SWEEP_MEMBER_PASSWORD;
   if (!password) throw new Error('Start the isolated Backend acceptance runner');
-  await page.goto('/');
+  await page.goto(adminPage('/'));
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await page.waitForURL((url) => url.origin === issuer);
   await page

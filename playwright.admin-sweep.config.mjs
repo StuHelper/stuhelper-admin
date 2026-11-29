@@ -11,7 +11,7 @@ if (
 }
 
 export default defineConfig({
-  testDir: './tests/manual',
+  testDir: './tests/manual/e2e',
   timeout: 60_000,
   workers: 1,
   retries: 0,
