@@ -85,7 +85,7 @@ export const menus: MenuRecordRaw[] = [
     path: '/system',
     icon: ShieldUser,
     children: [
-      { name: 'page.menu.legalDocuments', path: '/system/legal/documents' },
+      { name: 'siteDocuments.title', path: '/system/legal/documents' },
       { name: 'page.menu.legalVariables', path: '/system/legal/variables' },
       { name: 'page.sessionPolicy.title', path: '/system/sessions' },
       { name: 'page.eventRetries.title', path: '/system/event-retries' },
