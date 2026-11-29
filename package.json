@@ -33,7 +33,7 @@
     "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
     "@intlify/eslint-plugin-vue-i18n": "4.5.1",
-    "@stuhelper/engineering-tools": "github:StuHelper/stuhelper-tooling#bff4b3596ac5f36a7366854d1d959e9bf865751f",
+    "@stuhelper/engineering-tools": "git+https://github.com/StuHelper/stuhelper-tooling.git#v0.1.14",
     "@tsdown/css": "catalog:",
     "@types/node": "catalog:",
     "@vben/commitlint-config": "workspace:*",

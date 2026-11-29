@@ -496,8 +496,8 @@ importers:
         specifier: 4.5.1
         version: 4.5.1(eslint@10.4.0(jiti@2.7.0))(jsonc-eslint-parser@3.1.0)(vue-eslint-parser@10.4.0(eslint@10.4.0(jiti@2.7.0)))(yaml-eslint-parser@2.0.0)
       '@stuhelper/engineering-tools':
-        specifier: github:StuHelper/stuhelper-tooling#bff4b3596ac5f36a7366854d1d959e9bf865751f
-        version: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/bff4b3596ac5f36a7366854d1d959e9bf865751f
+        specifier: git+https://github.com/StuHelper/stuhelper-tooling.git#v0.1.14
+        version: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/7e539a84af85eb1bfe987d9960a3ff9319265504
       '@tsdown/css':
         specifier: 'catalog:'
         version: 0.23.2(jiti@2.7.0)(postcss@8.5.15)(sass-embedded@1.99.0)(sass@1.99.0)(tsdown@0.23.2)(yaml@2.9.1)
@@ -4580,8 +4580,8 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/bff4b3596ac5f36a7366854d1d959e9bf865751f':
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/bff4b3596ac5f36a7366854d1d959e9bf865751f}
+  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/7e539a84af85eb1bfe987d9960a3ff9319265504':
+    resolution: {gitHosted: true, integrity: sha512-YMoqAZbwEkvbF1c7SDphfyr3qOXE7VeFglRNWcBzW5IgC5GU9RfBQMC+v9YE9tNXJCGJaEjXOVwmutIY7uY6QQ==, tarball: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/7e539a84af85eb1bfe987d9960a3ff9319265504}
     version: 0.1.12
     engines: {node: 24.22.1, pnpm: 10.33.4}
     hasBin: true
@@ -13363,7 +13363,7 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/bff4b3596ac5f36a7366854d1d959e9bf865751f':
+  '@stuhelper/engineering-tools@https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/7e539a84af85eb1bfe987d9960a3ff9319265504':
     dependencies:
       '@babel/parser': 7.29.9
       '@vue/compiler-dom': 3.5.44
