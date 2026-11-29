@@ -78,6 +78,7 @@
     "loading": "Chargement…"
   },
   "errors": {
+    "catalog_self_only": "Vous pouvez uniquement consulter vos propres inscriptions aux cours dans un établissement précis.",
     "network": "La connexion a échoué ou expiré. Les saisies valides sont conservées ; réessayez.",
     "timeout": "Le service a mis trop de temps à répondre. Réessayez.",
     "cancelled": "La demande a été annulée.",
@@ -1224,7 +1225,7 @@
       "reject": "Refuser le remboursement",
       "manual": "Verser manuellement",
       "manualHint": "À choisir quand le moyen d’origine ne peut pas rembourser. L’utilisateur saisit ses coordonnées, puis un administrateur verse et enregistre le résultat.",
-      "reasonHint": "Obligatoire pour refuser. L’utilisateur verra cette note.",
+      "reasonHint": "Indiquez le motif de la décision. Cette note est visible par l’utilisateur.",
       "confirmApprove": "Approuver",
       "confirmReject": "Refuser",
       "manualIntro": "Enregistrez le résultat une fois le versement effectué. Un succès termine le remboursement ; un échec rend le montant au solde de l’utilisateur.",

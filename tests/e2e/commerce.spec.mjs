@@ -256,7 +256,10 @@ test('payee details and refund queue clear immediately when permission is revoke
   await expect(drawer.getByText('6222 0000 1111', { exact: true })).toBeVisible();
   await drawer.getByLabel(r.paymentChannel).fill('bank-a-corporate');
   await drawer.getByLabel(r.paymentReference).fill('bank-999');
-  await drawer.getByRole('button', { name: r.record, exact: true }).click();
+  const record = drawer.getByRole('button', { name: r.record, exact: true });
+  await expect(record).toBeDisabled();
+  await drawer.locator('#refund-manual-reason').fill('Matched the payout receipt.');
+  await record.click();
   await expect(page.getByRole('alert')).toContainText(all.errors.billing_forbidden);
   await expect(page.getByText('Li Hua', { exact: true })).toHaveCount(0);
   await expect(page.getByText('6222 0000 1111', { exact: true })).toHaveCount(0);

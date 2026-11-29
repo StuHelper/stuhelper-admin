@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Audit, CandidateGroup, Domain, Query, Scope, Sensitive } from './api';
 
-import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
@@ -10,6 +10,7 @@ import { Alert, Button, Card, Checkbox, CheckboxGroup, Form, FormItem, Input, Se
 import { ApiError, errorCode } from '#/shared/api/errors';
 import { useAsync } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
+import { sessionKey } from '#/shared/session';
 import AccountJumpBar from '#/shared/ui/AccountJumpBar.vue';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -30,7 +31,7 @@ const errorText = useErrorText();
 const api = useInformationQuery();
 const label = (key: string, fallback: string) => (te(key) ? t(key) : fallback);
 
-const form = reactive({ kind: 'name' as Query['kind'], value: '', school: '*', group: '*', module: '*', domains: [...domains] as Domain[], fields: [] as Sensitive[], purpose: '' });
+const form = reactive({ kind: 'name' as Query['kind'], value: '', school: '*', group: '*', module: '*', domains: domains.filter(domain => domain !== 'catalog') as Domain[], fields: [] as Sensitive[], purpose: '' });
 const scope = (): Scope => ({ school: form.school.trim() || '*', group: form.group.trim() || '*', module: form.module.trim() || '*' });
 const schoolRequired = computed(() => form.kind === 'student_id' || form.kind === 'staff_id');
 const schoolMissing = computed(() => schoolRequired.value && (!form.school.trim() || form.school.trim() === '*'));
@@ -39,6 +40,21 @@ const ready = computed(() => !!form.value.trim() && validPurpose(form.purpose) &
 const batchMode = ref(false);
 const leadsText = ref('');
 const leads = computed(() => leadsText.value.split(/\r?\n/).filter(line => line.length > 0));
+const session = inject(sessionKey, undefined);
+const selfAccount = useAsync(signal => api.currentAccount(signal));
+const canCheckSelf = computed(() => form.kind === 'account' && !!form.school.trim() && form.school.trim() !== '*' && scope().group === '*');
+watch([canCheckSelf, () => session?.session.value?.profile.id], ([check, profile]) => {
+  selfAccount.clear();
+  if (check && profile) void selfAccount.reload();
+}, { immediate: true, flush: 'sync' });
+const catalogEnabled = computed(() => {
+  const target = batchMode.value ? leads.value : [form.value.trim()];
+  return canCheckSelf.value && selfAccount.status.value === 'ready' && !!selfAccount.data.value
+    && target.length === 1 && target[0] === selfAccount.data.value;
+});
+watch(catalogEnabled, allowed => {
+  if (!allowed && form.domains.includes('catalog')) form.domains = form.domains.filter(domain => domain !== 'catalog');
+}, { flush: 'sync' });
 const batchReady = computed(() => {
   const values = leads.value;
   return values.length > 0 && values.length <= 20 && new Set(values).size === values.length
@@ -172,8 +188,10 @@ const scopeText = (value: Scope) => [value.school, value.group, value.module].ma
               <p class="text-muted-foreground -mt-2 mb-3 text-xs">{{ t('page.access.scopeHint') }}</p>
               <FormItem :label="t('page.lookup.domains')">
                 <CheckboxGroup v-model:value="form.domains">
-                  <Checkbox v-for="domain in domains" :key="domain" :value="domain">{{ t(`page.lookup.domainNames.${domain}`) }}</Checkbox>
+                  <Checkbox v-for="domain in domains" :key="domain" :value="domain" :disabled="domain === 'catalog' && !catalogEnabled">{{ t(`page.lookup.domainNames.${domain}`) }}</Checkbox>
                 </CheckboxGroup>
+                <p class="text-muted-foreground mt-1 text-xs">{{ t('page.errors.catalog_self_only') }}</p>
+                <Button v-if="canCheckSelf && selfAccount.status.value === 'error'" size="small" @click="selfAccount.reload()">{{ t('page.common.retry') }}</Button>
               </FormItem>
               <FormItem v-if="!batchMode" :label="t('page.lookup.sensitive')" :extra="t('page.lookup.sensitiveHint')">
                 <CheckboxGroup v-model:value="form.fields">

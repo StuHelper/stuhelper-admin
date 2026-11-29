@@ -1139,18 +1139,22 @@ export interface components {
         ReviewInput: {
             target: components["schemas"]["Target"];
             approve: boolean;
+            /** @description 必填原因。去除首尾空白后须有正文，UTF-8 最多 1000 字节，不接受控制字符。 */
             reason: string;
             manual: boolean;
         };
         ReceiptInput: {
             receipt_reference: string;
         };
+        /** @description 所有付款结果都记录渠道和原因。succeeded 为 true 时 payment_reference 必填且须有非空白正文。 */
         ManualInput: {
             target: components["schemas"]["Target"];
             succeeded: boolean;
-            payment_reference: string;
+            /** @description 付款成功必须填写真实渠道流水。失败时可以省略或留空，提供的失败流水也不占用成功流水。UTF-8 最多 256 字节。 */
+            payment_reference?: string;
+            /** @description 必填原因。去除首尾空白后须有正文，UTF-8 最多 1000 字节，不接受控制字符。 */
             reason: string;
-            /** @description 实际人工付款渠道的稳定标识；与 payment_reference 共同跨用户唯一。不同付款账户必须使用不同渠道标识。 */
+            /** @description 实际人工付款渠道的稳定标识。只有付款成功才唯一占用该渠道的流水号。 */
             payment_channel: string;
         };
         Callback: {

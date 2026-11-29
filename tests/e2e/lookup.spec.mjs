@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 
+import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
@@ -62,7 +63,7 @@ test('a lookup states its purpose, groups records by candidate and continues a c
   await expect(page.getByText('138****2046')).toBeVisible();
   await expect(page.getByText(fill(l.linkedBy, { source: l.sources.verification }), { exact: false })).toBeVisible();
   await expect(page.getByText(fill(l.incomplete, { domains: l.domainNames.groups }), { exact: true })).toBeVisible();
-  expect(state.queries[0]).toEqual({ kind: 'name', value: '张三', scope: any, domains: ['profiles', 'verification', 'catalog', 'reviews', 'resources', 'groups'], fields: ['identity'], purpose: 'Ticket 2041', limit: 50 });
+  expect(state.queries[0]).toEqual({ kind: 'name', value: '张三', scope: any, domains: ['profiles', 'verification', 'reviews', 'resources', 'groups'], fields: ['identity'], purpose: 'Ticket 2041', limit: 50 });
 
   await page.getByRole('button', { name: all.common.loadMore, exact: true }).click();
   await expect(page.getByText(l.historical, { exact: true })).toBeVisible();
@@ -143,4 +144,38 @@ test('batch preview sends only the scoped leads and removes the result after den
   await submit.click();
   await expect(first).toHaveCount(0);
   await expect(page.locator('#lookup-leads')).toHaveValue('Synthetic Alpha\nSynthetic Beta');
+});
+
+test('catalog is optional for self in one school and clears when the search target changes', async ({ page }, info) => {
+  const all = catalogue(info);
+  const l = all.lookup;
+  await schoolSession(page);
+  const self = 'aHR0cHM6Ly9pZC5leGFtcGxl:b3BlcmF0b3I';
+  const other = 'aHR0cHM6Ly9pZC5leGFtcGxl:b3RoZXI';
+  const serverState = await server(page);
+  await page.route('**/api/v1/information-query/capabilities',route=>route.fulfill({status:200,headers:{'StuHelper-Account-Key':self},json:{}}));
+  await page.goto(`${base}/system/lookup?lang=${info.project.metadata.locale}`);
+  const catalog = page.getByRole('checkbox',{name:l.domainNames.catalog,exact:true});
+  await expect(catalog).toBeDisabled();
+  await expect(catalog).not.toBeChecked();
+  await expect(page.getByText(all.errors.catalog_self_only,{exact:true})).toBeVisible();
+  await page.locator('.ant-form-item').filter({hasText:l.kind}).locator('.ant-select-selector').click();
+  await page.locator('.ant-select-dropdown:visible').getByTitle(l.kinds.account,{exact:true}).click();
+  await page.locator('#lookup-value').fill(self);
+  await expect(catalog).toBeDisabled();
+  await page.locator('#lookup-school').fill('school');
+  await expect(catalog).toBeEnabled();
+  await expect(catalog).not.toBeChecked();
+  await catalog.check();
+  await page.locator('#lookup-value').fill(other);
+  await expect(catalog).toBeDisabled();
+  await expect(catalog).not.toBeChecked();
+  await page.locator('#lookup-purpose').fill('Synthetic regression');
+  await page.getByRole('button',{name:l.submit,exact:true}).click();
+  await expect.poll(()=>serverState.queries.length).toBe(1);
+  expect(serverState.queries[0].domains).not.toContain('catalog');
+  expect(serverState.queries[0].domains).toContain('profiles');
+  await page.route('**/api/v1/information-query/query',route=>route.fulfill({status:403,json:{code:'forbidden',reason:'catalog_self_only',domain:'catalog'}}));
+  await page.getByRole('button',{name:l.submit,exact:true}).click();
+  await expect(page.getByRole('alert').getByText(all.errors.catalog_self_only,{exact:true})).toBeVisible();
 });
