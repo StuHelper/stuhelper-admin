@@ -14,7 +14,8 @@ const api = vi.hoisted(() => ({
   publishVersion: vi.fn(),
   updateDraft: vi.fn(),
 }));
-vi.mock('./api', () => ({
+vi.mock('./api', async importOriginal => ({
+  ...await importOriginal<typeof import('./api')>(),
   useLegalApi: () => api,
   validationIssues: () => [],
 }));
@@ -24,6 +25,7 @@ vi.mock('#/shared/format', () => ({
 }));
 vi.mock('@vben/locales', () => ({
   useI18n: () => ({
+    locale: ref('en-US'),
     t: (key: string, values?: Record<string, string>) =>
       values ? [key, ...Object.values(values)].join(' ') : key,
     te: () => true,
@@ -31,9 +33,13 @@ vi.mock('@vben/locales', () => ({
 }));
 
 const draft: AdminDocument = {
+  available_locales: ['zh-CN', 'en-US', 'fr-FR', 'ru-RU', 'ja-JP', 'ko-KR', 'es-ES', 'ar-EG'],
   changed_variables: [],
   effective_date: '2026-11-22',
   markdown: 'Original body',
+  kind: 'legal',
+  locale: 'zh-CN',
+  require_reread: false,
   revision: 2,
   slug: 'terms',
   status: 'draft',
@@ -94,7 +100,7 @@ describe('DocumentEditor', () => {
       expect(root.textContent).toContain('Body saved by another administrator');
     });
     expect(textarea.value).toBe('My edit');
-    expect(api.getVersion).toHaveBeenNthCalledWith(2, 'terms', '3.1', expect.any(AbortSignal));
+    expect(api.getVersion).toHaveBeenNthCalledWith(2, 'terms', '3.1', expect.any(AbortSignal), 'zh-CN');
     expect(api.updateDraft).toHaveBeenCalledTimes(1);
 
     button('page.legal.documents.saveDraft', root).click();
@@ -106,14 +112,15 @@ describe('DocumentEditor', () => {
       3,
       { effective_date: draft.effective_date, markdown: 'My edit', title: draft.title },
       expect.any(String),
+      'zh-CN',
     );
     expect(api.updateDraft.mock.calls[0]?.[4]).not.toBe(api.updateDraft.mock.calls[1]?.[4]);
   });
 
   it('requires a new confirmation after the rendered publication digest changes', async () => {
     const root = await mount();
-    const original = { digest: 'a'.repeat(64), html: '<h1>Original</h1>', title: 'Original' };
-    const changed = { digest: 'b'.repeat(64), html: '<h1>Changed</h1>', title: 'Changed' };
+    const original = { digest: 'a'.repeat(64), html: '<h1>Original</h1>', title: 'Original', locale: 'zh-CN' };
+    const changed = { digest: 'b'.repeat(64), html: '<h1>Changed</h1>', title: 'Changed', locale: 'zh-CN' };
     api.previewVersion.mockResolvedValueOnce(original).mockResolvedValue(changed);
     api.publishVersion.mockResolvedValue({ ...draft, revision: 3, status: 'published' });
 
@@ -128,7 +135,7 @@ describe('DocumentEditor', () => {
     confirm().click();
     await vi.waitFor(() => expect(api.publishVersion).toHaveBeenCalledTimes(1));
     expect(api.previewVersion).toHaveBeenCalledTimes(3);
-    expect(api.publishVersion).toHaveBeenCalledWith('terms', '3.1', 2, expect.any(String));
+    expect(api.publishVersion).toHaveBeenCalledWith('terms', '3.1', 2, expect.any(String), false);
   });
 
   it('asks before closing a copy with a new version number', async () => {
@@ -146,5 +153,49 @@ describe('DocumentEditor', () => {
 
     expect(confirm).toHaveBeenCalledWith('page.common.leaveUnsaved');
     expect(input.value).toBe('3.2');
+  });
+
+  it('edits and previews one language with the shared revision, then submits the FAQ reread flag', async () => {
+    const faq = { ...draft, slug: 'review-faq', kind: 'help' as const, available_locales: draft.available_locales.slice(0, -1) };
+    const root = await mount(faq);
+    button('page.legal.documents.publish', root).click();
+    await nextTick();
+    expect(root.textContent).toContain('ar-EG');
+    expect(api.publishVersion).not.toHaveBeenCalled();
+
+    api.getVersion.mockRejectedValueOnce(new ApiError('not_found', false, 404));
+    api.getVersion.mockResolvedValueOnce(faq);
+    const select = root.querySelector<HTMLSelectElement>('#legal-document-locale')!;
+    select.value = 'ar-EG';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await nextTick();
+    await vi.waitFor(() => {
+      expect(root.querySelector<HTMLSelectElement>('#legal-document-locale')?.value).toBe('ar-EG');
+      expect(root.querySelector<HTMLInputElement>('#legal-document-title')?.value).toBe('');
+    });
+    expect(root.querySelector('#legal-document-date')).toBeNull();
+    const title = root.querySelector<HTMLInputElement>('#legal-document-title')!;
+    const body = root.querySelector<HTMLTextAreaElement>('textarea')!;
+    title.value = 'عنوان';
+    title.dispatchEvent(new Event('input', { bubbles: true }));
+    body.value = 'النص';
+    body.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    api.updateDraft.mockResolvedValueOnce({ ...faq, locale: 'ar-EG', title: title.value, markdown: body.value, revision: 3, available_locales: draft.available_locales });
+    button('page.legal.documents.saveDraft', root).click();
+    await vi.waitFor(() => expect(root.textContent).toContain('page.common.saved'));
+    expect(api.updateDraft).toHaveBeenCalledWith('review-faq', '3.1', 2, { title: 'عنوان', markdown: 'النص' }, expect.any(String), 'ar-EG');
+
+    api.previewVersion.mockResolvedValue({ locale: 'ar-EG', title: 'عنوان', html: '<h1>عنوان</h1>', digest: 'a'.repeat(64) });
+    api.publishVersion.mockResolvedValue({ ...faq, status: 'published', require_reread: true });
+    button('page.legal.documents.publish', root).click();
+    const confirm = () => button('page.legal.documents.confirmPublish');
+    await vi.waitFor(() => expect(confirm().disabled).toBe(false));
+    const reread = document.querySelector<HTMLInputElement>('.ant-modal input[type="checkbox"]')!;
+    reread.click();
+    await nextTick();
+    expect(document.querySelector('iframe')?.getAttribute('srcdoc')).toContain('lang="ar-EG" dir="rtl"');
+    confirm().click();
+    await vi.waitFor(() => expect(api.publishVersion).toHaveBeenCalledWith('review-faq', '3.1', 3, expect.any(String), true));
   });
 });

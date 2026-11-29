@@ -61,5 +61,6 @@
     "center": "Align Center",
     "alignLeft": "Align Left",
     "alignRight": "Align Right"
-  }
+  },
+  "dingdingLoginFailed": "DingTalk sign-in failed. Try again."
 }
