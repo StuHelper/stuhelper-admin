@@ -3,6 +3,7 @@ import process from 'node:process';
 
 import { expect, test } from 'playwright/test';
 
+import { fixture } from './fixture.mjs';
 import { adminPage, signIn } from './session.mjs';
 
 test('synthetic administrator signs in through the isolated Casdoor and reaches the queue', async ({
@@ -101,15 +102,7 @@ test('inventory every Admin menu against the isolated backend', async ({
   ).toEqual([]);
 });
 
-async function fixture(operation, method = 'GET') {
-  const response = await fetch('http://127.0.0.1:18853/fixture/' + operation, {
-    method,
-    headers: { Authorization: 'Bearer ' + process.env.ADMIN_SWEEP_CONTROL },
-  });
-  if (!response.ok)
-    throw new Error(operation + ' failed with status ' + response.status);
-  return response.json();
-}
+
 
 test('seven published course reviews open with their catalog teacher and a decision changes the stored task and review', async ({
   page,
@@ -138,6 +131,7 @@ test('seven published course reviews open with their catalog teacher and a decis
     },
   );
   expect(school.status()).toBe(200);
+  test.setTimeout(240_000);
   expect(await fixture('admin-review-seed', 'POST')).toEqual({ reviews: 7 });
   const stored = await fixture('admin-review-state');
   expect(stored.waiting).toBe(7);
@@ -145,6 +139,15 @@ test('seven published course reviews open with their catalog teacher and a decis
   const open = page.getByRole('button', { name: '处理', exact: true });
   await expect(open).toHaveCount(7);
   const drawer = page.locator('.ant-drawer-content:visible');
+  // Reviewing an entry does not confer access to the school's public teaching roster.
+  const options = page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/catalog/objects' && new URL(r.url()).searchParams.get('kind')==='teacher');
+  await open.first().click();
+  const refused=await options;
+  expect(refused.status()).toBe(403);
+  await expect(drawer.getByText('用于隔离审核验收的课程评价。',{exact:true}).first()).toBeVisible();
+  await expect(drawer.locator('.ant-alert-warning')).toBeVisible();
+  await drawer.locator('.ant-drawer-close').click();
+  expect(await fixture('school-eligibility','POST')).toEqual({eligible:true});
   for (let i = 0; i < 7; i++) {
     const detail = page.waitForResponse((response) =>
       /\/reviews\/admin\/entries\/sweep-review-\d+$/.test(
@@ -189,6 +192,50 @@ test('seven published course reviews open with their catalog teacher and a decis
   await expect
     .poll(() => fixture('admin-review-state'), { timeout: 30_000 })
     .toEqual({ waiting: 6, decided: 0, applied: 1, hidden: 1 });
+  // A preview must not change either table. Applying the batch once changes two.
+  await page.goto(adminPage('/moderation/queue'));
+  const queuedRows = page.locator('tbody tr').filter({hasText:'按学校审核规则送审'});
+  await queuedRows.nth(0).getByRole('checkbox').check();
+  await queuedRows.nth(1).getByRole('checkbox').check();
+  const batchReason = page.locator('#moderationview-field-6');
+  const preview = page.getByRole('button', {name: messages.previewBatch,exact:true});
+  await expect(preview).toBeDisabled();
+  await batchReason.fill('合成批量下架');
+  const previewed = page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/batch-preview'));
+  await preview.click();
+  const previewedResponse = await previewed;
+  expect(previewedResponse.ok()).toBe(true);
+  expect(await fixture('admin-review-state')).toEqual({waiting:6,decided:0,applied:1,hidden:1});
+  const applied = page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/tasks/batch'));
+  await page.getByRole('button',{name:messages.applyBatch,exact:true}).click();
+  const appliedResponse = await applied;
+  expect(appliedResponse.ok()).toBe(true);
+  await expect.poll(()=>fixture('admin-review-state'),{timeout:30_000}).toEqual({waiting:4,decided:0,applied:3,hidden:3});
+
+  const flags=await fixture('review-flags');
+  const id=Object.keys(flags).find(key=>flags[key].state==='hidden');
+  expect(id).toBeTruthy();
+  const title='合成评价 '+id.split('-').at(-1);
+  const common=JSON.parse(await fs.readFile('apps/web-antd/src/locales/langs/zh-CN/page.json','utf8')).common;
+  for (const [action, expected] of [
+    ['restore',{state:'published'}],['feature',{featured:true}],['unfeature',{featured:false}],
+    ['edit',{body:'隔离环境审核后修正。'}],['delete',{state:'deleted'}],
+  ]) {
+    await test.step(action,async()=>{
+      await page.goto(adminPage('/moderation/content'));
+      const row=page.getByRole('row').filter({hasText:title});
+      await row.getByRole('button',{name:common.open,exact:true}).click();
+      await drawer.locator('#decisionpanel-field-1').click();
+      await page.locator('.ant-select-dropdown:visible').getByText(messages.actions[action],{exact:true}).click();
+      if(action==='edit') await drawer.locator('#decisionpanel-field-3').fill(expected.body);
+      await drawer.getByLabel(messages.reason,{exact:true}).fill('合成内容处理 '+action);
+      const confirmed=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/decisions') && r.request().method()==='POST');
+      await drawer.getByRole('button',{name:messages.applyDecision,exact:true}).click();
+      const confirmedResponse = await confirmed;
+      expect(confirmedResponse.ok()).toBe(true);
+      await expect.poll(async()=>{const state=await fixture('review-flags');return state[id];},{timeout:30_000}).toMatchObject(expected);
+    });
+  }
 });
 
 test('session policy persists the saved values and refuses an ordinary member', async ({
@@ -240,6 +287,23 @@ test('session policy persists the saved values and refuses an ordinary member', 
     expect(refusalResponse.status()).toBe(403);
     await expect(denied.locator('[role=alert]').first()).toBeVisible();
     expect(await fixture('admin-system-state')).toEqual(updated);
+    const beforeRevoke = await fixture('member-authorization');
+    expect(beforeRevoke.sessions).toBeGreaterThan(0);
+    const subject = page.locator('#session-subject');
+    await subject.fill(beforeRevoke.sessionSubject);
+    const revoke = page.locator('form').last().getByRole('button');
+    await expect(revoke).toBeDisabled();
+    await page.getByRole('checkbox').check();
+    const revoked = page.waitForResponse(r => r.request().method()==='POST' && new URL(r.url()).pathname==='/api/v1/admin/sessions/revoke');
+    await revoke.click();
+    const reply = await revoked;
+    expect(reply.status()).toBe(200);
+    expect(await fixture('member-authorization')).toMatchObject({sessions:0,revocations:beforeRevoke.revocations+1});
+    const expired = await member.request.get('/api/v1/auth/session');
+    expect(expired.status()).toBe(401);
+    const operator = await page.request.get('/api/v1/auth/session');
+    expect(operator.status()).toBe(200);
+
   } finally {
     await member.close();
   }

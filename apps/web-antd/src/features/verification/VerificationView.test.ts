@@ -118,7 +118,7 @@ const application = {
 const manualForm = {
   department: 'CS',
   email: 'stu@buaa.edu.cn',
-  material_ids: [],
+  material_ids: ['capture-1'],
   material_type: 'student_card',
   name: '张小明',
   revision: 3,
