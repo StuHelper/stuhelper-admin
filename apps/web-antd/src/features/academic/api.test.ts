@@ -28,6 +28,20 @@ describe('catalog reads hidden from the public catalog', () => {
     expect(paths).toEqual(['/api/v1/catalog/objects', '/api/v1/catalog/objects', '/api/v1/catalog/objects']);
   });
 
+  it('loads the review drawer teacher options and target lookup with catalog public addresses', async () => {
+    const teacher = {
+      id: 'teacher-1', kind: 'teacher', school_id: 'school', name: '任课教师',
+      canonical_id: 'teacher-1', credits: 0, address_id: 'teacher-abc', aliases: [],
+      revision: 1, updated_at: '2026-11-29T00:00:00Z',
+    };
+    const http = new Http(async (input) => Response.json(
+      String(input).includes('/lookup') ? { items: [teacher], missing_ids: [] } : { items: [teacher], next: '' },
+    ));
+    const api = new AcademicAdminApi(http);
+    await expect(api.options({ kind: 'teacher', course_id: 'course', term_id: 'term', school_id: 'school' })).resolves.toEqual([teacher]);
+    await expect(api.lookup([teacher.id])).resolves.toEqual(new Map([[teacher.id, teacher]]));
+  });
+
   it('uses the maintenance endpoint for maintenance lists and summaries', async () => {
     const { api, paths } = fake();
     await api.objects({ kind: 'course', school_id: 's' }, undefined, true);
