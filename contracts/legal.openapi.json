@@ -14,7 +14,7 @@
       ],
       "get": {
         "operationId": "getCurrentLegalDocument",
-        "description": "Read the unarchived publication effective by today in Asia/Shanghai, ordered by effective date, publication time, and version descending. Return 404 when no version is in effect.",
+        "description": "Read the unarchived publication effective by today in Asia/Shanghai, ordered by effective date, publication time, and version descending. Return 404 when no version is in effect. Send If-None-Match with a previous ETag to revalidate the representation.",
         "security": [],
         "responses": {
           "200": {
@@ -23,6 +23,18 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicDocument"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -35,6 +47,21 @@
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
+          },
+          "304": {
+            "description": "The requested publication matches the supplied entity tag.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -88,7 +115,7 @@
       ],
       "get": {
         "operationId": "getPublishedLegalDocumentVersion",
-        "description": "Read the immutable publication snapshot for consent evidence or historical display. Published and archived versions remain readable.",
+        "description": "Read the immutable publication snapshot for consent evidence or historical display. Published and archived versions remain readable. Send If-None-Match with a previous ETag to revalidate the representation.",
         "security": [],
         "responses": {
           "200": {
@@ -97,6 +124,18 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicDocument"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -109,6 +148,21 @@
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
+          },
+          "304": {
+            "description": "The requested publication matches the supplied entity tag.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -878,7 +932,7 @@
       ],
       "get": {
         "operationId": "getCurrentLegalDocumentHTML",
-        "description": "Return the exact UTF-8 HTML fragment from the corresponding JSON endpoint as text/html. The SSO documents permit cross-origin reads from the configured Casdoor origin without credentials.",
+        "description": "Return the exact UTF-8 HTML fragment from the corresponding JSON endpoint as text/html. The SSO documents permit cross-origin reads from the configured Casdoor origin without credentials. Send If-None-Match with a previous ETag to revalidate the representation.",
         "security": [],
         "responses": {
           "200": {
@@ -887,6 +941,18 @@
               "text/html": {
                 "schema": {
                   "$ref": "#/components/schemas/RenderedHTML"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -899,6 +965,21 @@
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
+          },
+          "304": {
+            "description": "The requested publication matches the supplied entity tag.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -914,7 +995,7 @@
       ],
       "get": {
         "operationId": "getPublishedLegalDocumentVersionHTML",
-        "description": "Return the exact UTF-8 HTML fragment from the corresponding JSON endpoint as text/html. The SSO documents permit cross-origin reads from the configured Casdoor origin without credentials.",
+        "description": "Return the exact UTF-8 HTML fragment from the corresponding JSON endpoint as text/html. The SSO documents permit cross-origin reads from the configured Casdoor origin without credentials. Send If-None-Match with a previous ETag to revalidate the representation.",
         "security": [],
         "responses": {
           "200": {
@@ -923,6 +1004,18 @@
               "text/html": {
                 "schema": {
                   "$ref": "#/components/schemas/RenderedHTML"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -935,6 +1028,21 @@
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
+          },
+          "304": {
+            "description": "The requested publication matches the supplied entity tag.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }

@@ -87,3 +87,27 @@ describe('contract validation', () => {
     expect(validates({ latest: null }, { $ref: '#/components/schemas/Inner' }, set)).toBe(false);
   });
 });
+
+describe('production provider constraints', () => {
+  it('rejects duplicate teacher selections and repeated objects with reordered fields', () => {
+    const unique = (items: unknown) => ({ type: 'array', items, uniqueItems: true });
+    expect(validates(['t1', 't1'], unique({ type: 'string' }), {})).toBe(false);
+    expect(validates([{ a: 1, b: 2 }, { b: 2, a: 1 }], unique({ type: 'object' }), {})).toBe(false);
+    expect(validates([{ a: 1 }, { a: 2 }], unique({ type: 'object' }), {})).toBe(true);
+  });
+  it('checks negated group identifiers and conditional query bounds', () => {
+    const group = { type: 'string', not: { enum: ['me', '*'] } };
+    expect(validates('me', group, {})).toBe(false);
+    expect(validates('group-one', group, {})).toBe(true);
+    const condition = { type: 'object', not: { properties: { kind: { not: { enum: ['account'] } }, value: { minLength: 257 } } } };
+    expect(validates({ kind: 'name', value: 'x'.repeat(257) }, condition, {})).toBe(false);
+    expect(validates({ kind: 'account', value: 'x'.repeat(257) }, condition, {})).toBe(true);
+    expect(validates({ kind: 'name', value: 'x'.repeat(256) }, condition, {})).toBe(true);
+  });
+  it('checks calendar dates and bounded integer formats', () => {
+    expect(validates('2026-02-30', { type: 'string', format: 'date' }, {})).toBe(false);
+    expect(validates('2024-02-29', { type: 'string', format: 'date' }, {})).toBe(true);
+    expect(validates('2026-02-30T12:10:00Z', { type:'string', format:'date-time' }, {})).toBe(false);
+    expect(validates(2 ** 31, { type:'integer', format:'int32' }, {})).toBe(false);
+  });
+});

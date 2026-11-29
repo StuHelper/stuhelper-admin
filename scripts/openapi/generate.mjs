@@ -48,3 +48,5 @@ for (const file of contracts) {
     stdio: 'inherit',
   });
 }
+
+await import('./runtime-schemas.mjs');

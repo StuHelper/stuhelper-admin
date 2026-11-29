@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+execFileSync('node', ['scripts/openapi/runtime-schemas.mjs', '--check']);
+
 const admin = fs.existsSync('apps/web-antd');
 const generated = admin ? 'apps/web-antd/src/api/verification.gen.ts' : 'src/api/verification.gen.ts';
 const source = JSON.parse(fs.readFileSync('contracts/verification.source.json', 'utf8'));

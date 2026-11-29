@@ -103,7 +103,7 @@ const rows = usePaged(
 const options = useAsync(async (signal) => {
   const [departments, categories, natures] = await Promise.all(
     ['department', 'category', 'nature'].map((value) =>
-      api.options({ kind: value, school_id: school.value }, signal),
+      api.options({ kind: value, school_id: school.value }, signal, true),
     ),
   );
   return {

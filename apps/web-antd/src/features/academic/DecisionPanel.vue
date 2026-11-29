@@ -121,12 +121,22 @@ const data = useAsync(async (signal) => {
             school_id: entry.school_id,
           },
           signal,
-        )
+        ).catch((error: unknown) => {
+          // Teaching-directory eligibility and school moderation are independent.
+          if (error instanceof ApiError && error.status === 403) return undefined;
+          throw error;
+        })
       : Promise.resolve([]),
     api
       .lookup([entry.input.target_id, entry.input.term_id], signal)
       .catch(() => new Map<string, CatalogObject>()),
   ]);
+  if (teachers === undefined) {
+    // A revoked moderation grant must still clear the detail after a roster denial.
+    const authorizedEntry = await api.entry(entryId, signal);
+    if (authorizedEntry.school_id !== props.schoolId) throw new ApiError('forbidden');
+    return { entry: authorizedEntry, objects, task: record, teachers };
+  }
   return { entry, objects, task: record, teachers };
 });
 const entry = computed(() => data.data.value?.entry);
@@ -210,7 +220,7 @@ const actions = computed<Decision['action'][]>(() => {
   if (current.state === 'hidden' || current.state === 'deleted')
     values.push('restore');
   values.push('edit', 'identity');
-  if (current.input.kind === 'course' && current.input.term_id) values.push('reassign');
+  if (current.input.kind === 'course' && current.input.term_id && data.data.value?.teachers) values.push('reassign');
   if (current.state !== 'deleted') values.push('delete');
   if (task.value) values.push('dismiss');
   return values;
@@ -395,6 +405,10 @@ defineExpose({ dirty, busy, uncertain });
       @retry="load(true)"
     >
       <template v-if="entry">
+        <Alert
+v-if="data.data.value?.teachers === undefined" type="warning" show-icon
+          :message="t('page.moderation.teacher')" :description="t('page.errors.forbidden')"
+/>
         <Descriptions :column="{ xs: 1, sm: 2 }" size="small" bordered>
           <DescriptionsItem :label="t('page.moderation.contentKind')">
             {{ t(`page.moderation.kind.${entry.input.kind}`) }}

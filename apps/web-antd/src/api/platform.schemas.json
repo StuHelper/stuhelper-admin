@@ -1,0 +1,86 @@
+{
+  "Health": {
+    "type": "object",
+    "required": [
+      "status"
+    ],
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "alive",
+          "ready"
+        ]
+      }
+    }
+  },
+  "Capabilities": {
+    "type": "object",
+    "required": [
+      "api_version",
+      "capabilities"
+    ],
+    "properties": {
+      "api_version": {
+        "type": "integer",
+        "enum": [
+          1
+        ]
+      },
+      "capabilities": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "ModuleStatus": {
+    "type": "object",
+    "required": [
+      "id",
+      "state"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "disabled",
+          "starting",
+          "ready",
+          "stopping",
+          "stopped",
+          "failed"
+        ]
+      },
+      "health": {
+        "type": "string",
+        "enum": [
+          "available",
+          "unavailable",
+          "disabled"
+        ],
+        "description": "Current core health, independent of lifecycle state."
+      }
+    }
+  },
+  "Problem": {
+    "type": "object",
+    "required": [
+      "code",
+      "request_id"
+    ],
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "request_id": {
+        "type": "string"
+      }
+    }
+  }
+}

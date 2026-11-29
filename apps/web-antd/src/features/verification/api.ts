@@ -1,7 +1,9 @@
 import type { components } from '#/api/verification.gen'
 
+import verificationSchemas from '#/api/verification.schemas.json'
 import { ApiError, isUncertain } from '#/shared/api/errors'
 import { type Http, readLimited, saveBlob, segment } from '#/shared/api/http'
+import { validates } from '#/shared/api/schema'
 import { useHttp } from '#/shared/session'
 
 export type Schemas = components['schemas']
@@ -33,9 +35,8 @@ export const kinds = ['student', 'alumni', 'newcomer', 'unknown'] as const
 /** Application and credential kinds; teacher applications use the teacher form and review. */
 const recordKinds = [...kinds, 'teacher'] as const
 
-// The verification contract is YAML and private-provider owned, so its
-// response shapes are checked here field by field. The provider's shared cases
-// (contracts/verification-cases.json) run against these checks.
+// OpenAPI checks the wire shape. These additional checks enforce values and
+// relationships that the provider also exercises in its shared cases.
 const object = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const text = (v: unknown): v is string => typeof v === 'string'
 /** Lengths in Unicode code points, matching the provider's limits. */
@@ -70,7 +71,7 @@ const checks: Record<Entity, (v: Record<string, unknown>) => boolean> = {
   Application: (v) => text(v.id) && text(v.school_id) && oneOf(v.method, methods) && oneOf(v.stage, stages) && oneOf(v.kind, recordKinds) && oneOf(v.state, ['in_progress', 'pending_review', 'supplement_required', 'approved', 'rejected', 'cancelled', 'expired', 'deleted']) && count(v.revision) && instant(v.created_at) && instant(v.updated_at) && instant(v.expires_at) && text(v.credential_id) && text(v.result_code) && (v.review_note === undefined || text(v.review_note)) && (v.qualification_expires_at === undefined || optionalInstant(v.qualification_expires_at)) && (v.school_challenge === undefined || challenge(v.school_challenge)),
   Credential: (v) => text(v.id) && text(v.school_id) && oneOf(v.method, methods) && oneOf(v.stage, stages) && oneOf(v.kind, recordKinds) && oneOf(v.state, ['active', 'revoked', 'expired', 'deleted']) && text(v.student_display) && count(v.revision) && instant(v.verified_at) && optionalInstant(v.expires_at),
   IdentityMasked: masked,
-  IdentityInput: (v) => sized(v.student_id, 1, 64) && sized(v.name, 2, 100) && sized(v.document_number, 3, 32) && v.password === '' && sized(v.school_id, 0, 64) && sized(v.notice_version, 0, 64) && v.consent === true,
+  IdentityInput: () => true,
   // Real-name matching sends name and document number; school SSO sends only a password.
   VerifyInput: (v) => sized(v.student_id, 1, 64) && sized(v.name, 0, 100) && sized(v.document_number, 0, 32) && sized(v.password, 0, 256)
     && ((points(v.name as string) >= 2 && points(v.document_number as string) >= 3 && v.password === '') || (v.name === '' && v.document_number === '' && points(v.password as string) >= 1)),
@@ -96,7 +97,7 @@ const checks: Record<Entity, (v: Record<string, unknown>) => boolean> = {
 }
 
 export function parseEntity<K extends Entity>(kind: K, value: unknown): Schemas[K] {
-  if (!object(value) || !checks[kind](value)) throw new ApiError('incompatible')
+  if (!object(value) || !validates(value, verificationSchemas[kind], verificationSchemas) || !checks[kind](value)) throw new ApiError('incompatible')
   // Required fields, enumerations and instants of this schema were checked above.
   return value as Schemas[K]
 }
