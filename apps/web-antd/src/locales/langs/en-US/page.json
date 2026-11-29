@@ -2332,5 +2332,50 @@
     "attempts": "Attempts",
     "code": "Error code",
     "queued": "The event is queued for retry."
+  },
+  "readingCases": {
+    "title": "Review access cases",
+    "queueFilter": "Case status",
+    "refresh": "Refresh queue",
+    "loading": "Loading cases…",
+    "empty": "No cases match this filter.",
+    "more": "Load more cases",
+    "details": "Case details",
+    "until": "Reading access resumes at {time}",
+    "appeal": "User appeal",
+    "evidence": "Sanitized evidence",
+    "noEvidence": "No evidence is available.",
+    "coverage": "At {time}, the account reached the threshold of {count} distinct review details",
+    "audit": "Decision history",
+    "decision": "Review decision",
+    "reason": "Reason for the decision",
+    "confirmPermanent": "I confirm that this account should permanently lose access to community reviews.",
+    "retryDecision": "Retry the same decision",
+    "save": "Submit decision",
+    "refreshDetails": "Refresh case details",
+    "saved": "The decision was saved.",
+    "filter": {
+      "open": "Awaiting review or appealed",
+      "resolved": "Resolved"
+    },
+    "stage": {
+      "awaiting_review": "Awaiting review",
+      "appealed": "Appealed",
+      "resolved": "Resolved"
+    },
+    "state": {
+      "clear": "Reading allowed",
+      "temporary": "Temporarily restricted",
+      "permanent": "Permanently restricted"
+    },
+    "action": {
+      "automatic": "Automatic restriction",
+      "inspect": "View evidence",
+      "list": "View queue",
+      "appeal": "Appeal submitted",
+      "lift": "Lift restriction",
+      "uphold": "Uphold decision",
+      "permanent": "Confirm permanent restriction"
+    }
   }
 }
