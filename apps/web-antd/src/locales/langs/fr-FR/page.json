@@ -2332,5 +2332,50 @@
     "attempts": "Tentatives",
     "code": "Code d’erreur",
     "queued": "L’événement est en attente d’une nouvelle tentative."
+  },
+  "readingCases": {
+    "title": "Dossiers de restriction de lecture des avis",
+    "queueFilter": "Statut du dossier",
+    "refresh": "Actualiser la file",
+    "loading": "Chargement des dossiers…",
+    "empty": "Aucun dossier ne correspond à ce filtre.",
+    "more": "Charger plus de dossiers",
+    "details": "Détails du dossier",
+    "until": "La lecture reprend à {time}",
+    "appeal": "Recours de la personne concernée",
+    "evidence": "Éléments de preuve expurgés",
+    "noEvidence": "Aucun élément de preuve disponible.",
+    "coverage": "À {time}, le compte a atteint le seuil de {count} avis distincts consultés",
+    "audit": "Historique des décisions",
+    "decision": "Décision après examen",
+    "reason": "Motif de la décision",
+    "confirmPermanent": "Je confirme la restriction permanente de lecture des avis communautaires pour ce compte.",
+    "retryDecision": "Réessayer la même décision",
+    "save": "Enregistrer la décision",
+    "refreshDetails": "Actualiser les détails",
+    "saved": "La décision a été enregistrée.",
+    "filter": {
+      "open": "À examiner ou contestés",
+      "resolved": "Clôturés"
+    },
+    "stage": {
+      "awaiting_review": "À examiner",
+      "appealed": "Contesté",
+      "resolved": "Clôturé"
+    },
+    "state": {
+      "clear": "Lecture autorisée",
+      "temporary": "Restriction temporaire",
+      "permanent": "Restriction permanente"
+    },
+    "action": {
+      "automatic": "Restriction automatique",
+      "inspect": "Consulter les preuves",
+      "list": "Consulter la file",
+      "appeal": "Recours envoyé",
+      "lift": "Lever la restriction",
+      "uphold": "Maintenir la décision",
+      "permanent": "Confirmer la restriction permanente"
+    }
   }
 }

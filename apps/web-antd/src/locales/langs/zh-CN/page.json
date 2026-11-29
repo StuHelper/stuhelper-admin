@@ -2332,5 +2332,50 @@
     "attempts": "尝试次数",
     "code": "错误码",
     "queued": "事件已排队重试。"
+  },
+  "readingCases": {
+    "title": "社区评价禁读案件",
+    "queueFilter": "案件状态",
+    "refresh": "刷新队列",
+    "loading": "正在加载案件…",
+    "empty": "当前没有符合条件的案件。",
+    "more": "加载更多案件",
+    "details": "案件详情",
+    "until": "读取限制将于 {time} 解除",
+    "appeal": "用户申诉",
+    "evidence": "脱敏证据",
+    "noEvidence": "没有可查看的证据。",
+    "coverage": "{time} 窗口达到 {count} 条不同评价的读取门槛",
+    "audit": "处置记录",
+    "decision": "复核决定",
+    "reason": "处置原因",
+    "confirmPermanent": "我确认永久限制此账号读取社区评价。",
+    "retryDecision": "重试原决定",
+    "save": "提交决定",
+    "refreshDetails": "刷新案件详情",
+    "saved": "处置决定已保存。",
+    "filter": {
+      "open": "待复核及已申诉",
+      "resolved": "已结案"
+    },
+    "stage": {
+      "awaiting_review": "待复核",
+      "appealed": "已申诉",
+      "resolved": "已结案"
+    },
+    "state": {
+      "clear": "可读取",
+      "temporary": "临时禁读",
+      "permanent": "永久禁读"
+    },
+    "action": {
+      "automatic": "自动禁读",
+      "inspect": "查看证据",
+      "list": "查看队列",
+      "appeal": "提交申诉",
+      "lift": "解除禁读",
+      "uphold": "维持处置",
+      "permanent": "确认永久禁读"
+    }
   }
 }

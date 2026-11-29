@@ -18,6 +18,10 @@
     "README.md"
   ],
   "scenario_tests": {
+    "REVREAD-06": [
+      "tests/e2e/reading-cases.spec.mjs#confirms permanent restriction and reuses the original key after uncertainty",
+      "tests/e2e/reading-cases.spec.mjs#clears private details when case access is revoked"
+    ],
     "TERMSCOPE-ADMIN-01": [
       "apps/web-antd/src/features/verification/SchoolDataAuthorization.test.ts#shows the retained term and removes the previous status on permission denial",
       "tests/e2e/student-verification.spec.mjs#school data authorization displays the retained term for a credential"
