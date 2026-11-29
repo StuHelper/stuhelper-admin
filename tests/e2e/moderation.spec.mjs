@@ -93,7 +93,7 @@ test('moderation previews and applies multiple teachers from the review term', a
     expect(url.searchParams.get('course_id')).toBe('course-1');
     expect(url.searchParams.get('term_id')).toBe('term-1');
     const items = [1, 2].map((id) => ({
-      ...schoolObj, id: `teacher-${id}`, kind: 'teacher', name: `Professor ${id}`,
+      ...schoolObj, id: `teacher-${id}`, address_id: `teacher-address-${id}`, kind: 'teacher', name: `Professor ${id}`,
     }));
     return route.fulfill({ json: { items, next: '' } });
   });
