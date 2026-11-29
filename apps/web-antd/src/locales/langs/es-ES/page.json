@@ -2332,5 +2332,50 @@
     "attempts": "Intentos",
     "code": "Código de error",
     "queued": "El evento está en la cola de reintentos."
+  },
+  "readingCases": {
+    "title": "Casos de acceso a reseñas",
+    "queueFilter": "Estado del caso",
+    "refresh": "Actualizar la cola",
+    "loading": "Cargando casos…",
+    "empty": "No hay casos que coincidan con este filtro.",
+    "more": "Cargar más casos",
+    "details": "Detalles del caso",
+    "until": "El acceso de lectura se restablece a las {time}",
+    "appeal": "Recurso del usuario",
+    "evidence": "Pruebas con datos sensibles ocultos",
+    "noEvidence": "No hay pruebas disponibles.",
+    "coverage": "A las {time} se alcanzó el umbral de {count} reseñas distintas consultadas",
+    "audit": "Historial de decisiones",
+    "decision": "Decisión de la revisión",
+    "reason": "Motivo de la decisión",
+    "confirmPermanent": "Confirmo la restricción permanente de lectura de reseñas de la comunidad para esta cuenta.",
+    "retryDecision": "Reintentar la misma decisión",
+    "save": "Enviar decisión",
+    "refreshDetails": "Actualizar los detalles del caso",
+    "saved": "Se ha guardado la decisión.",
+    "filter": {
+      "open": "Pendientes de revisión o recurridos",
+      "resolved": "Casos resueltos"
+    },
+    "stage": {
+      "awaiting_review": "Pendiente de revisión",
+      "appealed": "Recurrido",
+      "resolved": "Resuelto"
+    },
+    "state": {
+      "clear": "Lectura permitida",
+      "temporary": "Restricción temporal",
+      "permanent": "Restricción permanente"
+    },
+    "action": {
+      "automatic": "Restricción automática",
+      "inspect": "Consultar las pruebas",
+      "list": "Consultar la cola",
+      "appeal": "Recurso enviado",
+      "lift": "Levantar la restricción",
+      "uphold": "Mantener la decisión",
+      "permanent": "Confirmar la restricción permanente"
+    }
   }
 }

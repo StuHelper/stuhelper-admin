@@ -2332,5 +2332,50 @@
     "attempts": "試行回数",
     "code": "エラーコード",
     "queued": "イベントの再試行を予約しました。"
+  },
+  "readingCases": {
+    "title": "コミュニティ評価の閲覧制限案件",
+    "queueFilter": "案件の状態",
+    "refresh": "一覧を更新",
+    "loading": "案件を読み込んでいます…",
+    "empty": "条件に一致する案件はありません。",
+    "more": "さらに案件を読み込む",
+    "details": "案件の詳細",
+    "until": "{time}に閲覧制限が解除されます",
+    "appeal": "利用者の異議申立て",
+    "evidence": "機微情報を除いた証拠",
+    "noEvidence": "閲覧できる証拠はありません。",
+    "coverage": "{time}の時間帯に、異なる評価の閲覧が基準の{count}件に達しました",
+    "audit": "処置の履歴",
+    "decision": "審査結果",
+    "reason": "処置の理由",
+    "confirmPermanent": "このアカウントのコミュニティ評価の閲覧を無期限に制限することを確認します。",
+    "retryDecision": "同じ決定を再送信",
+    "save": "決定を送信",
+    "refreshDetails": "案件の詳細を更新",
+    "saved": "決定を保存しました。",
+    "filter": {
+      "open": "審査待ち・異議申立てあり",
+      "resolved": "対応済み"
+    },
+    "stage": {
+      "awaiting_review": "審査待ち",
+      "appealed": "異議申立てあり",
+      "resolved": "対応済み"
+    },
+    "state": {
+      "clear": "閲覧可能",
+      "temporary": "一時的な閲覧制限",
+      "permanent": "無期限の閲覧制限"
+    },
+    "action": {
+      "automatic": "自動で閲覧を制限",
+      "inspect": "証拠を確認",
+      "list": "案件一覧を確認",
+      "appeal": "異議申立てを受理",
+      "lift": "閲覧制限を解除",
+      "uphold": "決定を維持",
+      "permanent": "無期限の閲覧制限を確定"
+    }
   }
 }
