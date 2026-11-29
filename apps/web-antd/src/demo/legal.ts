@@ -3,6 +3,7 @@ import type { components } from '../api/legal.gen';
 import { renderLegalDemo } from './legal-render';
 
 type Document = components['schemas']['AdminDocument'];
+type DocumentLocale = components['schemas']['DocumentLocale'];
 type Draft = components['schemas']['DraftContent'];
 type Variable = components['schemas']['Variable'];
 type PublicDocument = components['schemas']['PublicDocument'];
@@ -12,13 +13,19 @@ type Publication = Pick<PublicDocument, 'digest' | 'effective_date' | 'html'> & 
   title: string;
   variables: ReadonlyMap<string, string>;
 };
-type StoredVersion = Omit<Document, 'changed_variables' | 'digest' | 'html' | 'published_at' | 'published_by'> & {
+type LocalizedDraft = Pick<Draft, 'markdown' | 'title'> & { publication?: Publication };
+type StoredVersion = Omit<Document, 'available_locales' | 'changed_variables' | 'digest' | 'html' | 'kind' | 'locale' | 'published_at' | 'published_by' | 'require_reread'> & {
   publication?: Publication;
+  reread?: boolean;
+  translations?: Partial<Record<DocumentLocale, LocalizedDraft>>;
 };
 type Replayed = { input: string; response: Response };
 
 const root = '/api/v1/admin/legal';
 const publicRoot = '/api/v1/legal/documents';
+const locales: DocumentLocale[] = ['zh-CN', 'en-US', 'fr-FR', 'ru-RU', 'ja-JP', 'ko-KR', 'es-ES', 'ar-EG'];
+const documentKind = (slug: string) => slug === 'review-faq' ? 'help' as const : 'legal' as const;
+const available = (record: StoredVersion) => locales.filter(locale => locale === 'zh-CN' || record.translations?.[locale]);
 const actor = { issuer: 'https://demo.invalid', subject: 'demo-admin' };
 const initialDate = '2025-01-01';
 const initialTime = '2025-01-01T00:00:00.000Z';
@@ -111,13 +118,20 @@ function page<T>(items: T[], query: URLSearchParams) {
   });
 }
 
-function publicDocument(record: StoredVersion, published: Publication): PublicDocument {
+function publicDocument(record: StoredVersion, published: Publication, requested?: DocumentLocale): PublicDocument {
+  const translation = requested && record.translations?.[requested]?.publication;
+  const chosen = translation || published;
+  const kind = documentKind(record.slug);
   return {
     slug: record.slug,
     version: record.version,
-    title: published.title,
-    html: published.html,
-    digest: published.digest,
+    kind,
+    locale: translation && requested ? requested : 'zh-CN',
+    available_locales: available(record),
+    ...(kind === 'legal' ? { authoritative_locale: 'zh-CN' } : {}),
+    title: chosen.title,
+    html: chosen.html,
+    digest: chosen.digest,
     effective_date: published.effective_date,
     published_at: published.published_at,
   };
@@ -192,14 +206,22 @@ export function createDemoLegalHandler({
   let lastWrite = Promise.resolve();
   const operations = new Map<string, Replayed>();
 
-  function visibleVersion(record: StoredVersion): Document {
-    const { publication, ...version } = record;
+  function visibleVersion(record: StoredVersion, locale: DocumentLocale = 'zh-CN'): Document {
+    const { publication: canonical, reread, translations, ...version } = record;
+    const content = locale === 'zh-CN' ? record : translations?.[locale];
+    const publication = locale === 'zh-CN' ? canonical : content?.publication;
     const changed = record.status === 'published' && publication
       ? [...publication.variables].filter(([key, value]) => variables.get(key)?.value !== value)
         .map(([key]) => key).toSorted(compare)
       : [];
     return {
       ...version,
+      kind: documentKind(record.slug),
+      locale,
+      available_locales: available(record),
+      require_reread: reread ?? false,
+      title: content?.title ?? '',
+      markdown: content?.markdown ?? '',
       changed_variables: changed,
       ...(publication ? {
         digest: publication.digest,
@@ -233,7 +255,7 @@ export function createDemoLegalHandler({
       if (record.slug !== slug || !publication || new Date(publication.published_at) > now) return [];
       if (!byVersion && collection !== 'versions' &&
         (record.status !== 'published' || publication.effective_date > effectiveDay)) return [];
-      return [publicDocument(record, publication)];
+      return [publicDocument(record, publication, locales.find(locale => locale === u.searchParams.get('locale')))];
     });
     publicRows.sort((a, b) =>
       compare(b.effective_date, a.effective_date) ||
@@ -336,13 +358,15 @@ export function createDemoLegalHandler({
     });
   }
 
-  async function preview(record: StoredVersion, headers: Headers, raw: string) {
-    if (record.publication) {
+  async function preview(record: StoredVersion, locale: DocumentLocale, headers: Headers, raw: string) {
+    const localized = locale === 'zh-CN' ? record : record.translations?.[locale];
+    if (!localized && raw === '') return missing();
+    if (localized?.publication) {
       if (raw !== '') return problem('invalid_status', 409);
-      const { title, digest, html } = record.publication;
-      return json({ title, digest, html });
+      const { title, digest, html } = localized.publication;
+      return json({ title, digest, html, locale });
     }
-    let draft: Draft = record;
+    let draft: Draft | undefined = localized;
     if (raw !== '') {
       const form = formObject(raw, headers);
       if (form instanceof Response) return form;
@@ -350,10 +374,11 @@ export function createDemoLegalHandler({
       if (!content) return invalid();
       draft = content;
     }
-    const rendered = await renderLegalDemo(draft, record.version, draft.effective_date ?? '', variables);
+    if (!draft) return missing();
+    const rendered = await renderLegalDemo(draft, record.version, (locale === 'zh-CN' ? draft.effective_date : record.effective_date) ?? '', variables);
     if ('issues' in rendered) return json({ code: 'validation_failed', issues: rendered.issues }, 422);
     const { title, digest, html } = rendered;
-    return json({ title, digest, html });
+    return json({ title, digest, html, locale });
   }
 
   function documentsRoute(
@@ -368,10 +393,13 @@ export function createDemoLegalHandler({
   ) {
     if (slug !== undefined && (!slugPattern.test(slug) || slug.length > 64)) return invalid();
     if (version !== undefined && !versionPattern.test(version)) return invalid();
+    const localeParam = u.searchParams.get('locale') ?? 'zh-CN';
+    const locale = locales.find(value => value === localeParam);
+    if (!locale) return invalid();
     if (method === 'GET' && !command) {
       if (!slug || !version) return listVersions(records, u.searchParams, slug);
       const record = records.get(documentKey(slug, version));
-      return record ? json(visibleVersion(record)) : missing();
+      return record && available(record).includes(locale) ? json(visibleVersion(record, locale)) : missing();
     }
     if (!slug) return missing();
     if (method === 'POST' && !version && !command) {
@@ -398,7 +426,7 @@ export function createDemoLegalHandler({
     const key = documentKey(slug, version);
     if (method === 'POST' && command === 'preview') {
       const record = records.get(key);
-      return record ? preview(record, headers, raw) : missing();
+      return record ? preview(record, locale, headers, raw) : missing();
     }
     const editing = method === 'PUT' && !command;
     const deleting = method === 'DELETE' && !command;
@@ -406,8 +434,8 @@ export function createDemoLegalHandler({
     const archiving = method === 'POST' && command === 'archive';
     if (!editing && !deleting && !publishing && !archiving) return missing();
 
-    return mutate(u.pathname, method, headers, raw, true, async (revision) => {
-      if (!editing && raw !== '') return invalid();
+    return mutate(u.pathname + u.search, method, headers, raw, true, async (revision) => {
+      if (!editing && !publishing && raw !== '') return invalid();
       const current = records.get(key);
       if (!current) return missing();
       if (revision !== BigInt(current.revision)) return problem('revision_conflict', 409);
@@ -418,26 +446,53 @@ export function createDemoLegalHandler({
         if (form instanceof Response) return form;
         const content = draftForm(form);
         if (!content) return invalid();
-        next.title = content.title;
-        next.markdown = content.markdown;
-        next.effective_date = content.effective_date ?? undefined;
+        if (locale === 'zh-CN') {
+          next.title = content.title;
+          next.markdown = content.markdown;
+          next.effective_date = content.effective_date ?? undefined;
+        } else {
+          if (content.effective_date) return invalid();
+          next.translations = { ...next.translations, [locale]: { title: content.title, markdown: content.markdown } };
+        }
       } else if (deleting) {
         records.delete(key);
         return noContent();
       } else if (publishing) {
+        const form = formObject(raw, headers);
+        if (form instanceof Response) return form;
+        if (typeof form.require_reread !== 'boolean' || Object.keys(form).length !== 1 ||
+          (form.require_reread && documentKind(slug) !== 'help')) return invalid();
         if (!next.effective_date) {
           return json({ code: 'validation_failed', issues: [{ code: 'required', key: 'effective_date' }] }, 422);
         }
         const rendered = await renderLegalDemo(next, version, next.effective_date, variables);
         if ('issues' in rendered) return json({ code: 'validation_failed', issues: rendered.issues }, 422);
+        const missingLocales = locales.filter(locale => !available(next).includes(locale));
+        if (missingLocales.length > 0) return json({ code: 'validation_failed',
+          issues: missingLocales.map(key => ({ code: 'missing_translation', key })),
+        }, 422);
+        const publishedAt = clock().toISOString();
+        next.translations = { ...next.translations };
+        for (const locale of locales.slice(1)) {
+          const content = next.translations[locale];
+          if (!content) return invalid();
+          const localized = await renderLegalDemo(content, version, next.effective_date, variables);
+          if ('issues' in localized) return json({ code: 'validation_failed',
+            issues: localized.issues.map(issue => ({ ...issue, locale })),
+          }, 422);
+          next.translations[locale] = { ...content, publication: {
+            ...localized, effective_date: next.effective_date, published_at: publishedAt,
+          } };
+        }
         next.status = 'published';
-        next.publication = { ...rendered, effective_date: next.effective_date, published_at: clock().toISOString() };
+        next.reread = form.require_reread;
+        next.publication = { ...rendered, effective_date: next.effective_date, published_at: publishedAt };
       } else {
         next.status = 'archived';
       }
       next.revision = ++documentRevision;
       records.set(key, next);
-      return json(visibleVersion(next));
+      return json(visibleVersion(next, editing ? locale : 'zh-CN'));
     });
   }
 

@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import type { DocumentLocale } from './api';
+
 import { computed } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-const props = defineProps<{ digest: string; html: string }>();
+const props = defineProps<{ digest: string; html: string; locale: DocumentLocale }>();
 const { t } = useI18n();
 
 // The frame has an opaque origin and cannot run scripts, open popups, submit
@@ -22,7 +24,7 @@ const srcdoc = computed(() => `<!doctype html>
   th, td { padding: .375rem; border: 1px solid GrayText; text-align: start; }
   pre { white-space: pre-wrap; }
 </style>
-<body dir="auto">${props.html}</body>`);
+<body lang="${props.locale}" dir="${props.locale === 'ar-EG' ? 'rtl' : 'ltr'}">${props.html}</body>`);
 </script>
 
 <template>

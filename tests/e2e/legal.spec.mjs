@@ -16,6 +16,10 @@ const digest = 'a'.repeat(64);
 const publishedAt = '2026-01-01T00:00:00Z';
 const markdown = '# Service terms\n\nOperated by {{service_operator}}.';
 const termsDraft = {
+  available_locales: ['zh-CN', 'en-US', 'fr-FR', 'ru-RU', 'ja-JP', 'ko-KR', 'es-ES', 'ar-EG'],
+  locale: 'zh-CN',
+  kind: 'legal',
+  require_reread: false,
   slug: 'terms',
   title: 'Terms draft',
   version: '3.1',
@@ -53,15 +57,17 @@ const legalVariable = {
 };
 
 function labels(info) {
-  return JSON.parse(
-    readFileSync(
-      new URL(
-        `../../apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,
-        import.meta.url,
-      ),
+  const locale = info.project.metadata.locale;
+  const from = (name) =>
+    JSON.parse(readFileSync(
+      new URL(`../../apps/web-antd/src/locales/langs/${locale}/${name}.json`, import.meta.url),
       'utf8',
-    ),
-  );
+    ));
+  const page = from('page');
+  const siteDocuments = from('siteDocuments');
+  page.legal.documents.title = siteDocuments.title;
+  page.menu.legalDocuments = siteDocuments.title;
+  return page;
 }
 
 function format(label, fields) {
@@ -82,6 +88,10 @@ function metadata({ html: _html, markdown: _markdown, ...rest }) {
 
 function liveVersion(document) {
   return {
+    available_locales: document.available_locales,
+    locale: document.locale,
+    kind: document.kind,
+    authoritative_locale: 'zh-CN',
     digest: document.digest,
     effective_date: document.effective_date,
     html: document.html,
@@ -305,11 +315,13 @@ test('legal draft saves, validates and isolates preview, then publishes after co
         json:
           savedPreviews > 2
             ? {
+                locale: 'zh-CN',
                 title: 'Changed service terms',
                 html: newerHtml,
                 digest: changedDigest,
               }
             : {
+                locale: 'zh-CN',
                 title: 'Rendered service terms',
                 html: `${renderedHtml}<script>document.body.dataset.previewRan = 'true'</script>`,
                 digest,
@@ -419,7 +431,7 @@ test('legal draft saves, validates and isolates preview, then publishes after co
   expect(state.writes[1]).toMatchObject({
     method: 'POST',
     path: `${docPath}/publish`,
-    body: null,
+    body: { require_reread: false },
     ifMatch: '"5"',
   });
   expect(state.writes[1].key).not.toBe(state.writes[0].key);
@@ -712,6 +724,10 @@ test('published legal versions expose changed variables, copy to drafts and arch
       const { effective_date, ...body } = request.body;
       copied = {
         ...body,
+        available_locales: ['zh-CN'],
+        locale: 'zh-CN',
+        kind: 'legal',
+        require_reread: false,
         slug: source.slug,
         status: 'draft',
         revision: 1,
