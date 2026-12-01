@@ -160,8 +160,8 @@ test('moderation decision panel shows target course and term, highlights propose
   await schoolSession(page);
   const all = catalogue(info);
   const entry = {
-    id: 'entry-1',
-    root_id: 'entry-1',
+    id: 'EnTrY0000001',
+    root_id: 'EnTrY0000001',
     school_id: 'school',
     input: {
       kind: 'course',
@@ -186,7 +186,7 @@ test('moderation decision panel shows target course and term, highlights propose
     school_id: 'school',
     content_kind: 'review',
     submission: {
-      object_id: 'entry-1',
+      object_id: 'EnTrY0000001',
       kind: 'edit_request',
       reason: 'Update after midterm',
       proposed_body: 'Pace is balanced and homework is manageable.',
@@ -306,7 +306,7 @@ test('moderation decision panel shows target course and term, highlights propose
     page.waitForResponse((response) => {
       const url = new URL(response.url());
       return (
-        url.pathname === '/api/v1/reviews/admin/entries/entry-1/history' &&
+        url.pathname === '/api/v1/reviews/admin/entries/EnTrY0000001/history' &&
         url.searchParams.get('before') === '6' &&
         response.ok()
       );

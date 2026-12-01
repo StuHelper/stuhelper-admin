@@ -190,7 +190,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
               author_handle: 'stu-1',
               created_at: '2026-11-18T00:00:00Z',
               featured: false,
-              id: 'entry-1',
+              id: 'EnTrY0000001',
               input: {
                 body: 'Pending review text',
                 kind: 'course',
@@ -201,7 +201,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
               },
               published_at: null,
               revision: 1,
-              root_id: 'entry-1',
+              root_id: 'EnTrY0000001',
               school_id: 'buaa',
               state: 'pending',
             },

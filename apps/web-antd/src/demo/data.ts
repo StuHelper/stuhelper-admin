@@ -59,39 +59,39 @@ let aliasAt = 0
 const author = (name?: string) => (name ? { anonymous: false, handle: name, profile: { name } } : { anonymous: true, handle: aliases[aliasAt++ % aliases.length]! })
 type Row = [id: string, target: string, term: string, teacher: string, title: string, body: string, ratings: number[], up: number, down: number, days: number, who?: string, featured?: boolean]
 const rows: Row[] = [
-  ['r1', 'c3', 't-26s', 'p3', '实验很硬核，但学完真的会写代码', '许老师讲课节奏偏快，建议提前看一遍讲义。五次上机实验难度递增，最后的图算法实验花了我整整一个周末。考试题目和作业风格一致，只要把实验自己做完，分数不会差。\n\n如果你已经刷过一些题，这门课会很舒服。零基础的同学前四周要多花时间，助教答疑很及时，别不好意思问。', [5, 5, 4, 5, 3], 128, 4, 3, undefined, true],
-  ['r2', 'c3', 't-25f', 'p3', '作业量大，收获也大', '每周一次书面作业加一次上机。推荐配合课本习题复习，期末重点在树和图。', [4, 4, 4, 5, 4], 64, 2, 40, '航小北'],
-  ['r3', 'c1', 't-26s', 'p1', '板书清楚，跟上就不会掉队', '林老师每节课都从上节内容带着回顾，推导过程写得很全。习题课非常值得去，期中前把极限和微分练熟，后面会轻松很多。', [5, 5, 4, 4, 3], 212, 6, 20, undefined, true],
-  ['r4', 'c1', 't-25f', 'p2', '更偏直观理解，适合想搞懂原理的同学', '周老师喜欢画图解释概念，考试题目比较灵活。只背公式不够，需要自己多想一步。', [4, 5, 5, 4, 3], 87, 5, 60],
-  ['r5', 'c2', 't-26s', 'p2', '几何直观讲得特别好', '特征值那一章讲得让我第一次真正看懂了。作业不多，但期末有几道证明题要注意。', [5, 5, 3, 2, 4], 96, 1, 18, '不周山'],
-  ['r6', 'c4', 't-26s', 'p4', '课程设计是这门课的灵魂', '从 bootloader 一路写到文件系统，强度很高，建议组队前先商量好分工。期末考试反而不算难。陈老师对同学的设计思路很有耐心。', [5, 5, 5, 5, 3], 176, 8, 25],
-  ['r7', 'c5', 't-26s', 'p5', '案例多，公式也多', '沈老师会用实际系统引入理论，比纯推导好懂。根轨迹和频域部分需要多练。', [4, 4, 4, 3, 3], 41, 2, 33],
-  ['r8', 'c6', 't-25f', 'p6', '最有意思的选修之一', '课程以小组设计无人机为主线，结课要飞起来。考核压力不大，做项目很快乐。', [5, 5, 2, 2, 5], 73, 0, 70, '云上'],
-  ['r9', 'c10', 't-26s', 'p9', '项目自由度高，理论不算轻松', '可以自选课题，老师会认真给建议。推导部分需要一定数学基础，建议先修好线代和概率。', [5, 4, 4, 4, 4], 118, 3, 12, undefined, true],
-  ['r10', 'c11', 't-26s', 'p6', '轻松又长见识', '每周一个主题，还有参观实验室的机会。作业是两篇小论文。', [5, 5, 1, 1, 5], 59, 1, 9],
-  ['r11', 'c8', 't-26s', 'p8', '作业适中，答疑很及时', '叶老师会在课程群里解答问题。卷积和傅里叶部分是难点，提前预习效果好。', [4, 4, 4, 3, 4], 33, 1, 15],
-  ['r12', 'c7', 't-25f', 'p7', '推导量很大，但很系统', '考试重推导，建议把课上例题完整做一遍。', [4, 4, 5, 4, 3], 22, 2, 80],
-  ['r13', 'c9', 't-26s', 'p2', '题目比想象中难', '电磁学部分需要多刷题，平时分占比不低，别缺勤。', [3, 4, 4, 4, 3], 28, 2, 26],
-  ['r14', 'c12', 't-26s', 'p10', '史料讲得很有意思', '苏老师上课不念 PPT，结课论文给分比较公道。', [4, 4, 2, 2, 4], 19, 0, 11],
-  ['r15', 'p3', '', '', '讲得快但讲得透', '许老师对问题的回答很有条理，课后邮件也会回复。', [5, 0, 0, 0, 0], 42, 1, 16, '航小北'],
-  ['r16', 'c10', 't-26s', 'p9', '我写的：适合想做项目的同学', '我们组做了一个校园图像分类，老师给了不少建议。', [5, 4, 4, 4, 4], 12, 0, 6, '小航同学'],
+  ['Rv0000000001', 'c3', 't-26s', 'p3', '实验很硬核，但学完真的会写代码', '许老师讲课节奏偏快，建议提前看一遍讲义。五次上机实验难度递增，最后的图算法实验花了我整整一个周末。考试题目和作业风格一致，只要把实验自己做完，分数不会差。\n\n如果你已经刷过一些题，这门课会很舒服。零基础的同学前四周要多花时间，助教答疑很及时，别不好意思问。', [5, 5, 4, 5, 3], 128, 4, 3, undefined, true],
+  ['Rv0000000002', 'c3', 't-25f', 'p3', '作业量大，收获也大', '每周一次书面作业加一次上机。推荐配合课本习题复习，期末重点在树和图。', [4, 4, 4, 5, 4], 64, 2, 40, '航小北'],
+  ['Rv0000000003', 'c1', 't-26s', 'p1', '板书清楚，跟上就不会掉队', '林老师每节课都从上节内容带着回顾，推导过程写得很全。习题课非常值得去，期中前把极限和微分练熟，后面会轻松很多。', [5, 5, 4, 4, 3], 212, 6, 20, undefined, true],
+  ['Rv0000000004', 'c1', 't-25f', 'p2', '更偏直观理解，适合想搞懂原理的同学', '周老师喜欢画图解释概念，考试题目比较灵活。只背公式不够，需要自己多想一步。', [4, 5, 5, 4, 3], 87, 5, 60],
+  ['Rv0000000005', 'c2', 't-26s', 'p2', '几何直观讲得特别好', '特征值那一章讲得让我第一次真正看懂了。作业不多，但期末有几道证明题要注意。', [5, 5, 3, 2, 4], 96, 1, 18, '不周山'],
+  ['Rv0000000006', 'c4', 't-26s', 'p4', '课程设计是这门课的灵魂', '从 bootloader 一路写到文件系统，强度很高，建议组队前先商量好分工。期末考试反而不算难。陈老师对同学的设计思路很有耐心。', [5, 5, 5, 5, 3], 176, 8, 25],
+  ['Rv0000000007', 'c5', 't-26s', 'p5', '案例多，公式也多', '沈老师会用实际系统引入理论，比纯推导好懂。根轨迹和频域部分需要多练。', [4, 4, 4, 3, 3], 41, 2, 33],
+  ['Rv0000000008', 'c6', 't-25f', 'p6', '最有意思的选修之一', '课程以小组设计无人机为主线，结课要飞起来。考核压力不大，做项目很快乐。', [5, 5, 2, 2, 5], 73, 0, 70, '云上'],
+  ['Rv0000000009', 'c10', 't-26s', 'p9', '项目自由度高，理论不算轻松', '可以自选课题，老师会认真给建议。推导部分需要一定数学基础，建议先修好线代和概率。', [5, 4, 4, 4, 4], 118, 3, 12, undefined, true],
+  ['Rv0000000010', 'c11', 't-26s', 'p6', '轻松又长见识', '每周一个主题，还有参观实验室的机会。作业是两篇小论文。', [5, 5, 1, 1, 5], 59, 1, 9],
+  ['Rv0000000011', 'c8', 't-26s', 'p8', '作业适中，答疑很及时', '叶老师会在课程群里解答问题。卷积和傅里叶部分是难点，提前预习效果好。', [4, 4, 4, 3, 4], 33, 1, 15],
+  ['Rv0000000012', 'c7', 't-25f', 'p7', '推导量很大，但很系统', '考试重推导，建议把课上例题完整做一遍。', [4, 4, 5, 4, 3], 22, 2, 80],
+  ['Rv0000000013', 'c9', 't-26s', 'p2', '题目比想象中难', '电磁学部分需要多刷题，平时分占比不低，别缺勤。', [3, 4, 4, 4, 3], 28, 2, 26],
+  ['Rv0000000014', 'c12', 't-26s', 'p10', '史料讲得很有意思', '苏老师上课不念 PPT，结课论文给分比较公道。', [4, 4, 2, 2, 4], 19, 0, 11],
+  ['Rv0000000015', 'p3', '', '', '讲得快但讲得透', '许老师对问题的回答很有条理，课后邮件也会回复。', [5, 0, 0, 0, 0], 42, 1, 16, '航小北'],
+  ['Rv0000000016', 'c10', 't-26s', 'p9', '我写的：适合想做项目的同学', '我们组做了一个校园图像分类，老师给了不少建议。', [5, 4, 4, 4, 4], 12, 0, 6, '小航同学'],
 ]
-const stateFor = (id: string) => (id === 'r16' ? { mine: true, can_edit: true } : { mine: false, can_edit: false })
+const stateFor = (id: string) => (id === 'Rv0000000016' ? { mine: true, can_edit: true } : { mine: false, can_edit: false })
 export const reviews = rows.map(([id, target_id, term_id, teacher_id, title, body, ratings, upvotes, downvotes, days, who, featured]) => ({
   id, root_id: id, kind: target_id.startsWith('p') ? 'mentor' : 'course', school_id: SCHOOL, target_id, ...(term_id ? { term_id } : {}), ...(teacher_id ? { teacher_ids: [teacher_id] } : {}), title, body, ratings, preview: false, author: author(who), revision: 1, published_at: ago(days), upvotes, downvotes, my_vote: 0, state: 'published', ...(featured ? { featured } : {}), ...stateFor(id),
 }))
 export const replies = [
-  { root: 'r1', who: '不周山', body: '同意，图算法那个实验确实要预留足够时间。', days: 2 },
-  { root: 'r1', who: '', body: '请问零基础选这个老师的班合适吗？', days: 2 },
-  { root: 'r1', who: '航小北', body: '合适，但前四周多投入一些，助教很耐心。', days: 1 },
-  { root: 'r3', who: '', body: '习题课真的很有用，强烈推荐。', days: 10 },
-].map((r, i) => ({ id: `reply-${i}`, root_id: r.root, parent_id: r.root, kind: 'reply', school_id: SCHOOL, target_id: r.root, title: '', body: r.body, ratings: [0, 0, 0, 0, 0], preview: false, author: author(r.who), revision: 1, published_at: ago(r.days), upvotes: i, downvotes: 0, my_vote: 0, mine: false, state: 'published', can_edit: false }))
+  { root: 'Rv0000000001', who: '不周山', body: '同意，图算法那个实验确实要预留足够时间。', days: 2 },
+  { root: 'Rv0000000001', who: '', body: '请问零基础选这个老师的班合适吗？', days: 2 },
+  { root: 'Rv0000000001', who: '航小北', body: '合适，但前四周多投入一些，助教很耐心。', days: 1 },
+  { root: 'Rv0000000003', who: '', body: '习题课真的很有用，强烈推荐。', days: 10 },
+].map((r, i) => ({ id: `Rp${String(i).padStart(10, '0')}`, root_id: r.root, parent_id: r.root, kind: 'reply', school_id: SCHOOL, target_id: r.root, title: '', body: r.body, ratings: [0, 0, 0, 0, 0], preview: false, author: author(r.who), revision: 1, published_at: ago(r.days), upvotes: i, downvotes: 0, my_vote: 0, mine: false, state: 'published', can_edit: false }))
 export const drafts = [
   { id: 'dr1', revision: 2, input: { kind: 'course', target_id: 'c5', term_id: 't-26s', teacher_id: 'p5', title: '控制原理的学习建议', body: '还没写完：想说说根轨迹……', ratings: [4, 4, 0, 0, 0], signed: false }, withdrawn: false },
 ]
 export const tasks = [
-  { id: 'tk1', school_id: SCHOOL, content_kind: 'review', submission: { object_id: 'r16', kind: 'review', reason: 'content_review', evidence: [] }, object_revision: 1, revision: 2, state: 'decided', created_at: ago(7), updated_at: ago(6), can_appeal: false },
-  { id: 'tk2', school_id: SCHOOL, content_kind: 'review', submission: { object_id: 'r13', kind: 'report', reason: '评价内容涉及人身攻击', evidence: [] }, object_revision: 1, revision: 1, state: 'waiting', created_at: ago(1), updated_at: ago(1), can_appeal: false },
+  { id: 'tk1', school_id: SCHOOL, content_kind: 'review', submission: { object_id: 'Rv0000000016', kind: 'review', reason: 'content_review', evidence: [] }, object_revision: 1, revision: 2, state: 'decided', created_at: ago(7), updated_at: ago(6), can_appeal: false },
+  { id: 'tk2', school_id: SCHOOL, content_kind: 'review', submission: { object_id: 'Rv0000000013', kind: 'report', reason: '评价内容涉及人身攻击', evidence: [] }, object_revision: 1, revision: 1, state: 'waiting', created_at: ago(1), updated_at: ago(1), can_appeal: false },
 ]
 export const statDims = (r: number[]) => r.map((level, i) => ({ level, samples: 18 + ((level * 37 + i * 11) % 60), courses: 1 }))
 

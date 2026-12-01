@@ -165,7 +165,7 @@ describe('demo server contract alignment', () => {
     expect(parseSaved(await saved.response.json())).toEqual({ ok: true });
 
     const attribution = await call(
-      '/api/v1/reviews/admin/entries/r3/attribution',
+      '/api/v1/reviews/admin/entries/Rv0000000003/attribution',
       'POST',
       { teacher_ids: ['p1', 'p2'] },
     );
