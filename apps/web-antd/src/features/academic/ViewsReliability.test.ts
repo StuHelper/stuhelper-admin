@@ -113,6 +113,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
     let termOutage = true;
     let termsEmpty = true;
     let reviewTaskState: 'applied' | 'decided' | 'waiting' = 'waiting';
+    const reviewId = 'EnTrY0000001';
 
     const makeTask = (id: string, contentKind: string, state = 'waiting') => ({
       content_kind: contentKind,
@@ -125,7 +126,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
       submission: {
         evidence: [],
         kind: 'review',
-        object_id: contentKind === 'resource' ? 'resource:ver-1' : `rev-${id}`,
+        object_id: contentKind === 'resource' ? 'resource:ver-1' : reviewId,
         reason: 'content_review',
       },
       updated_at: '2026-11-18T00:00:00Z',
@@ -190,7 +191,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
               author_handle: 'stu-1',
               created_at: '2026-11-18T00:00:00Z',
               featured: false,
-              id: 'EnTrY0000001',
+              id: reviewId,
               input: {
                 body: 'Pending review text',
                 kind: 'course',
@@ -201,7 +202,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
               },
               published_at: null,
               revision: 1,
-              root_id: 'EnTrY0000001',
+              root_id: reviewId,
               school_id: 'buaa',
               state: 'pending',
             },
