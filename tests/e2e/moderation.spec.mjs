@@ -12,6 +12,7 @@ const catalogue = (info) =>
     ),
   );
 const base = 'http://127.0.0.1:18786';
+const entryId = 'EnTrY0000001';
 
 const makeEntry = (id, overrides = {}) => ({
   id,
@@ -78,8 +79,8 @@ function mockCatalogSchool(page) {
 test('moderation previews and applies multiple teachers from the review term', async ({ page }, info) => {
   await schoolSession(page);
   const all = catalogue(info);
-  const task = makeTask('reviewux-task', 'entry-1');
-  const entry = makeEntry('entry-1', { state: 'published' });
+  const task = makeTask('reviewux-task', entryId);
+  const entry = makeEntry(entryId, { state: 'published' });
   let previewBody;
   let decisionBody;
   await page.route('**/api/v1/catalog/objects**', (route) => {
@@ -99,6 +100,8 @@ test('moderation previews and applies multiple teachers from the review term', a
   });
   await page.route('**/api/v1/reviews/admin/entries/**', (route) => {
     const request = route.request();
+    const target = new URL(request.url()).pathname.split('/')[6];
+    expect(target).toBe(entryId);
     if (request.url().includes('/attribution')) {
       previewBody = request.postDataJSON();
       return route.fulfill({ json: { revision: 2, evidence_revision: 'reviewux-evidence', teacher_ids: previewBody.teacher_ids, previous_teacher_ids: ['teacher-1'] } });
@@ -133,7 +136,7 @@ test('moderation previews and applies multiple teachers from the review term', a
   await drawer.getByLabel(all.moderation.reason, { exact: true }).fill('Confirmed both teachers');
   await drawer.getByRole('button', { name: all.moderation.applyDecision, exact: true }).click();
   await expect.poll(() => decisionBody).toMatchObject({ decision: {
-    action: 'reassign', evidence_revision: 'reviewux-evidence', teacher_ids: ['teacher-1', 'teacher-2'],
+    action: 'reassign', object_id: entryId, evidence_revision: 'reviewux-evidence', teacher_ids: ['teacher-1', 'teacher-2'],
   } });
 });
 
@@ -198,7 +201,7 @@ test('queue batch preview applies decisions per item and content view handles un
       });
       return route.fulfill({
         json: {
-          ...makeTask('task-direct', 'entry-1'),
+          ...makeTask('task-direct', entryId),
           state: 'applied',
           revision: 4,
           decision: body.decision,
@@ -209,19 +212,19 @@ test('queue batch preview applies decisions per item and content view handles un
       return route.fulfill({ json: [] });
     }
     return route.fulfill({
-      json: applied ? [] : [makeTask('t-1', 'entry-1')],
+      json: applied ? [] : [makeTask('t-1', entryId)],
     });
   });
   await page.route('**/api/v1/reviews/admin/entries**', (route) => {
     const u = new URL(route.request().url());
     if (u.pathname.endsWith('/history')) {
-      return route.fulfill({ json: [makeEntry('entry-1')] });
+      return route.fulfill({ json: [makeEntry(entryId)] });
     }
-    if (u.pathname.endsWith('/entry-1')) {
-      return route.fulfill({ json: makeEntry('entry-1') });
+    if (u.pathname.endsWith(`/${entryId}`)) {
+      return route.fulfill({ json: makeEntry(entryId) });
     }
     return route.fulfill({
-      json: { items: [makeEntry('entry-1')], next: '' },
+      json: { items: [makeEntry(entryId)], next: '' },
     });
   });
 
@@ -261,7 +264,7 @@ test('queue batch preview applies decisions per item and content view handles un
   await page.goto(
     `${base}/moderation/content?lang=${info.project.metadata.locale}`,
   );
-  const row = page.getByRole('row').filter({ hasText: 'Review entry-1' });
+  const row = page.getByRole('row').filter({ hasText: `Review ${entryId}` });
   await expect(
     row.getByText(all.common.notProvided, { exact: true }),
   ).toBeVisible();
@@ -402,7 +405,7 @@ test('a moderator rejects the selected follow-up without deciding its sibling or
   await schoolSession(page);
   await mockCatalogSchool(page);
   const messages = catalogue(info);
-  const entry = makeEntry('post', {
+  const entry = makeEntry('PoSt00000001', {
     state: 'published',
     appends: ['first', 'second'].map(id => ({ id, body: `Follow-up ${id}`, state: 'published', review_requested: true, created_at: '2026-11-19T00:00:00Z' })),
   });
@@ -427,7 +430,7 @@ test('a moderator rejects the selected follow-up without deciding its sibling or
     }
     return route.fulfill({ json: task ?? tasks });
   });
-  await page.route('**/api/v1/reviews/admin/entries/post**', route => {
+  await page.route('**/api/v1/reviews/admin/entries/PoSt00000001**', route => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/history')) return route.fulfill({ json: [] });
     expect(url.searchParams.get('include_appends')).toBe('true');
@@ -484,7 +487,7 @@ test('the queue shows each task category and filters by a chosen category', asyn
     }
     if (u.pathname !== '/api/v1/moderation/tasks') return route.fallback();
     queries.push(u.searchParams.get('category') ?? '');
-    const categorised = { ...makeTask('task-1', 'entry-1'), submission: { ...makeTask('task-1', 'entry-1').submission, category: 'privacy_leak' } };
+    const categorised = { ...makeTask('task-1', entryId), submission: { ...makeTask('task-1', entryId).submission, category: 'privacy_leak' } };
     const plain = makeTask('task-2', 'entry-2');
     return route.fulfill({ json: u.searchParams.get('category') ? [categorised] : [categorised, plain] });
   });

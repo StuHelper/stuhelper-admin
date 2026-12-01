@@ -90,13 +90,13 @@ const task = (
   can_appeal: false,
 });
 const tasks = [
-  task('m1', 'r13', 'report', '评价内容涉及人身攻击', 'course', 'waiting', 0, 'personal_attack'),
-  task('m2', 'r7', 'review', 'content_review', 'course', 'waiting', 0),
-  task('m3', 'r5', 'edit_request', '想修改评价中的错别字', 'course', 'waiting', 1),
-  task('m4', 'r11', 'appeal', '我认为隐藏决定有误，内容属实', 'course', 'waiting', 2),
+  task('m1', 'Rv0000000013', 'report', '评价内容涉及人身攻击', 'course', 'waiting', 0, 'personal_attack'),
+  task('m2', 'Rv0000000007', 'review', 'content_review', 'course', 'waiting', 0),
+  task('m3', 'Rv0000000005', 'edit_request', '想修改评价中的错别字', 'course', 'waiting', 1),
+  task('m4', 'Rv0000000011', 'appeal', '我认为隐藏决定有误，内容属实', 'course', 'waiting', 2),
   task('m5', 'resource:x8-v1', 'review', 'content_review', 'resource', 'waiting', 0),
   task('m6', 'resource:x4-v1', 'report', '疑似未经授权转载', 'resource', 'waiting', 1, 'copyright'),
-  task('m7', 'r2', 'report', '广告内容', 'course', 'failed', 3, 'spam'),
+  task('m7', 'Rv0000000002', 'report', '广告内容', 'course', 'failed', 3, 'spam'),
   task('m8', 'teacher-homepage:p3', 'report', '主页展示了不应公开的联系方式。', 'teacher_homepage', 'waiting', 1, 'privacy_leak'),
 ];
 const complaintReplays = new Map<string, { body: string; result: DemoTask }>();
