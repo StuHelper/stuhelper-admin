@@ -41,6 +41,8 @@
     "legalVariables": "Variables des documents juridiques"
   },
   "common": {
+    "timeZoneInput": "Saisissez l’heure dans le fuseau {zone}.",
+    "invalidWallTime": "Choisissez une heure qui existe dans le fuseau {zone}.",
     "all": "Tous",
     "cancel": "Annuler",
     "choose": "Choisir",

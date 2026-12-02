@@ -41,6 +41,8 @@
     "legalVariables": "法的文書の変数"
   },
   "common": {
+    "timeZoneInput": "{zone}の時刻で入力してください。",
+    "invalidWallTime": "{zone}に存在する時刻を選んでください。",
     "all": "すべて",
     "cancel": "キャンセル",
     "choose": "選択してください",

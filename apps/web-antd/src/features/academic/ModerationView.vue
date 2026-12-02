@@ -32,6 +32,7 @@ import {
 import { errorCode } from '#/shared/api/errors';
 import { useMutation, usePaged } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
+import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -56,6 +57,7 @@ import { violationCategories } from './violationCategories';
 const props = defineProps<{ mode: 'content' | 'queue' }>();
 const { t, te } = useI18n();
 const format = useFormat();
+const { invalid, toInstant, zone } = useDateTimeInput();
 const errorText = useErrorText();
 const api = useAcademicAdmin();
 const school = useCampusId();
@@ -68,6 +70,7 @@ const filters = reactive({
   category: '',
   range: undefined as [string, string] | undefined,
 });
+const invalidRange = computed(() => invalid(...(filters.range ?? [])));
 interface Selection {
   entryId?: string;
   taskId?: string;
@@ -79,14 +82,18 @@ const panelBusy = ref(false);
 const panelDirty = ref(false);
 
 const maxSkippedEmptyPages = 5;
-let appliedFilters = { ...filters };
+function selectedFilters() {
+  const [from, until] = filters.range?.map(value => toInstant(value)) ?? [];
+  return { ...filters, from, until };
+}
+let appliedFilters = selectedFilters();
 
 const rows = usePaged<AdminEntry | Task>(async (after, signal) => {
   if (!school.value) return { items: [], next: '' };
   // Keep the submitted filters paired with their pagination cursor.
-  if (!after) appliedFilters = { ...filters };
+  if (!after) appliedFilters = selectedFilters();
   if (props.mode === 'queue') {
-    const [from, until] = appliedFilters.range ?? [];
+    const { from, until } = appliedFilters;
     const query = {
       school_id: school.value,
       state: appliedFilters.state,
@@ -355,7 +362,7 @@ const entryColumns = computed(() => [
         <Form
           :layout="compactFilters ? 'vertical' : 'inline'"
           class="moderation-filters flex flex-wrap gap-y-3"
-          @submit.prevent="rows.reload()"
+          @submit.prevent="!invalidRange && rows.reload()"
         >
           <FormItem :label="t('page.common.status')" html-for="moderationview-field-1">
             <Select
@@ -420,6 +427,8 @@ id="moderationview-field-3"
             <FormItem
               :label="t('page.moderation.timeRange')"
               class="moderation-filters-wide max-w-full"
+              :extra="t('page.common.timeZoneInput', { zone })"
+              :help="invalidRange ? t('page.common.invalidWallTime', { zone }) : undefined"
               html-for="moderationview-field-4"
             >
               <DatePicker.RangePicker
@@ -427,7 +436,7 @@ id="moderationview-field-3"
                 v-model:value="filters.range"
                 class="moderation-range w-full max-w-full md:w-auto"
                 show-time
-                value-format="YYYY-MM-DDTHH:mm:ssZ"
+                :value-format="wallTimeFormat"
                 :disabled="locked"
               />
             </FormItem>
@@ -436,7 +445,7 @@ id="moderationview-field-3"
             <Button
               type="primary"
               html-type="submit"
-              :disabled="locked || !school"
+              :disabled="locked || !school || invalidRange"
               >
 {{ t('page.common.search') }}
 </Button>

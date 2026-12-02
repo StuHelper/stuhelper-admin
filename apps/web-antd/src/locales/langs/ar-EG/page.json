@@ -41,6 +41,8 @@
     "legalVariables": "متغيرات المستندات القانونية"
   },
   "common": {
+    "timeZoneInput": "أدخل الوقت حسب منطقة {zone}.",
+    "invalidWallTime": "اختر وقتًا موجودًا في منطقة {zone}.",
     "all": "الكل",
     "cancel": "إلغاء",
     "choose": "اختر",

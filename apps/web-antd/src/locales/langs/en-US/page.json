@@ -41,6 +41,8 @@
     "legalVariables": "Legal document variables"
   },
   "common": {
+    "timeZoneInput": "Enter the time in {zone}.",
+    "invalidWallTime": "Choose a time that exists in {zone}.",
     "all": "All",
     "cancel": "Cancel",
     "choose": "Choose",

@@ -41,6 +41,8 @@
     "legalVariables": "Variables de documentos legales"
   },
   "common": {
+    "timeZoneInput": "Introduce la hora de {zone}.",
+    "invalidWallTime": "Elige una hora que exista en {zone}.",
     "all": "Todos",
     "cancel": "Cancelar",
     "choose": "Elegir",

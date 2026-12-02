@@ -122,6 +122,11 @@
       "tests/e2e/open-platform.spec.mjs#the approval form rejects zero daily quota and token life beyond the grant",
       "tests/e2e/open-platform.spec.mjs#the pending queue uses the server filter and opens overdue acknowledgements"
     ],
+    "I18N-04": [
+      "tests/e2e/access.spec.mjs#submits audit dates as instants in the application time zone",
+      "apps/web-antd/src/shared/date-time-input.test.ts#converts the same wall time to different instants in Shanghai and London across calendar days",
+      "apps/web-antd/src/shared/date-time-input.test.ts#rejects nonexistent local times and chooses the earlier instant when a time is repeated"
+    ],
     "I18N-09": [
       "tests/e2e/layout-shell.spec.mjs#choosing a language keeps the deep link and writing direction after refresh"
     ],

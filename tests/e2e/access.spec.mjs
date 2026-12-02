@@ -84,3 +84,21 @@ test('the operation log merges modules and names the modules that could not answ
   await page.getByRole('button', { name: all.common.search, exact: true }).click();
   await expect.poll(() => state.reads.at(-1)).toBe('/operations?actor=admin-1&limit=50');
 });
+
+test.describe('operation log time zone', () => {
+  test.use({ timezoneId: 'UTC' });
+
+  test('submits audit dates as instants in the application time zone', async ({ page }, info) => {
+    const { audit, common } = catalogue(info);
+    const state = await server(page);
+    await page.goto(`${base}/system/audit?lang=${info.project.metadata.locale}`);
+    const from = page.locator('#audit-from');
+    await from.click();
+    await from.fill('2026-12-02 02:31:09');
+    await from.press('Enter');
+    await page.getByRole('button', { name: common.search, exact: true }).click();
+    await expect.poll(() => new URL(state.reads.at(-1), base).searchParams.get('from'))
+      .toBe('2026-12-01T18:31:09.000Z');
+    await expect(page.getByText(fill(common.timeZoneInput, { zone: 'Asia/Shanghai' }), { exact: true })).toHaveCount(2);
+  });
+});

@@ -41,6 +41,8 @@
     "legalVariables": "法律文件变量"
   },
   "common": {
+    "timeZoneInput": "输入时间采用 {zone}。",
+    "invalidWallTime": "此时间在 {zone} 不存在，请换一个时间。",
     "all": "全部",
     "cancel": "取消",
     "choose": "请选择",

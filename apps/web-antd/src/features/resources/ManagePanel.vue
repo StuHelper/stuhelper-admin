@@ -10,6 +10,7 @@ import { Alert, Button, DatePicker, Descriptions, DescriptionsItem, Divider, For
 import PricePanel from '#/features/billing/PricePanel.vue';
 import { useCapabilities } from '#/shared/capabilities';
 import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
+import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { isValidModerationReason } from '#/shared/ui/moderation-reason';
@@ -29,6 +30,7 @@ const emit = defineEmits<{ changed: []; pending: [busy: boolean] }>();
 const { t, locale } = useI18n();
 const capabilities = useCapabilities();
 const format = useFormat();
+const { toInstant, invalid, zone } = useDateTimeInput();
 const api = useResourcesApi();
 const changing = useMutation();
 const granting = useMutation();
@@ -36,6 +38,7 @@ const status = ref<StateChange['state']>('unlisted');
 const reason = ref('');
 const subject = ref('');
 const expires = ref<string>();
+const invalidExpiry = computed(() => invalid(expires.value));
 const success = ref('');
 let grantId = crypto.randomUUID();
 
@@ -85,7 +88,9 @@ function changed(result: Resource) {
 async function grant(existing?: Grant) {
   if (!existing && [...subject.value.trim()].length < 3) return;
   const id = existing?.id ?? grantId;
-  const body = existing ? { revision: existing.revision, subject_key: existing.subject_key, revoked: true } : { revision: 0, subject_key: subject.value.trim(), revoked: false, ...(expires.value ? { expires_at: expires.value } : {}) };
+  if (!existing && invalidExpiry.value) return;
+  const expiresAt = toInstant(expires.value);
+  const body = existing ? { revision: existing.revision, subject_key: existing.subject_key, revoked: true } : { revision: 0, subject_key: subject.value.trim(), revoked: false, ...(expiresAt ? { expires_at: expiresAt } : {}) };
   if (await granting.run(`grant:${id}`, body, (value, key) => api.putGrant(props.id, id, value, key))) granted();
 }
 async function retryGrant() {
@@ -154,12 +159,13 @@ function granted() {
         <FormItem :label="t('page.resources.subjectKey')" :extra="t('page.resources.subjectKeyHint')" required html-for="managepanel-field-3">
           <Input id="managepanel-field-3" v-model:value="subject" :maxlength="1024" :disabled="granting.busy.value || granting.uncertain.value" />
         </FormItem>
-        <FormItem :label="t('page.resources.expiry')" html-for="managepanel-field-4">
-          <DatePicker id="managepanel-field-4" v-model:value="expires" show-time value-format="YYYY-MM-DDTHH:mm:ssZ" :disabled="granting.busy.value || granting.uncertain.value" />
+        <FormItem :label="t('page.resources.expiry')" :extra="t('page.common.timeZoneInput', { zone })" html-for="managepanel-field-4">
+          <DatePicker id="managepanel-field-4" v-model:value="expires" show-time :value-format="wallTimeFormat" :disabled="granting.busy.value || granting.uncertain.value" />
         </FormItem>
+        <Alert v-if="invalidExpiry" type="warning" show-icon :message="t('page.common.invalidWallTime', { zone })" />
         <MutationAlert :busy="granting.busy.value" :error="granting.error.value" :uncertain="granting.uncertain.value" @retry="retryGrant" />
         <Space class="mt-3">
-          <Button type="primary" html-type="submit" :loading="granting.busy.value" :disabled="granting.uncertain.value || [...subject.trim()].length < 3">{{ t('page.resources.grant') }}</Button>
+          <Button type="primary" html-type="submit" :loading="granting.busy.value" :disabled="invalidExpiry || granting.uncertain.value || [...subject.trim()].length < 3">{{ t('page.resources.grant') }}</Button>
         </Space>
       </Form>
     </div>
