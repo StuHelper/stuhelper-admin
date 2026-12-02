@@ -38,6 +38,7 @@
     "ant-design-vue": "catalog:",
     "dayjs": "catalog:",
     "lucide-vue-next": "catalog:",
+    "pdfjs-dist": "6.5.438",
     "pinia": "catalog:",
     "vue": "catalog:",
     "vue-router": "catalog:"

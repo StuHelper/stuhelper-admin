@@ -70,7 +70,7 @@ make dev
 
 `/resources` 管理资料状态、售价与单独授权。`/resources/categories` 维护分类名称、字段、取值和默认分组，`/resources/directories` 维护多级目录。创建目录时，课程选择框按当前学校进行服务端搜索，滚动到底部加载下一页。
 
-`/resources/reviews` 以及学生和教师认证审核支持常见图片和 15 MiB 内 PDF 的沙箱预览、常用原因和跨页连续审核。超限文件提示下载核查。
+资料审核可以预览经校验的图片和 15 MiB 内 PDF。PDF 使用 [PDF.js](https://github.com/mozilla/pdf.js) 渲染页面图像，[许可](LICENSES/PDFjs-Apache-2.0.txt)。版本更替后，历史任务显示已记录的处理结果。另可下载当前有权读取的原文件。
 
 学生和教师审核抽屉只接受显式关闭操作，放弃未保存内容前会要求确认。存储操作和 QQ 解绑弹窗也禁用遮罩关闭，写入进行中或结果未知时锁住关闭入口。
 

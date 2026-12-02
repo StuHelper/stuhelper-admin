@@ -34,7 +34,27 @@ async function scrollIntoViewport(button) {
   }).toPass({ timeout: 5000 });
 }
 
-test('resource review previews sandboxed PDFs, warns above 15 MiB, applies reason presets and advances across pages', async ({
+function samplePdf() {
+  const stream = '0 0 0 rg\n20 20 100 80 re f\n';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 180 160] /Resources <<>> /Contents 4 0 R >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}endstream`,
+  ];
+  let body = '%PDF-1.4\n';
+  const offsets = objects.map((object, i) => {
+    const offset = body.length;
+    body += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return offset;
+  });
+  const xref = body.length;
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  body += offsets.map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('');
+  return Buffer.from(`${body}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+}
+
+test('resource review renders a PDF page, warns above 15 MiB, applies reason presets and advances across tasks', async ({
   page,
 }, info) => {
   await schoolSession(page);
@@ -84,10 +104,12 @@ test('resource review previews sandboxed PDFs, warns above 15 MiB, applies reaso
     if (url.pathname.endsWith('/file')) {
       waitingForFile = true;
       await delayedFile;
-      return route.fulfill({
-        body: Buffer.from('%PDF-1.4\n%EOF\n'),
-        contentType: 'application/pdf',
-      });
+      const preview = url.searchParams.get('preview') === '1';
+      return route.fulfill({ body: samplePdf(), headers: {
+        'content-type': preview ? 'application/pdf' : 'application/octet-stream',
+        'content-disposition': 'attachment; filename="lecture-notes.pdf"',
+        'x-content-type-options': 'nosniff',
+      } });
     }
     const large = url.pathname.includes('version-large');
     const pdfFile = {
@@ -127,15 +149,18 @@ test('resource review previews sandboxed PDFs, warns above 15 MiB, applies reaso
   await drawer.locator('.ant-drawer-close').click();
   await page.getByRole('button', { name: all.common.open, exact: true }).click();
   await expect(drawer.getByText('Sandboxed PDF', { exact: true })).toBeVisible();
-  const received = page.waitForResponse(response => response.url().endsWith('/file'));
   deliverFile();
-  const response = await received;
-  await response.finished();
   await expect(drawer.getByRole('button', { name: all.resources.previewFile, exact: true })).not.toHaveClass(/ant-btn-loading/);
-  await expect(drawer.locator('iframe')).toHaveCount(0);
+  await expect(drawer.locator('canvas')).toHaveCount(0);
   await drawer.getByRole('button', { name: all.resources.previewFile, exact: true }).click();
-  const frame = drawer.locator('iframe[sandbox=""]');
-  await expect(frame).toBeVisible();
+  const canvas = drawer.getByRole('img', { name: 'lecture-notes.pdf', exact: true });
+  await expect(canvas).toBeVisible();
+  await expect.poll(() => canvas.evaluate((surface) => {
+    const context = surface.getContext('2d');
+    const inside = context.getImageData(surface.width * 0.4, surface.height * 0.6, 1, 1).data;
+    const outside = context.getImageData(surface.width * 0.9, surface.height * 0.1, 1, 1).data;
+    return { inside: [...inside], outside: [...outside] };
+  })).toEqual({ inside: [0, 0, 0, 255], outside: [255, 255, 255, 255] });
 
   await drawer
     .getByRole('button', { name: all.resources.presets.approved, exact: true })

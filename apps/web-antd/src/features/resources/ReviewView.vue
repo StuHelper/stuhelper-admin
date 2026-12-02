@@ -2,7 +2,7 @@
 import type { Decision, Task } from '../academic/api';
 import type { Resource } from './api';
 
-import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
@@ -29,14 +29,15 @@ import CategoryCounts from '../academic/CategoryCounts.vue';
 import TaskPollNotice from '../academic/TaskPollNotice.vue';
 import { useTaskPoll } from '../academic/useTaskPoll';
 import { violationCategories, type ViolationCategory } from '../academic/violationCategories';
-import { attributeText, localName, pageSize, useResourcesApi } from './api';
+import { attributeText, localName, pageSize, reviewPreviewLimit, useResourcesApi } from './api';
 
 /**
  * Review queue for first uploads, corrections and new file versions. The
  * pending version is read and downloaded through the review endpoint; the
  * published version stays available until a decision is applied.
  */
-const inlinePreviewLimit = 15 * 1024 * 1024;
+const PdfPreview = defineAsyncComponent(() => import('./PdfPreview.vue'));
+const previewTypes = new Set(['application/pdf', 'image/gif', 'image/jpeg', 'image/png', 'image/webp']);
 const presetKeys = ['approved', 'copyright', 'corrupted', 'duplicate', 'mismatch'] as const;
 
 const { t, te, locale } = useI18n();
@@ -57,14 +58,15 @@ const category = ref<ViolationCategory>();
 const categoryOptions = computed(() => violationCategories.map((value) => ({ value, label: t(`page.moderation.categories.${value}`) })));
 const selected = shallowRef<Task>();
 const entry = shallowRef<Resource>();
+const superseded = ref(false);
 const openError = ref('');
 const action = ref<Decision['action']>('publish');
 const reason = ref('');
 const success = ref('');
 const lastResult = ref('');
 const autoNext = ref(true);
-const previewOpen = ref(false);
-const previewUrl = ref('');
+const preview = shallowRef<Blob>();
+const imageUrl = ref('');
 const selectionRequest = useLatestRequest();
 let selection: ReturnType<typeof selectionRequest.start> | undefined;
 
@@ -80,9 +82,9 @@ const hasDraft = computed(
 );
 
 function clearPreview() {
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
-  previewUrl.value = '';
-  previewOpen.value = false;
+  if (imageUrl.value) URL.revokeObjectURL(imageUrl.value);
+  imageUrl.value = '';
+  preview.value = undefined;
 }
 onBeforeUnmount(clearPreview);
 
@@ -97,11 +99,8 @@ const tasks = usePagedSearch(
 // Resource tasks reference "resource:<version id>".
 const versionId = computed(() => selected.value?.submission.object_id.replace(/^resource:/, '') ?? '');
 const version = computed(() => [entry.value?.proposal, entry.value?.current].find((value) => value?.id === versionId.value));
-const previewable = computed(() => {
-  const kind = version.value?.file?.content_type ?? '';
-  return kind === 'application/pdf' || kind.startsWith('image/');
-});
-const previewTooLarge = computed(() => previewable.value && (version.value?.file?.size ?? 0) > inlinePreviewLimit);
+const previewable = computed(() => previewTypes.has(version.value?.file?.content_type ?? ''));
+const previewTooLarge = computed(() => previewable.value && (version.value?.file?.size ?? 0) > reviewPreviewLimit);
 const reasonPresets = computed(() => presetKeys.map((key) => ({ key, text: t(`page.resources.presets.${key}`) })));
 const busy = computed(() => deciding.busy.value || deciding.uncertain.value || retrying.busy.value || retrying.uncertain.value);
 
@@ -138,6 +137,7 @@ function clearSelection() {
   clearPreview();
   selected.value = undefined;
   entry.value = undefined;
+  superseded.value = false;
   reason.value = '';
   category.value = undefined;
   success.value = '';
@@ -163,8 +163,15 @@ async function reloadVersion(active: NonNullable<typeof selection>) {
     if (active.isCurrent()) entry.value = detail;
   } catch (error) {
     if (!active.isCurrent()) return;
+    const code = errorCode(error);
+    if (code === 'resource_version_superseded') {
+      clearPreview();
+      entry.value = undefined;
+      superseded.value = true;
+      return;
+    }
     if (isDeniedError(error)) denySelection(error);
-    else openError.value = errorCode(error);
+    else openError.value = code;
   }
 }
 
@@ -207,17 +214,17 @@ async function fileInSelection<T>(load: (signal: AbortSignal) => Promise<T>) {
 }
 
 async function togglePreview() {
-  if (previewOpen.value) {
+  if (preview.value) {
     clearPreview();
     return;
   }
   const file = version.value?.file;
   const id = version.value?.id;
   if (!file || !id || !previewable.value || previewTooLarge.value) return;
-  const blob = await previewLoad.run(() => fileInSelection((signal) => api.reviewFile(id, file.size, signal)));
+  const blob = await previewLoad.run(() => fileInSelection((signal) => api.reviewFile(id, file.content_type, signal)));
   if (!blob) return;
-  previewUrl.value = URL.createObjectURL(blob);
-  previewOpen.value = true;
+  preview.value = blob;
+  if (blob.type !== 'application/pdf') imageUrl.value = URL.createObjectURL(blob);
 }
 
 async function decide() {
@@ -340,7 +347,14 @@ const columns = computed(() => [
       </Card>
     </div>
 
-    <Drawer :open="!!selected && !!entry" :width="720" :title="t('page.resources.reviewDetail')" :mask-closable="false" destroy-on-close @close="close">
+    <Drawer :open="!!selected && (superseded || !!entry)" :width="720" :title="t('page.resources.reviewDetail')" :mask-closable="false" destroy-on-close @close="close">
+      <div v-if="selected && superseded" class="flex flex-col gap-3">
+        <Alert type="info" show-icon :message="t('page.resources.reviewVersionSuperseded')" />
+        <Space wrap>
+          <Tag :color="stateColor(selected.state)">{{ label(`page.moderation.taskState.${selected.state}`) }}</Tag>
+          <span v-if="selected.decision">{{ t('page.moderation.decisionNote', { reason: selected.decision.reason }) }}</span>
+        </Space>
+      </div>
       <div v-if="selected && entry && version" class="flex flex-col gap-4">
         <Space wrap>
           <Checkbox v-model:checked="autoNext">{{ t('page.moderation.autoNext') }}</Checkbox>
@@ -365,7 +379,7 @@ const columns = computed(() => [
           </template>
         </Alert>
         <Space wrap>
-          <Button v-if="version.file && previewable && !previewTooLarge" :loading="previewLoad.busy.value" @click="togglePreview">{{ t(previewOpen ? 'page.resources.hidePreview' : 'page.resources.previewFile') }}</Button>
+          <Button v-if="version.file && previewable && !previewTooLarge" :loading="previewLoad.busy.value" @click="togglePreview">{{ t(preview ? 'page.resources.hidePreview' : 'page.resources.previewFile') }}</Button>
           <Button v-if="version.file" :loading="download.busy.value" @click="save">{{ t('page.resources.downloadFile') }}</Button>
           <Tag :color="stateColor(selected.state)">{{ label(`page.moderation.taskState.${selected.state}`) }}</Tag>
           <span v-if="selected.decision" class="text-sm">{{ t('page.moderation.decisionNote', { reason: selected.decision.reason }) }}</span>
@@ -377,12 +391,13 @@ const columns = computed(() => [
           :size="version.file.size"
           :too-large="true"
         />
+        <PdfPreview v-else-if="version.file && preview?.type === 'application/pdf'" :file="preview" :filename="version.file.filename" />
         <MaterialPreview
-          v-else-if="version.file && previewOpen && previewUrl"
+          v-else-if="version.file && imageUrl"
           :content-type="version.file.content_type"
           :label="version.file.filename"
           :size="version.file.size"
-          :url="previewUrl"
+          :url="imageUrl"
         />
         <p v-else-if="version.file && !previewable" class="text-muted-foreground text-xs">{{ t('page.resources.previewUnsupported') }}</p>
         <p v-if="download.error.value || previewLoad.error.value" class="text-destructive" role="alert">{{ errorText(download.error.value || previewLoad.error.value) }}</p>

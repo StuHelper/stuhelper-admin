@@ -51,6 +51,7 @@ const parse = {
 };
 
 export const pageSize = 25;
+export const reviewPreviewLimit = 15 * 1024 * 1024;
 
 /** Localized name of a configured category, field or option. */
 export function localName(names: Record<string, string>, locale: string) {
@@ -242,14 +243,13 @@ export class ResourcesApi {
     size: number,
     signal?: AbortSignal,
   ) {
-    saveBlob(
-      await this.http.blob(
-        `/api/v1/resources/review/${segment(version)}/file`,
-        size + (4 << 20),
-        { signal },
-      ),
-      filename,
+    const blob = await this.http.blob(
+      `/api/v1/resources/review/${segment(version)}/file`,
+      size + (4 << 20),
+      { signal },
     );
+    signal?.throwIfAborted();
+    saveBlob(blob, filename);
   }
 
   grants(id: string, query: Query, signal?: AbortSignal) {
@@ -336,12 +336,14 @@ export class ResourcesApi {
     );
   }
 
-  reviewFile(version: string, size: number, signal?: AbortSignal) {
-    return this.http.blob(
+  async reviewFile(version: string, contentType: string, signal?: AbortSignal) {
+    const blob = await this.http.blob(
       `/api/v1/resources/review/${segment(version)}/file`,
-      Math.min(size, 15 * 1024 * 1024) + (4 << 20),
-      { signal },
+      reviewPreviewLimit,
+      { query: { preview: 1 }, signal },
     );
+    if (blob.type !== contentType) throw new ApiError('incompatible');
+    return blob;
   }
 
   reviewVersion(version: string, signal?: AbortSignal) {

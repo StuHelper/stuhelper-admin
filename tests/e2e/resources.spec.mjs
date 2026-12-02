@@ -155,6 +155,27 @@ test('resource review removes the opened material and draft after an explicit do
   await expect(page.getByLabel(c.reason, { exact: true })).toHaveCount(0);
 });
 
+test('a superseded resource review shows the recorded outcome and hides file actions', async ({ page }, info) => {
+  const { all, m, c, s } = await open(page, info, '/resources/reviews');
+  s.task = {
+    ...s.task, state: 'applied', decision: {
+      id: 'historical-decision', object_id: s.task.submission.object_id,
+      revision: 2, action: 'publish', signed: false, reason: 'Reviewed and published',
+    },
+  };
+  await page.route('**/api/v1/resources/review/version', route => route.fulfill({
+    status: 409, json: { code: 'resource_version_superseded' },
+  }));
+  await page.getByRole('button', { name: c.open, exact: true }).click();
+  const drawer = page.locator('.ant-drawer-content');
+  await expect(drawer.getByText(m.reviewVersionSuperseded, { exact: true })).toBeVisible();
+  await expect(drawer.getByText(all.moderation.taskState.applied, { exact: true })).toBeVisible();
+  await expect(drawer.getByText(/Reviewed and published/u)).toBeVisible();
+  await expect(drawer.getByRole('button', { name: m.previewFile, exact: true })).toHaveCount(0);
+  await expect(drawer.getByRole('button', { name: m.downloadFile, exact: true })).toHaveCount(0);
+  expect(s.calls.some(item => item.path.endsWith('/file'))).toBe(false);
+});
+
 test('resource state changes accept up to 2,000 Unicode code points in the reason', async ({ page }, info) => {
   const { all, m, c, s, errors } = await open(page, info, '/resources');
   await page.getByRole('button', { name: c.manage, exact: true }).click();
