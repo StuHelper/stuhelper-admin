@@ -50,6 +50,48 @@ test('edits account and group admissions and retries the original revision', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('admission rule conflicts preserve the draft and require comparing the current revision', async ({ page }, info) => {
+  const { admissions, common } = text(info);
+  await schoolSession(page);
+  await page.route('**/api/v1/system/capabilities', route => route.fulfill({
+    json: { api_version: 1, capabilities: ['storage.admissions'] },
+  }));
+  const requests = [];
+  let policy = {
+    revision: 1,
+    memberships: [],
+    rules: [{ subject_kind: 'group', subject_id: 'initial-group', instance_id: 'instance-one', levels: ['public'] }],
+  };
+  await page.route(target, async (route) => {
+    const request = route.request();
+    if (request.method() === 'GET') return route.fulfill({ json: policy });
+    const input = request.postDataJSON();
+    requests.push({ input, key: request.headers()['idempotency-key'] });
+    if (requests.length === 1) {
+      policy = { ...policy, revision: 2, rules: [{ ...policy.rules[0], subject_id: 'current-group' }] };
+      return route.fulfill({ status: 409, json: { code: 'conflict' } });
+    }
+    policy = { ...input, revision: 3 };
+    return route.fulfill({ json: policy });
+  });
+  await page.goto(`${origin}/storage/admissions?lang=${info.project.metadata.locale}`);
+  const instance = page.getByLabel(admissions.instance, { exact: true });
+  const save = page.getByRole('button', { name: common.save, exact: true });
+  await instance.fill('draft-instance');
+  await save.click();
+  await page.getByRole('button', { name: common.refresh, exact: true }).click();
+  await expect(instance).toHaveValue('draft-instance');
+  await expect(page.getByText('current-group', { exact: true })).toBeVisible();
+  await expect(save).toBeDisabled();
+  await page.getByRole('button', { name: admissions.keepDraftRevision, exact: true }).click();
+  await page.getByLabel(admissions.subjectId, { exact: true }).fill('current-group');
+  await save.click();
+  await expect(page.getByRole('status')).toContainText(common.saved);
+  expect(requests[0].input.revision).toBe(1);
+  expect(requests[1].input).toMatchObject({ revision: 2, rules: [{ subject_id: 'current-group', instance_id: 'draft-instance' }] });
+  expect(requests[1].key).not.toBe(requests[0].key);
+});
+
 test('ledger-only configuration loads rules without exposing commerce', async ({ page }, info) => {
   const labels = text(info);
   await schoolSession(page);

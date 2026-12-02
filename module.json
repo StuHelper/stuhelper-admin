@@ -36,6 +36,7 @@
       "tests/e2e/storage-catalog-ux.spec.mjs#administrator trust requires current owner consent and a confirmed command"
     ],
     "ST-12": [
+      "tests/e2e/storage-admissions.spec.mjs#admission rule conflicts preserve the draft and require comparing the current revision",
       "tests/e2e/storage-admissions.spec.mjs#edits account and group admissions and retries the original revision"
     ],
     "RES-CLIENT-01": [
@@ -243,8 +244,10 @@
       "tests/e2e/access.spec.mjs#a platform administrator is shown as holding every capability",
       "tests/e2e/legal.spec.mjs#legal menu follows platform permission for a consent-pending session and revokes displayed data"
     ],
+    "LEGAL-05": [
+      "tests/e2e/legal.spec.mjs#legal draft saves, validates and isolates preview, then publishes after confirmation"
+    ],
     "REVIEWFAQ-05": [
-      "tests/e2e/legal.spec.mjs#legal draft saves, validates and isolates preview, then publishes after confirmation",
       "apps/web-antd/src/features/legal/DocumentEditor.test.ts#edits and previews one language with the shared revision, then submits the FAQ reread flag"
     ],
     "IQ-12": [
