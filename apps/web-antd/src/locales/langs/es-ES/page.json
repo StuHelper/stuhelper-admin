@@ -1086,8 +1086,16 @@
       "suspend": "Suspende la aplicación al instante y retira todas las autorizaciones; los tokens antiguos dejan de funcionar."
     },
     "approvedScopes": "Información aprobada",
-    "grantDays": "Duración de la autorización (días)",
-    "tokenMinutes": "Duración del token de acceso (minutos)",
+    "grantSeconds": "Duración de la autorización (segundos)",
+    "tokenSeconds": "Duración del token de acceso (segundos)",
+    "invalidPolicy": "Indica de 60 a {grantMax} segundos para la autorización, de 60 a {tokenMax} para el token sin superar la autorización y de 1 a {quotaMax} para la cuota diaria.",
+    "overdue": {
+      "title": "Confirmaciones vencidas",
+      "intro": "Consulta las aplicaciones que aún deben confirmar la eliminación o la conservación legal.",
+      "count": "Avisos vencidos",
+      "oldest": "Aviso más antiguo",
+      "empty": "No hay confirmaciones vencidas."
+    },
     "dailyQuota": "Cuota diaria de consultas",
     "noteRequired": "Nota de revisión (obligatoria, visible para el desarrollador)",
     "noteOptional": "Nota de revisión (opcional, visible para el desarrollador)",

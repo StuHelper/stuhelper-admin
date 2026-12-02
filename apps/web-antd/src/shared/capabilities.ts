@@ -32,10 +32,11 @@ export function routeCapability(path: string): string | undefined {
   if (path === '/billing/refunds' || path === '/billing/memberships') return 'billing.commerce';
   if (path.startsWith('/billing/')) return 'billing.manage';
   if (path === '/qq/groups' || path.startsWith('/qq/groups/')) return 'groups.manage';
+  if (path === '/moderation/feedback') return 'moderation.feedback';
   if (path === '/moderation/queue') return 'moderation.tasks';
   if (path === '/moderation/reading-cases') return 'reviews.reading-cases';
   if (path === '/qq-binding') return 'qq-binding.manage';
-  if (path === '/open-platform') return 'open-platform.manage';
+  if (path === '/open-platform' || path === '/open-platform/overdue') return 'open-platform.manage';
   if (path === '/storage/custody') return 'storage.custody.operations';
   if (path === '/storage/admissions') return 'storage.admissions';
   if (path === '/system/lookup') return 'information-query.query';

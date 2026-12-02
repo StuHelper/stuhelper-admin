@@ -54,6 +54,7 @@ const children: RouteRecordRaw[] = [
   { name: 'QqGroupSettings', path: 'qq/groups/:id/settings', component: () => import('#/features/groups/SettingsView.vue'), props: true, meta: { title: 'page.menu.qqGroups' } },
   { name: 'QqBinding', path: 'qq-binding', component: () => import('#/features/qq-binding/BindingView.vue'), meta: { title: 'page.menu.qqBinding' } },
   { name: 'OpenPlatform', path: 'open-platform', component: () => import('#/features/open-platform/AppsView.vue'), meta: { title: 'page.menu.openPlatform' } },
+  { name: 'OpenPlatformOverdue', path: 'open-platform/overdue', component: () => import('#/features/open-platform/OverdueNoticesView.vue'), meta: { title: 'page.openPlatform.overdue.title' } },
   { name: 'Storage', path: 'storage', component: () => import('#/features/storage/StorageView.vue'), meta: { title: 'page.menu.storage' } },
   { name: 'StorageCustody', path: 'storage/custody', component: () => import('#/features/storage/CustodyView.vue'), meta: { title: 'page.menu.custody' } },
   { name: 'StorageContributions', path: 'storage/contributions', component: () => import('#/features/storage/ContributionsView.vue'), meta: { title: 'page.menu.contributions' } },

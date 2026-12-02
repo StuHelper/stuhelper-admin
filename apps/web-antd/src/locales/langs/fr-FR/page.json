@@ -1086,8 +1086,16 @@
       "suspend": "Suspend immédiatement l’application et retire toutes les autorisations ; les anciens jetons cessent de fonctionner."
     },
     "approvedScopes": "Informations approuvées",
-    "grantDays": "Durée de l’autorisation (jours)",
-    "tokenMinutes": "Durée du jeton d’accès (minutes)",
+    "grantSeconds": "Durée de l’autorisation (secondes)",
+    "tokenSeconds": "Durée du jeton d’accès (secondes)",
+    "invalidPolicy": "Saisissez 60 à {grantMax} secondes pour l’autorisation, 60 à {tokenMax} secondes pour le jeton sans dépasser l’autorisation et un quota journalier de 1 à {quotaMax}.",
+    "overdue": {
+      "title": "Déclarations en retard",
+      "intro": "Consultez les applications en retard pour déclarer la suppression ou la conservation légale.",
+      "count": "Notifications en retard",
+      "oldest": "Notification la plus ancienne",
+      "empty": "Aucune déclaration en retard."
+    },
     "dailyQuota": "Quota quotidien de requêtes",
     "noteRequired": "Note d’examen (obligatoire, visible par le développeur)",
     "noteOptional": "Note d’examen (facultative, visible par le développeur)",

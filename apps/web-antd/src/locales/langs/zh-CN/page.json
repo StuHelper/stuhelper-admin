@@ -1086,8 +1086,16 @@
       "suspend": "立即停用应用并撤销全部用户授权，旧令牌失效。"
     },
     "approvedScopes": "批准的信息范围",
-    "grantDays": "用户授权期限（天）",
-    "tokenMinutes": "访问令牌有效期（分钟）",
+    "grantSeconds": "用户授权期限（秒）",
+    "tokenSeconds": "访问令牌有效期（秒）",
+    "invalidPolicy": "授权期限须为 60 至 {grantMax} 秒，令牌期限须为 60 至 {tokenMax} 秒且不得超过授权期限，日配额须为 1 至 {quotaMax}。",
+    "overdue": {
+      "title": "逾期回执",
+      "intro": "查看超过期限仍未提交删除或依法保留声明的应用。",
+      "count": "逾期通知数",
+      "oldest": "最早通知时间",
+      "empty": "没有逾期回执。"
+    },
     "dailyQuota": "每日查询配额",
     "noteRequired": "审核说明（必填，开发者可见）",
     "noteOptional": "审核说明（可选，开发者可见）",

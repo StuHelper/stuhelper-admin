@@ -1086,8 +1086,16 @@
       "suspend": "Suspends the app at once and revokes every user grant; old tokens stop working."
     },
     "approvedScopes": "Approved scopes",
-    "grantDays": "User grant length (days)",
-    "tokenMinutes": "Access token lifetime (minutes)",
+    "grantSeconds": "User grant length (seconds)",
+    "tokenSeconds": "Access token lifetime (seconds)",
+    "invalidPolicy": "Set grants to 60–{grantMax} seconds, tokens to 60–{tokenMax} seconds within the grant lifetime, and the daily quota to 1–{quotaMax}.",
+    "overdue": {
+      "title": "Overdue acknowledgements",
+      "intro": "Review applications with overdue deletion or legal retention acknowledgements.",
+      "count": "Overdue notices",
+      "oldest": "Oldest notice",
+      "empty": "No overdue acknowledgements."
+    },
     "dailyQuota": "Daily query quota",
     "noteRequired": "Review note (required, visible to the developer)",
     "noteOptional": "Review note (optional, visible to the developer)",
