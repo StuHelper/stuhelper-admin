@@ -1830,7 +1830,8 @@
     "subject": "用户 subject（稳定账号标识）",
     "confirm": "我已核对账号，将撤销该用户的全部本地会话。",
     "force": "强制下线该用户",
-    "revoked": "该用户的全部本地会话已撤销。"
+    "revoked": "该用户的全部本地会话已撤销。",
+    "currentPolicy": "服务端当前策略"
   },
   "feedback": {
     "title": "反馈",

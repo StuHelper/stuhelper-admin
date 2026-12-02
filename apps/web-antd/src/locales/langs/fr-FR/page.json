@@ -1830,7 +1830,8 @@
     "subject": "Subject utilisateur (identifiant permanent)",
     "confirm": "J’ai vérifié le compte et je vais révoquer toutes ses sessions locales.",
     "force": "Déconnecter cet utilisateur",
-    "revoked": "Toutes les sessions locales de cet utilisateur ont été révoquées."
+    "revoked": "Toutes les sessions locales de cet utilisateur ont été révoquées.",
+    "currentPolicy": "Politique actuellement enregistrée sur le serveur"
   },
   "feedback": {
     "title": "Retours",

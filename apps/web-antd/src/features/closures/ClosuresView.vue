@@ -136,7 +136,7 @@ async function open(row: Closure) {
     const fresh = await api.get(row.id);
     if (version !== accessVersion) return;
     nowMs.value = props.now();
-    syncRow(fresh);
+    selected.value = fresh;
   } catch (error) {
     if (version !== accessVersion) return;
     if (isDenied(error)) {
@@ -155,13 +155,6 @@ function close() {
   selected.value = undefined;
   detailError.value = '';
   success.value = '';
-}
-
-function syncRow(updated: Closure) {
-  selected.value = updated;
-  closures.items.value = closures.items.value.map((item) =>
-    item.id === updated.id ? updated : item,
-  );
 }
 
 const terminal = computed(
@@ -215,7 +208,8 @@ async function retryResume() {
 
 function settled(updated: Closure) {
   nowMs.value = props.now();
-  syncRow(updated);
+  selected.value = updated;
+  void closures.reload();
   success.value = t(
     updated.state === 'closed'
       ? 'page.closures.completedNotice'

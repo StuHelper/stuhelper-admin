@@ -1830,7 +1830,8 @@
     "subject": "User subject (stable account ID)",
     "confirm": "I have checked the account and will revoke all of this user’s local sessions.",
     "force": "Sign this user out",
-    "revoked": "All local sessions for this user have been revoked."
+    "revoked": "All local sessions for this user have been revoked.",
+    "currentPolicy": "Policy currently saved on the server"
   },
   "feedback": {
     "title": "Feedback",

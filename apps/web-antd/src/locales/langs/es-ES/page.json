@@ -1830,7 +1830,8 @@
     "subject": "Subject del usuario (identificador permanente)",
     "confirm": "He comprobado la cuenta y revocaré todas las sesiones locales de este usuario.",
     "force": "Cerrar las sesiones del usuario",
-    "revoked": "Se han revocado todas las sesiones locales de este usuario."
+    "revoked": "Se han revocado todas las sesiones locales de este usuario.",
+    "currentPolicy": "Política guardada actualmente en el servidor"
   },
   "feedback": {
     "title": "Comentarios",

@@ -25,9 +25,10 @@ test('session settings preserve edits on conflict and revoke only the confirmed 
   const writes = [];
   let conflict = true;
   let version = 1;
+  let latestGrace = 30;
   await page.route('**/api/v1/admin/session-policy', async route => {
     await checkSession(route.request());
-    if (route.request().method() === 'GET') return route.fulfill({ json: { interval_minutes: 30, grace_minutes: 30, version } });
+    if (route.request().method() === 'GET') return route.fulfill({ json: { interval_minutes: 30, grace_minutes: latestGrace, version } });
     writes.push(route.request().postDataJSON());
     if (conflict) return route.fulfill({ status: 409, json: { code: 'session_policy_conflict' } });
     version += 1;
@@ -48,16 +49,19 @@ test('session settings preserve edits on conflict and revoke only the confirmed 
   await expect(interval).toHaveValue('15');
   await expect(page.locator('#session-grace')).toHaveValue('0');
   expect(writes).toEqual([{ interval_minutes: 15, grace_minutes: 0, expected_version: 1 }]);
-  // A fresh read clears the previous write error and adopts the current policy.
+  const text=JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,'utf8')).sessionPolicy;
+  version = 2;
+  latestGrace = 40;
   await page.getByRole('alert').getByRole('button').click();
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await expect(interval).toHaveValue('30');
-  await interval.fill('15');
-  await page.locator('#session-grace').fill('0');
+  await expect(interval).toHaveValue('15');
+  await expect(page.locator('#session-grace')).toHaveValue('0');
+  const comparison = page.getByRole('status').filter({ hasText: text.currentPolicy });
+  await expect(comparison).toContainText(new Intl.NumberFormat(info.project.metadata.locale).format(40));
   conflict = false;
   await page.locator('form').first().locator('button[type="submit"]').click();
-  const text=JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,'utf8')).sessionPolicy;
   await expect(page.getByRole('status')).toHaveText(text.saved);
+  expect(writes.at(-1)).toEqual({ interval_minutes: 15, grace_minutes: 0, expected_version: 2 });
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.locator('#session-subject').fill('synthetic-subject');
   const revoke = page.locator('form').last().locator('button[type="submit"]');

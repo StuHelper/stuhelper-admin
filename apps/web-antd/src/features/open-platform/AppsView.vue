@@ -82,7 +82,7 @@ watch(apps.error, (code) => {
 const dirty = computed(() => !!selected.value && JSON.stringify(form) !== baseline.value);
 const noteRequired = computed(() => form.decision !== 'approve');
 const inRange = (value: null | number, min: number, max: number): value is number =>
-  value !== null && Number.isInteger(value) && value >= min && value <= max;
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 const policy = computed<Policy | undefined>(() => {
   const { grantSeconds, tokenSeconds, dailyQuota } = form;
   if (!inRange(grantSeconds, 60, policyLimits.grantSeconds) ||
