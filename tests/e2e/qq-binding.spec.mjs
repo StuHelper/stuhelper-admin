@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
+const auditCatalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/qqBindingAudit.json`, 'utf8'));
 function fill(text, values) {
   let out = text;
   for (const [key, value] of Object.entries(values)) out = out.replaceAll(`{${key}}`, value);
@@ -10,10 +11,11 @@ function fill(text, values) {
 }
 const base = 'http://127.0.0.1:18786';
 const owner = 'aXNzdWVy:c3ViamVjdA';
+const reference = 'QQC-ABCDEFGHIJKLMNOP';
 
 // QQ binding administration following the contract: masked number, per-part revisions.
 async function server(page) {
-  const state = { status: { complete: true, onebot: { bound: true, revision: 2 }, connect: { bound: true, revision: 1 }, official: { bound: true, revision: 4 }, qq_number: '28******56' }, reads: [], releases: [] };
+  const state = { status: { complete: true, onebot: { bound: true, revision: 2 }, connect: { bound: true, revision: 1 }, official: { bound: true, revision: 4 }, qq_number: '28******56', connect_login: 'linked' }, reads: [], releases: [], conflictReads: [], allowConflict: true, holderBound: true };
   await page.route('**/api/v1/qq-binding/admin/accounts/**', async (route) => {
     const request = route.request();
     const path = decodeURIComponent(new URL(request.url()).pathname);
@@ -25,13 +27,30 @@ async function server(page) {
     state.releases.push({ path, body, key: request.headers()['idempotency-key'] });
     if (body.revision !== state.status[body.kind].revision) return route.fulfill({ status: 409, json: { code: 'qq_binding_revision_conflict' } });
     state.status = { ...state.status, complete: false, qq_number: body.kind === 'onebot' ? '' : state.status.qq_number, [body.kind]: { bound: false, revision: body.revision + 1 } };
-    return route.fulfill({ json: state.status });
+    if (body.kind === 'connect') state.status.connect_login = 'reauthorize';
+    const { connect_login, ...moduleStatus } = state.status;
+    return route.fulfill({ json: moduleStatus });
+  });
+  await page.route('**/api/v1/qq-binding/admin/conflicts/**', async (route) => {
+    state.conflictReads.push(new URL(route.request().url()).pathname);
+    if (!state.allowConflict) return route.fulfill({ status: 403, json: { code: 'forbidden' } });
+    return route.fulfill({ json: {
+      conflict_ref: reference,
+      kind: 'official',
+      requester_owner: 'issuer:requester',
+      holder_owner: owner,
+      holder_bound: state.holderBound,
+      holder_revision: 42,
+      created_at: '2026-12-02T01:00:00Z',
+      expires_at: '2026-12-03T01:00:00Z',
+    } });
   });
   return state;
 }
 
 test('looking up an account shows the masked number and releasing one part keeps the others', async ({ page }, info) => {
   const all = catalogue(info); const q = all.qqBinding; const state = await server(page);
+  const translations = auditCatalogue(info);
   await page.goto(`${base}/qq-binding?lang=${info.project.metadata.locale}`);
   await page.getByLabel(q.owner).fill('missing-account');
   await page.getByRole('button', { name: q.lookup, exact: true }).click();
@@ -40,14 +59,55 @@ test('looking up an account shows the masked number and releasing one part keeps
   await page.getByRole('button', { name: q.lookup, exact: true }).click();
   await expect(page.getByText(q.complete, { exact: true })).toBeVisible();
   await expect(page.getByText(fill(q.number, { number: '28******56' }), { exact: true })).toBeVisible();
+  await expect(page.getByText(translations.loginPresent, { exact: true })).toBeVisible();
   await page.getByRole('listitem').filter({ hasText: q.parts.connect }).getByRole('button', { name: q.release, exact: true }).click();
   const dialog = page.getByRole('dialog');
   const confirm = dialog.getByRole('button', { name: q.confirmRelease, exact: true });
   await expect(confirm).toBeDisabled();
-  await dialog.getByLabel(q.reason).fill('Bound to the wrong account.');
+  await expect(dialog.getByText(translations.connectReleaseHint, { exact: true })).toBeVisible();
+  const reason = dialog.getByLabel(q.reason);
+  await expect(reason).toHaveAttribute('type', 'text');
+  await reason.fill('𠮷'.repeat(501));
+  await expect(confirm).toBeDisabled();
+  await reason.fill('رفض\u0085الطلب');
+  await expect(confirm).toBeDisabled();
+  for (const character of ['审', 'ت', 'a', '𠮷']) {
+    await reason.fill(character.repeat(500));
+    await expect(confirm).toBeEnabled();
+  }
+  await reason.fill('𠮷'.repeat(500));
   await confirm.click();
   await expect(page.getByText(fill(q.released, { part: q.parts.connect }), { exact: true })).toBeVisible();
   await expect(page.getByText(q.incomplete, { exact: true })).toBeVisible();
-  expect(state.releases).toEqual([{ path: `/api/v1/qq-binding/admin/accounts/${owner}/release`, body: { kind: 'connect', revision: 1, reason: 'Bound to the wrong account.' }, key: expect.any(String) }]);
+  await expect(page.getByText(translations.connectReleaseHint, { exact: true })).toBeVisible();
+  expect(state.releases).toEqual([{ path: `/api/v1/qq-binding/admin/accounts/${owner}/release`, body: { kind: 'connect', revision: 1, reason: '𠮷'.repeat(500) }, key: expect.any(String) }]);
   await expect(page.getByRole('listitem').filter({ hasText: q.parts.onebot }).getByText(q.bound, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: q.lookup, exact: true }).click();
+  await expect(page.getByText(translations.loginPresent, { exact: true })).toBeVisible();
+});
+
+test('checks ownership by reference and clears both account keys when permission is lost', async ({ page }, info) => {
+  const q = catalogue(info).qqBinding; const audit = auditCatalogue(info); const state = await server(page);
+  await page.goto(`${base}/qq-binding?lang=${info.project.metadata.locale}`);
+  const input = page.getByLabel(audit.reference, { exact: true });
+  const submit = page.getByRole('button', { name: audit.inspectConflict, exact: true });
+  await input.fill('invalid');
+  await expect(submit).toBeDisabled();
+  await input.fill(reference);
+  await submit.click();
+  await expect(page.getByText(reference, { exact: true })).toBeVisible();
+  await expect(page.getByText('issuer:requester', { exact: true })).toBeVisible();
+  await expect(page.getByText(owner, { exact: true })).toBeVisible();
+  await expect(page.getByText(q.parts.official, { exact: true })).toBeVisible();
+  await expect(page.getByText('42', { exact: true })).toBeVisible();
+  expect(state.conflictReads).toEqual([`/api/v1/qq-binding/admin/conflicts/${reference}`]);
+  state.holderBound = false;
+  await submit.click();
+  await expect(page.getByText(audit.holderChanged, { exact: true })).toBeVisible();
+  state.allowConflict = false;
+  await submit.click();
+  await expect(page.getByText('issuer:requester', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(owner, { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(state.releases).toEqual([]);
 });

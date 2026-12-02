@@ -1,0 +1,17 @@
+{
+  "conflictTitle": "归属核查",
+  "reference": "核查单号",
+  "inspectConflict": "按单号核查",
+  "referenceHint": "填写用户提供的 QQC 核查单号。",
+  "requester": "申请账号",
+  "holder": "占用账号",
+  "binding": "占用槽位",
+  "revision": "核查时的槽位修订",
+  "holderChanged": "该占用槽位已经变更。",
+  "loginPresent": "Casdoor 当前有 QQ 登录关系。",
+  "loginUnbound": "Casdoor 当前没有 QQ 登录关系。",
+  "loginUnavailable": "暂时无法核对 Casdoor QQ 登录状态。",
+  "connectReleaseHint": "这次操作只释放 StuHelper 的 QQ 互联绑定。如果原账号仍有 Casdoor QQ 登录关系，请原账号本人登录或找回账号，在账号设置中解除 QQ 登录后再换绑。",
+  "reasonHint": "释放原因须为单行，最多 {limit} 个字符。",
+  "loginMismatch": "StuHelper 的 QQ 互联与 Casdoor 的 QQ 登录状态不一致。"
+}

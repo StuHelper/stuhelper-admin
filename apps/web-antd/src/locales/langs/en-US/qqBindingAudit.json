@@ -1,0 +1,17 @@
+{
+  "conflictTitle": "Ownership check",
+  "reference": "Reference number",
+  "inspectConflict": "Look up reference",
+  "referenceHint": "Enter the QQC reference provided by the user.",
+  "requester": "Requesting account",
+  "holder": "Holding account",
+  "binding": "Occupied binding",
+  "revision": "Binding revision at the time of conflict",
+  "holderChanged": "The occupied binding has changed.",
+  "loginPresent": "A QQ sign-in link exists in Casdoor.",
+  "loginUnbound": "Casdoor has no QQ sign-in link.",
+  "loginUnavailable": "The Casdoor QQ sign-in status is temporarily unavailable.",
+  "connectReleaseHint": "This releases the QQ Connect binding in StuHelper. If the original account still has a Casdoor QQ sign-in link, its owner must sign in or recover the account and remove that link in account settings before transferring the binding.",
+  "reasonHint": "Enter a single-line reason of no more than {limit} characters.",
+  "loginMismatch": "The QQ Connect binding and the Casdoor QQ sign-in state do not match."
+}
