@@ -24,7 +24,7 @@
     "verificationGroup": "認証管理",
     "teacherVerification": "教員認証",
     "billingGroup": "会計",
-    "billingRefunds": "返金処理",
+    "billingRefunds": "返金と決済の照合",
     "billingAccounts": "アカウントの会計",
     "billingMemberships": "会員プラン",
     "billingConfig": "会計設定",
@@ -1233,7 +1233,7 @@
       "refunded": "返金済み"
     },
     "refunds": {
-      "title": "返金処理",
+      "title": "返金と決済の照合",
       "intro": "チャージの返金申請を審査します。承認すると元の支払い方法で返金するか、手動送金に回します。手動送金後は実際の結果を記録してください。",
       "empty": "この状態の返金はありません。",
       "handle": "処理",
@@ -1384,7 +1384,22 @@
       "evidenceHint": "問い合わせ番号や明細番号など追跡できる番号を入力します。決済データは貼り付けないでください。",
       "submit": "送信",
       "open": "確認処理",
-      "title": "支払い結果の確認"
+      "title": "支払い結果の確認",
+        "late": {
+          "queue": "遅延した決済通知",
+          "title": "遅延した決済通知の照合",
+          "intro": "決済事業者の取引記録を確認してください。決済を確定すると帳簿に反映されます。決済事業者による資金移動の取り消しが完了した場合は、その結果を記録できます。",
+          "empty": "照合待ちの決済通知はありません。",
+          "originalState": "元の注文ステータス",
+          "reportedAt": "決済事業者の成功通知の受信日時",
+          "reportedAmount": "決済事業者が確認した金額",
+          "channelReference": "決済事業者の取引番号",
+          "confirm_late_settled": "決済結果を確定して帳簿に反映する",
+          "confirm_late_returned": "決済事業者による取り消しの完了を記録する",
+          "submit": "照合結果を送信",
+          "settled": "確認済みの結果を帳簿に反映しました。",
+          "returned": "決済事業者による取り消しを記録しました。"
+        }
     },
     "memberships": {
       "title": "会員プラン",

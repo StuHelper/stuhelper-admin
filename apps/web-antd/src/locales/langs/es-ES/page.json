@@ -24,7 +24,7 @@
     "verificationGroup": "Verificaciones",
     "teacherVerification": "Verificación docente",
     "billingGroup": "Facturación",
-    "billingRefunds": "Reembolsos",
+    "billingRefunds": "Reembolsos y revisión de pagos",
     "billingAccounts": "Facturación por cuenta",
     "billingMemberships": "Planes de membresía",
     "billingConfig": "Ajustes de facturación",
@@ -1233,7 +1233,7 @@
       "refunded": "Reembolsado"
     },
     "refunds": {
-      "title": "Reembolsos",
+      "title": "Reembolsos y revisión de pagos",
       "intro": "Revisa las solicitudes de reembolso de recargas. Un reembolso aprobado vuelve por el medio de pago original o pasa a pago manual; registra después el resultado real del pago.",
       "empty": "No hay reembolsos en este estado.",
       "handle": "Gestionar",
@@ -1384,7 +1384,22 @@
       "evidenceHint": "Indica una referencia rastreable, como un número de incidencia o de extracto. No pegues datos del pago.",
       "submit": "Enviar",
       "open": "Revisar",
-      "title": "Revisar resultado del pago"
+      "title": "Revisar resultado del pago",
+        "late": {
+          "queue": "Pagos tardíos",
+          "title": "Revisar el pago tardío",
+          "intro": "Verifica el resultado con el proveedor de pagos. Confirmar la liquidación actualiza el registro contable. Puedes registrar una reversión después de que el proveedor la complete.",
+          "empty": "No hay pagos tardíos pendientes de revisión.",
+          "originalState": "Estado original del pedido",
+          "reportedAt": "Recepción de la confirmación del proveedor",
+          "reportedAmount": "Importe confirmado por el proveedor",
+          "channelReference": "Referencia de la transacción del proveedor",
+          "confirm_late_settled": "Confirmar el resultado y contabilizarlo",
+          "confirm_late_returned": "Registrar la reversión realizada por el proveedor",
+          "submit": "Enviar el resultado de la revisión",
+          "settled": "El resultado verificado se ha contabilizado.",
+          "returned": "Se ha registrado la reversión realizada por el proveedor."
+        }
     },
     "memberships": {
       "title": "Planes de membresía",

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Account, MembershipPlan, Order, PurchaseRefundInput, Rule, Target } from './api';
 
-import { computed, getCurrentInstance, inject, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, getCurrentInstance, inject, onMounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
@@ -171,6 +171,7 @@ async function refundPurchase() {
 
 // Orders whose automatic payment queries ran out, handled with the shared review form.
 const reviewing = shallowRef<Order>();
+const paymentReview = useTemplateRef('paymentReview');
 async function reviewed(_order: Order, action: string) {
   reviewing.value = undefined;
   await after(true, t(`page.billing.refunds.done.review.${action}`));
@@ -390,8 +391,8 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
       </template>
     </div>
 
-    <Modal :open="!!reviewing" :title="t('page.billing.review.title')" :footer="null" :mask-closable="false" destroy-on-close @cancel="reviewing = undefined">
-      <PaymentReview v-if="reviewing && target" :order="reviewing" :target="target" @done="reviewed" @denied="clearAccount" />
+    <Modal :open="!!reviewing" :title="t('page.billing.review.title')" :footer="null" :mask-closable="false" :closable="!paymentReview?.locked" :keyboard="!paymentReview?.locked" destroy-on-close @cancel="!paymentReview?.locked && (reviewing = undefined)">
+      <PaymentReview v-if="reviewing && target" :key="reviewing.id" ref="paymentReview" :order="reviewing" :target="target" @done="reviewed" @denied="clearAccount" />
     </Modal>
 
     <Modal :open="!!refunding" :title="t('page.billing.accounts.refundPurchase')" :footer="null" :mask-closable="false" @cancel="!locked && (refunding = undefined)">

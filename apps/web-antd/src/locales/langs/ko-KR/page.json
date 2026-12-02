@@ -24,7 +24,7 @@
     "verificationGroup": "인증 관리",
     "teacherVerification": "교원 인증",
     "billingGroup": "정산",
-    "billingRefunds": "환불 처리",
+    "billingRefunds": "환불 및 결제 대사",
     "billingAccounts": "계정별 정산",
     "billingMemberships": "멤버십 플랜",
     "billingConfig": "정산 설정",
@@ -1233,7 +1233,7 @@
       "refunded": "환불됨"
     },
     "refunds": {
-      "title": "환불 처리",
+      "title": "환불 및 결제 대사",
       "intro": "충전 환불 신청을 검토합니다. 승인하면 원래 결제 수단으로 환불하거나 수동 지급으로 넘깁니다. 수동 지급 후에는 실제 결과를 기록하세요.",
       "empty": "이 상태의 환불이 없습니다.",
       "handle": "처리",
@@ -1384,7 +1384,22 @@
       "evidenceHint": "문의 번호, 명세서 번호 등 추적 가능한 번호를 입력하세요. 결제 데이터는 붙여 넣지 마세요.",
       "submit": "제출",
       "open": "확인 처리",
-      "title": "결제 결과 확인"
+      "title": "결제 결과 확인",
+        "late": {
+          "queue": "지연 도착 결제",
+          "title": "지연 도착 결제 대사",
+          "intro": "결제사 거래 내역에서 결과를 확인하세요. 정산 확정은 장부에 반영됩니다. 결제사가 자금 이동을 취소한 뒤 해당 결과를 기록할 수 있습니다.",
+          "empty": "대기 중인 지연 결제 대사 건이 없습니다.",
+          "originalState": "기존 주문 상태",
+          "reportedAt": "결제사 성공 확인 수신 시각",
+          "reportedAmount": "결제사가 확인한 금액",
+          "channelReference": "결제사 거래 번호",
+          "confirm_late_settled": "결제사 결과를 확정하고 장부에 반영",
+          "confirm_late_returned": "결제사가 완료한 자금 이동 취소 기록",
+          "submit": "대사 결과 제출",
+          "settled": "확인한 결과를 장부에 반영했습니다.",
+          "returned": "결제사의 자금 이동 취소를 기록했습니다."
+        }
     },
     "memberships": {
       "title": "멤버십 플랜",

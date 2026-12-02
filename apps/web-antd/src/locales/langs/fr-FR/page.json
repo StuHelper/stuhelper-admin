@@ -24,7 +24,7 @@
     "verificationGroup": "Vérifications",
     "teacherVerification": "Vérification enseignant",
     "billingGroup": "Facturation",
-    "billingRefunds": "Remboursements",
+    "billingRefunds": "Remboursements et contrôle des paiements",
     "billingAccounts": "Facturation par compte",
     "billingMemberships": "Formules d'abonnement",
     "billingConfig": "Réglages de facturation",
@@ -1233,7 +1233,7 @@
       "refunded": "Remboursé"
     },
     "refunds": {
-      "title": "Remboursements",
+      "title": "Remboursements et contrôle des paiements",
       "intro": "Examinez les demandes de remboursement de rechargement. Un remboursement approuvé repasse par le moyen de paiement d’origine ou part en versement manuel ; enregistrez ensuite le résultat réel du versement.",
       "empty": "Aucun remboursement dans cet état.",
       "handle": "Traiter",
@@ -1384,7 +1384,22 @@
       "evidenceHint": "Indiquez une référence traçable, comme un numéro de ticket ou de relevé. Ne collez aucune donnée de paiement.",
       "submit": "Envoyer",
       "open": "Vérifier",
-      "title": "Vérifier le résultat du paiement"
+      "title": "Vérifier le résultat du paiement",
+        "late": {
+          "queue": "Paiements tardifs",
+          "title": "Contrôler le paiement tardif",
+          "intro": "Vérifiez le résultat auprès du prestataire de paiement. La confirmation du règlement met à jour le registre comptable. Vous pouvez consigner une annulation une fois que le prestataire l’a effectuée.",
+          "empty": "Aucun paiement tardif en attente de contrôle.",
+          "originalState": "Statut initial de la commande",
+          "reportedAt": "Réception de la confirmation du prestataire",
+          "reportedAmount": "Montant confirmé par le prestataire",
+          "channelReference": "Référence de transaction du prestataire",
+          "confirm_late_settled": "Confirmer le résultat et le comptabiliser",
+          "confirm_late_returned": "Consigner l’annulation effectuée par le prestataire",
+          "submit": "Enregistrer le résultat du contrôle",
+          "settled": "Le résultat vérifié a été comptabilisé.",
+          "returned": "L’annulation effectuée par le prestataire a été consignée."
+        }
     },
     "memberships": {
       "title": "Formules d'abonnement",

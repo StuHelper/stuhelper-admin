@@ -24,7 +24,7 @@
     "verificationGroup": "Verification",
     "teacherVerification": "Teacher verification",
     "billingGroup": "Billing",
-    "billingRefunds": "Refunds",
+    "billingRefunds": "Refunds and payment review",
     "billingAccounts": "Account billing",
     "billingMemberships": "Membership plans",
     "billingConfig": "Billing settings",
@@ -1233,7 +1233,7 @@
       "refunded": "Refunded"
     },
     "refunds": {
-      "title": "Refunds",
+      "title": "Refunds and payment review",
       "intro": "Review top-up refunds. An approved refund goes back through the original payment channel or to manual payout; record the real result of each manual payout.",
       "empty": "No refunds in this state.",
       "handle": "Handle",
@@ -1384,7 +1384,22 @@
       "evidenceHint": "Enter a traceable reference such as a channel ticket or statement number. Do not paste payment payloads.",
       "submit": "Submit",
       "open": "Review",
-      "title": "Review payment result"
+      "title": "Review payment result",
+        "late": {
+          "queue": "Late payments",
+          "title": "Review late payment",
+          "intro": "Verify the result with the payment channel. Confirming settlement updates the ledger. You can record a reversal after the channel has completed it.",
+          "empty": "No late payments are awaiting review.",
+          "originalState": "Original order status",
+          "reportedAt": "Channel confirmation received",
+          "reportedAmount": "Amount confirmed by the channel",
+          "channelReference": "Channel transaction reference",
+          "confirm_late_settled": "Confirm the channel result and post it to the ledger",
+          "confirm_late_returned": "Record the reversal completed by the channel",
+          "submit": "Submit review result",
+          "settled": "The verified result was posted to the ledger.",
+          "returned": "The channel reversal was recorded."
+        }
     },
     "memberships": {
       "title": "Membership plans",

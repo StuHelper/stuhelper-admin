@@ -21,6 +21,7 @@ export type GrantInput = Schemas['GrantInput'];
 export type RevokeInput = Schemas['RevokeInput'];
 export type PurchaseRefundInput = Schemas['PurchaseRefundInput'];
 export type PaymentReviewInput = Schemas['PaymentReviewInput'];
+export type LatePayment = Schemas['LatePayment'];
 export type MembershipPlan = Schemas['MembershipPlan'];
 export type ResourcePrice = Schemas['ResourcePrice'];
 export type Payee = Schemas['Payee'];
@@ -34,6 +35,7 @@ const parse = {
   offer: schemaOf<Offer>(schemas, 'Offer'),
   offers: schemaOf<Schemas['AdminOfferPage']>(schemas, 'AdminOfferPage'),
   order: schemaOf<Order>(schemas, 'Order'),
+  orders: schemaOf<Schemas['AdminOrderPage']>(schemas, 'AdminOrderPage'),
   refunds: schemaOf<Schemas['AdminRefundPage']>(schemas, 'AdminRefundPage'),
   reward: schemaOf<Reward>(schemas, 'Reward'),
   rule: schemaOf<Rule>(schemas, 'Rule'),
@@ -48,6 +50,12 @@ const parse = {
 export const refundStates = ['submitted', 'awaiting_manual', 'needs_review', 'review_query_pending', 'awaiting_details', 'processing', 'succeeded', 'failed', 'rejected'] as const;
 export const purchaseRefundReasons: PurchaseRefundInput['reason'][] = ['duplicate_charge', 'under_delivery'];
 export const pageSize = 50;
+
+// Billing limits these fields in UTF-8 bytes and rejects control characters.
+export function validBillingText(value: string, limit: number) {
+  const text = value.trim();
+  return !!text && new TextEncoder().encode(text).length <= limit && !/\p{Cc}/u.test(text);
+}
 
 /**
  * Exact decimal text of a minor-unit amount, so large amounts keep every digit
@@ -100,6 +108,10 @@ export class BillingAdmin {
     return this.http.json('/api/v1/billing/admin/memberships/grants', parse.order, { method: 'POST', body, key });
   }
 
+  latePayments(after: string, signal?: AbortSignal) {
+    return this.http.json('/api/v1/billing/admin/orders', parse.orders, { query: { state: 'late_payment', after, limit: pageSize }, signal });
+  }
+
   manualResult(id: string, body: ManualInput, key: string) {
     return this.http.json(`/api/v1/billing/admin/refunds/${segment(id)}/manual-result`, parse.order, { method: 'POST', body, key });
   }
@@ -114,8 +126,7 @@ export class BillingAdmin {
   }
 
   /**
-   * Resolve an order whose automatic payment queries ran out: schedule one more query, or
-   * record the result an administrator verified with the channel, citing the evidence.
+   * Schedule another allowed query or record the channel result an administrator verified.
    */
   paymentReview(id: string, body: PaymentReviewInput, key: string) {
     return this.http.json(`/api/v1/billing/admin/orders/${segment(id)}/payment-review`, parse.order, { method: 'POST', body, key });

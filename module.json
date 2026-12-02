@@ -87,6 +87,10 @@
       "tests/e2e/billing.spec.mjs#a submitted refund is approved for manual payout and the payout result is recorded",
       "tests/e2e/billing.spec.mjs#a failed manual payout can be recorded without a payment reference"
     ],
+    "WP-29": [
+      "tests/e2e/billing.spec.mjs#late payment review records verified outcomes and retries only the original command",
+      "tests/e2e/billing.spec.mjs#a denied late payment command clears the open case and queue"
+    ],
     "WP-ADMIN-01": [
       "tests/e2e/commerce.spec.mjs#a plan is saved with the version that was read, and a plan without coverage is marked",
       "tests/e2e/commerce.spec.mjs#stopping sales asks for confirmation and keeps the plan listed as not on sale",

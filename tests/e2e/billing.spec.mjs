@@ -188,3 +188,128 @@ test('a refund whose automatic queries ran out gets one more query with cited ev
   await expect(drawer.getByText(b.refunds.done.review.retry_query, { exact: true })).toBeVisible();
   expect(state.writes).toEqual([{ path: '/orders/r3/payment-review', key: expect.any(String), body: { target, action: 'retry_query', reason: 'Channel was down during the night.', evidence_reference: 'ticket-55' } }]);
 });
+
+async function latePaymentServer(page, { denied = false } = {}) {
+  const pending = new Map();
+  for (const values of [
+    { id: 'late-topup', kind: 'topup', state: 'expired', amount_minor: 2450, providerReference: '' },
+    { id: 'late-refund', kind: 'refund', state: 'failed', amount_minor: 1800, providerReference: 'channel-refund-23' },
+  ]) {
+    const { providerReference, ...orderFields } = values;
+    pending.set(values.id, order({ ...orderFields, target, late_payment: {
+      state: 'needs_review', original_state: values.state, amount_minor: values.amount_minor,
+      provider_reference: providerReference, created_at: '2026-11-03T00:00:00Z',
+    } }));
+  }
+  const receipts = new Map();
+  const state = { writes: [], reads: [], pending };
+  await page.route('**/api/v1/billing/admin/**', (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname.replace('/api/v1/billing/admin', '');
+    if (request.method() === 'GET') {
+      state.reads.push(`${path}${url.search}`);
+      if (path === '/refunds') return route.fulfill({ json: { items: [], next: '' } });
+      if (path === '/orders' && url.searchParams.get('state') === 'late_payment') {
+        return route.fulfill({ json: { items: [...pending.values()], next: '' } });
+      }
+      return route.fulfill({ status: 404, json: { code: 'billing_not_found' } });
+    }
+
+    const id = /^\/orders\/([^/]+)\/payment-review$/.exec(path)?.[1];
+    const key = request.headers()['idempotency-key'];
+    const body = request.postDataJSON();
+    state.writes.push({ path, body, key });
+    if (denied) return route.fulfill({ status: 403, json: { code: 'billing_forbidden' } });
+    if (receipts.has(key)) return route.fulfill({ json: receipts.get(key) });
+    const item = pending.get(id);
+    if (!item) return route.fulfill({ status: 409, json: { code: 'billing_conflict', reason: 'invalid_state' } });
+    if (item.kind === 'refund' && body.action === 'confirm_late_settled') {
+      return route.fulfill({ status: 409, json: { code: 'billing_insufficient_funds', missing: 1800 } });
+    }
+    const result = order({ id, kind: item.kind, state: item.kind === 'topup' ? 'succeeded' : item.state, amount_minor: item.amount_minor });
+    receipts.set(key, result);
+    pending.delete(id);
+    if (item.kind === 'topup') return route.abort('failed');
+    return route.fulfill({ json: result });
+  });
+  return state;
+}
+
+test('late payment review records verified outcomes and retries only the original command', async ({ page }, info) => {
+  const all = catalogue(info); const b = all.billing; const late = b.review.late;
+  const state = await latePaymentServer(page);
+  await page.goto(`${base}/billing/refunds?lang=${info.project.metadata.locale}`);
+  await expect(page.locator('html')).toHaveAttribute('dir', info.project.metadata.locale === 'ar-EG' ? 'rtl' : 'ltr');
+  await chooseRefundState(page, late.queue);
+  await expect(page.getByRole('cell', { name: cny(info, 2450), exact: true })).toBeVisible();
+  expect(state.reads).toContain('/orders?state=late_payment&limit=50');
+  const topup = page.getByRole('row').filter({ hasText: cny(info, 2450) });
+  await topup.getByRole('button', { name: b.refunds.handle }).click();
+  const drawer = page.locator('.ant-drawer-content').filter({ hasText: late.title });
+  await expect(drawer.getByText(b.orderState.expired, { exact: true })).toBeVisible();
+  await expect(drawer.getByText(b.kind.topup, { exact: true })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: b.refunds.showPayee })).toHaveCount(0);
+  await expect(drawer.getByRole('radio', { name: b.review.retry_query })).toHaveCount(0);
+  const submit = drawer.getByRole('button', { name: late.submit });
+  await drawer.getByLabel(b.review.evidence).fill('statement-17');
+  await drawer.getByLabel(all.common.reason).fill('Verified settlement on the channel statement');
+  await expect(submit).toBeDisabled();
+  await drawer.getByRole('radio', { name: late.confirm_late_settled }).check();
+  await drawer.getByLabel(late.channelReference).fill('channel-topup-17');
+  await submit.click();
+  await expect(drawer.getByText(all.common.uncertain, { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole('radio', { name: late.confirm_late_returned })).toBeDisabled();
+  await drawer.getByRole('button', { name: all.common.retryOriginal }).click();
+  await expect(drawer.getByText(late.settled, { exact: true })).toBeVisible();
+  expect(state.writes[0]).toEqual({ path: '/orders/late-topup/payment-review', key: expect.any(String), body: {
+    target, action: 'confirm_late_settled', reason: 'Verified settlement on the channel statement',
+    evidence_reference: 'statement-17', provider_reference: 'channel-topup-17',
+  } });
+  expect(state.writes[1]).toEqual(state.writes[0]);
+  await drawer.locator('.ant-drawer-close').click();
+  await expect(topup).toHaveCount(0);
+
+  await page.getByRole('row').filter({ hasText: cny(info, 1800) }).getByRole('button', { name: b.refunds.handle }).click();
+  await expect(drawer.getByText('channel-refund-23', { exact: true })).toBeVisible();
+  await expect(drawer.getByText(b.orderState.failed, { exact: true })).toBeVisible();
+  await drawer.getByRole('radio', { name: late.confirm_late_settled }).check();
+  await drawer.getByLabel(b.review.evidence).fill('statement-23');
+  const reason = drawer.getByLabel(all.common.reason);
+  await reason.fill('Verified the original payment');
+  await submit.click();
+  await expect(drawer.getByRole('alert')).toHaveText(all.errors.billing_insufficient_funds);
+  await expect(reason).toHaveValue('Verified the original payment');
+  expect(state.pending.has('late-refund')).toBe(true);
+
+  await drawer.getByRole('radio', { name: late.confirm_late_returned }).check();
+  await reason.fill('Verified that the channel recovered the funds');
+  await submit.click();
+  await expect(drawer.getByText(late.returned, { exact: true })).toBeVisible();
+  expect(state.writes[3]).toEqual({ path: '/orders/late-refund/payment-review', key: expect.any(String), body: {
+    target, action: 'confirm_late_returned', reason: 'Verified that the channel recovered the funds', evidence_reference: 'statement-23',
+  } });
+  expect(state.writes[3].key).not.toBe(state.writes[2].key);
+  await drawer.locator('.ant-drawer-close').click();
+  await expect(page.getByText(late.empty, { exact: true })).toBeVisible();
+});
+
+test('a denied late payment command clears the open case and queue', async ({ page }, info) => {
+  const all = catalogue(info); const b = all.billing; const late = b.review.late;
+  const state = await latePaymentServer(page, { denied: true });
+  await page.goto(`${base}/billing/refunds?lang=${info.project.metadata.locale}`);
+  await chooseRefundState(page, late.queue);
+  await page.getByRole('row').filter({ hasText: cny(info, 1800) }).getByRole('button', { name: b.refunds.handle }).click();
+  const drawer = page.locator('.ant-drawer-content').filter({ hasText: late.title });
+  await drawer.getByRole('radio', { name: late.confirm_late_returned }).check();
+  await drawer.getByLabel(b.review.evidence).fill('statement-23');
+  await drawer.getByLabel(all.common.reason).fill('Verified return');
+  await drawer.getByRole('button', { name: late.submit }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText(all.errors.billing_forbidden, { exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: cny(info, 1800), exact: true })).toHaveCount(0);
+  expect(state.writes).toHaveLength(1);
+  expect(state.pending.size).toBe(2);
+});

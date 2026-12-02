@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { AdminOrder, ManualInput, Order, Payee, ReviewInput } from './api';
+import type { AdminOrder, ManualInput, Order, Payee, PaymentReviewInput, ReviewInput } from './api';
 
-import { computed, getCurrentInstance, inject, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, getCurrentInstance, inject, onMounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
@@ -19,16 +19,15 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
-import { refundStates, useBillingAdmin } from './api';
+import { refundStates, useBillingAdmin, validBillingText } from './api';
 import { useMoney } from './money';
 import PaymentReview from './PaymentReview.vue';
 
 /**
- * Refund queue. A submitted refund is approved or rejected; approval either
- * returns the money through the original payment route or hands it to manual
- * payout. A manual payout is closed by recording its real result.
+ * Refund workflow and payment exceptions share a queue surface. Late-payment
+ * review records the channel outcome through the order review endpoint.
  */
-type State = (typeof refundStates)[number];
+type State = 'late_payment' | (typeof refundStates)[number];
 const { t } = useI18n();
 const format = useFormat();
 const money = useMoney();
@@ -39,17 +38,24 @@ const filter = ref<State>('submitted');
 const revokedError = ref('');
 const compactFilter = useMediaQuery('(max-width: 767px)');
 const stateOptions = computed(() =>
-  refundStates.map((value) => ({ value, label: t(`page.billing.orderState.${value}`) })),
+  [...refundStates, 'late_payment'].map((value) => ({
+    value,
+    label: t(value === 'late_payment' ? 'page.billing.review.late.queue' : `page.billing.orderState.${value}`),
+  })),
 );
 function clearDenied() {
   selected.value = undefined;
   hidePayee();
 }
-const refunds = usePaged<AdminOrder>((after, signal) => api.refunds(filter.value, after, signal), { onDenied: clearDenied });
+const refunds = usePaged<AdminOrder>((after, signal) => filter.value === 'late_payment'
+  ? api.latePayments(after, signal)
+  : api.refunds(filter.value, after, signal), { onDenied: clearDenied });
 onMounted(refunds.reload);
 watch(filter, () => { revokedError.value = ''; void refunds.reload(); });
 
 const selected = shallowRef<AdminOrder>();
+const paymentReview = useTemplateRef('paymentReview');
+const drawerTitle = computed(() => t(selected.value?.late_payment ? 'page.billing.review.late.title' : 'page.billing.refunds.drawer'));
 const reviewForm = reactive({ approve: true, manual: false, reason: '' });
 const manualForm = reactive({ succeeded: true, channel: '', reference: '', reason: '' });
 const write = useMutation({ onDenied: clearDenied });
@@ -67,7 +73,7 @@ function open(order: AdminOrder) {
   Object.assign(manualForm, { succeeded: true, channel: '', reference: '', reason: '' });
 }
 function close() {
-  if (locked.value) return;
+  if (locked.value || paymentReview.value?.locked) return;
   selected.value = undefined;
   hidePayee();
 }
@@ -120,14 +126,9 @@ watch(refunds.error, (code) => {
   }
 });
 
-// Billing validates text in UTF-8 bytes and records the reason for every outcome.
-function validInput(value: string, limit: number) {
-  const text = value.trim();
-  return !!text && new TextEncoder().encode(text).length <= limit && !/\p{Cc}/u.test(text);
-}
-const reviewReady = computed(() => validInput(reviewForm.reason, 1000));
-const manualReady = computed(() => /^[A-Za-z0-9._:-]{1,128}$/.test(manualForm.channel.trim()) && validInput(manualForm.reason, 1000)
-  && (!manualForm.succeeded && !manualForm.reference.trim() || validInput(manualForm.reference, 256)));
+const reviewReady = computed(() => validBillingText(reviewForm.reason, 1000));
+const manualReady = computed(() => /^[A-Za-z0-9._:-]{1,128}$/.test(manualForm.channel.trim()) && validBillingText(manualForm.reason, 1000)
+  && (!manualForm.succeeded && !manualForm.reference.trim() || validBillingText(manualForm.reference, 256)));
 
 async function submitReview() {
   const order = selected.value;
@@ -161,6 +162,17 @@ function done(order: AdminOrder, result: Order, message: string) {
   refunds.items.value = refunds.items.value.flatMap((item) => (item.id === order.id ? (updated.state === filter.value ? [updated] : []) : [item]));
 }
 
+function paymentReviewed(result: Order, action: PaymentReviewInput['action']) {
+  const order = selected.value;
+  if (!order) return;
+  if (action === 'confirm_late_settled' || action === 'confirm_late_returned') {
+    success.value = t(action === 'confirm_late_settled' ? 'page.billing.review.late.settled' : 'page.billing.review.late.returned');
+    void refunds.reload();
+  } else {
+    done(order, result, `review.${action}`);
+  }
+}
+
 const stateColor: Record<string, string> = { needs_review: 'red', review_query_pending: 'gold', submitted: 'blue', processing: 'gold', awaiting_details: 'orange', awaiting_manual: 'orange', succeeded: 'green', failed: 'red', rejected: 'default' };
 const columns = computed(() => [
   { key: 'created', title: t('page.common.createdAt') },
@@ -184,18 +196,19 @@ const columns = computed(() => [
       <Segmented
         v-else
         v-model:value="filter"
+        :aria-label="t('page.common.status')"
         class="mb-4 max-w-full overflow-x-auto"
         :options="stateOptions"
       />
       <Alert v-if="revokedError" class="mb-4" type="error" show-icon role="alert" :message="errorText(revokedError)" />
-      <LoadState v-if="refunds.items.value.length === 0" :status="refunds.status.value" :error="refunds.error.value" :empty="true" :empty-text="t('page.billing.refunds.empty')" @retry="() => { revokedError = ''; refunds.reload(); }" />
+      <LoadState v-if="refunds.items.value.length === 0" :status="refunds.status.value" :error="refunds.error.value" :empty="true" :empty-text="t(filter === 'late_payment' ? 'page.billing.review.late.empty' : 'page.billing.refunds.empty')" @retry="() => { revokedError = ''; refunds.reload(); }" />
       <template v-else>
         <Table :columns="columns" :data-source="refunds.items.value" :pagination="false" row-key="id" size="middle" :scroll="{ x: 720 }">
           <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'created'">{{ format.dateTime(record.created_at) }}</template>
-            <template v-else-if="column.key === 'amount'">{{ money.order(record as AdminOrder) }}</template>
+            <template v-if="column.key === 'created'">{{ format.dateTime(record.late_payment?.created_at ?? record.created_at) }}</template>
+            <template v-else-if="column.key === 'amount'">{{ record.late_payment ? money.cny(record.late_payment.amount_minor) : money.order(record as AdminOrder) }}</template>
             <template v-else-if="column.key === 'account'"><code class="break-all text-xs">{{ record.target.subject }}</code></template>
-            <template v-else-if="column.key === 'state'"><Tag :color="stateColor[record.state]">{{ t(`page.billing.orderState.${record.state}`) }}</Tag></template>
+            <template v-else-if="column.key === 'state'"><Tag :color="stateColor[record.late_payment?.state === 'needs_review' ? 'needs_review' : record.state]">{{ t(`page.billing.orderState.${record.late_payment?.state === 'needs_review' ? 'needs_review' : record.state}`) }}</Tag></template>
             <template v-else-if="column.key === 'action'"><Button type="link" size="small" @click="open(record as AdminOrder)">{{ t('page.billing.refunds.handle') }}</Button></template>
           </template>
         </Table>
@@ -205,12 +218,18 @@ const columns = computed(() => [
       </template>
     </Card>
 
-    <Drawer :open="!!selected" :width="640" :title="t('page.billing.refunds.drawer')" :mask-closable="false" destroy-on-close @close="close">
+    <Drawer :open="!!selected" :width="compactFilter ? '100%' : 640" :title="drawerTitle" :mask-closable="false" :closable="!paymentReview?.locked" :keyboard="!paymentReview?.locked" destroy-on-close @close="close">
       <div v-if="selected" class="flex flex-col gap-4">
         <Descriptions :column="1" size="small" bordered>
           <DescriptionsItem :label="t('page.billing.orderId')"><code class="break-all">{{ selected.id }}</code></DescriptionsItem>
-          <DescriptionsItem :label="t('page.common.status')"><Tag :color="stateColor[selected.state]">{{ t(`page.billing.orderState.${selected.state}`) }}</Tag></DescriptionsItem>
-          <DescriptionsItem :label="t('page.billing.amount')">{{ money.order(selected) }}</DescriptionsItem>
+          <DescriptionsItem :label="t(selected.late_payment ? 'page.billing.review.late.originalState' : 'page.common.status')"><Tag :color="stateColor[selected.late_payment?.original_state ?? selected.state]">{{ t(`page.billing.orderState.${selected.late_payment?.original_state ?? selected.state}`) }}</Tag></DescriptionsItem>
+          <template v-if="selected.late_payment">
+            <DescriptionsItem :label="t('page.billing.orderKind')">{{ t(`page.billing.kind.${selected.kind}`) }}</DescriptionsItem>
+            <DescriptionsItem :label="t('page.billing.review.late.reportedAmount')">{{ money.cny(selected.late_payment.amount_minor) }}</DescriptionsItem>
+            <DescriptionsItem :label="t('page.billing.review.late.channelReference')"><code class="break-all"><bdi>{{ selected.late_payment.provider_reference || t('page.common.notProvided') }}</bdi></code></DescriptionsItem>
+            <DescriptionsItem :label="t('page.billing.review.late.reportedAt')">{{ format.dateTime(selected.late_payment.created_at) }}</DescriptionsItem>
+          </template>
+          <DescriptionsItem v-else :label="t('page.billing.amount')">{{ money.order(selected) }}</DescriptionsItem>
           <DescriptionsItem :label="t('page.billing.issuer')"><code class="break-all">{{ selected.target.issuer }}</code></DescriptionsItem>
           <DescriptionsItem :label="t('page.billing.subject')">
             <div class="flex flex-col gap-1.5">
@@ -226,7 +245,7 @@ const columns = computed(() => [
           <DescriptionsItem :label="t('page.common.createdAt')">{{ format.dateTime(selected.created_at) }}</DescriptionsItem>
         </Descriptions>
 
-        <div class="flex flex-col gap-2">
+        <div v-if="!selected.late_payment" class="flex flex-col gap-2">
           <div><Button :loading="payeeState === 'loading'" @click="showPayee">{{ t('page.billing.refunds.showPayee') }}</Button></div>
           <p class="text-muted-foreground text-sm">{{ t('page.billing.refunds.payeeHint') }}</p>
           <Alert v-if="payeeState === 'missing'" type="info" show-icon :message="t('page.billing.refunds.noPayee')" />
@@ -274,7 +293,7 @@ const columns = computed(() => [
           <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="!manualReady || write.uncertain.value">{{ t('page.billing.refunds.record') }}</Button>
         </Form>
 
-        <PaymentReview v-else-if="selected.state === 'needs_review' && !success" :order="selected" :target="selected.target" @done="(result, action) => done(selected!, result, `review.${action}`)" @denied="revokeAccess" />
+        <PaymentReview v-else-if="(selected.late_payment?.state === 'needs_review' || selected.state === 'needs_review') && !success" :key="selected.id" ref="paymentReview" :order="selected" :target="selected.target" :late-payment="selected.late_payment" @done="paymentReviewed" @denied="revokeAccess" />
 
         <MutationAlert :busy="write.busy.value" :error="write.error.value" :uncertain="write.uncertain.value" :success="success" @retry="retry" />
       </div>
