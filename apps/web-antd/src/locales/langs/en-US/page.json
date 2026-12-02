@@ -1706,6 +1706,9 @@
       "ai_execute": "Run suggestion"
     },
     "commandHints": {
+      "unexempt": "Remove the exemption and reassess the member against current requirements.",
+      "cancel_action": "Cancel this pending action.",
+      "retry_action": "Queue a retry for this confirmed failure.",
       "recheck": "Re-evaluate eligibility from current verification and binding.",
       "extend": "Extend the current deadline; a reason is required.",
       "exempt": "Stop requiring eligibility for this member; a reason is required.",

@@ -131,12 +131,12 @@ describe('GroupView route switching, uncertain write locking, and rule localizat
           next_cursor: '',
         });
       }
-      if (path === '/api/v1/groups/g2/actions' && resolved) {
-        return Response.json({ items: [{
+      if (path === '/api/v1/groups/g2/actions/act-1' && resolved) {
+        return Response.json({
           id: 'act-1', group: 'g2', actor: { issuer: 'issuer', subject: 'admin' },
           capability: 'groups.read', command: { kind: 'recheck', target: 'user-42' },
           state: 'succeeded', result: '', created: zero,
-        }], next_cursor: '' });
+        });
       }
       if (path.endsWith('/hits')) {
         return Response.json({
@@ -257,4 +257,143 @@ describe('GroupView route switching, uncertain write locking, and rule localizat
     await vi.waitFor(() => expect(manageButtons()[0]?.disabled).toBe(false));
     expect(posts).toHaveLength(2);
   }, 20_000);
+});
+
+const makeAction = (id: string, state: string) => ({
+  actor: { issuer: 'issuer', subject: 'private-operator' },
+  capability: 'groups.manage',
+  command: { kind: 'warn', target: 'private-member' },
+  created: zero,
+  group: 'g1',
+  id,
+  result: '',
+  state,
+});
+
+function mountGroup(fetcher: typeof fetch) {
+  vi.stubGlobal('fetch', fetcher);
+  const root = document.createElement('div');
+  document.body.append(root);
+  const app = createApp(() => h(GroupView, { id: 'g1' }));
+  app.provide(sessionKey, createSessionStore(fetcher));
+  app.mount(root);
+  cleanups.push(() => {
+    app.unmount();
+    root.remove();
+    vi.unstubAllGlobals();
+  });
+  return root;
+}
+
+function openTab(root: HTMLElement, tab: string) {
+  const label = `page.groups.tabs.${tab}`;
+  [...root.querySelectorAll<HTMLElement>('[role="tab"]')].find((item) => item.textContent?.trim() === label)!.click();
+}
+
+function groupButton(container: ParentNode, key: string) {
+  return [...container.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent?.trim() === key);
+}
+
+it('targets an exempt member, a pending action, or a failed action with the correct command', async () => {
+  const writes: { body: unknown; key: null | string }[] = [];
+  const fetcher: typeof fetch = async (input, init) => {
+    const path = new URL(String(input), 'http://localhost').pathname;
+    if (path.endsWith('/g1')) return Response.json(makeConfig('g1', 'Group ONE', '****4821'));
+    if (path.endsWith('/members')) return Response.json({ items: [{ ...makeMember('m-1'), exempt: writes.length === 0 }], next_cursor: '' });
+    if (path.endsWith('/actions/unknown-1')) return Response.json(makeAction('unknown-1', 'succeeded'));
+    if (path.endsWith('/actions')) {
+      return Response.json({ items: [
+        makeAction('pending-1', writes.length > 1 ? 'cancelled' : 'pending'),
+        makeAction('failed-1', 'failed'),
+        makeAction('unknown-1', 'unknown'),
+        makeAction('executing-1', 'executing'),
+      ], next_cursor: '' });
+    }
+    if (path.endsWith('/commands')) {
+      const body = JSON.parse(String(init?.body));
+      writes.push({ body, key: new Headers(init?.headers).get('Idempotency-Key') });
+      const state = body.kind === 'cancel_action' ? 'cancelled' : body.kind === 'retry_action' ? 'pending' : 'succeeded';
+      return Response.json({ action: body.kind, detail: '', id: 'result-1', state, value: 0 });
+    }
+    return Response.json({ items: [], next_cursor: '' });
+  };
+  const root = mountGroup(fetcher);
+  const closeAndWait = async () => {
+    await vi.waitFor(() => expect(document.body.textContent).toContain('page.groups.commandSent'));
+    document.querySelector<HTMLButtonElement>('.ant-modal-close')!.click();
+    await nextTick();
+  };
+  const send = () => {
+    document.querySelector<HTMLFormElement>('.ant-modal form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  };
+
+  const unexempt = 'page.groups.commands.unexempt';
+  await vi.waitFor(() => expect(groupButton(root, unexempt)).toBeDefined());
+  groupButton(root, unexempt)!.click();
+  await vi.waitFor(() => expect(groupButton(document, 'page.groups.send')?.disabled).toBe(true));
+  const reason = document.querySelector<HTMLTextAreaElement>('#group-command-text')!;
+  reason.value = 'Exemption no longer applies';
+  reason.dispatchEvent(new Event('input', { bubbles: true }));
+  await vi.waitFor(() => expect(groupButton(document, 'page.groups.send')?.disabled).toBe(false));
+  send();
+  await closeAndWait();
+
+  openTab(root, 'actions');
+  const cancelAction = 'page.groups.commands.cancel_action';
+  const retryAction = 'page.groups.commands.retry_action';
+  await vi.waitFor(() => expect(groupButton(root, cancelAction)).toBeDefined());
+  const refresh = [...root.querySelectorAll<HTMLButtonElement>('button')].filter((item) => item.textContent?.trim() === 'page.common.refresh');
+  expect(refresh).toHaveLength(2);
+  refresh[0]!.click();
+  await vi.waitFor(() => expect(document.querySelector('.ant-modal')?.textContent).toContain('page.groups.states.succeeded'));
+  document.querySelector<HTMLButtonElement>('.ant-modal-close')!.click();
+  await nextTick();
+  groupButton(root, cancelAction)!.click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('pending-1'));
+  send();
+  await closeAndWait();
+
+  groupButton(root, retryAction)!.click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('failed-1'));
+  send();
+  await closeAndWait();
+
+  expect(writes.map(({ body }) => body)).toEqual([
+    { kind: 'unexempt', target: 'm-1', text: 'Exemption no longer applies' },
+    { kind: 'cancel_action', target: 'pending-1' },
+    { kind: 'retry_action', target: 'failed-1' },
+  ]);
+  expect(new Set(writes.map(({ key }) => key)).size).toBe(3);
+  await vi.waitFor(() => expect(groupButton(root, cancelAction)).toBeUndefined());
+});
+
+it('clears the entire group workspace after any collection loses read access', async () => {
+  let releaseActions: (response: Response) => void = () => {};
+  let pending: AbortSignal | null | undefined;
+  const delayedActions = new Promise<Response>((resolve) => { releaseActions = resolve; });
+  const fetcher: typeof fetch = async (input, init) => {
+    const path = new URL(String(input), 'http://localhost').pathname;
+    if (path.endsWith('/g1')) return Response.json(makeConfig('g1', 'Private Group', '****4821'));
+    if (path.endsWith('/members')) return Response.json({ items: [makeMember('private-member')], next_cursor: '' });
+    if (path.endsWith('/actions')) {
+      pending = init?.signal;
+      return delayedActions;
+    }
+    if (path.endsWith('/reports')) return Response.json({ code: 'groups_forbidden' }, { status: 403 });
+    return Response.json({ items: [], next_cursor: '' });
+  };
+  const root = mountGroup(fetcher);
+  await vi.waitFor(() => expect(root.textContent).toContain('private-member'));
+  openTab(root, 'actions');
+  await vi.waitFor(() => expect(pending).toBeDefined());
+  openTab(root, 'reports');
+  await vi.waitFor(() => expect(root.textContent).toContain('page.errors.forbidden'));
+  expect(root.textContent).not.toContain('Private Group');
+  expect(root.textContent).not.toContain('private-member');
+  expect(root.querySelectorAll('[role="tab"]')).toHaveLength(0);
+  expect(pending?.aborted).toBe(true);
+
+  releaseActions(Response.json({ items: [makeAction('late-action', 'unknown')], next_cursor: '' }));
+  await nextTick();
+  expect(root.textContent).not.toContain('private-operator');
 });

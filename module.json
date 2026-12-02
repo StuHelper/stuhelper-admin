@@ -18,6 +18,7 @@
     "README.md"
   ],
   "scenario_tests": {
+    "QQ-08": ["apps/web-antd/src/features/groups/GroupView.test.ts#targets an exempt member, a pending action, or a failed action with the correct command", "apps/web-antd/src/features/groups/GroupView.test.ts#clears the entire group workspace after any collection loses read access"],
     "REVREAD-06": [
       "tests/e2e/reading-cases.spec.mjs#confirms permanent restriction and reuses the original key after uncertainty",
       "tests/e2e/reading-cases.spec.mjs#clears private details when case access is revoked"

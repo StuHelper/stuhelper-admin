@@ -1706,6 +1706,9 @@
       "ai_execute": "Ejecutar sugerencia"
     },
     "commandHints": {
+      "unexempt": "Retirar la exención y comprobar los requisitos actuales del miembro.",
+      "cancel_action": "Cancelar esta acción pendiente.",
+      "retry_action": "Programar otro intento para este fallo confirmado.",
       "recheck": "Vuelve a evaluar los requisitos según la verificación y vinculación actuales.",
       "extend": "Amplía el plazo actual; se requiere un motivo.",
       "exempt": "Deja de exigir los requisitos a este miembro; se requiere un motivo.",

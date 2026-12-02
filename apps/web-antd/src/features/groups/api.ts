@@ -20,17 +20,21 @@ export type CommandResult = Schemas['Result'];
 /** Management commands this page sends; each kind has its own required fields in the contract. */
 export type ManageCommand =
   | Schemas['BlacklistCommand']
+  | Schemas['CancelActionCommand']
   | Schemas['ExemptCommand']
   | Schemas['ExtendCommand']
   | Schemas['KickCommand']
   | Schemas['MuteCommand']
   | Schemas['RecheckCommand']
+  | Schemas['RetryActionCommand']
   | Schemas['UnblacklistCommand']
+  | Schemas['UnexemptCommand']
   | Schemas['UnmuteCommand']
   | Schemas['WarnCommand'];
 
 const schemas = contract.components.schemas;
 const parse = {
+  action: schemaOf<Action>(schemas, 'Action'),
   actions: schemaOf<Schemas['ActionPage']>(schemas, 'ActionPage'),
   blacklist: schemaOf<Schemas['BlacklistPage']>(schemas, 'BlacklistPage'),
   config: schemaOf<GroupConfig>(schemas, 'GroupConfig'),
@@ -53,6 +57,10 @@ export const isSet = (value?: string) => !!value && !value.startsWith('0001-01-0
  */
 export class GroupsAdmin {
   constructor(private readonly http: Http) {}
+
+  action(group: string, id: string, signal?: AbortSignal) {
+    return this.http.json(`/api/v1/groups/${segment(group)}/actions/${segment(id)}`, parse.action, { signal });
+  }
 
   actions(group: string, cursor: string, signal?: AbortSignal) {
     return this.list(group, 'actions', parse.actions, cursor, signal);

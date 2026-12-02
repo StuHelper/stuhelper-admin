@@ -1706,6 +1706,9 @@
       "ai_execute": "Appliquer la suggestion"
     },
     "commandHints": {
+      "unexempt": "Retirer la dérogation et vérifier à nouveau les critères actuels.",
+      "cancel_action": "Annuler cette action en attente.",
+      "retry_action": "Planifier une nouvelle tentative pour cet échec confirmé.",
       "recheck": "Réévalue l’éligibilité d’après la vérification et l’association actuelles.",
       "extend": "Prolonge l’échéance actuelle ; un motif est requis.",
       "exempt": "N’exige plus l’éligibilité pour ce membre ; un motif est requis.",
