@@ -2299,7 +2299,7 @@
       "changedVariablesHint": "公開済みの本文には、公開時に保存した変数の値が使われます。",
       "publish": "公開",
       "publishTitle": "版 {version} を公開しますか？",
-      "publishHint": "発効日は北京時間の {date} です。公開すると、この版の本文と変数の値が保存されます。",
+      "publishHint": "発効日は {date}（北京時間）です。公開すると、プレビューに表示される8言語の本文と変数の値が保存されます。",
       "confirmPublish": "公開を確定",
       "publishedNotice": "公開しました。",
       "archive": "アーカイブ",

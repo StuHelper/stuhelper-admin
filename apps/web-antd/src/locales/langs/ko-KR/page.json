@@ -2299,7 +2299,7 @@
       "changedVariablesHint": "게시된 본문에는 게시할 때 저장한 변수 값이 유지됩니다.",
       "publish": "게시",
       "publishTitle": "버전 {version}을(를) 게시할까요?",
-      "publishHint": "발효일은 베이징 시간으로 {date}입니다. 게시하면 이 버전의 본문과 변수 값이 저장됩니다.",
+      "publishHint": "시행일은 {date}(베이징 시간)입니다. 게시하면 미리 보기에 표시된 8개 언어의 본문과 변수 값이 저장됩니다.",
       "confirmPublish": "게시 확인",
       "publishedNotice": "게시했습니다.",
       "archive": "보관",

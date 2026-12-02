@@ -2299,7 +2299,7 @@
       "changedVariablesHint": "已发布的正文保留发布时的变量值。",
       "publish": "发布",
       "publishTitle": "确认发布 {version}",
-      "publishHint": "生效日期为 {date}（北京时间）。发布后将保存此版本的正文和变量值。",
+      "publishHint": "生效日期为 {date}（北京时间）。发布会保存预览中的八语正文和变量值。",
       "confirmPublish": "确认发布",
       "publishedNotice": "已发布。",
       "archive": "归档",

@@ -2299,7 +2299,7 @@
       "changedVariablesHint": "The published text keeps the variable values saved at publication.",
       "publish": "Publish",
       "publishTitle": "Publish version {version}?",
-      "publishHint": "The effective date is {date} in Beijing time. Publishing saves this version’s text and variable values.",
+      "publishHint": "Effective on {date} (Beijing time). Publishing saves the text and variable values shown in the previews for all eight languages.",
       "confirmPublish": "Confirm publication",
       "publishedNotice": "Published.",
       "archive": "Archive",

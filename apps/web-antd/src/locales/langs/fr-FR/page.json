@@ -2299,7 +2299,7 @@
       "changedVariablesHint": "Le texte publié conserve les valeurs des variables enregistrées lors de la publication.",
       "publish": "Publier",
       "publishTitle": "Publier la version {version} ?",
-      "publishHint": "La date d’entrée en vigueur est le {date}, heure de Pékin. La publication enregistre le texte et les valeurs des variables de cette version.",
+      "publishHint": "Date d’entrée en vigueur : {date} (heure de Pékin). La publication enregistre le texte et les valeurs des variables des aperçus dans les huit langues.",
       "confirmPublish": "Confirmer la publication",
       "publishedNotice": "La version a été publiée.",
       "archive": "Archiver",
