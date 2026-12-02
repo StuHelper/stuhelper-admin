@@ -271,6 +271,73 @@ test('queue batch preview applies decisions per item and content view handles un
   await expect(row).not.toContainText('1970');
 });
 
+test('editing the batch action invalidates a pending preview and confirms only the new snapshot', async ({
+  page,
+}, info) => {
+  await schoolSession(page);
+  await mockCatalogSchool(page);
+  const { moderation: labels } = catalogue(info);
+  const secondId = 'EnTrY0000002';
+  const tasks = [makeTask('task-first', entryId), makeTask('task-second', secondId)];
+  const previews = [];
+  const decisions = [];
+  let delayEntry = true;
+  let releaseEntry;
+  const delayedEntry = new Promise(resolve => { releaseEntry = resolve; });
+  await page.route('**/api/v1/moderation/tasks**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/summary')) {
+      return route.fulfill({ json: queueSummary({ waiting: tasks.length }) });
+    }
+    if (path.endsWith('/batch-preview') || path.endsWith('/batch')) {
+      const body = route.request().postDataJSON();
+      const applying = path.endsWith('/batch');
+      (applying ? decisions : previews).push(body);
+      return route.fulfill({
+        json: {
+          preview_token: 'confirmed-batch',
+          items: body.items.map(({ id }) => ({ id, state: 'decided', code: '' })),
+        },
+      });
+    }
+    return route.fulfill({ json: tasks });
+  });
+  await page.route('**/api/v1/reviews/admin/entries/*', async (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-1);
+    if (id === secondId && delayEntry) {
+      delayEntry = false;
+      await delayedEntry;
+    }
+    return route.fulfill({ json: makeEntry(id) });
+  });
+
+  await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}`);
+  const rows = page.getByRole('row').filter({ hasText: 'Spam link in body' });
+  await rows.nth(0).getByRole('checkbox').check();
+  await rows.nth(1).getByRole('checkbox').check();
+  await page.locator('#moderationview-field-6').fill('Please review this decision.');
+  const preview = page.getByRole('button', { name: labels.previewBatch, exact: true });
+  const apply = page.getByRole('button', { name: labels.applyBatch, exact: true });
+
+  const pending = page.waitForRequest(request => new URL(request.url()).pathname.endsWith(`/${secondId}`));
+  await preview.click();
+  await pending;
+  await page.locator('.ant-select-selector').filter({ has: page.locator('#moderationview-field-5') }).click();
+  await page.locator('.ant-select-item-option-content').filter({ hasText: labels.actions.dismiss }).click();
+  releaseEntry();
+  await expect(preview).not.toHaveClass(/ant-btn-loading/);
+  await expect(apply).toHaveCount(0);
+
+  await preview.click();
+  await expect(apply).toBeVisible();
+  await expect(page.getByText(`Review ${entryId}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`Review ${secondId}`, { exact: true })).toBeVisible();
+  expect(previews).toHaveLength(1);
+  expect(previews[0].items.map(item => item.decision.action)).toEqual(['dismiss', 'dismiss']);
+  await apply.click();
+  await expect.poll(() => decisions).toEqual([{ ...previews[0], preview_token: 'confirmed-batch' }]);
+});
+
 test('moderation policy saves with revision and presentation keeps drafts across rating languages and retries with the original key', async ({
   page,
 }, info) => {

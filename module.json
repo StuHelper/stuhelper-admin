@@ -192,7 +192,8 @@
       "tests/e2e/moderation.spec.mjs#moderation policy saves with revision and presentation keeps drafts across rating languages and retries with the original key"
     ],
     "CM-12": [
-      "tests/e2e/moderation.spec.mjs#queue batch preview applies decisions per item and content view handles unpublished entries"
+      "tests/e2e/moderation.spec.mjs#queue batch preview applies decisions per item and content view handles unpublished entries",
+      "tests/e2e/moderation.spec.mjs#editing the batch action invalidates a pending preview and confirms only the new snapshot"
     ],
     "AO-02": [
       "tests/e2e/catalog.spec.mjs#catalog paged search appends courses, preserves edits across conflict reload, and merges duplicates after preview",

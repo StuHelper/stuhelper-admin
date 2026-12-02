@@ -263,11 +263,11 @@ export class AcademicAdminApi {
     );
   }
 
-  previewBatch(body: BatchRequest, key: string) {
+  previewBatch(body: BatchRequest, key: string, signal?: AbortSignal) {
     return this.http.json(
       '/api/v1/moderation/tasks/batch-preview',
       parse.batch,
-      { method: 'POST', body, key },
+      { method: 'POST', body, key, signal },
     );
   }
 

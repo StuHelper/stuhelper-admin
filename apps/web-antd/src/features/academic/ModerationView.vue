@@ -7,7 +7,7 @@ import type {
   Task,
 } from './api';
 
-import { computed, nextTick, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
@@ -29,8 +29,8 @@ import {
   Tag,
 } from 'ant-design-vue';
 
-import { errorCode } from '#/shared/api/errors';
-import { useMutation, usePaged } from '#/shared/composables/async';
+import { ApiError } from '#/shared/api/errors';
+import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
 import { useFormat } from '#/shared/format';
@@ -137,7 +137,10 @@ const rows = usePaged<AdminEntry | Task>(async (after, signal) => {
   );
   return { items: page.items, next: page.next };
 }, {
-  onDenied: () => { selected.value = undefined; },
+  onDenied: () => {
+    selected.value = undefined;
+    chosen.value = [];
+  },
 });
 const tasks = computed(() =>
   rows.items.value.filter((row): row is Task => 'submission' in row),
@@ -151,16 +154,6 @@ const locked = computed(
     panelDirty.value ||
     batch.busy.value ||
     batch.uncertain.value,
-);
-
-watch(
-  school,
-  () => {
-    selected.value = undefined;
-    if (!school.value) return;
-    void rows.reload();
-  },
-  { immediate: true },
 );
 
 function canLeave() {
@@ -232,67 +225,71 @@ const batch = useMutation();
 const chosen = ref<string[]>([]);
 const batchAction = ref<Decision['action']>('hide');
 const batchReason = ref('');
-const preview = shallowRef<BatchPreview>();
-const request = shallowRef<BatchRequest>();
-const previewError = ref('');
-const previewing = ref(false);
-watch([chosen, batchAction, batchReason], () => {
-  preview.value = undefined;
-  request.value = undefined;
-});
-async function inspect() {
-  const reason = batchReason.value;
-  if (previewing.value || !isValidModerationReason(reason)) return;
-  previewing.value = true;
-  previewError.value = '';
-  try {
-    const items: BatchRequest['items'] = [];
-    for (const id of chosen.value) {
-      const task = tasks.value.find((item) => item.id === id);
-      if (!task || task.content_kind === 'teacher_homepage') continue;
-      const entry = await api.entry(task.submission.object_id);
-      items.push({
-        id,
-        revision: task.revision,
-        decision: {
-          id: '',
-          object_id: entry.id,
-          revision: entry.revision,
-          action: batchAction.value,
-          reason,
-        },
-      });
+interface BatchTarget {
+  action: Decision['action'];
+  title: string;
+}
+function describeBatch(result: BatchPreview, targets: Map<string, BatchTarget>) {
+  return result.items.map((item) => ({ ...item, target: targets.get(item.id) }));
+}
+const completed = shallowRef<ReturnType<typeof describeBatch>>();
+const preview = useAsync(async (signal) => {
+  const { value: reason } = batchReason;
+  const { value: action } = batchAction;
+  const selection = chosen.value.map((id) => {
+    const task = tasks.value.find((item) => item.id === id);
+    if (task?.state !== 'waiting' || task.content_kind === 'teacher_homepage') {
+      throw new ApiError('invalid_input');
     }
-    const draft = { items, preview_token: '' };
-    preview.value = await api.previewBatch(draft, crypto.randomUUID());
-    request.value = { ...draft, preview_token: preview.value.preview_token };
-  } catch (error) {
-    previewError.value = errorCode(error);
-  } finally {
-    previewing.value = false;
+    return { id, revision: task.revision, objectId: task.submission.object_id };
+  });
+  const items: BatchRequest['items'] = [];
+  const targets = new Map<string, BatchTarget>();
+  for (const { id, revision, objectId } of selection) {
+    const entry = await api.entry(objectId, signal);
+    signal.throwIfAborted();
+    items.push({
+      id,
+      revision,
+      decision: { id: '', object_id: entry.id, revision: entry.revision, action, reason },
+    });
+    targets.set(id, { action, title: entry.input.title || entry.id });
   }
-}
+  const result = await api.previewBatch({ items, preview_token: '' }, crypto.randomUUID(), signal);
+  return {
+    request: { items, preview_token: result.preview_token },
+    rows: describeBatch(result, targets),
+    targets,
+  };
+});
+const previewing = computed(() => preview.status.value === 'loading');
+const batchRows = computed(() => completed.value ?? preview.data.value?.rows);
+watch([chosen, batchAction, batchReason], () => {
+  preview.clear();
+  completed.value = undefined;
+  batch.dismiss();
+}, { flush: 'sync' });
+watch(
+  school,
+  () => {
+    selected.value = undefined;
+    chosen.value = [];
+    rows.clear();
+    if (school.value) void rows.reload();
+  },
+  { immediate: true, flush: 'sync' },
+);
+
 async function applyBatch() {
-  const body = request.value;
-  if (!body || previewing.value || !isValidModerationReason(batchReason.value)) return;
-  const result = await batch.run('batch', body, (value, key) =>
-    api.applyBatch(value, key),
-  );
-  if (result) batchApplied(result);
-}
-async function retryBatch() {
-  const result = await batch.retry();
-  // The retried request is the original batch.
-  if (result) batchApplied(result as BatchPreview);
-}
-// Clearing the selection resets the preview through the watcher, so the
-// per-item delivery result is shown after that reset has run.
-async function batchApplied(result: BatchPreview) {
-  chosen.value = [];
-  await nextTick();
-  preview.value = result;
-  request.value = undefined;
-  void refreshQueue();
+  const draft = preview.data.value;
+  if (!draft) return;
+  await batch.run('batch', draft.request, async (value, key) => {
+    const result = await api.applyBatch(value, key);
+    if (preview.data.value !== draft) return;
+    chosen.value = [];
+    completed.value = describeBatch(result, draft.targets);
+    void refreshQueue();
+  });
 }
 
 function label(key: string) {
@@ -613,7 +610,7 @@ id="moderationview-field-3"
       </Card>
 
       <Card
-        v-if="mode === 'queue' && school && (chosen.length > 0 || preview)"
+        v-if="mode === 'queue' && school && (chosen.length > 0 || completed)"
         :bordered="false"
         :title="t('page.moderation.batchTitle')"
       >
@@ -651,22 +648,28 @@ id="moderationview-field-5"
             v-model="batchReason"
             :label="t('page.moderation.reason')"
             :presets="reasonPresets"
-            :disabled="previewing || batch.busy.value || batch.uncertain.value"
+            :disabled="batch.busy.value || batch.uncertain.value"
           />
         </Form>
-        <p v-if="previewError" class="text-destructive mb-2" role="alert">
-          {{ errorText(previewError) }}
+        <p v-if="preview.error.value" class="text-destructive mb-2" role="alert">
+          {{ errorText(preview.error.value) }}
         </p>
         <List
-          v-if="preview"
+          v-if="batchRows"
           size="small"
           bordered
           class="mb-4"
-          :data-source="preview.items"
+          :data-source="batchRows"
         >
           <template #renderItem="{ item }">
             <ListItem>
-              <span class="font-mono text-xs">{{ item.id }}</span>
+              <div class="min-w-0 break-words">
+                <div v-if="item.target">{{ item.target.title }}</div>
+                <span class="font-mono text-xs">{{ item.id }}</span>
+              </div>
+              <Tag v-if="item.target">
+                {{ t(`page.moderation.actions.${item.target.action}`) }}
+              </Tag>
               <Tag :color="item.code ? 'red' : 'green'">
 {{
                 label(`page.moderation.batchState.${item.state}`)
@@ -682,7 +685,7 @@ id="moderationview-field-5"
           :busy="batch.busy.value"
           :error="batch.error.value"
           :uncertain="batch.uncertain.value"
-          @retry="retryBatch"
+          @retry="batch.retry"
         />
         <Space class="mt-4" wrap>
           <Button
@@ -693,15 +696,15 @@ id="moderationview-field-5"
               chosen.length === 0 ||
               !isValidModerationReason(batchReason)
             "
-            @click="inspect"
+            @click="preview.reload"
             >
 {{ t('page.moderation.previewBatch') }}
 </Button>
           <Button
-            v-if="request"
+            v-if="preview.data.value"
             type="primary"
             :loading="batch.busy.value"
-            :disabled="previewing || batch.uncertain.value"
+            :disabled="batch.busy.value || batch.uncertain.value"
             @click="applyBatch"
             >
 {{ t('page.moderation.applyBatch') }}
@@ -711,7 +714,6 @@ id="moderationview-field-5"
             @click="
               chosen = [];
               batchReason = '';
-              preview = undefined;
             "
             >
 {{ t('page.common.cancel') }}
