@@ -2035,14 +2035,14 @@
       "assets": "資産確認とポイント消去",
       "sessions": "ローカルセッション失効",
       "authorizations": "認可および連携の解除",
-      "content": "公開コンテンツの非関連化とブックマーク削除"
+      "content": "コンテンツとの関連付けを解除し、個人データを削除"
     },
     "blockers": {
       "assets_unavailable": "会計資産サービスが利用不可",
       "assets_pending": "残高・返金・未確定決済が未完了",
       "sessions_unavailable": "セッションサービスが利用不可",
       "authorizations_unavailable": "認可または連携サービスが利用不可",
-      "content_unavailable": "コンテンツまたはお気に入りサービスが利用不可",
+      "content_unavailable": "アカウント削除時のデータ処理サービスを利用できません",
       "storage_draining": "ストレージの複製を移行しています。",
       "background_processing": "バックグラウンド処理中です。"
     },
@@ -2055,7 +2055,9 @@
       "reviews": "講義評価",
       "resources": "学習資料",
       "favorites": "お気に入り",
-      "qq-binding": "QQ連携"
+      "qq-binding": "QQ連携",
+      "legal": "法的文書",
+      "notifications": "通知"
     },
     "pointsPolicies": {
       "forfeit_all_points_and_pending_deductions": "最終閉鎖時にすべてのポイントと未精算控除を消去し、現金やIvoryへの換算は行いません"
@@ -2066,6 +2068,9 @@
       "refund_in_progress": "返金処理中",
       "payment_pending_reconciliation": "決済結果の照合待ち"
     }
+  },
+  "closureAudit": {
+    "title": "アカウント削除の監査"
   },
   "accountJump": {
     "copyAccount": "アカウント識別子をコピー",

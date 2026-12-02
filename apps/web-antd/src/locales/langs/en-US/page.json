@@ -2035,14 +2035,14 @@
       "assets": "Asset check and points clearance",
       "sessions": "Local session revocation",
       "authorizations": "Authorization and binding removal",
-      "content": "Content unlinking and favorites removal"
+      "content": "Unlink content and clear personal data"
     },
     "blockers": {
       "assets_unavailable": "Billing asset service unavailable",
       "assets_pending": "Remaining balance, refund or unresolved payment",
       "sessions_unavailable": "Session service unavailable",
       "authorizations_unavailable": "Authorization or binding service unavailable",
-      "content_unavailable": "Content or favorites service unavailable",
+      "content_unavailable": "Account closure data processing is unavailable",
       "storage_draining": "Storage replicas are being migrated.",
       "background_processing": "Background processing is in progress."
     },
@@ -2055,7 +2055,9 @@
       "reviews": "Reviews",
       "resources": "Study resources",
       "favorites": "Favorites",
-      "qq-binding": "QQ binding"
+      "qq-binding": "QQ binding",
+      "legal": "Legal documents",
+      "notifications": "Inbox notifications"
     },
     "pointsPolicies": {
       "forfeit_all_points_and_pending_deductions": "Clear all points and pending deductions on final closure without cash or Ivory conversion"
@@ -2066,6 +2068,9 @@
       "refund_in_progress": "Refund in progress",
       "payment_pending_reconciliation": "Payment awaiting reconciliation"
     }
+  },
+  "closureAudit": {
+    "title": "Account closure audit"
   },
   "accountJump": {
     "copyAccount": "Copy account identifier",

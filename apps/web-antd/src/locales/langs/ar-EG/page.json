@@ -2035,14 +2035,14 @@
       "assets": "التحقق من الأصول وتصفير النقاط",
       "sessions": "إبطال الجلسات المحلية",
       "authorizations": "سحب التفويضات والارتباطات",
-      "content": "فصل المحتوى العام وحذف المفضلة"
+      "content": "فصل المحتوى عن الحساب ومسح البيانات الشخصية"
     },
     "blockers": {
       "assets_unavailable": "خدمة الأصول المالية غير متاحة",
       "assets_pending": "يوجد رصيد متبقٍ أو استرداد أو دفعة معلقة",
       "sessions_unavailable": "خدمة الجلسات غير متاحة",
       "authorizations_unavailable": "خدمة التفويضات أو الارتباطات غير متاحة",
-      "content_unavailable": "خدمة المحتوى أو المفضلة غير متاحة",
+      "content_unavailable": "خدمة معالجة بيانات إغلاق الحساب غير متاحة",
       "storage_draining": "يجري نقل نسخ التخزين.",
       "background_processing": "تجري المعالجة في الخلفية."
     },
@@ -2055,7 +2055,9 @@
       "reviews": "التقييمات",
       "resources": "المواد الدراسية",
       "favorites": "المفضلة",
-      "qq-binding": "ربط QQ"
+      "qq-binding": "ربط QQ",
+      "legal": "الوثائق القانونية",
+      "notifications": "الإشعارات"
     },
     "pointsPolicies": {
       "forfeit_all_points_and_pending_deductions": "تصفير جميع النقاط والخصومات المعلقة عند الإغلاق النهائي دون تحويل إلى نقد أو Ivory"
@@ -2066,6 +2068,9 @@
       "refund_in_progress": "استرداد قيد المعالجة",
       "payment_pending_reconciliation": "دفعة تنتظر المطابقة"
     }
+  },
+  "closureAudit": {
+    "title": "تدقيق إغلاق الحسابات"
   },
   "accountJump": {
     "copyAccount": "نسخ معرّف الحساب",

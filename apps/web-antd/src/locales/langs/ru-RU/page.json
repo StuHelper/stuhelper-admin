@@ -2035,14 +2035,14 @@
       "assets": "Проверка средств и обнуление баллов",
       "sessions": "Отзыв локальных сессий",
       "authorizations": "Удаление разрешений и привязок",
-      "content": "Отвязка публикаций и удаление избранного"
+      "content": "Отвязать контент и удалить персональные данные"
     },
     "blockers": {
       "assets_unavailable": "Сервис биллинга недоступен",
       "assets_pending": "Остался баланс, возврат или незавершённый платёж",
       "sessions_unavailable": "Сервис сессий недоступен",
       "authorizations_unavailable": "Сервис разрешений или привязок недоступен",
-      "content_unavailable": "Сервис контента или избранного недоступен",
+      "content_unavailable": "Обработка данных при закрытии аккаунта недоступна",
       "storage_draining": "Выполняется перенос копий данных.",
       "background_processing": "Идёт фоновая обработка."
     },
@@ -2055,7 +2055,9 @@
       "reviews": "Отзывы",
       "resources": "Учебные материалы",
       "favorites": "Избранное",
-      "qq-binding": "Привязка QQ"
+      "qq-binding": "Привязка QQ",
+      "legal": "Правовые документы",
+      "notifications": "Уведомления"
     },
     "pointsPolicies": {
       "forfeit_all_points_and_pending_deductions": "При окончательном закрытии все баллы и отложенные удержания обнуляются без обмена на деньги или Ivory"
@@ -2066,6 +2068,9 @@
       "refund_in_progress": "Возврат в обработке",
       "payment_pending_reconciliation": "Платёж ожидает сверки"
     }
+  },
+  "closureAudit": {
+    "title": "Аудит закрытия аккаунтов"
   },
   "accountJump": {
     "copyAccount": "Копировать идентификатор аккаунта",

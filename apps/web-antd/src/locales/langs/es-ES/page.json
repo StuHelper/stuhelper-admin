@@ -2035,14 +2035,14 @@
       "assets": "Verificación de saldo y limpieza de puntos",
       "sessions": "Revocación de sesiones locales",
       "authorizations": "Retirada de autorizaciones y vinculaciones",
-      "content": "Desvinculación de contenido y borrado de favoritos"
+      "content": "Desvincular el contenido y borrar los datos personales"
     },
     "blockers": {
       "assets_unavailable": "Servicio de facturación no disponible",
       "assets_pending": "Saldo restante, reembolso o pago pendiente",
       "sessions_unavailable": "Servicio de sesiones no disponible",
       "authorizations_unavailable": "Servicio de autorizaciones o vinculaciones no disponible",
-      "content_unavailable": "Servicio de contenidos o favoritos no disponible",
+      "content_unavailable": "El servicio de tratamiento de datos del cierre no está disponible",
       "storage_draining": "Se están migrando las réplicas de almacenamiento.",
       "background_processing": "El procesamiento continúa en segundo plano."
     },
@@ -2055,7 +2055,9 @@
       "reviews": "Reseñas",
       "resources": "Materiales de estudio",
       "favorites": "Favoritos",
-      "qq-binding": "Vinculación QQ"
+      "qq-binding": "Vinculación QQ",
+      "legal": "Documentos legales",
+      "notifications": "Notificaciones"
     },
     "pointsPolicies": {
       "forfeit_all_points_and_pending_deductions": "Anular todos los puntos y deducciones pendientes al cerrar definitivamente sin conversión a efectivo ni Ivory"
@@ -2066,6 +2068,9 @@
       "refund_in_progress": "Reembolso en curso",
       "payment_pending_reconciliation": "Pago pendiente de conciliación"
     }
+  },
+  "closureAudit": {
+    "title": "Auditoría del cierre de cuentas"
   },
   "accountJump": {
     "copyAccount": "Copiar identificador de cuenta",

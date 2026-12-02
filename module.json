@@ -195,7 +195,8 @@
     ],
     "PC-07": [
       "tests/e2e/closures.spec.mjs#administrator inspects blocked and cooling closures and resumes cleanup idempotently",
-      "apps/web-antd/src/features/closures/ClosuresView.test.ts#retries an uncertain closure process request with the original idempotency key and blocks navigation"
+      "apps/web-antd/src/features/closures/ClosuresView.test.ts#retries an uncertain closure process request with the original idempotency key and blocks navigation",
+      "tests/e2e/closure-audit.spec.mjs#closure audit filters and pages records and clears them when read permission is revoked"
     ],
     "CM-09": [
       "tests/e2e/moderation.spec.mjs#moderation policy saves with revision and presentation keeps drafts across rating languages and retries with the original key"

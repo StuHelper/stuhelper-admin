@@ -21,6 +21,7 @@ const children: RouteRecordRaw[] = [
  {name:'SessionSettings',path:'system/sessions',component:()=>import('#/features/sessions/SessionSettingsView.vue'),meta:{title:'page.sessionPolicy.title'}},
   { name: 'EventRetries', path: 'system/event-retries', component: () => import('#/features/event-retries/EventRetriesView.vue'), meta: { title: 'page.eventRetries.title' } },
   { name: 'AccountClosures', path: 'system/closures', component: () => import('#/features/closures/ClosuresView.vue'), meta: { title: 'page.closures.title' } },
+  { name: 'ClosureAudit', path: 'system/closure-audit', component: () => import('#/features/closures/ClosureAuditView.vue'), meta: { title: 'page.closureAudit.title' } },
   { name: 'Overview', path: '', component: () => import('#/features/overview/OverviewView.vue'), meta: { title: 'page.menu.overview', affixTab: true } },
   { name: 'ModerationQueue', path: 'moderation/queue', component: academic.moderation, props: { mode: 'queue' }, meta: { title: 'page.menu.moderationQueue' } },
   { name: 'ReadingCases', path: 'moderation/reading-cases', component: () => import('#/features/academic/ReadingCasesView.vue'), meta: { title: 'page.readingCases.title' } },

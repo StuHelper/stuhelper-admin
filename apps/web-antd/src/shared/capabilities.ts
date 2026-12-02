@@ -40,5 +40,6 @@ export function routeCapability(path: string): string | undefined {
   if (path === '/storage/custody') return 'storage.custody.operations';
   if (path === '/storage/admissions') return 'storage.admissions';
   if (path === '/system/lookup') return 'information-query.query';
+  if (path === '/system/closure-audit') return 'profiles.manage';
   return undefined;
 }

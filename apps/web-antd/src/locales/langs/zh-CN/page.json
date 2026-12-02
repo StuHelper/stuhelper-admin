@@ -2035,14 +2035,14 @@
       "assets": "资产核对与清零",
       "sessions": "撤销本地会话",
       "authorizations": "撤回授权与绑定",
-      "content": "公开内容去关联与收藏清理"
+      "content": "解除内容关联并清理个人数据"
     },
     "blockers": {
       "assets_unavailable": "账务资产服务不可用",
       "assets_pending": "仍有余额、退款或未决支付待结清",
       "sessions_unavailable": "会话服务不可用",
       "authorizations_unavailable": "授权或绑定服务不可用",
-      "content_unavailable": "内容或收藏服务不可用",
+      "content_unavailable": "注销的数据处理服务不可用",
       "storage_draining": "存储副本正在迁移。",
       "background_processing": "后台正在处理，稍后可查看进度。"
     },
@@ -2055,7 +2055,9 @@
       "reviews": "评价",
       "resources": "学习资料",
       "favorites": "收藏",
-      "qq-binding": "QQ 绑定"
+      "qq-binding": "QQ 绑定",
+      "legal": "法律文件",
+      "notifications": "站内通知"
     },
     "pointsPolicies": {
       "forfeit_all_points_and_pending_deductions": "正式注销时清零全部积分与待扣记录，不兑换现金或 Ivory"
@@ -2066,6 +2068,9 @@
       "refund_in_progress": "退款处理中",
       "payment_pending_reconciliation": "支付结果待核对"
     }
+  },
+  "closureAudit": {
+    "title": "注销审计"
   },
   "accountJump": {
     "copyAccount": "复制账号标识",

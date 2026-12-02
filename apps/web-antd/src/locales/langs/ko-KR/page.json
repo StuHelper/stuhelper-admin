@@ -2035,14 +2035,14 @@
       "assets": "자산 확인 및 포인트 소멸",
       "sessions": "로컬 세션 해지",
       "authorizations": "권한 승인 및 연동 해제",
-      "content": "공개 콘텐츠 연결 해제 및 즐겨찾기 삭제"
+      "content": "콘텐츠 연결 해제 및 개인정보 삭제"
     },
     "blockers": {
       "assets_unavailable": "청구 자산 서비스를 사용할 수 없음",
       "assets_pending": "잔액, 환불 또는 미확정 결제가 남아 있음",
       "sessions_unavailable": "세션 서비스를 사용할 수 없음",
       "authorizations_unavailable": "권한 또는 연동 서비스를 사용할 수 없음",
-      "content_unavailable": "콘텐츠 또는 즐겨찾기 서비스를 사용할 수 없음",
+      "content_unavailable": "계정 탈퇴 데이터 처리 서비스를 사용할 수 없습니다",
       "storage_draining": "저장소 복제본을 이전하고 있습니다.",
       "background_processing": "백그라운드에서 처리 중입니다."
     },
@@ -2055,7 +2055,9 @@
       "reviews": "강의 평가",
       "resources": "학습 자료",
       "favorites": "즐겨찾기",
-      "qq-binding": "QQ 연동"
+      "qq-binding": "QQ 연동",
+      "legal": "법적 문서",
+      "notifications": "알림"
     },
     "pointsPolicies": {
       "forfeit_all_points_and_pending_deductions": "최종 해지 시 모든 포인트와 차감 대기 내역이 현금이나 Ivory 전환 없이 소멸됩니다"
@@ -2066,6 +2068,9 @@
       "refund_in_progress": "환불 처리 중",
       "payment_pending_reconciliation": "결제 결과 대조 대기"
     }
+  },
+  "closureAudit": {
+    "title": "계정 탈퇴 감사"
   },
   "accountJump": {
     "copyAccount": "계정 식별자 복사",
