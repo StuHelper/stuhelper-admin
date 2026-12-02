@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { GenericObject } from 'vee-validate';
-import type { ZodTypeAny } from 'zod';
 
 import type {
   FormCommonConfig,
@@ -22,7 +21,9 @@ import {
 import { provideFormRenderProps } from './context';
 import { useExpandable } from './expandable';
 import FormField from './form-field.vue';
-import { getBaseRules, getDefaultValueInZodStack } from './helper';
+import { ZodNullable, ZodOptional } from 'zod';
+
+import { getBaseRules, getRuleDefault } from './helper';
 
 interface Props extends FormRenderProps {}
 
@@ -60,20 +61,13 @@ const shapes = computed(() => {
   const resultShapes: FormShape[] = [];
   props.schema?.forEach((schema) => {
     const { fieldName } = schema;
-    const rules = schema.rules as ZodTypeAny;
-
-    let typeName = '';
-    if (rules && !isString(rules)) {
-      typeName = rules._def.typeName;
-    }
-
-    const baseRules = getBaseRules(rules) as ZodTypeAny;
+    const rules = schema.rules && !isString(schema.rules) ? schema.rules : undefined;
 
     resultShapes.push({
-      default: getDefaultValueInZodStack(rules),
+      default: rules && getRuleDefault(rules),
       fieldName,
-      required: !['ZodNullable', 'ZodOptional'].includes(typeName),
-      rules: baseRules,
+      required: !(rules instanceof ZodNullable || rules instanceof ZodOptional),
+      rules: rules && getBaseRules(rules),
     });
   });
   return resultShapes;

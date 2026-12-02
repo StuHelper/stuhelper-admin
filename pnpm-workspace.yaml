@@ -37,6 +37,39 @@ overrides:
   pinia: 'catalog:'
   vue: 'catalog:'
   katex: 0.18.2
+  '@babel/core@>=7.0.0 <7.29.6': 7.29.7
+  '@intlify/eslint-plugin-vue-i18n>@intlify/core-base': 11.4.25
+  '@intlify/eslint-plugin-vue-i18n>@intlify/message-compiler': 11.4.25
+  '@mapbox/node-pre-gyp>tar': 8.0.5
+  '@stuhelper/engineering-tools>markdownlint': 0.42.2
+  'baseline-browser-mapping@>=2.0.0 <2.11.0': 2.11.0
+  'brace-expansion@>=2.0.0 <2.1.7': 2.1.7
+  'browserslist@>=4.0.0 <4.28.7': 4.28.7
+  'colord@>=2.0.0 <2.9.4': 2.9.4
+  'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
+  'esbuild@>=0.27.3 <0.28.1': 0.28.1
+  'fast-uri@>=3.0.0 <3.1.9': 3.1.9
+  'glob@>=9.0.0 <14.0.6': 14.0.6
+  'immutable@>=5.0.0 <5.1.8': 5.1.8
+  'js-yaml@>=3.0.0 <3.15.2': 3.15.2
+  'js-yaml@>=4.0.0 <4.3.2': 4.3.2
+  'minimatch@>=7.0.0 <11.0.8': 11.0.10
+  'nanoid@>=3.0.0 <3.3.18': 3.3.18
+  'node-forge@>=1.0.0 <1.4.4': 1.4.4
+  'postcss@>=8.0.0 <8.5.23': 8.5.23
+  'postcss-selector-parser@>=6.0.0 <6.1.5': 6.1.5
+  'postcss-selector-parser@>=7.0.0 <7.1.6': 7.1.6
+  'serialize-javascript@>=7.0.0 <7.1.3': 7.1.3
+  'smol-toml@>=1.0.0 <1.9.0': 1.9.0
+  'source-map-js@>=1.0.0 <1.2.2': 1.2.2
+  'svgo@>=4.0.0 <4.1.0': 4.1.0
+  'terser@>=5.0.0 <5.51.3': 5.51.3
+  'tinypool@>=2.0.0 <2.1.2': 2.2.0
+  'undici@>=7.0.0 <7.30.1': 7.30.1
+  'valibot@>=1.0.0 <1.4.2': 1.4.2
+  'vite@>=8.0.0 <8.1.6': 8.3.5
+  'ws@>=8.0.0 <8.23.0': 8.23.1
+  'zod@>=4.0.0 <4.6.6': 4.6.7
 
 catalog:
   '@ast-grep/napi': ^0.42.3
@@ -53,8 +86,8 @@ catalog:
   '@iconify/json': ^2.2.476
   '@iconify/tailwind4': ^1.2.3
   '@iconify/vue': ^5.0.1
-  '@intlify/core-base': ^11.4.4
-  '@intlify/unplugin-vue-i18n': ^11.2.3
+  '@intlify/core-base': ^11.4.25
+  '@intlify/unplugin-vue-i18n': ^11.2.9
   '@jspm/generator': ^2.15.0
   '@manypkg/get-packages': ^3.1.0
   '@nolebase/vitepress-plugin-git-changelog': ^2.18.2
@@ -65,18 +98,18 @@ catalog:
   '@tailwindcss/vite': ^4.3.0
   '@tanstack/vue-query': ^5.100.11
   '@tanstack/vue-store': ^0.11.0
-  '@tiptap/core': ^3.23.5
-  '@tiptap/extension-document': ^3.23.5
-  '@tiptap/extension-highlight': ^3.23.5
-  '@tiptap/extension-image': ^3.23.5
-  '@tiptap/extension-link': ^3.23.5
-  '@tiptap/extension-placeholder': ^3.23.5
-  '@tiptap/extension-text-align': ^3.23.5
-  '@tiptap/extension-text-style': ^3.23.5
-  '@tiptap/extension-underline': ^3.23.5
-  '@tiptap/pm': ^3.23.5
-  '@tiptap/starter-kit': ^3.23.5
-  '@tiptap/vue-3': ^3.23.5
+  '@tiptap/core': ^3.35.1
+  '@tiptap/extension-document': ^3.35.1
+  '@tiptap/extension-highlight': ^3.35.1
+  '@tiptap/extension-image': ^3.35.1
+  '@tiptap/extension-link': ^3.35.1
+  '@tiptap/extension-placeholder': ^3.35.1
+  '@tiptap/extension-text-align': ^3.35.1
+  '@tiptap/extension-text-style': ^3.35.1
+  '@tiptap/extension-underline': ^3.35.1
+  '@tiptap/pm': ^3.35.1
+  '@tiptap/starter-kit': ^3.35.1
+  '@tiptap/vue-3': ^3.35.1
   '@tsdown/css': 0.23.2
   '@types/archiver': ^7.0.0
   '@types/html-minifier-terser': ^7.0.2
@@ -90,11 +123,10 @@ catalog:
   '@types/sortablejs': ^1.15.9
   '@typescript-eslint/eslint-plugin': ^8.59.4
   '@typescript-eslint/parser': ^8.59.4
-  '@vee-validate/zod': ^4.15.1
   '@vite-pwa/vitepress': ^1.1.0
   '@vitejs/plugin-vue': ^6.0.7
   '@vitejs/plugin-vue-jsx': ^5.1.5
-  '@vue/shared': ^3.5.34
+  '@vue/shared': ^3.5.44
   '@vue/test-utils': ^2.4.10
   '@vueuse/core': ^14.3.0
   '@vueuse/integrations': ^14.3.0
@@ -102,7 +134,7 @@ catalog:
   ant-design-vue: ^4.2.6
   antdv-next: ^1.3.0
   archiver: ^7.0.1
-  axios: ^1.16.1
+  axios: ^1.21.1
   axios-mock-adapter: ^2.1.0
   cac: ^7.0.0
   chalk: ^5.6.2
@@ -138,7 +170,7 @@ catalog:
   get-port: ^7.2.0
   globals: ^17.6.0
   h3: ^2.0.7
-  happy-dom: ^20.9.0
+  happy-dom: ^21.0.4
   html-minifier-terser: ^7.2.0
   is-ci: ^4.1.0
   json-bigint: ^1.0.0
@@ -159,12 +191,12 @@ catalog:
   pinia-plugin-persistedstate: ^4.7.1
   pkg-types: ^2.3.1
   playwright: 1.64.1
-  postcss: ^8.5.15
+  postcss: 8.5.23
   postcss-html: ^1.8.1
   postcss-scss: ^4.0.9
   publint: ^0.3.21
   qrcode: ^1.5.4
-  qs: ^6.15.2
+  qs: ^6.16.1
   reka-ui: ^2.9.7
   resolve.exports: ^2.0.3
   rimraf: ^6.1.3
@@ -195,17 +227,17 @@ catalog:
   unplugin-element-plus: ^0.11.2
   unplugin-vue: ^7.2.0
   vee-validate: ^4.15.1
-  vite: ^8.0.13
+  vite: 8.3.5
   vite-plugin-compression: ^0.5.1
   vite-plugin-lazy-import: ^1.0.7
   vite-plugin-pwa: ^1.3.0
   vite-plugin-vue-devtools: 8.2.1
   vitepress: ^2.0.0-alpha.17
   vitepress-plugin-group-icons: ^1.7.5
-  vitest: ^4.1.7
-  vue: ^3.5.34
+  vitest: ^4.1.12
+  vue: ^3.5.44
   vue-eslint-parser: ^10.4.0
-  vue-i18n: ^11.4.4
+  vue-i18n: ^11.4.25
   vue-json-pretty: ^2.6.0
   vue-router: ^5.0.7
   vue-tippy: ^6.7.1
@@ -214,8 +246,7 @@ catalog:
   vxe-table: ^4.18.13
   watermark-js-plus: ^1.6.3
   yaml-eslint-parser: ^2.0.0
-  zod: ^3.25.76
-  zod-defaults: 0.1.3
+  zod: ^4.6.7
 
 allowBuilds:
   '@parcel/watcher': true
