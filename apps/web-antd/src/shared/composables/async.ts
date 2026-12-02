@@ -17,6 +17,31 @@ export function isDeniedError(error: unknown): error is ApiError {
   );
 }
 
+/** Invalidate obsolete work even when a loader ignores its abort signal. */
+export function useLatestRequest() {
+  let current: AbortController | undefined;
+
+  function clear() {
+    const previous = current;
+    current = undefined;
+    previous?.abort();
+  }
+
+  function start() {
+    const previous = current;
+    const controller = new AbortController();
+    current = controller;
+    previous?.abort();
+    return {
+      signal: controller.signal,
+      isCurrent: () => !controller.signal.aborted,
+    };
+  }
+
+  onScopeDispose(clear);
+  return { start, clear };
+}
+
 /**
  * Load one value. A new load cancels the previous one, and both a new load and
  * a failure clear the old value so revoked data never stays on screen.
@@ -28,37 +53,33 @@ export function useAsync<T>(
   const data = shallowRef<T>();
   const status = ref<LoadStatus>('idle');
   const error = ref('');
-  let current: AbortController | undefined;
+  const request = useLatestRequest();
 
   async function reload() {
-    current?.abort();
-    const controller = new AbortController();
-    current = controller;
+    const { signal, isCurrent } = request.start();
     status.value = 'loading';
     error.value = '';
     data.value = undefined;
     try {
-      const value = await loader(controller.signal);
-      if (current !== controller) return;
+      const value = await loader(signal);
+      if (!isCurrent()) return;
       data.value = value;
       status.value = 'ready';
     } catch (error_) {
-      if (current !== controller) return;
+      if (!isCurrent()) return;
       error.value = errorCode(error_);
-      if (isDeniedError(error_)) options?.onDenied?.(error_);
       status.value = 'error';
+      if (isDeniedError(error_)) options?.onDenied?.(error_);
     }
   }
 
   function clear() {
-    current?.abort();
-    current = undefined;
+    request.clear();
     data.value = undefined;
     error.value = '';
     status.value = 'idle';
   }
 
-  onScopeDispose(clear);
   return {
     data,
     status: readonly(status),
@@ -87,12 +108,10 @@ export function usePaged<T>(
   const status = ref<LoadStatus>('idle');
   const error = ref('');
   const appending = ref(false);
-  let current: AbortController | undefined;
+  const request = useLatestRequest();
 
   async function load(cursor: string) {
-    current?.abort();
-    const controller = new AbortController();
-    current = controller;
+    const { signal, isCurrent } = request.start();
     status.value = 'loading';
     error.value = '';
     appending.value = cursor !== '';
@@ -101,36 +120,35 @@ export function usePaged<T>(
       next.value = '';
     }
     try {
-      const page = await loader(cursor, controller.signal);
-      if (current !== controller) return;
+      const page = await loader(cursor, signal);
+      if (!isCurrent()) return;
       items.value = cursor ? [...items.value, ...page.items] : page.items;
       // A repeated cursor would loop forever; stop instead.
       next.value = page.next && page.next !== cursor ? page.next : '';
       status.value = 'ready';
     } catch (error_) {
-      if (current !== controller) return;
+      if (!isCurrent()) return;
       error.value = errorCode(error_);
+      status.value = 'error';
       if (isDeniedError(error_)) {
         items.value = [];
         next.value = '';
         options?.onDenied?.(error_);
       }
-      status.value = 'error';
     } finally {
-      if (current === controller) appending.value = false;
+      if (isCurrent()) appending.value = false;
     }
   }
 
   function clear() {
-    current?.abort();
-    current = undefined;
+    request.clear();
     items.value = [];
     next.value = '';
     error.value = '';
     status.value = 'idle';
+    appending.value = false;
   }
 
-  onScopeDispose(clear);
   return {
     items,
     next: readonly(next),
