@@ -259,10 +259,12 @@ test('late payment review records verified outcomes and retries only the origina
   await drawer.getByLabel(late.channelReference).fill('channel-topup-17');
   await submit.click();
   await expect(drawer.getByText(all.common.uncertain, { exact: true })).toBeVisible();
+  const retryOriginal = drawer.getByRole('button', { name: all.common.retryOriginal });
+  await retryOriginal.focus();
   await page.keyboard.press('Escape');
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole('radio', { name: late.confirm_late_returned })).toBeDisabled();
-  await drawer.getByRole('button', { name: all.common.retryOriginal }).click();
+  await retryOriginal.click();
   await expect(drawer.getByText(late.settled, { exact: true })).toBeVisible();
   expect(state.writes[0]).toEqual({ path: '/orders/late-topup/payment-review', key: expect.any(String), body: {
     target, action: 'confirm_late_settled', reason: 'Verified settlement on the channel statement',
