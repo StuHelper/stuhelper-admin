@@ -125,6 +125,39 @@ const manualForm = {
   student_id: '23371001',
 };
 
+const sessionPayload = {
+  administrator: true,
+  authenticated: true,
+  content_school_id: 'buaa',
+  csrf_token: 'a'.repeat(43),
+  expires_at: '2030-01-01T00:00:00Z',
+  phone_bound: true,
+  profile: {
+    bio: '',
+    group_card_consent: {
+      department: false,
+      gender: false,
+      grade: false,
+      name: false,
+      nickname: false,
+      school: false,
+      student_id: false,
+    },
+    id: '00000000-0000-4000-8000-000000000001',
+    nickname: 'Admin',
+    nickname_required: false,
+    revision: 1,
+    visibility: {
+      badge: true,
+      department: true,
+      grade: false,
+      resources: true,
+      reviews: true,
+      school: true,
+    },
+  },
+};
+
 describe('VerificationView security, revocation cleanup and idempotent locking (A-01, A-03, A-07, A-19)', () => {
   it('recovers from initial access error, blocks javascript: suggestion links, assigns unique form IDs, wipes profile on 403, and locks uncertain writes', async () => {
     let failAccess = true;
@@ -136,38 +169,7 @@ describe('VerificationView security, revocation cleanup and idempotent locking (
       const url = new URL(String(input), 'http://localhost');
       const path = url.pathname;
       if (path === '/api/v1/auth/session') {
-        return Response.json({
-          administrator: true,
-          authenticated: true,
-          content_school_id: 'buaa',
-          csrf_token: 'a'.repeat(43),
-          expires_at: '2030-01-01T00:00:00Z',
-          phone_bound: true,
-          profile: {
-            bio: '',
-            group_card_consent: {
-              department: false,
-              gender: false,
-              grade: false,
-              name: false,
-              nickname: false,
-              school: false,
-              student_id: false,
-            },
-            id: '00000000-0000-4000-8000-000000000001',
-            nickname: 'Admin',
-            nickname_required: false,
-            revision: 1,
-            visibility: {
-              badge: true,
-              department: true,
-              grade: false,
-              resources: true,
-              reviews: true,
-              school: true,
-            },
-          },
-        });
+        return Response.json(sessionPayload);
       }
       if (path === '/api/v1/admin/verification/access') {
         if (failAccess) return Response.json({}, { status: 503 });
@@ -334,4 +336,63 @@ describe('VerificationView security, revocation cleanup and idempotent locking (
     expect(reviewKeys[0]).toBeTruthy();
     expect(reviewKeys[1]).toBe(reviewKeys[0]);
   });
+});
+
+it('a late material response cannot restore a closed verification review after the session ends', async () => {
+  let observeMaterial: (signal: AbortSignal | null | undefined) => void;
+  let releaseMaterial: (response: Response) => void;
+  const materialRequested = new Promise<AbortSignal | null | undefined>(resolve => { observeMaterial = resolve; });
+  const lateMaterial = new Promise<Response>(resolve => { releaseMaterial = resolve; });
+  const fetcher: typeof fetch = async (input, options) => {
+    const path = new URL(String(input), 'http://localhost').pathname;
+    switch (path) {
+      case '/api/v1/admin/verification/access': { return Response.json({ allowed: true });
+      }
+      case '/api/v1/admin/verification/applications/app-1/form': { return Response.json(manualForm);
+      }
+      case '/api/v1/admin/verification/schools/buaa/applications': { return Response.json([application]);
+      }
+      case '/api/v1/auth/session': { return Response.json(sessionPayload);
+      }
+      case '/api/v1/verification/applications/app-1/materials': {
+        return Response.json([{
+          id: 'capture-1', application_id: 'app-1', content_type: 'application/pdf',
+          size: 7, created_at: '2026-10-01T00:00:00Z',
+        }]);
+      }
+      case '/api/v1/verification/materials/capture-1': {
+        observeMaterial(options?.signal);
+        return lateMaterial;
+      }
+      case '/api/v1/verification/schools': { return Response.json([school]);
+      }
+      default: { return Response.json({ code: 'not_found' }, { status: 404 });
+      }
+    }
+  };
+  vi.stubGlobal('fetch', fetcher);
+  const store = createSessionStore(fetcher);
+  await store.reload();
+  const mount = document.createElement('div');
+  document.body.append(mount);
+  const app = createApp(VerificationView);
+  app.provide(sessionKey, store);
+  app.mount(mount);
+  cleanups.push(() => {
+    app.unmount();
+    mount.remove();
+  });
+  const makeObjectUrl = vi.spyOn(URL, 'createObjectURL');
+  const reviewButton = () => [...mount.querySelectorAll('button')].find(button => button.textContent?.trim() === 'page.verification.review');
+  await vi.waitFor(() => expect(reviewButton()).toBeDefined());
+  reviewButton()!.click();
+  const signal = await materialRequested;
+  store.invalidate();
+  // The fixture deliberately releases its response after ignoring cancellation.
+  releaseMaterial!(new Response('fixture', { headers: { 'Content-Type': 'application/pdf' } }));
+  await new Promise(resolve => setTimeout(resolve, 20));
+  await nextTick();
+  expect(signal?.aborted).toBe(true);
+  expect(makeObjectUrl).not.toHaveBeenCalled();
+  expect(document.body.textContent).not.toContain(manualForm.name);
 });

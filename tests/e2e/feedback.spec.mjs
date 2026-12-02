@@ -4,7 +4,7 @@ import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 const base='http://127.0.0.1:18786';
 const fixture=()=>({id:'case-one',sender:'sender@example.test',subject:'Synthetic feedback',body:'<script>window.injected=true</script> Evidence',authentication_results:'untrusted.example; spf=pass',suspicious:true,state:'new',assignee:'',note:'',revision:1,received_at:'2026-11-15T00:00:00Z',closed_at:null,attachments:[{id:'one',name:'proof.txt',content_type:'text/plain',size:5,status:'stored'}],replies:[]});
-test.beforeEach(async({page})=>{await schoolSession(page);await page.route('**/api/v1/system/capabilities',route=>route.fulfill({json:{api_version:1,capabilities:['moderation.tasks']}}));});
+test.beforeEach(async({page})=>{await schoolSession(page);await page.route('**/api/v1/system/capabilities',route=>route.fulfill({json:{api_version:1,capabilities:['moderation.tasks', 'moderation.feedback']}}));});
 test('feedback preserves pending writes and reply identity across retry',async({page},info)=>{
  const text=JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,'utf8')).feedback;
  let message=fixture();const replyKeys=[];let outage=true;

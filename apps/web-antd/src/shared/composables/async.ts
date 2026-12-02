@@ -210,23 +210,40 @@ export function useMutation(options?: AsyncOptions & MutationOptions) {
   };
 }
 
-/** Track a non-idempotent read-only task such as a download. */
+export interface ReadRequest {
+  signal: AbortSignal;
+  isCurrent: () => boolean;
+}
+
+/** Track an explicitly started read such as a download. */
 export function useTask(options?: AsyncOptions) {
   const busy = ref(false);
   const error = ref('');
-  async function run<R>(work: () => Promise<R>): Promise<R | undefined> {
+  const request = useLatestRequest();
+
+  async function run<T>(work: (request: ReadRequest) => Promise<T>): Promise<T | undefined> {
     if (busy.value) return undefined;
+    const read = request.start();
     busy.value = true;
     error.value = '';
     try {
-      return await work();
+      const value = await work(read);
+      return read.isCurrent() ? value : undefined;
     } catch (error_) {
+      if (!read.isCurrent()) return undefined;
       error.value = errorCode(error_);
       if (isDeniedError(error_)) options?.onDenied?.(error_);
       return undefined;
     } finally {
-      busy.value = false;
+      if (read.isCurrent()) busy.value = false;
     }
   }
-  return { busy: readonly(busy), error: readonly(error), run };
+
+  function clear() {
+    request.clear();
+    busy.value = false;
+    error.value = '';
+  }
+
+  return { busy: readonly(busy), error: readonly(error), run, clear };
 }

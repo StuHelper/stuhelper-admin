@@ -741,12 +741,10 @@
     "jobStates": {
       "pending": "En attente",
       "running": "Traitement en cours",
-      "manual": "Action administrative requise",
-      "done": "Terminé"
+      "failed": "Échec"
     },
     "attempts": "Tentatives",
     "resultCode": "Code de résultat",
-    "retryJob": "Réessayer la tâche initiale",
     "methods": {
       "real_name_identity_check": "Contrôle du dossier d’identité universitaire",
       "school_sso": "Vérification du compte universitaire",
@@ -1490,7 +1488,10 @@
       "success": "Réussi",
       "denied": "Refusé",
       "failed": "Échoué",
-      "unknown": "Inconnu"
+      "unknown": "Inconnu",
+      "invalid_request": "Requête invalide",
+      "unauthenticated": "Connexion nécessaire",
+      "unavailable": "Service indisponible"
     }
   },
   "lookup": {
@@ -1528,7 +1529,6 @@
       "refund_payee": "Bénéficiaire du remboursement"
     },
     "purpose": "Motif",
-    "purposeHint": "Expliquez pourquoi ces informations sont nécessaires, par exemple le numéro du ticket ou du recours. Le motif est enregistré avec la requête.",
     "submit": "Rechercher",
     "incomplete": "Ces domaines ne sont pas encore connectés ; les résultats sont incomplets : {domains}",
     "empty": "Aucun enregistrement visible ne correspond.",
@@ -1538,7 +1538,6 @@
     "changedAt": "Modifié le {time}",
     "masked": "Masqué",
     "any": "Tous",
-    "auditPurposeHint": "Expliquez pourquoi vous consultez le journal. Cette consultation est aussi enregistrée.",
     "auditEmpty": "Aucune recherche ne correspond.",
     "auditActor": "Opérateur",
     "auditCount": "{count} enregistrements renvoyés",
@@ -1556,7 +1555,33 @@
     "batch": "Aperçu par lot",
     "leads": "Un critère par ligne, 20 au maximum de 256 caractères chacun",
     "partialBatch": "Limite atteinte. Réduisez la portée de la recherche.",
-    "atLeast": "au moins {count}"
+    "atLeast": "au moins {count}",
+    "kindUnavailable": "Certains types d’indices sont indisponibles sur cette installation ou dans ce périmètre.",
+    "ticket": "Référence du dossier",
+    "ticketHint": "Utilisez l’identifiant du dossier attribué, par exemple OPS-1234.",
+    "channel": "Canal de diffusion",
+    "purposes": {
+      "support": "Assistance utilisateur",
+      "moderation": "Modération des contenus",
+      "investigation": "Enquête",
+      "compliance": "Conformité",
+      "batch_preview": "Aperçu par lot"
+    },
+    "auditActions": {
+      "query": "Recherche",
+      "query_rejected": "Recherche refusée",
+      "audit_query": "Lecture du journal",
+      "audit_rejected": "Lecture du journal refusée",
+      "provider_query": "Recherche chez le fournisseur",
+      "batch_preview": "Aperçu d’un lot",
+      "unknown": "Action inconnue"
+    },
+    "auditChannels": {
+      "admin": "Console d’administration",
+      "bot_private": "Discussion privée avec le bot",
+      "bot_group": "Discussion de groupe avec le bot",
+      "unknown": "Canal inconnu"
+    }
   },
   "timetable": {
     "title": "Horaires des créneaux",
@@ -1773,7 +1798,8 @@
         "name": "Saisissez un nom de groupe.",
         "grace": "Le délai de grâce doit être d’au moins 1 heure.",
         "password": "Un groupe à mot de passe exige un mot de passe."
-      }
+      },
+      "requireQqConnect": "Exiger une liaison QQ Connect"
     },
     "backToGroup": "Retour au groupe"
   },

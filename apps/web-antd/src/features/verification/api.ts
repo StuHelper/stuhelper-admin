@@ -90,7 +90,7 @@ const checks: Record<Entity, (v: Record<string, unknown>) => boolean> = {
     && (v.history_consent_required === undefined || typeof v.history_consent_required === 'boolean'),
   SchoolDataRecheckReceipt: (v) => count(v.scheduled),
   Operation: (v) => text(v.id) && oneOf(v.state, ['processing', 'completed', 'failed']) && text(v.code) && instant(v.expires_at),
-  Job: (v) => text(v.id) && text(v.school_id) && oneOf(v.kind, ['mail', 'event']) && oneOf(v.state, ['pending', 'running', 'manual', 'done']) && count(v.attempts) && text(v.code),
+  Job: (v) => text(v.id) && text(v.school_id) && oneOf(v.kind, ['mail', 'event']) && oneOf(v.state, ['pending', 'running', 'failed']) && count(v.attempts) && text(v.code),
   TeacherForm: (v) => sized(v.name, 0, 100) && sized(v.organization, 0, 100) && (v.gender === undefined || sized(v.gender, 0, 32)) && sized(v.email, 0, 254) && sized(v.material_type, 0, 64) && strings(v.material_ids) && v.material_ids.length <= 5 && disclosures(v.disclosures) && count(v.revision),
   TeacherCredential: (v) => text(v.id) && text(v.school_id) && strings(v.teacher_ids) && oneOf(v.state, ['active', 'revoked', 'expired']) && count(v.revision) && instant(v.verified_at) && optionalInstant(v.expires_at) && text(v.source) && text(v.note) && disclosures(v.disclosures),
   ManualInput: (v) => text(v.student_id) && text(v.name) && text(v.department) && text(v.email) && text(v.material_type) && strings(v.material_ids) && count(v.revision),
@@ -131,16 +131,16 @@ export class VerificationApi {
     return true
   }
 
-  async downloadMaterial(applicationId: string, id: string, size?: number) {
+  async downloadMaterial(applicationId: string, id: string, size?: number, signal?: AbortSignal) {
     if (size === undefined) {
-      const page = await this.list('Material', `/api/v1/verification/applications/${segment(applicationId)}/materials`, { limit: 100 })
+      const page = await this.list('Material', `/api/v1/verification/applications/${segment(applicationId)}/materials`, { limit: 100, signal })
       const material = page.items.find((item) => item.id === id && item.application_id === applicationId)
       if (!material) throw new ApiError('not_found')
       size = material.size
     }
-    const blob = await this.material(id, undefined, size)
+    const blob = await this.material(id, signal, size)
     const extension = blob.type === 'application/pdf' ? 'pdf' : (blob.type === 'image/png' ? 'png' : 'jpg')
-    saveBlob(blob, `${id}.${extension}`)
+    if (!signal?.aborted) saveBlob(blob, `${id}.${extension}`)
   }
 
   async get<K extends Entity>(kind: K, path: string, signal?: AbortSignal): Promise<Schemas[K]> {

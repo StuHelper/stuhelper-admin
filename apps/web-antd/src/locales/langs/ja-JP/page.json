@@ -741,12 +741,10 @@
     "jobStates": {
       "pending": "処理待ち",
       "running": "処理中",
-      "manual": "管理者の対応待ち",
-      "done": "完了"
+      "failed": "失敗"
     },
     "attempts": "試行回数",
     "resultCode": "結果コード",
-    "retryJob": "元のタスクを再試行",
     "methods": {
       "real_name_identity_check": "学校の本人情報と照合",
       "school_sso": "学校アカウント認証",
@@ -1490,7 +1488,10 @@
       "success": "成功",
       "denied": "拒否",
       "failed": "失敗",
-      "unknown": "不明"
+      "unknown": "不明",
+      "invalid_request": "無効なリクエスト",
+      "unauthenticated": "ログインが必要",
+      "unavailable": "利用不可"
     }
   },
   "lookup": {
@@ -1528,7 +1529,6 @@
       "refund_payee": "返金受取人"
     },
     "purpose": "照会目的",
-    "purposeHint": "チケットや申し立ての番号など、情報が必要な理由を記入してください。目的は照会記録に保存されます。",
     "submit": "照会",
     "incomplete": "次の業務はまだ照会に接続されていないため、結果は不完全です：{domains}",
     "empty": "閲覧可能な該当記録はありません。",
@@ -1538,7 +1538,6 @@
     "changedAt": "{time} に変更",
     "masked": "マスク済み",
     "any": "すべて",
-    "auditPurposeHint": "照会記録を確認する理由を記入してください。確認操作も記録されます。",
     "auditEmpty": "該当する照会記録はありません。",
     "auditActor": "操作者",
     "auditCount": "{count} 件を返却",
@@ -1556,7 +1555,33 @@
     "batch": "一括プレビュー",
     "leads": "1 行に 1 件、最大 20 件、各 256 文字まで",
     "partialBatch": "表示上限に達しました。検索範囲を絞ってください。",
-    "atLeast": "{count} 以上"
+    "atLeast": "{count} 以上",
+    "kindUnavailable": "この環境または範囲では一部の検索キーを使用できません。",
+    "ticket": "案件番号",
+    "ticketHint": "割り当てられた案件番号を使います。例 OPS-1234。",
+    "channel": "通信経路",
+    "purposes": {
+      "support": "利用者サポート",
+      "moderation": "コンテンツの審査",
+      "investigation": "調査対応",
+      "compliance": "コンプライアンス",
+      "batch_preview": "一括プレビュー"
+    },
+    "auditActions": {
+      "query": "情報検索",
+      "query_rejected": "検索を拒否",
+      "audit_query": "監査ログの閲覧",
+      "audit_rejected": "監査ログの閲覧を拒否",
+      "provider_query": "提供元の検索",
+      "batch_preview": "一括で下見",
+      "unknown": "不明な操作"
+    },
+    "auditChannels": {
+      "admin": "管理画面",
+      "bot_private": "ボットの個別チャット",
+      "bot_group": "ボットのグループチャット",
+      "unknown": "不明な通信経路"
+    }
   },
   "timetable": {
     "title": "時限設定",
@@ -1773,7 +1798,8 @@
         "name": "グループ名を入力してください。",
         "grace": "猶予期間は 1 時間以上にしてください。",
         "password": "パスワード参加にはパスワードが必要です。"
-      }
+      },
+      "requireQqConnect": "QQ Connect の連携を必須にする"
     },
     "backToGroup": "グループ詳細へ戻る"
   },

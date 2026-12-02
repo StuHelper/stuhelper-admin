@@ -39,7 +39,7 @@ test('switching language preserves pending writes, original idempotency key, RTL
 }, info) => {
   await schoolSession(page);
   await page.route('**/api/v1/system/capabilities', (route) =>
-    route.fulfill({ json: { api_version: 1, capabilities: ['moderation.tasks'] } }),
+    route.fulfill({ json: { api_version: 1, capabilities: ['moderation.tasks', 'moderation.feedback'] } }),
   );
 
   const iconifyRequests = [];

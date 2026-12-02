@@ -1,5 +1,3 @@
-import type { Validator } from './schema';
-
 import { ApiError, serverCode } from './errors';
 
 export type QueryValue = boolean | null | number | string | undefined;
@@ -171,7 +169,7 @@ export class Http {
   /** Send a request and validate the JSON response against the contract. */
   async json<T>(
     path: string,
-    validate: Validator<T>,
+    validate: (value: unknown, headers: Headers) => T,
     options: RequestOptions = {},
   ): Promise<T> {
     const limit = options.maxJsonBytes ?? jsonLimit;
@@ -196,7 +194,7 @@ export class Http {
           throw new ApiError('incompatible', write, response.status);
         }
         try {
-          return validate(value);
+          return validate(value, response.headers);
         } catch {
           throw new ApiError('incompatible', write, response.status);
         }

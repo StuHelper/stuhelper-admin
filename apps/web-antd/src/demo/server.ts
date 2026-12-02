@@ -23,6 +23,7 @@ const handleLegalRequest = createDemoLegalHandler({ csrfToken: DEMO_CSRF_TOKEN }
 
 const demoCapabilities = [
   'platform.status',
+  'moderation.feedback',
   'billing.manage', 'billing.commerce', 'billing.resource-price',
   'groups.read',
   'groups.manage',
@@ -575,7 +576,7 @@ export async function handleDemoRequest(
         id: 'job1',
         school_id: d.SCHOOL,
         kind: 'mail',
-        state: 'manual',
+        state: 'failed',
         attempts: 3,
         code: 'mail_rejected',
       },
@@ -586,8 +587,20 @@ export async function handleDemoRequest(
     return json(d.verification.credential('active'));
   }
 
-  if (p === '/open-platform/admin/apps' && method === 'GET') {
+  if ((p === '/open-platform/admin/apps' || p === '/open-platform/admin/notices/overdue') && method === 'GET') {
     return json({ items: [] });
+  }
+  if (p === '/information-query/capabilities' && method === 'POST') {
+    const scope = (await body(init)).scope;
+    const domains = ['profiles', 'reviews', 'resources'];
+    return json({
+      scope, allowed_domains: domains, available_domains: domains,
+      allowed_fields_by_domain: Object.fromEntries(domains.map(domain => [domain, []])),
+      available_kinds: ['name', 'account'], audit_readable: true, bot_enabled: false,
+    });
+  }
+  if (p === '/information-query/query' && method === 'POST') {
+    return json({ groups: [], unavailable_domains: [], next_cursor: '' });
   }
   if (p === '/information-query/audit/query' && method === 'POST') {
     return json({ items: [], next_cursor: '' });
@@ -625,7 +638,7 @@ const groupConfig = (id: string, name: string, number: string) => ({
   revision: 3,
   password_set: false,
   mode: 'before',
-  require_student: true,
+  require_student: true, require_qq_connect: false,
   accept_alumni: false,
   accept_temporary: true,
   discoverable: true, category: 'course', description: 'Algorithms', password_hint: '',

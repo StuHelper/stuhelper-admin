@@ -741,12 +741,10 @@
     "jobStates": {
       "pending": "Pendiente",
       "running": "Procesando",
-      "manual": "Requiere un administrador",
-      "done": "Completado"
+      "failed": "Fallido"
     },
     "attempts": "Intentos",
     "resultCode": "Código de resultado",
-    "retryJob": "Reintentar tarea original",
     "methods": {
       "real_name_identity_check": "Cotejo de identidad académica",
       "school_sso": "Verificación de cuenta académica",
@@ -1490,7 +1488,10 @@
       "success": "Correcto",
       "denied": "Denegado",
       "failed": "Fallido",
-      "unknown": "Desconocido"
+      "unknown": "Desconocido",
+      "invalid_request": "Solicitud no válida",
+      "unauthenticated": "Debes iniciar sesión",
+      "unavailable": "Sin servicio"
     }
   },
   "lookup": {
@@ -1528,7 +1529,6 @@
       "refund_payee": "Beneficiario del reembolso"
     },
     "purpose": "Finalidad",
-    "purposeHint": "Explica por qué necesitas la información, por ejemplo el número de ticket o de reclamación. La finalidad se guarda con la consulta.",
     "submit": "Consultar",
     "incomplete": "Estos dominios aún no están conectados y los resultados están incompletos: {domains}",
     "empty": "No hay registros visibles que coincidan.",
@@ -1538,7 +1538,6 @@
     "changedAt": "Modificado el {time}",
     "masked": "Enmascarado",
     "any": "Todos",
-    "auditPurposeHint": "Explica por qué necesitas ver el registro. Verlo también queda registrado.",
     "auditEmpty": "No hay consultas que coincidan.",
     "auditActor": "Operador",
     "auditCount": "{count} registros devueltos",
@@ -1556,7 +1555,33 @@
     "batch": "Vista previa por lotes",
     "leads": "Un valor por línea, hasta 20 valores de 256 caracteres cada uno",
     "partialBatch": "Se alcanzó el límite. Reduzca el ámbito de búsqueda.",
-    "atLeast": "al menos {count}"
+    "atLeast": "al menos {count}",
+    "kindUnavailable": "Algunos tipos de pista no están disponibles en esta instalación o ámbito.",
+    "ticket": "Referencia del caso",
+    "ticketHint": "Usa el identificador asignado, por ejemplo, OPS-1234.",
+    "channel": "Canal",
+    "purposes": {
+      "support": "Atención al usuario",
+      "moderation": "Moderación de contenido",
+      "investigation": "Investigación",
+      "compliance": "Cumplimiento",
+      "batch_preview": "Vista previa por lotes"
+    },
+    "auditActions": {
+      "query": "Consulta",
+      "query_rejected": "Consulta denegada",
+      "audit_query": "Lectura de auditoría",
+      "audit_rejected": "Lectura de auditoría denegada",
+      "provider_query": "Consulta al proveedor",
+      "batch_preview": "Vista previa del lote",
+      "unknown": "Acción desconocida"
+    },
+    "auditChannels": {
+      "admin": "Consola de administración",
+      "bot_private": "Chat privado con el bot",
+      "bot_group": "Chat de grupo con el bot",
+      "unknown": "Canal desconocido"
+    }
   },
   "timetable": {
     "title": "Horario de franjas",
@@ -1773,7 +1798,8 @@
         "name": "Escribe un nombre de grupo.",
         "grace": "El periodo de gracia debe ser de al menos 1 hora.",
         "password": "Un grupo con contraseña necesita una contraseña."
-      }
+      },
+      "requireQqConnect": "Exigir vinculación con QQ Connect"
     },
     "backToGroup": "Volver al grupo"
   },

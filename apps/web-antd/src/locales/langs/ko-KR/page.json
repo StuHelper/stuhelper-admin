@@ -741,12 +741,10 @@
     "jobStates": {
       "pending": "처리 대기",
       "running": "처리 중",
-      "manual": "관리자 조치 필요",
-      "done": "완료됨"
+      "failed": "실패"
     },
     "attempts": "시도 횟수",
     "resultCode": "결과 코드",
-    "retryJob": "원래 작업 재시도",
     "methods": {
       "real_name_identity_check": "학교 신원 정보 대조",
       "school_sso": "학교 계정 인증",
@@ -1490,7 +1488,10 @@
       "success": "성공",
       "denied": "거부됨",
       "failed": "실패",
-      "unknown": "알 수 없음"
+      "unknown": "알 수 없음",
+      "invalid_request": "잘못된 요청",
+      "unauthenticated": "로그인 필요",
+      "unavailable": "사용할 수 없음"
     }
   },
   "lookup": {
@@ -1528,7 +1529,6 @@
       "refund_payee": "환불 수취인"
     },
     "purpose": "조회 목적",
-    "purposeHint": "티켓이나 이의 신청 번호 등 정보가 필요한 이유를 적어 주세요. 목적은 조회 기록에 저장됩니다.",
     "submit": "조회",
     "incomplete": "다음 업무는 아직 조회에 연결되지 않아 결과가 불완전합니다: {domains}",
     "empty": "볼 수 있는 일치 기록이 없습니다.",
@@ -1538,7 +1538,6 @@
     "changedAt": "{time}에 변경",
     "masked": "마스킹됨",
     "any": "전체",
-    "auditPurposeHint": "조회 기록을 확인하는 이유를 적어 주세요. 확인 자체도 기록됩니다.",
     "auditEmpty": "일치하는 조회 기록이 없습니다.",
     "auditActor": "작업자",
     "auditCount": "{count}건 반환",
@@ -1556,7 +1555,33 @@
     "batch": "일괄 미리보기",
     "leads": "한 줄에 검색어 하나, 최대 20개, 검색어당 256자",
     "partialBatch": "미리보기 한도에 도달했습니다. 검색 범위를 좁혀 주세요.",
-    "atLeast": "{count} 이상"
+    "atLeast": "{count} 이상",
+    "kindUnavailable": "현재 설치 또는 범위에서 일부 검색 단서를 사용할 수 없습니다.",
+    "ticket": "업무 티켓 참조",
+    "ticketHint": "할당된 사건 ID를 사용하세요. 예를 들어 OPS-1234입니다.",
+    "channel": "채널",
+    "purposes": {
+      "support": "사용자 지원",
+      "moderation": "콘텐츠 검토",
+      "investigation": "조사",
+      "compliance": "규정 준수",
+      "batch_preview": "일괄 미리 보기"
+    },
+    "auditActions": {
+      "query": "조회",
+      "query_rejected": "조회 거부",
+      "audit_query": "감사 로그 조회",
+      "audit_rejected": "감사 로그 조회 거부",
+      "provider_query": "공급자 조회",
+      "batch_preview": "일괄 결과 미리 보기",
+      "unknown": "알 수 없는 작업"
+    },
+    "auditChannels": {
+      "admin": "관리 콘솔",
+      "bot_private": "봇 개인 채팅",
+      "bot_group": "봇 그룹 채팅",
+      "unknown": "알 수 없는 채널"
+    }
   },
   "timetable": {
     "title": "교시 시간",
@@ -1773,7 +1798,8 @@
         "name": "그룹 이름을 입력하세요.",
         "grace": "유예 기간은 1시간 이상이어야 합니다.",
         "password": "암호 참여에는 암호가 필요합니다."
-      }
+      },
+      "requireQqConnect": "QQ Connect 연결 필요"
     },
     "backToGroup": "그룹 상세로"
   },

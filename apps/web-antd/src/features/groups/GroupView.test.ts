@@ -70,7 +70,7 @@ const makeConfig = (id: string, name: string, number: string) => ({
   remind_card: true,
   reminder_seconds: 24 * 3600,
   repeat_threshold: 5,
-  require_student: true,
+  require_student: true, require_qq_connect: false,
   retention_seconds: 7 * 86_400,
   revision: 3,
   rules_template: 'Be kind',

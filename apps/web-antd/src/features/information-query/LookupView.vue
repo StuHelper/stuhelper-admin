@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { Audit, CandidateGroup, Domain, Query, Scope, Sensitive } from './api';
+import type { Domain, Purpose, Query, Sensitive } from './api';
 
-import { computed, inject, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, inject, reactive, ref, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
 import { Alert, Button, Card, Checkbox, CheckboxGroup, Form, FormItem, Input, Select, TabPane, Tabs, Tag, Textarea } from 'ant-design-vue';
 
-import { ApiError, errorCode } from '#/shared/api/errors';
 import { useAsync } from '#/shared/composables/async';
+import { usePagedSearch } from '#/shared/composables/pagination';
 import { useFormat } from '#/shared/format';
 import { sessionKey } from '#/shared/session';
 import AccountJumpBar from '#/shared/ui/AccountJumpBar.vue';
@@ -16,149 +16,123 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
-import { candidateKey, domains, kinds, mergeGroups, pageSize, sensitive, useInformationQuery, validPurpose } from './api';
+import { candidateKey, domains, kinds, mergeGroups, pageSize, purposes, sensitive, useInformationQuery, validTicketReference } from './api';
+import AuditView from './AuditView.vue';
 
 /**
- * Look up the records linked to one person across business modules. Every query
- * states its purpose and is recorded before results are released. Identity fields
- * arrive masked unless a sensitive category is requested and granted; domains the
- * viewer may read but that have no provider yet are named, so a short list is
- * never mistaken for a complete one.
+ * Scope the query form using the current caller's capabilities. The server
+ * evaluates each request with the actual scope and records it before returning data.
  */
 const { t, te } = useI18n();
 const format = useFormat();
 const errorText = useErrorText();
 const api = useInformationQuery();
 const label = (key: string, fallback: string) => (te(key) ? t(key) : fallback);
+const session = inject(sessionKey, undefined);
 
-const form = reactive({ kind: 'name' as Query['kind'], value: '', school: '*', group: '*', module: '*', domains: domains.filter(domain => domain !== 'catalog') as Domain[], fields: [] as Sensitive[], purpose: '' });
-const scope = (): Scope => ({ school: form.school.trim() || '*', group: form.group.trim() || '*', module: form.module.trim() || '*' });
+const form = reactive({
+  kind: 'name' as Query['kind'], value: '', school: '*', group: '*', module: '*',
+  domains: [] as Domain[], fields: [] as Sensitive[],
+  purpose: undefined as Purpose | undefined, ticket: '',
+});
+const scope = computed(() => ({
+  school: form.school.trim() || '*', group: form.group.trim() || '*', module: form.module.trim() || '*',
+}));
 const schoolRequired = computed(() => form.kind === 'student_id' || form.kind === 'staff_id');
-const schoolMissing = computed(() => schoolRequired.value && (!form.school.trim() || form.school.trim() === '*'));
-const ready = computed(() => !!form.value.trim() && validPurpose(form.purpose) && !schoolMissing.value && form.domains.length > 0);
+const schoolMissing = computed(() => schoolRequired.value && scope.value.school === '*');
+const capabilities = useAsync((signal) => api.capabilities(scope.value, signal), {
+  onDenied: () => {
+    preview.clear();
+    lookup.clear();
+  },
+});
 
 const batchMode = ref(false);
 const leadsText = ref('');
 const leads = computed(() => leadsText.value.split(/\r?\n/).filter(line => line.length > 0));
-const session = inject(sessionKey, undefined);
-const selfAccount = useAsync(signal => api.currentAccount(signal));
-const canCheckSelf = computed(() => form.kind === 'account' && !!form.school.trim() && form.school.trim() !== '*' && scope().group === '*');
-watch([canCheckSelf, () => session?.session.value?.profile.id], ([check, profile]) => {
-  selfAccount.clear();
-  if (check && profile) void selfAccount.reload();
-}, { immediate: true, flush: 'sync' });
-const catalogEnabled = computed(() => {
+const catalogAllowed = computed(() => {
   const target = batchMode.value ? leads.value : [form.value.trim()];
-  return canCheckSelf.value && selfAccount.status.value === 'ready' && !!selfAccount.data.value
-    && target.length === 1 && target[0] === selfAccount.data.value;
+  const account = capabilities.data.value?.account;
+  return !!account && form.kind === 'account' && scope.value.school !== '*' && scope.value.group === '*'
+    && target.length === 1 && target[0] === account;
 });
-watch(catalogEnabled, allowed => {
-  if (!allowed && form.domains.includes('catalog')) form.domains = form.domains.filter(domain => domain !== 'catalog');
-}, { flush: 'sync' });
+const availableDomains = computed(() => {
+  const known = capabilities.data.value;
+  return known?.available_domains.filter(domain => known.allowed_domains.includes(domain)) ?? [];
+});
+const enabledDomains = computed(() => availableDomains.value.filter(domain => domain !== 'catalog' || catalogAllowed.value));
+const availableFields = computed(() => {
+  const known = capabilities.data.value;
+  if (!known || form.domains.length === 0) return [];
+  return sensitive.filter(field => form.domains.every(domain => known.allowed_fields_by_domain[domain]?.includes(field)));
+});
+const canUseKind = computed(() => capabilities.data.value?.available_kinds.includes(form.kind) === true);
+const basicReady = computed(() =>
+  canUseKind.value && !schoolMissing.value && form.domains.length > 0
+  && form.domains.every(domain => enabledDomains.value.includes(domain)),
+);
+const ready = computed(() => basicReady.value && !!form.purpose && !!form.value.trim() && validTicketReference(form.ticket));
 const batchReady = computed(() => {
   const values = leads.value;
-  return values.length > 0 && values.length <= 20 && new Set(values).size === values.length
-    && values.every(value => value.trim().length > 0 && [...value].length <= 256)
-    && validPurpose(form.purpose) && !schoolMissing.value && form.domains.length > 0;
+  return basicReady.value && values.length > 0 && values.length <= 20 && new Set(values).size === values.length
+    && values.every(value => value.trim().length > 0 && [...value].length <= 256);
 });
+let initializedDomains = false;
+watch(capabilities.data, (known) => {
+  if (!known) return;
+  const allowed = form.domains.filter(domain => enabledDomains.value.includes(domain));
+  if (!initializedDomains || (form.domains.length > 0 && allowed.length === 0)) {
+    form.domains = enabledDomains.value.filter(domain => domain !== 'catalog');
+    initializedDomains = true;
+  } else form.domains = allowed;
+}, { flush: 'sync' });
+watch(catalogAllowed, (allowed) => {
+  if (!allowed && form.domains.includes('catalog')) form.domains = form.domains.filter(domain => domain !== 'catalog');
+}, { flush: 'sync' });
+watch(availableFields, (allowed) => {
+  if (capabilities.data.value) form.fields = form.fields.filter(field => allowed.includes(field));
+}, { flush: 'sync' });
+
 const preview = useAsync(signal => api.preview({
-  kind: form.kind, values: [...leads.value], scope: scope(), domains: [...form.domains], purpose: form.purpose.trim(),
-}, signal), { onDenied: () => clear() });
+  kind: form.kind, values: [...leads.value], scope: scope.value, domains: [...form.domains],
+}, signal), { onDenied: () => lookup.clear() });
 watch([batchMode, leadsText, form], () => preview.clear(), { deep: true, flush: 'sync' });
 
-function submitLookup() {
-  if (!batchMode.value) return search();
-  if (batchReady.value) return preview.reload();
+function request(): Query | undefined {
+  if (!ready.value || !form.purpose) return;
+  return {
+    kind: form.kind, value: form.value.trim(), scope: scope.value, domains: [...form.domains],
+    fields: form.fields.filter(field => availableFields.value.includes(field)),
+    purpose: form.purpose, ticket_reference: form.ticket.trim() || undefined, limit: pageSize,
+  };
+}
+const lookup = usePagedSearch(request, async (query, after, signal) => {
+  if (!query) return { items: [], next: '' };
+  const result = await api.query({ ...query, ...(after ? { after } : {}) }, signal);
+  return { items: [result], next: result.next_cursor };
+}, { onDenied: () => preview.clear() });
+const groups = computed(() => mergeGroups([], lookup.items.value.flatMap(page => page.groups)));
+const unavailable = computed(() => [...new Set(lookup.items.value.flatMap(page => page.unavailable_domains))]);
+
+watch(scope, () => {
+  lookup.clear();
+  void capabilities.reload();
+}, { immediate: true, flush: 'sync' });
+watch(() => session?.session.value?.profile.id, (profile, previous) => {
+  if (!previous || profile === previous) return;
+  lookup.clear();
+  preview.clear();
+  capabilities.clear();
+  if (profile) void capabilities.reload();
+}, { flush: 'sync' });
+
+async function submitLookup() {
+  if (batchMode.value) {
+    if (batchReady.value) await preview.reload();
+  } else if (ready.value) await lookup.search();
 }
 
-const groups = shallowRef<CandidateGroup[]>([]);
-const unavailable = shallowRef<string[]>([]);
-const next = ref('');
-const status = ref<'error' | 'idle' | 'loading' | 'ready'>('idle');
-const loadError = ref('');
-const appending = ref(false);
-let applied: Query | undefined;
-let controller: AbortController | undefined;
-
-function clear() {
-  groups.value = [];
-  unavailable.value = [];
-  next.value = '';
-}
-function fail(error: unknown) {
-  loadError.value = errorCode(error);
-  // Losing access removes what was shown under the old grants.
-  if (error instanceof ApiError && error.denied) clear();
-}
-async function run(after: string) {
-  if (!applied) return;
-  controller?.abort();
-  controller = new AbortController();
-  const result = await api.query({ ...applied, ...(after ? { after } : {}) }, controller.signal);
-  unavailable.value = result.unavailable_domains;
-  next.value = result.next_cursor;
-  return result.groups;
-}
-async function search() {
-  if (!ready.value) return;
-  applied = { kind: form.kind, value: form.value.trim(), scope: scope(), domains: [...form.domains], fields: [...form.fields], purpose: form.purpose.trim(), limit: pageSize };
-  clear();
-  status.value = 'loading';
-  loadError.value = '';
-  try {
-    groups.value = (await run('')) ?? [];
-    status.value = 'ready';
-  } catch (error) {
-    fail(error);
-    status.value = 'error';
-  }
-}
-async function more() {
-  if (!next.value || appending.value) return;
-  appending.value = true;
-  loadError.value = '';
-  try {
-    groups.value = mergeGroups(groups.value, (await run(next.value)) ?? []);
-  } catch (error) {
-    fail(error);
-  } finally {
-    appending.value = false;
-  }
-}
-onBeforeUnmount(() => {
-  controller?.abort();
-  clear();
-});
-
-// The record of queries, filtered by scope and purpose; reading it needs its own capability.
-const auditForm = reactive({ school: '*', group: '*', module: '*', purpose: '' });
-const audits = shallowRef<Audit[]>([]);
-const auditNext = ref('');
-const auditStatus = ref<'error' | 'idle' | 'loading' | 'ready'>('idle');
-const auditError = ref('');
-let auditApplied: undefined | { purpose: string; scope: Scope };
-async function loadAudit(after: string) {
-  if (!auditApplied) return;
-  if (!after) auditStatus.value = 'loading';
-  auditError.value = '';
-  try {
-    const page = await api.audit(auditApplied.scope, auditApplied.purpose, after);
-    audits.value = after ? [...audits.value, ...page.items] : page.items;
-    auditNext.value = page.next_cursor;
-    auditStatus.value = 'ready';
-  } catch (error) {
-    auditError.value = errorCode(error);
-    if (error instanceof ApiError && error.denied) audits.value = [];
-    if (!after || audits.value.length === 0) auditStatus.value = 'error';
-  }
-}
-function searchAudit() {
-  if (!validPurpose(auditForm.purpose)) return;
-  auditApplied = { purpose: auditForm.purpose.trim(), scope: { school: auditForm.school.trim() || '*', group: auditForm.group.trim() || '*', module: auditForm.module.trim() || '*' } };
-  void loadAudit('');
-}
-
-const scopeText = (value: Scope) => [value.school, value.group, value.module].map((part) => (part === '*' ? t('page.lookup.any') : part)).join(' / ');
+const scopeText = (value: Query['scope']) => [value.school, value.group, value.module].map((part) => (part === '*' ? t('page.lookup.any') : part)).join(' / ');
 </script>
 
 <template>
@@ -169,12 +143,13 @@ const scopeText = (value: Scope) => [value.school, value.group, value.module].ma
           <Card :bordered="false">
             <Form layout="vertical" @submit.prevent="submitLookup">
               <FormItem>
-                <Checkbox v-model:checked="batchMode" :disabled="status === 'loading' || appending">{{ t('page.lookup.batch') }}</Checkbox>
+                <Checkbox v-model:checked="batchMode" :disabled="lookup.status.value === 'loading' || lookup.appending.value">{{ t('page.lookup.batch') }}</Checkbox>
               </FormItem>
               <div class="grid gap-3 md:grid-cols-3">
                 <FormItem :label="t('page.lookup.kind')" html-for="lookup-kind">
-                  <Select id="lookup-kind" v-model:value="form.kind" :options="kinds.map((value) => ({ value, label: t(`page.lookup.kinds.${value}`) }))" />
+                  <Select id="lookup-kind" v-model:value="form.kind" :options="kinds.map(value => ({ value, label: t(`page.lookup.kinds.${value}`), disabled: !capabilities.data.value?.available_kinds.includes(value) }))" />
                 </FormItem>
+                <Alert v-if="capabilities.data.value && capabilities.data.value.available_kinds.length < kinds.length" class="md:col-span-2" type="info" :message="t('page.lookup.kindUnavailable')" />
                 <FormItem v-if="batchMode" class="md:col-span-2" :label="t('page.lookup.leads')" html-for="lookup-leads" required>
                   <Textarea id="lookup-leads" v-model:value="leadsText" :rows="4" autocomplete="off" />
                 </FormItem>
@@ -188,20 +163,25 @@ const scopeText = (value: Scope) => [value.school, value.group, value.module].ma
               <p class="text-muted-foreground -mt-2 mb-3 text-xs">{{ t('page.access.scopeHint') }}</p>
               <FormItem :label="t('page.lookup.domains')">
                 <CheckboxGroup v-model:value="form.domains">
-                  <Checkbox v-for="domain in domains" :key="domain" :value="domain" :disabled="domain === 'catalog' && !catalogEnabled">{{ t(`page.lookup.domainNames.${domain}`) }}</Checkbox>
+                  <Checkbox v-for="domain in domains" :key="domain" :value="domain" :disabled="!enabledDomains.includes(domain)">{{ t(`page.lookup.domainNames.${domain}`) }}</Checkbox>
                 </CheckboxGroup>
                 <p class="text-muted-foreground mt-1 text-xs">{{ t('page.errors.catalog_self_only') }}</p>
-                <Button v-if="canCheckSelf && selfAccount.status.value === 'error'" size="small" @click="selfAccount.reload()">{{ t('page.common.retry') }}</Button>
               </FormItem>
               <FormItem v-if="!batchMode" :label="t('page.lookup.sensitive')" :extra="t('page.lookup.sensitiveHint')">
                 <CheckboxGroup v-model:value="form.fields">
-                  <Checkbox v-for="field in sensitive" :key="field" :value="field">{{ t(`page.lookup.categories.${field}`) }}</Checkbox>
+                  <Checkbox v-for="field in sensitive" :key="field" :value="field" :disabled="!availableFields.includes(field)">{{ t(`page.lookup.categories.${field}`) }}</Checkbox>
                 </CheckboxGroup>
               </FormItem>
-              <FormItem :label="t('page.lookup.purpose')" required :extra="t('page.lookup.purposeHint')" html-for="lookup-purpose">
-                <Textarea id="lookup-purpose" v-model:value="form.purpose" :rows="2" :maxlength="512" />
-              </FormItem>
-              <Button type="primary" html-type="submit" :loading="(batchMode ? preview.status.value : status) === 'loading'" :disabled="batchMode ? !batchReady : !ready">{{ t(batchMode ? 'page.lookup.batch' : 'page.lookup.submit') }}</Button>
+              <div v-if="!batchMode" class="grid gap-3 md:grid-cols-2">
+                <FormItem :label="t('page.lookup.purpose')" required html-for="lookup-purpose">
+                  <Select id="lookup-purpose" v-model:value="form.purpose" :options="purposes.map(value => ({ value, label: t(`page.lookup.purposes.${value}`) }))" />
+                </FormItem>
+                <FormItem :label="t('page.lookup.ticket')" :extra="t('page.lookup.ticketHint')" :validate-status="validTicketReference(form.ticket) ? undefined : 'error'" html-for="lookup-ticket">
+                  <Input id="lookup-ticket" v-model:value="form.ticket" :maxlength="36" />
+                </FormItem>
+              </div>
+              <LoadState v-if="capabilities.status.value !== 'ready'" class="mb-3" :status="capabilities.status.value" :error="capabilities.error.value" @retry="capabilities.reload" />
+              <Button type="primary" html-type="submit" :loading="(batchMode ? preview.status.value : lookup.status.value) === 'loading'" :disabled="batchMode ? !batchReady : !ready">{{ t(batchMode ? 'page.lookup.batch' : 'page.lookup.submit') }}</Button>
             </Form>
           </Card>
           <Card v-if="batchMode && preview.status.value !== 'idle'" :bordered="false">
@@ -227,8 +207,8 @@ const scopeText = (value: Scope) => [value.school, value.group, value.module].ma
             </template>
           </Card>
           <Alert v-if="!batchMode && unavailable.length > 0" type="warning" show-icon role="alert" :message="t('page.lookup.incomplete', { domains: format.list(unavailable.map((value) => label(`page.lookup.domainNames.${value}`, value))) })" />
-          <Card v-if="!batchMode && status !== 'idle'" :bordered="false">
-            <LoadState v-if="status !== 'ready' || groups.length === 0" :status="status" :error="loadError" :empty="true" :empty-text="t('page.lookup.empty')" @retry="search" />
+          <Card v-if="!batchMode && lookup.status.value !== 'idle'" :bordered="false">
+            <LoadState v-if="groups.length === 0" :status="lookup.status.value" :error="lookup.error.value" :empty="true" :empty-text="t('page.lookup.empty')" @retry="lookup.reload" />
             <template v-else>
               <ul class="flex flex-col gap-4" :aria-label="t('page.lookup.results')">
                 <li v-for="group in groups" :key="candidateKey(group.candidate)" class="border-border rounded-md border p-3">
@@ -269,54 +249,16 @@ const scopeText = (value: Scope) => [value.school, value.group, value.module].ma
                   </ul>
                 </li>
               </ul>
-              <Alert v-if="loadError" class="mt-3" type="error" show-icon :message="errorText(loadError)" />
+              <Alert v-if="lookup.error.value" class="mt-3" type="error" show-icon :message="errorText(lookup.error.value)" />
               <div class="mt-4 flex justify-center">
-                <Button v-if="next" :loading="appending" @click="more">{{ t('page.common.loadMore') }}</Button>
+                <Button v-if="lookup.next.value" :loading="lookup.appending.value" :disabled="lookup.appending.value" @click="lookup.loadMore">{{ t('page.common.loadMore') }}</Button>
               </div>
             </template>
           </Card>
         </div>
       </TabPane>
       <TabPane key="audit" :tab="t('page.lookup.auditTab')">
-        <div class="flex flex-col gap-4">
-          <Card :bordered="false">
-            <Form layout="vertical" @submit.prevent="searchAudit">
-              <div class="grid gap-3 md:grid-cols-3">
-                <FormItem :label="t('page.access.school')" html-for="lookup-audit-school"><Input id="lookup-audit-school" v-model:value="auditForm.school" :maxlength="128" /></FormItem>
-                <FormItem :label="t('page.access.group')" html-for="lookup-audit-group"><Input id="lookup-audit-group" v-model:value="auditForm.group" :maxlength="128" /></FormItem>
-                <FormItem :label="t('page.access.module')" html-for="lookup-audit-module"><Input id="lookup-audit-module" v-model:value="auditForm.module" :maxlength="128" /></FormItem>
-              </div>
-              <FormItem :label="t('page.lookup.purpose')" required :extra="t('page.lookup.auditPurposeHint')" html-for="lookup-audit-purpose">
-                <Textarea id="lookup-audit-purpose" v-model:value="auditForm.purpose" :rows="2" :maxlength="512" />
-              </FormItem>
-              <Button type="primary" html-type="submit" :loading="auditStatus === 'loading'" :disabled="!validPurpose(auditForm.purpose)">{{ t('page.common.search') }}</Button>
-            </Form>
-          </Card>
-          <Card v-if="auditStatus !== 'idle'" :bordered="false">
-            <LoadState v-if="auditStatus !== 'ready' || audits.length === 0" :status="auditStatus" :error="auditError" :empty="true" :empty-text="t('page.lookup.auditEmpty')" @retry="loadAudit('')" />
-            <template v-else>
-              <ul class="flex flex-col gap-3" :aria-label="t('page.lookup.auditTab')">
-                <li v-for="entry in audits" :key="entry.id" class="border-border rounded-md border p-3 text-sm">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span>{{ format.dateTime(entry.created_at) }}</span>
-                    <code class="text-xs">{{ entry.action }}</code>
-                    <Tag :color="entry.result === 'success' ? 'green' : entry.result === 'denied' ? 'orange' : 'default'">{{ label(`page.audit.results.${entry.result}`, entry.result) }}</Tag>
-                    <span class="text-muted-foreground text-xs">{{ scopeText(entry.scope) }}</span>
-                  </div>
-                  <div class="mt-1">{{ t('page.lookup.auditActor') }}: <code class="break-all text-xs">{{ entry.actor }}</code></div>
-                  <div>{{ t('page.lookup.purpose') }}: {{ entry.purpose }}</div>
-                  <div>{{ t('page.lookup.auditCount', { count: format.number(entry.count) }) }}</div>
-                  <div v-if="entry.fields.length > 0">{{ t('page.lookup.sensitive') }}: {{ format.list(entry.fields.map((value) => label(`page.lookup.categories.${value}`, value))) }}</div>
-                  <div v-if="entry.target_group">{{ t('page.lookup.auditChannel', { channel: entry.channel, group: entry.target_group }) }}</div>
-                </li>
-              </ul>
-              <Alert v-if="auditError" class="mt-3" type="error" show-icon :message="errorText(auditError)" />
-              <div class="mt-4 flex justify-center">
-                <Button v-if="auditNext" @click="loadAudit(auditNext)">{{ t('page.common.loadMore') }}</Button>
-              </div>
-            </template>
-          </Card>
-        </div>
+        <AuditView />
       </TabPane>
     </Tabs>
   </AdminPage>

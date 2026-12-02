@@ -741,12 +741,10 @@
     "jobStates": {
       "pending": "Pending",
       "running": "Processing",
-      "manual": "Needs administrator action",
-      "done": "Completed"
+      "failed": "Failed"
     },
     "attempts": "Attempts",
     "resultCode": "Result code",
-    "retryJob": "Retry original job",
     "methods": {
       "real_name_identity_check": "School identity record check",
       "school_sso": "School account verification",
@@ -1490,7 +1488,10 @@
       "success": "Succeeded",
       "denied": "Denied",
       "failed": "Failed",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "invalid_request": "Invalid request",
+      "unauthenticated": "Sign-in required",
+      "unavailable": "Unavailable"
     }
   },
   "lookup": {
@@ -1528,7 +1529,6 @@
       "refund_payee": "Refund payee"
     },
     "purpose": "Purpose",
-    "purposeHint": "Explain why the information is needed, such as the ticket or appeal number. The purpose is recorded with the query.",
     "submit": "Look up",
     "incomplete": "These domains are not connected yet, so the results are incomplete: {domains}",
     "empty": "No records match that you are allowed to see.",
@@ -1538,7 +1538,6 @@
     "changedAt": "Changed {time}",
     "masked": "Masked",
     "any": "All",
-    "auditPurposeHint": "Explain why you need to view the query log. Viewing it is also recorded.",
     "auditEmpty": "No queries match.",
     "auditActor": "Operator",
     "auditCount": "{count} records returned",
@@ -1556,7 +1555,33 @@
     "batch": "Batch preview",
     "leads": "One lead per line, up to 20 leads of 256 characters each",
     "partialBatch": "Preview limit reached. Narrow the search scope.",
-    "atLeast": "at least {count}"
+    "atLeast": "at least {count}",
+    "kindUnavailable": "Some lead types are unavailable on this installation or in this scope.",
+    "ticket": "Work ticket reference",
+    "ticketHint": "Use the assigned case ID, for example OPS-1234.",
+    "channel": "Channel",
+    "purposes": {
+      "support": "User support",
+      "moderation": "Content moderation",
+      "investigation": "Investigation",
+      "compliance": "Compliance",
+      "batch_preview": "Batch preview"
+    },
+    "auditActions": {
+      "query": "Lookup",
+      "query_rejected": "Lookup denied",
+      "audit_query": "Audit read",
+      "audit_rejected": "Audit read denied",
+      "provider_query": "Provider lookup",
+      "batch_preview": "Preview batch",
+      "unknown": "Unknown action"
+    },
+    "auditChannels": {
+      "admin": "Admin console",
+      "bot_private": "Private bot chat",
+      "bot_group": "Group bot chat",
+      "unknown": "Unknown channel"
+    }
   },
   "timetable": {
     "title": "Class periods",
@@ -1773,7 +1798,8 @@
         "name": "Enter a group name.",
         "grace": "The grace period must be at least 1 hour.",
         "password": "A password group needs a password."
-      }
+      },
+      "requireQqConnect": "Require a QQ Connect link"
     },
     "backToGroup": "Back to group"
   },

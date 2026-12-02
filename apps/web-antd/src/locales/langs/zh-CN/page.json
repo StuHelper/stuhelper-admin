@@ -741,12 +741,10 @@
     "jobStates": {
       "pending": "待处理",
       "running": "处理中",
-      "manual": "等待人工处理",
-      "done": "已完成"
+      "failed": "失败"
     },
     "attempts": "尝试次数",
     "resultCode": "结果代码",
-    "retryJob": "按原任务重试",
     "methods": {
       "real_name_identity_check": "实名信息校验",
       "school_sso": "学校账号核验",
@@ -1490,7 +1488,10 @@
       "success": "成功",
       "denied": "被拒绝",
       "failed": "失败",
-      "unknown": "结果未知"
+      "unknown": "结果未知",
+      "invalid_request": "请求无效",
+      "unauthenticated": "需要登录",
+      "unavailable": "暂不可用"
     }
   },
   "lookup": {
@@ -1528,7 +1529,6 @@
       "refund_payee": "退款收款"
     },
     "purpose": "查询目的",
-    "purposeHint": "说明为什么需要这些信息，例如对应的工单或申诉编号。目的会写入查询记录。",
     "submit": "查询",
     "incomplete": "以下业务暂未接入查询，结果不完整：{domains}",
     "empty": "没有找到符合条件且有权查看的记录。",
@@ -1538,7 +1538,6 @@
     "changedAt": "变更于 {time}",
     "masked": "已脱敏",
     "any": "全部",
-    "auditPurposeHint": "说明为什么需要查看查询记录。查看本身也会被记录。",
     "auditEmpty": "没有符合条件的查询记录。",
     "auditActor": "操作者",
     "auditCount": "返回 {count} 条",
@@ -1556,7 +1555,33 @@
     "batch": "批量预览",
     "leads": "每行一条线索，最多 20 条，每条最多 256 个字符",
     "partialBatch": "已达到预览上限，请缩小查询范围。",
-    "atLeast": "至少 {count}"
+    "atLeast": "至少 {count}",
+    "kindUnavailable": "当前部署或查询范围暂不支持部分线索类型。",
+    "ticket": "业务工单编号",
+    "ticketHint": "填写已分配的工单编号，例如 OPS-1234。",
+    "channel": "渠道",
+    "purposes": {
+      "support": "用户支持",
+      "moderation": "内容审核",
+      "investigation": "调查核对",
+      "compliance": "合规检查",
+      "batch_preview": "批量预览"
+    },
+    "auditActions": {
+      "query": "执行查询",
+      "query_rejected": "拒绝查询",
+      "audit_query": "读取审计",
+      "audit_rejected": "拒绝审计读取",
+      "provider_query": "提供方查询",
+      "batch_preview": "预览一批线索",
+      "unknown": "未知动作"
+    },
+    "auditChannels": {
+      "admin": "管理端",
+      "bot_private": "机器人私聊",
+      "bot_group": "机器人群聊",
+      "unknown": "未知渠道"
+    }
   },
   "timetable": {
     "title": "学校作息",
@@ -1773,7 +1798,8 @@
         "name": "请填写群名称。",
         "grace": "宽限期至少 1 小时。",
         "password": "口令入群需要设置口令。"
-      }
+      },
+      "requireQqConnect": "要求 QQ 互联"
     },
     "backToGroup": "返回群详情"
   },
