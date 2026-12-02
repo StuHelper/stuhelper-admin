@@ -48,7 +48,7 @@ test('closure audit filters and pages records and clears them when read permissi
       }
       default: {
         return route.fulfill({ json: searchParams.get('closure_id') === selected.closure_id
-          ? { items: [selected] }
+          ? { items: [selected], next_cursor: 'selected-older' }
           : { items: [newest], next_cursor: 'older' } });
       }
     }
@@ -75,9 +75,10 @@ test('closure audit filters and pages records and clears them when read permissi
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
     permitted = false;
-    await page.getByRole('button', { name: all.common.search, exact: true }).click();
+    await more.click();
     await expect(page.getByRole('alert')).toContainText(all.errors.forbidden);
     await expect(page.getByText(selected.closure_id, { exact: true })).toHaveCount(0);
+    await expect(more).toHaveCount(0);
   } finally {
     releaseLate();
   }
