@@ -18,8 +18,9 @@ async function fits(page, info) {
 }
 import { fixture, routes } from './resource-fixture.mjs';
 
-async function open(page, info, path) {
+async function open(page, info, path, configure = () => {}) {
   const all = catalogue(info); const errors = watch(page); const s = fixture();
+  configure(s);
   await routes(page, s);
   await page.goto(`${base}${path}?lang=${info.project.metadata.locale}`);
   return { all, m: all.resources, c: all.common, s, errors };
@@ -84,6 +85,20 @@ test('review reads the pending file and retries an unknown decision without dupl
   expect(decisions()[0].body).toEqual(decisions()[1].body);
   expect(decisions()[0].body.decision).toMatchObject({ object_id: 'resource:version', revision: 2, action: 'publish' });
   await expect(page.locator('.ant-drawer .ant-alert-success')).toBeVisible();
+  await fits(page, info);
+  expect(errors).toEqual([]);
+});
+
+test('review shows every pending attachment and downloads the selected file', async ({ page }, info) => {
+  const { m, c, s, errors } = await open(page, info, '/resources/reviews', state => {
+    state.version.files = [state.file, { ...state.file, version_id: 'second-file', filename: 'answers.txt' }];
+  });
+  await page.getByRole('button', { name: c.open, exact: true }).click();
+  const drawer = page.locator('.ant-drawer-content');
+  await expect(drawer.getByText(/original-notes\.txt/)).toBeVisible();
+  const attachment = drawer.getByRole('row').filter({ hasText: 'answers.txt' });
+  await attachment.getByRole('button', { name: m.downloadFile, exact: true }).click();
+  await expect.poll(() => s.calls.find((call) => call.path === '/review/version/file')?.query).toEqual({ file_version_id: 'second-file' });
   await fits(page, info);
   expect(errors).toEqual([]);
 });
