@@ -48,11 +48,16 @@ test('category configuration preserves stable ids, fields and original-request r
 
 test('grant creation and revocation retain the subject and respect current permissions', async ({ page }, info) => {
   const { all, m, c, s, errors } = await open(page, info, '/resources');
+  s.grants.push({ id: 'expired-example', revision: 1, subject_key: 'issuer:past', revoked: false, expires_at: '2001-01-01T00:00:00Z' });
   await page.getByRole('button', { name: c.manage, exact: true }).click();
+  const expired = page.getByRole('listitem').filter({ hasText: 'issuer:past' });
+  await expect(expired.getByText(m.grantExpired, { exact: true })).toBeVisible();
+  await expect(expired.getByText(m.active, { exact: true })).toHaveCount(0);
   await page.getByLabel(m.subjectKey, { exact: true }).fill('issuer:reader');
   await page.getByRole('button', { name: m.grant, exact: true }).click();
-  await expect(page.getByText('issuer:reader', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: m.revoke, exact: true }).click();
+  const active = page.getByRole('listitem').filter({ hasText: 'issuer:reader' });
+  await expect(active.getByText(m.active, { exact: true })).toBeVisible();
+  await active.getByRole('button', { name: m.revoke, exact: true }).click();
   await page.locator('.ant-popconfirm .ant-btn-primary').click();
   await expect(page.getByText(m.revoked, { exact: true })).toBeVisible();
   const grants = s.calls.filter((call) => call.path.includes('/grants/'));
@@ -86,6 +91,68 @@ test('review reads the pending file and retries an unknown decision without dupl
   await expect(page.locator('.ant-drawer .ant-alert-success')).toBeVisible();
   await fits(page, info);
   expect(errors).toEqual([]);
+});
+
+test('resource delivery recovery applies the result of retrying the original request', async ({ page }, info) => {
+  const { all, m, c, s } = await open(page, info, '/resources/reviews');
+  const retries = [];
+  let recovered = false;
+  const failed = { ...s.task, state: 'failed', error_code: 'unavailable' };
+  await page.route('**/api/v1/moderation/tasks/**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'POST') {
+      retries.push({ key: request.headers()['idempotency-key'], body: request.postDataJSON() });
+      if (retries.length === 1) return route.abort();
+      recovered = true;
+    }
+    return route.fulfill({ json: recovered ? { ...failed, state: 'applied', revision: 2 } : failed });
+  });
+  await page.getByRole('button', { name: c.open, exact: true }).click();
+  const drawer = page.locator('.ant-drawer-content');
+  await expect(drawer.getByText('Fixture notes', { exact: true })).toBeVisible();
+  await drawer.getByRole('button', { name: all.moderation.retryDelivery, exact: true }).click();
+  await drawer.getByRole('button', { name: c.retryOriginal, exact: true }).click();
+  await expect(drawer.getByText(all.moderation.taskState.applied, { exact: true })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: all.moderation.retryDelivery, exact: true })).toHaveCount(0);
+  expect(retries).toHaveLength(2);
+  expect(retries[1]).toEqual(retries[0]);
+});
+
+test('resource review pagination uses the submitted state until the next search', async ({ page }, info) => {
+  const { all, c, s } = await open(page, info, '/resources/reviews');
+  const seen = [];
+  const oldRows = Array.from({ length: 25 }, (_, i) => ({ ...s.task, id: `waiting-${i}`, submission: { ...s.task.submission, reason: `Waiting ${i}` } }));
+  const last = { ...s.task, id: 'old-last', submission: { ...s.task.submission, reason: 'Old last row' } };
+  const failed = { ...s.task, id: 'new-first', state: 'failed', submission: { ...s.task.submission, reason: 'New first row' } };
+  await page.route('**/api/v1/moderation/tasks?*', async (route) => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    seen.push(query);
+    if (query.state === 'failed') return route.fulfill({ json: [failed] });
+    return route.fulfill({ json: query.after ? [last] : oldRows });
+  });
+  await page.getByRole('button', { name: c.search, exact: true }).click();
+  await expect(page.getByText('Waiting 24', { exact: true })).toBeVisible();
+  await page.locator('#reviewview-field-1').press('ArrowDown');
+  await page.locator('.ant-select-dropdown:visible').getByText(all.moderation.taskState.failed, { exact: true }).click();
+  await page.getByRole('button', { name: c.loadMore, exact: true }).click();
+  await expect(page.getByText('Old last row', { exact: true })).toBeVisible();
+  expect(seen.at(-1)).toMatchObject({ state: 'waiting', after: 'waiting-24' });
+  await page.getByRole('button', { name: c.search, exact: true }).click();
+  await expect(page.getByText('New first row', { exact: true })).toBeVisible();
+  await expect(page.getByText('Old last row', { exact: true })).toHaveCount(0);
+  expect(seen.at(-1).after ?? '').toBe('');
+});
+
+test('resource review removes the opened material and draft after an explicit download denial', async ({ page }, info) => {
+  const { all, m, c, s } = await open(page, info, '/resources/reviews');
+  await page.getByRole('button', { name: c.open, exact: true }).click();
+  await expect(page.getByText('Fixture notes', { exact: true })).toBeVisible();
+  await page.getByLabel(c.reason, { exact: true }).fill('private unsaved note');
+  s.reject = true;
+  await page.getByRole('button', { name: m.downloadFile, exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText(all.errors.forbidden);
+  await expect(page.getByText('Fixture notes', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel(c.reason, { exact: true })).toHaveCount(0);
 });
 
 test('resource state changes accept up to 2,000 Unicode code points in the reason', async ({ page }, info) => {

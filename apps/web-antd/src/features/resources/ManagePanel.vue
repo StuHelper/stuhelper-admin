@@ -5,6 +5,7 @@ import { computed, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
+import { useTimestamp } from '@vueuse/core';
 import { Alert, Button, DatePicker, Descriptions, DescriptionsItem, Divider, Form, FormItem, Input, List, ListItem, Popconfirm, Select, Space, Tag } from 'ant-design-vue';
 
 import PricePanel from '#/features/billing/PricePanel.vue';
@@ -40,6 +41,7 @@ const subject = ref('');
 const expires = ref<string>();
 const invalidExpiry = computed(() => invalid(expires.value));
 const success = ref('');
+const now = useTimestamp({ interval: 1000 });
 let grantId = crypto.randomUUID();
 
 const entry = useAsync((signal) => api.item(props.id, signal));
@@ -102,6 +104,11 @@ function granted() {
   expires.value = undefined;
   void grants.reload();
 }
+
+function grantState(grant: Grant) {
+  if (grant.revoked) return 'revoked';
+  return grant.expires_at && Date.parse(grant.expires_at) <= now.value ? 'grantExpired' : 'active';
+}
 </script>
 
 <template>
@@ -146,7 +153,7 @@ function granted() {
               <span class="text-muted-foreground text-xs">{{ item.expires_at ? t('page.resources.expiresAt', { time: format.dateTime(item.expires_at) }) : t('page.resources.noExpiry') }}</span>
             </div>
             <template #actions>
-              <Tag :color="item.revoked ? 'default' : 'green'">{{ t(item.revoked ? 'page.resources.revoked' : 'page.resources.active') }}</Tag>
+              <Tag :color="grantState(item) === 'active' ? 'green' : 'default'">{{ t(`page.resources.${grantState(item)}`) }}</Tag>
               <Popconfirm v-if="!item.revoked" :title="t('page.resources.revokeConfirm')" @confirm="grant(item)">
                 <Button size="small" danger :disabled="granting.busy.value || granting.uncertain.value">{{ t('page.resources.revoke') }}</Button>
               </Popconfirm>

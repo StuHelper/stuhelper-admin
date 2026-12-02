@@ -24,8 +24,9 @@ import {
 } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
-import { useAsync, usePaged } from '#/shared/composables/async';
+import { useAsync } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
+import { usePagedSearch } from '#/shared/composables/pagination';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -80,14 +81,12 @@ function clearSelection() {
   Object.assign(lifecycleState, { busy: false, dirty: false, uncertain: false });
 }
 
-const rows = usePaged(
-  async (after, signal) => {
-    if (!school.value) return { items: [], next: '' };
+const rows = usePagedSearch(
+  () => ({ kind: kind.value, school_id: school.value, q: query.value }),
+  async (query, after, signal) => {
     const page = await api.objects(
       {
-        kind: kind.value,
-        school_id: school.value,
-        q: query.value,
+        ...query,
         after,
         limit: pageSize,
         include_inactive: true,
@@ -132,9 +131,10 @@ const entry = computed(() => selected.data.value?.object);
 
 watch([school, kind], () => {
   clearSelection();
+  rows.clear();
   if (!school.value) return;
   void options.reload();
-  void rows.reload();
+  void rows.search();
 }, { immediate: true });
 
 function canLeave() {
@@ -212,7 +212,7 @@ const columns = computed(() => [
         <Form
           layout="inline"
           class="flex flex-wrap gap-y-3"
-          @submit.prevent="rows.reload()"
+          @submit.prevent="rows.search()"
         >
           <FormItem :label="t('page.catalog.kind')">
             <RadioGroup

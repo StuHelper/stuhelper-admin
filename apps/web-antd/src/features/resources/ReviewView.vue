@@ -9,8 +9,9 @@ import { useI18n } from '@vben/locales';
 import { Alert, Button, Card, Checkbox, Descriptions, DescriptionsItem, Drawer, Form, FormItem, Select, Space, Table, Tag } from 'ant-design-vue';
 
 import { errorCode } from '#/shared/api/errors';
-import { useMutation, usePaged, useTask } from '#/shared/composables/async';
+import { isDeniedError, useLatestRequest, useMutation, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
+import { usePagedSearch } from '#/shared/composables/pagination';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -25,6 +26,7 @@ import { arrayCursor, useAcademicAdmin } from '../academic/api';
 import { useCampusId } from '../academic/campus';
 import CampusPending from '../academic/CampusPending.vue';
 import CategoryCounts from '../academic/CategoryCounts.vue';
+import TaskPollNotice from '../academic/TaskPollNotice.vue';
 import { useTaskPoll } from '../academic/useTaskPoll';
 import { violationCategories, type ViolationCategory } from '../academic/violationCategories';
 import { attributeText, localName, pageSize, useResourcesApi } from './api';
@@ -42,10 +44,10 @@ const format = useFormat();
 const errorText = useErrorText();
 const moderation = useAcademicAdmin();
 const api = useResourcesApi();
-const deciding = useMutation();
-const retrying = useMutation();
-const download = useTask();
-const previewLoad = useTask();
+const deciding = useMutation({ onDenied: denySelection });
+const retrying = useMutation({ onDenied: denySelection });
+const download = useTask({ onDenied: denySelection });
+const previewLoad = useTask({ onDenied: denySelection });
 const school = useCampusId();
 const categoryCounts = useTemplateRef('categoryCounts');
 const taskState = ref('waiting');
@@ -63,6 +65,8 @@ const lastResult = ref('');
 const autoNext = ref(true);
 const previewOpen = ref(false);
 const previewUrl = ref('');
+const selectionRequest = useLatestRequest();
+let selection: ReturnType<typeof selectionRequest.start> | undefined;
 
 function taskCategory(task: Task) {
   return task.decision?.category ?? task.submission.category;
@@ -75,23 +79,24 @@ const hasDraft = computed(
       category.value !== taskCategory(selected.value)),
 );
 
-let selectionVersion = 0;
 function clearPreview() {
-  selectionVersion++;
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
   previewUrl.value = '';
   previewOpen.value = false;
 }
 onBeforeUnmount(clearPreview);
 
-const tasks = usePaged(async (after, signal) => {
-  if (!school.value) return { items: [], next: '' };
-  const rows = await moderation.tasks({ school_id: school.value, content_kind: 'resource', state: taskState.value, category: categoryFilter.value, after, limit: pageSize }, signal);
-  return { items: rows, next: arrayCursor(rows, (row) => row.id, pageSize) };
-});
+const tasks = usePagedSearch(
+  () => ({ school_id: school.value, state: taskState.value, category: categoryFilter.value }),
+  async (query, after, signal) => {
+    const rows = await moderation.tasks({ ...query, content_kind: 'resource', after, limit: pageSize }, signal);
+    return { items: rows, next: arrayCursor(rows, (row) => row.id, pageSize) };
+  },
+  { onDenied: denySelection },
+);
 // Resource tasks reference "resource:<version id>".
 const versionId = computed(() => selected.value?.submission.object_id.replace(/^resource:/, '') ?? '');
-const version = computed(() => (entry.value?.proposal?.id === versionId.value ? entry.value?.proposal : entry.value?.current));
+const version = computed(() => [entry.value?.proposal, entry.value?.current].find((value) => value?.id === versionId.value));
 const previewable = computed(() => {
   const kind = version.value?.file?.content_type ?? '';
   return kind === 'application/pdf' || kind.startsWith('image/');
@@ -99,17 +104,6 @@ const previewable = computed(() => {
 const previewTooLarge = computed(() => previewable.value && (version.value?.file?.size ?? 0) > inlinePreviewLimit);
 const reasonPresets = computed(() => presetKeys.map((key) => ({ key, text: t(`page.resources.presets.${key}`) })));
 const busy = computed(() => deciding.busy.value || deciding.uncertain.value || retrying.busy.value || retrying.uncertain.value);
-watch(
-  school,
-  () => {
-    clearPreview();
-    selected.value = undefined;
-    entry.value = undefined;
-    if (!school.value) return;
-    void tasks.reload();
-  },
-  { immediate: true },
-);
 
 useLeaveGuard(() => {
   if (deciding.uncertain.value || retrying.uncertain.value) {
@@ -129,69 +123,100 @@ const poller = useTaskPoll({
     const statusText = `${version.value?.metadata.title ?? ''} · ${label(`page.moderation.taskState.${current.state}`)}`;
     lastResult.value = statusText;
     success.value = current.state === 'applied' ? statusText : '';
-    const selection = selectionVersion;
-    if (versionId.value) {
-      const latest = await api.reviewVersion(versionId.value).catch(() => undefined);
-      if (selection !== selectionVersion) return;
-      if (latest) entry.value = latest;
-    }
-    await tasks.reload();
+    const active = selection;
+    if (!active || !versionId.value) return;
+    await reloadVersion(active);
+    if (active.isCurrent()) await tasks.reload();
   },
-  onDenied: () => {
-    clearPreview();
-    selected.value = undefined;
-    entry.value = undefined;
-    tasks.clear();
-  },
+  onDenied: denySelection,
 });
+
+function clearSelection() {
+  selectionRequest.clear();
+  selection = undefined;
+  poller.resetPolls();
+  clearPreview();
+  selected.value = undefined;
+  entry.value = undefined;
+  reason.value = '';
+  category.value = undefined;
+  success.value = '';
+}
+
+function denySelection(error?: unknown) {
+  clearSelection();
+  lastResult.value = '';
+  openError.value = error ? errorCode(error) : 'forbidden';
+}
+
+watch(school, () => {
+  clearSelection();
+  lastResult.value = '';
+  openError.value = '';
+  tasks.clear();
+  if (school.value) void tasks.search();
+}, { immediate: true });
+
+async function reloadVersion(active: NonNullable<typeof selection>) {
+  try {
+    const detail = await api.reviewVersion(versionId.value, active.signal);
+    if (active.isCurrent()) entry.value = detail;
+  } catch (error) {
+    if (!active.isCurrent()) return;
+    if (isDeniedError(error)) denySelection(error);
+    else openError.value = errorCode(error);
+  }
+}
 
 async function open(task: Task) {
   if (busy.value) return;
-  clearPreview();
-  const selection = selectionVersion;
-  poller.resetPolls();
-  entry.value = undefined;
+  clearSelection();
+  const active = selectionRequest.start();
+  selection = active;
   deciding.dismiss();
   retrying.dismiss();
   openError.value = '';
-  success.value = '';
   try {
-    const current = await moderation.task(task.id);
-    if (selection !== selectionVersion) return;
+    const current = await moderation.task(task.id, active.signal);
+    if (!active.isCurrent()) return;
     selected.value = current;
-    const detail = await api.reviewVersion(versionId.value);
-    if (selection !== selectionVersion) return;
-    entry.value = detail;
-    action.value = entry.value.proposal ? 'publish' : 'hide';
-    reason.value = '';
+    await reloadVersion(active);
+    if (!active.isCurrent()) return;
+    action.value = entry.value?.proposal ? 'publish' : 'hide';
     category.value = taskCategory(current);
   } catch (error) {
-    if (selection !== selectionVersion) return;
-    openError.value = errorCode(error);
-    entry.value = undefined;
+    if (!active.isCurrent()) return;
+    if (isDeniedError(error)) denySelection(error);
+    else openError.value = errorCode(error);
   }
 }
 function close() {
   if (busy.value || (hasDraft.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
-  clearPreview();
-  selected.value = undefined;
-  entry.value = undefined;
+  clearSelection();
+}
+
+async function fileInSelection<T>(load: (signal: AbortSignal) => Promise<T>) {
+  const active = selection;
+  if (!active) return;
+  try {
+    const result = await load(active.signal);
+    if (active.isCurrent()) return result;
+  } catch (error) {
+    if (active.isCurrent()) throw error;
+  }
 }
 
 async function togglePreview() {
   if (previewOpen.value) {
-    previewOpen.value = false;
+    clearPreview();
     return;
   }
   const file = version.value?.file;
   const id = version.value?.id;
   if (!file || !id || !previewable.value || previewTooLarge.value) return;
-  if (!previewUrl.value) {
-    const selection = selectionVersion;
-    const blob = await previewLoad.run(() => api.reviewFile(id, file.size));
-    if (!blob || selection !== selectionVersion || version.value?.id !== id) return;
-    previewUrl.value = URL.createObjectURL(blob);
-  }
+  const blob = await previewLoad.run(() => fileInSelection((signal) => api.reviewFile(id, file.size, signal)));
+  if (!blob) return;
+  previewUrl.value = URL.createObjectURL(blob);
   previewOpen.value = true;
 }
 
@@ -214,7 +239,13 @@ async function retryDelivery() {
   const result = await retrying.run(`retry:${task.id}`, { revision: task.revision }, (value, key) => moderation.retryTask(task.id, value, key));
   if (result) await decided(result);
 }
+async function retryOriginalDelivery() {
+  const result = await retrying.retry();
+  if (result) await decided(result as Task);
+}
 async function decided(task: Task) {
+  const active = selection;
+  if (!active || selected.value?.id !== task.id) return;
   // Remember the following row first: the decided row may leave this filter.
   const following = neighbour(1);
   selected.value = task;
@@ -224,7 +255,7 @@ async function decided(task: Task) {
   success.value = lastResult.value;
   void categoryCounts.value?.reload();
   await tasks.reload();
-  if (!autoNext.value) return;
+  if (!active.isCurrent() || !autoNext.value || task.state === 'failed') return;
   const nextTarget = following ?? tasks.items.value.find((row) => row.id !== task.id && row.state === 'waiting');
   if (nextTarget) await open(nextTarget);
 }
@@ -241,7 +272,7 @@ async function move(step: number) {
 function save() {
   const file = version.value?.file;
   const id = version.value?.id;
-  if (file && id) void download.run(() => api.downloadReviewFile(id, file.filename, file.size));
+  if (file && id) void download.run(() => fileInSelection((signal) => api.downloadReviewFile(id, file.filename, file.size, signal)));
 }
 
 const columns = computed(() => [
@@ -260,7 +291,7 @@ const columns = computed(() => [
     <div class="flex flex-col gap-3">
       <Alert v-if="lastResult" type="success" show-icon closable :message="lastResult" @close="lastResult = ''" />
       <Card :bordered="false">
-        <Form layout="inline" class="flex flex-wrap gap-y-3" @submit.prevent="tasks.reload()">
+        <Form layout="inline" class="flex flex-wrap gap-y-3" @submit.prevent="tasks.search()">
           <FormItem :label="t('page.common.status')" html-for="reviewview-field-1">
             <Select id="reviewview-field-1" v-model:value="taskState" class="w-40" :options="['waiting', 'decided', 'applied', 'failed'].map((value) => ({ value, label: label(`page.moderation.taskState.${value}`) }))" />
           </FormItem>
@@ -286,7 +317,7 @@ const columns = computed(() => [
         ref="categoryCounts"
         :school="school"
         :active="categoryFilter"
-        @pick="(value) => { if (!busy) { categoryFilter = value; void tasks.reload(); } }"
+        @pick="(value) => { if (!busy) { categoryFilter = value; void tasks.search(); } }"
       />
       <Card v-if="school" :bordered="false">
         <LoadState v-if="tasks.items.value.length === 0" :status="tasks.status.value" :error="tasks.error.value" :empty="true" :empty-text="t('page.moderation.empty')" @retry="tasks.reload" />
@@ -355,6 +386,7 @@ const columns = computed(() => [
         />
         <p v-else-if="version.file && !previewable" class="text-muted-foreground text-xs">{{ t('page.resources.previewUnsupported') }}</p>
         <p v-if="download.error.value || previewLoad.error.value" class="text-destructive" role="alert">{{ errorText(download.error.value || previewLoad.error.value) }}</p>
+        <TaskPollNotice v-if="selected.state === 'decided' && poller.needsRefresh.value" @refresh="poller.refresh" />
         <Form v-if="selected.state === 'waiting' || deciding.uncertain.value" layout="vertical" @submit.prevent="decide">
           <FormItem :label="t('page.moderation.action')" html-for="reviewview-field-2">
             <Select id="reviewview-field-2" v-model:value="action" :disabled="busy" :options="(['publish', 'hide', 'restore', 'delete', 'dismiss'] as const).map((value) => ({ value, label: t(`page.resources.reviewActions.${value}`) }))" />
@@ -382,7 +414,7 @@ const columns = computed(() => [
           <Button class="mt-3" type="primary" html-type="submit" :loading="deciding.busy.value" :disabled="deciding.uncertain.value || !isValidModerationReason(reason)">{{ t('page.moderation.applyDecision') }}</Button>
         </Form>
         <template v-else>
-          <MutationAlert :busy="retrying.busy.value" :error="retrying.error.value" :uncertain="retrying.uncertain.value" :success="success" @retry="retrying.retry" />
+          <MutationAlert :busy="retrying.busy.value" :error="retrying.error.value" :uncertain="retrying.uncertain.value" :success="success" @retry="retryOriginalDelivery" />
           <Button v-if="selected.state === 'failed'" :loading="retrying.busy.value" @click="retryDelivery">{{ t('page.moderation.retryDelivery') }}</Button>
         </template>
       </div>
