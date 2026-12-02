@@ -44,15 +44,6 @@ async function bootstrap(namespace: string, fetcher: typeof fetch = sessionFetch
   // 初始化表单组件
   await initSetupVbenForm();
 
-  // // 设置弹窗的默认配置
-  // setDefaultModalProps({
-  //   fullscreenButton: false,
-  // });
-  // // 设置抽屉的默认配置
-  // setDefaultDrawerProps({
-  //   zIndex: 1020,
-  // });
-
   const app = createApp(App);
   const capabilities = createCapabilities(fetcher);
   app.provide(capabilitiesKey, capabilities);
@@ -122,6 +113,15 @@ async function bootstrap(namespace: string, fetcher: typeof fetch = sessionFetch
 
   // 配置路由及路由守卫
   app.use(router);
+  watch(
+    () => preferences.app.locale,
+    (locale) => {
+      const { hash, path, query } = router.currentRoute.value;
+      if (query.lang !== undefined && query.lang !== locale) {
+        void router.replace({ path, query: { ...query, lang: locale }, hash });
+      }
+    },
+  );
   watch(
     [
       () => router.currentRoute.value.matched.length > 0 ? router.currentRoute.value.path : '',

@@ -169,9 +169,7 @@ make browser
 
 ## 生产验收状态
 
-StuHelper v0.1.31 生产组合部署 Admin v0.1.11，入口为 `/admin/`。发行验证覆盖八语言、桌面和移动视口的深链接、刷新、学校范围和存储准入。生产匿名检查已核对页面和入口脚本。详见[正式发行](https://github.com/StuHelper/stuhelper/releases/tag/v0.1.31)和[应用集成](https://github.com/StuHelper/stuhelper/actions/runs/44894810313)。
-
-本仓 develop 已更新缺少云盘额度成功读取时间时的显示。该修正晚于 Admin v0.1.11。
+2026-12-02 的生产入口校验匹配 Admin v0.1.23 的 `/admin/` 制品。构建来源见 [Admin 发行记录](https://github.com/StuHelper/stuhelper-admin/releases/tag/v0.1.23)。
 
 真实管理员账号的会话、权限、审核和语言体验仍待生产验收。
 

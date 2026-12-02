@@ -139,3 +139,20 @@ test('disabled module routes set the unavailable document title instead of expos
   await expect(page.locator('.ant-result-info')).toBeVisible();
   await expect(page).toHaveTitle(`${unavailableTitle} - stuhelper-admin`);
 });
+
+test('choosing a language keeps the deep link and writing direction after refresh', async ({ page }, info) => {
+  await schoolSession(page);
+  const start = info.project.metadata.locale;
+  const next = start === 'ar-EG' ? 'zh-CN' : 'ar-EG';
+  const langControl = (locale) => page.getByRole('button', { name: prefsCatalogue(locale).language, exact: true });
+  await page.goto(`${base}/?from=deep-link&lang=${start}#details`);
+  await langControl(start).click();
+  await page.getByRole('menuitem', { name: policy.languages[next].name, exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', next);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', next);
+  await expect(page.locator('html')).toHaveAttribute('dir', next === 'ar-EG' ? 'rtl' : 'ltr');
+  const url = new URL(page.url());
+  expect(url.searchParams.get('from')).toBe('deep-link');
+  expect(url.hash).toBe('#details');
+});

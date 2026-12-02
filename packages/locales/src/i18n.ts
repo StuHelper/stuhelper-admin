@@ -8,11 +8,12 @@ import type {
   SupportedLanguagesType,
 } from './typing';
 
-import policy from '../../../locale-policy.json';
-import { pluralIndex } from './formatting';
 import { createI18n } from 'vue-i18n';
 
 import { useSimpleLocale } from '@vben-core/composables';
+
+import policy from '../../../locale-policy.json';
+import { pluralIndex } from './formatting';
 
 const i18n = createI18n({
   globalInjection: true,
@@ -34,22 +35,6 @@ const localesMap = loadLocalesMapFromDir(
   modules,
 );
 let loadMessages: LoadMessageFn;
-
-/**
- * Load locale modules
- * @param modules
- */
-function loadLocalesMap(modules: Record<string, () => Promise<unknown>>) {
-  const localesMap: Record<Locale, ImportLocaleFn> = {};
-
-  for (const [path, loadLocale] of Object.entries(modules)) {
-    const key = path.match(/([\w-]*)\.(json)/)?.[1];
-    if (key) {
-      localesMap[key] = loadLocale as ImportLocaleFn;
-    }
-  }
-  return localesMap;
-}
 
 /**
  * Load locale modules with directory structure
@@ -147,7 +132,6 @@ async function loadLocaleMessages(lang: SupportedLanguagesType) {
 export {
   i18n,
   loadLocaleMessages,
-  loadLocalesMap,
   loadLocalesMapFromDir,
   setupI18n,
 };
