@@ -100,7 +100,7 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
   await drawer.locator('.ant-drawer-close').click();
 
   const stateFilter = page.locator('#closures-state-filter');
-  await stateFilter.click();
+  await page.locator('.ant-select').filter({ has: stateFilter }).locator('.ant-select-selector').click();
   await page.locator('.ant-select-dropdown:visible').getByTitle(c.states.processing, { exact: true }).click();
   // Post-cooling blocked closure displays steps, skipped modules and resumes with original key on retry.
   await page

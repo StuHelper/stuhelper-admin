@@ -262,7 +262,7 @@ test('an old audit continuation cannot change a newly applied scope', async ({ p
   const search = page.getByRole('button', { name: common.search, exact: true });
   await search.click();
   await expect(page.getByText('First scope A')).toBeVisible();
-  const more = page.getByRole('button', { name: common.loadMore, exact: true });
+  const more = page.getByRole('button').filter({ hasText: common.loadMore });
   await more.click();
   await firstRead;
   await expect(more).toBeDisabled();

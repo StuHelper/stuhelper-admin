@@ -45,9 +45,9 @@ const defaultPolicy: Policy = { grant_seconds: 180 * 86_400, token_seconds: 3600
 const form = reactive({
   decision: 'approve' as ReviewInput['decision'],
   scopes: [] as Scope[],
-  grantSeconds: null as null | number,
-  tokenSeconds: null as null | number,
-  dailyQuota: null as null | number,
+  grantSeconds: undefined as number | undefined,
+  tokenSeconds: undefined as number | undefined,
+  dailyQuota: undefined as number | undefined,
   note: '',
 });
 const baseline = ref('');
@@ -81,7 +81,7 @@ watch(apps.error, (code) => {
 
 const dirty = computed(() => !!selected.value && JSON.stringify(form) !== baseline.value);
 const noteRequired = computed(() => form.decision !== 'approve');
-const inRange = (value: null | number, min: number, max: number): value is number =>
+const inRange = (value: number | undefined, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 const policy = computed<Policy | undefined>(() => {
   const { grantSeconds, tokenSeconds, dailyQuota } = form;

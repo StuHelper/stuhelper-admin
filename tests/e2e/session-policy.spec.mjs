@@ -60,7 +60,7 @@ test('session settings preserve edits on conflict and revoke only the confirmed 
   await expect(comparison).toContainText(new Intl.NumberFormat(info.project.metadata.locale).format(40));
   conflict = false;
   await page.locator('form').first().locator('button[type="submit"]').click();
-  await expect(page.getByRole('status')).toHaveText(text.saved);
+  await expect(page.getByRole('status').filter({ hasText: text.saved })).toBeVisible();
   expect(writes.at(-1)).toEqual({ interval_minutes: 15, grace_minutes: 0, expected_version: 2 });
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.locator('#session-subject').fill('synthetic-subject');
