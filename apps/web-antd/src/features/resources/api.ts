@@ -12,6 +12,7 @@ import resourcesContract from '../../../../../contracts/resources.openapi.json';
 export type Schema = Resources['schemas'];
 export type Category = Schema['Category'];
 export type Resource = Schema['Resource'];
+export type ResourceFile = Schema['File'];
 export type Version = Schema['Version'];
 export type Metadata = Schema['Metadata'];
 export type Field = Schema['Field'];
@@ -241,12 +242,13 @@ export class ResourcesApi {
     filename: string,
     size: number,
     signal?: AbortSignal,
+    fileVersionID?: string,
   ) {
     saveBlob(
       await this.http.blob(
         `/api/v1/resources/review/${segment(version)}/file`,
         size + (4 << 20),
-        { signal },
+        { signal, query: { file_version_id: fileVersionID } },
       ),
       filename,
     );
@@ -336,11 +338,11 @@ export class ResourcesApi {
     );
   }
 
-  reviewFile(version: string, size: number, signal?: AbortSignal) {
+  reviewFile(version: string, size: number, signal?: AbortSignal, fileVersionID?: string) {
     return this.http.blob(
       `/api/v1/resources/review/${segment(version)}/file`,
       Math.min(size, 15 * 1024 * 1024) + (4 << 20),
-      { signal },
+      { signal, query: { file_version_id: fileVersionID, preview: '1' } },
     );
   }
 
@@ -348,7 +350,7 @@ export class ResourcesApi {
     return this.http.json(
       `/api/v1/resources/review/${segment(version)}`,
       parse.resource,
-      { signal },
+      { signal, headers: { 'X-StuHelper-Resource-Files': '1' } },
     );
   }
 
