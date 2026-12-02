@@ -1421,8 +1421,8 @@
     "title": "Roles y accesos",
     "intro": "Concede a los administradores roles limitados a un centro, grupo y módulo. Los administradores de la plataforma tienen todas las capacidades; los demás solo las concedidas. Cada concesión o revocación necesita un motivo y queda registrada.",
     "administrator": "Acceso de un administrador",
-    "subject": "ID del administrador",
-    "subjectHint": "Introduce el ID de usuario (subject) del administrador en el servicio de identidad.",
+    "subject": "Clave de cuenta",
+    "subjectHint": "Introduce la clave completa de la cuenta o el emisor y el identificador separados por {separator}.",
     "platformAdmin": "Esta cuenta es administradora de la plataforma y tiene todas las capacidades en todo el ámbito; no necesita roles.",
     "noGrants": "Este administrador no tiene roles concedidos.",
     "role": "Rol",
@@ -1450,7 +1450,15 @@
     "capabilities": "Capacidades",
     "capabilitiesHint": "Escribe una capacidad y pulsa Intro, por ejemplo billing.manage.",
     "createRole": "Crear rol",
-    "created": "Se creó el rol."
+    "created": "Se creó el rol.",
+    "roleTemplate": {
+      "platform": "Administración de la plataforma",
+      "school": "Administración del centro",
+      "moderation": "Moderación de contenido",
+      "resources": "Gestión de recursos",
+      "groups": "Gestión de grupos",
+      "finance": "Gestión financiera"
+    }
   },
   "audit": {
     "title": "Registro de operaciones",

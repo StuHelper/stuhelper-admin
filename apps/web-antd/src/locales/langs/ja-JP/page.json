@@ -1421,8 +1421,8 @@
     "title": "ロールと権限",
     "intro": "管理者に学校・グループ・業務範囲付きのロールを付与します。プラットフォーム管理者はすべての権限を自動的に持ち、ほかの管理者は付与された権限だけを持ちます。付与と取り消しには理由が必要で、記録に残ります。",
     "administrator": "管理者の権限",
-    "subject": "管理者 ID",
-    "subjectHint": "ID サービスでの管理者のユーザー ID（subject）を入力します。",
+    "subject": "アカウントキー",
+    "subjectHint": "完全なアカウントキー、または発行者とアカウント ID を {separator} で区切って入力します。",
     "platformAdmin": "このアカウントはプラットフォーム管理者で、すべての権限と範囲を持っています。ロールの付与は不要です。",
     "noGrants": "この管理者に付与されたロールはありません。",
     "role": "ロール",
@@ -1450,7 +1450,15 @@
     "capabilities": "権限",
     "capabilitiesHint": "権限 ID を入力して Enter を押します（例：billing.manage）。",
     "createRole": "ロールを作成する",
-    "created": "ロールを作成しました。"
+    "created": "ロールを作成しました。",
+    "roleTemplate": {
+      "platform": "プラットフォーム管理",
+      "school": "教育機関の管理",
+      "moderation": "コンテンツの審査",
+      "resources": "資料管理",
+      "groups": "グループ管理",
+      "finance": "会計管理"
+    }
   },
   "audit": {
     "title": "操作記録",

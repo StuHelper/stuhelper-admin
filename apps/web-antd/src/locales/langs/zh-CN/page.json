@@ -1421,8 +1421,8 @@
     "title": "角色授权",
     "intro": "为管理员授予角色及学校、群、业务范围。平台管理员自动拥有全部能力；其他管理员只拥有被授予的能力。每次授予和撤销都要填写原因并记入操作记录。",
     "administrator": "管理员授权",
-    "subject": "管理员账号标识",
-    "subjectHint": "填写管理员在统一身份中的用户标识（subject）。",
+    "subject": "账号键",
+    "subjectHint": "输入完整账号键，或用 {separator} 分隔签发方与账号标识。",
     "platformAdmin": "该账号是平台管理员，自动拥有全部能力和范围，无需授予角色。",
     "noGrants": "该管理员还没有授予的角色。",
     "role": "角色",
@@ -1450,7 +1450,15 @@
     "capabilities": "能力",
     "capabilitiesHint": "输入能力标识后回车，例如 billing.manage。",
     "createRole": "创建角色",
-    "created": "角色已创建。"
+    "created": "角色已创建。",
+    "roleTemplate": {
+      "platform": "平台管理",
+      "school": "学校管理",
+      "moderation": "内容审核",
+      "resources": "资料管理",
+      "groups": "群管理",
+      "finance": "财务管理"
+    }
   },
   "audit": {
     "title": "操作记录",

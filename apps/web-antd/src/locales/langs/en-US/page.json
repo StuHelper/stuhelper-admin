@@ -1421,8 +1421,8 @@
     "title": "Roles",
     "intro": "Grant administrators roles within a school, group and module scope. Platform administrators hold every capability automatically; other administrators hold only what is granted. Every grant and revocation needs a reason and is recorded.",
     "administrator": "Administrator access",
-    "subject": "Administrator ID",
-    "subjectHint": "Enter the administrator’s user ID (subject) in the identity service.",
+    "subject": "Account key",
+    "subjectHint": "Enter the full account key or the issuer and subject separated by {separator}.",
     "platformAdmin": "This account is a platform administrator and holds every capability in every scope; no role is needed.",
     "noGrants": "No roles are granted to this administrator.",
     "role": "Role",
@@ -1450,7 +1450,15 @@
     "capabilities": "Capabilities",
     "capabilitiesHint": "Type a capability ID and press Enter, for example billing.manage.",
     "createRole": "Create role",
-    "created": "The role was created."
+    "created": "The role was created.",
+    "roleTemplate": {
+      "platform": "Platform administration",
+      "school": "School administration",
+      "moderation": "Content moderation",
+      "resources": "Resource management",
+      "groups": "Group management",
+      "finance": "Financial management"
+    }
   },
   "audit": {
     "title": "Operation log",

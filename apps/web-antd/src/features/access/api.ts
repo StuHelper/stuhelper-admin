@@ -70,10 +70,6 @@ export class AccessAdmin {
     return this.http.json(`/api/v1/platform/admin/administrators/${segment(subject)}/grants`, parse.revision, { method: 'DELETE', body, key });
   }
 
-  role(id: string, signal?: AbortSignal) {
-    return this.http.json(`/api/v1/platform/admin/roles/${segment(id)}`, parse.role, { signal });
-  }
-
   templates(signal?: AbortSignal) {
     return this.http.json('/api/v1/platform/admin/role-templates', parse.roles, { signal });
   }

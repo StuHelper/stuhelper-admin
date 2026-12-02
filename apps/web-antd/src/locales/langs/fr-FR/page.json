@@ -1421,8 +1421,8 @@
     "title": "Rôles et accès",
     "intro": "Attribuez aux administrateurs des rôles limités à un établissement, un groupe et un module. Les administrateurs de la plateforme détiennent toutes les capacités ; les autres n’ont que ce qui leur est attribué. Chaque attribution ou révocation demande un motif et est journalisée.",
     "administrator": "Accès d’un administrateur",
-    "subject": "Identifiant de l’administrateur",
-    "subjectHint": "Saisissez l’identifiant utilisateur (subject) de l’administrateur dans le service d’identité.",
+    "subject": "Clé du compte",
+    "subjectHint": "Saisissez la clé complète du compte ou l’émetteur et l’identifiant séparés par {separator}.",
     "platformAdmin": "Ce compte est administrateur de la plateforme et détient toutes les capacités partout ; aucun rôle n’est nécessaire.",
     "noGrants": "Aucun rôle n’est attribué à cet administrateur.",
     "role": "Rôle",
@@ -1450,7 +1450,15 @@
     "capabilities": "Capacités",
     "capabilitiesHint": "Saisissez une capacité puis Entrée, par exemple billing.manage.",
     "createRole": "Créer le rôle",
-    "created": "Le rôle a été créé."
+    "created": "Le rôle a été créé.",
+    "roleTemplate": {
+      "platform": "Administration de la plateforme",
+      "school": "Administration de l’établissement",
+      "moderation": "Modération des contenus",
+      "resources": "Gestion des ressources",
+      "groups": "Gestion des groupes",
+      "finance": "Gestion financière"
+    }
   },
   "audit": {
     "title": "Journal des opérations",

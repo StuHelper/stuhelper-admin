@@ -24,8 +24,8 @@ export const everySchool = '*';
 
 /**
  * Action eligibility rules owned by the platform. A read returns the rule in
- * effect for the school. The version is the platform's configuration revision;
- * any saved change advances it, so every rule is read again after a save.
+ * effect for the school. The opaque version applies to that school's action
+ * and includes the inherited site revision. Save with the version read.
  */
 export class EligibilityAdmin {
   constructor(private readonly http: Http) {}

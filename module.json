@@ -154,6 +154,11 @@
       "apps/web-antd/src/features/sessions/SessionSettingsView.test.ts#sends Idempotency-Key, rejects revoke { success: false }, and retries uncertain writes with the original key",
       "tests/manual/e2e/admin-sweep.spec.mjs#session policy persists the saved values and refuses an ordinary member"
     ],
+    "AO-01": [
+      "tests/e2e/access.spec.mjs#delegated lookup sends the selected scope and independently respects read-only authorization",
+      "tests/e2e/access.spec.mjs#retrying a grant preserves its confirmed account, scope, revision and key",
+      "tests/e2e/access.spec.mjs#granting a role within a school scope and revoking it with a reason"
+    ],
     "AO-04": [
       "tests/e2e/account-navigation.spec.mjs#lookup jumps to billing in memory without URL query params and remembers the recent issuer",
       "tests/e2e/account-navigation.spec.mjs#refund details jump to QQ binding, roles and session logout according to enabled capabilities",
@@ -228,6 +233,7 @@
       "apps/web-antd/src/features/academic/TeacherHomepageComplaintPanel.test.ts#offers only dismissal for a missing target and uses the complaint revision"
     ],
     "AO-05": [
+      "tests/e2e/access.spec.mjs#a platform administrator is shown as holding every capability",
       "tests/e2e/legal.spec.mjs#legal menu follows platform permission for a consent-pending session and revokes displayed data"
     ],
     "REVIEWFAQ-05": [

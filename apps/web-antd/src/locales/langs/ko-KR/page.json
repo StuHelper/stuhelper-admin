@@ -1421,8 +1421,8 @@
     "title": "역할 권한",
     "intro": "관리자에게 학교, 그룹, 업무 범위가 지정된 역할을 부여합니다. 플랫폼 관리자는 모든 권한을 자동으로 가지며, 다른 관리자는 부여받은 권한만 가집니다. 부여와 취소에는 사유가 필요하며 기록됩니다.",
     "administrator": "관리자 권한",
-    "subject": "관리자 ID",
-    "subjectHint": "통합 인증에서 사용하는 관리자 사용자 ID(subject)를 입력하세요.",
+    "subject": "계정 키",
+    "subjectHint": "전체 계정 키를 입력하거나 발급자와 계정 ID를 {separator}로 구분해 입력하세요.",
     "platformAdmin": "이 계정은 플랫폼 관리자로 모든 권한과 범위를 가지므로 역할을 부여할 필요가 없습니다.",
     "noGrants": "이 관리자에게 부여된 역할이 없습니다.",
     "role": "역할",
@@ -1450,7 +1450,15 @@
     "capabilities": "권한",
     "capabilitiesHint": "권한 ID를 입력하고 Enter를 누르세요(예: billing.manage).",
     "createRole": "역할 만들기",
-    "created": "역할을 만들었습니다."
+    "created": "역할을 만들었습니다.",
+    "roleTemplate": {
+      "platform": "플랫폼 관리",
+      "school": "학교 관리",
+      "moderation": "콘텐츠 검토",
+      "resources": "자료 관리",
+      "groups": "그룹 관리",
+      "finance": "재무 관리"
+    }
   },
   "audit": {
     "title": "작업 기록",
