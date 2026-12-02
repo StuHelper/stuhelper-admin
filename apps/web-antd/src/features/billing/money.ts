@@ -19,9 +19,10 @@ export function useMoney() {
   const cny = (minor: number) => decimal(minor, { style: 'currency', currency: 'CNY' });
   const ivory = (minor: number) => t('page.billing.ivoryAmount', { amount: decimal(minor) });
   const points = (value: number) => t('page.billing.pointsAmount', { amount: format.value.number(value) });
-  function order(item: Pick<Order, 'amount_minor' | 'kind' | 'points'>) {
+  function order(item: Pick<Order, 'account' | 'amount_minor' | 'kind' | 'points'>) {
     if (item.kind === 'topup' || item.kind === 'refund') return cny(item.amount_minor);
-    return item.points ? `${ivory(item.amount_minor)} · ${points(item.points)}` : ivory(item.amount_minor);
+    if (item.account === 'points') return points(item.amount_minor);
+    return item.kind === 'purchase' ? `${ivory(item.amount_minor)} · ${points(item.points)}` : ivory(item.amount_minor);
   }
   return { cny, ivory, order, points };
 }

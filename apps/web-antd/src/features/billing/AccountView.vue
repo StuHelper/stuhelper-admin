@@ -211,28 +211,34 @@ async function revoke() {
 const commerce = shallowRef<Order>();
 const commerceForm = reactive({ amount: '', points: undefined as number | undefined, reason: '' });
 const paidInPoints = (order: Order) => order.account === 'points';
-const fullAmount = (order: Order) => (paidInPoints(order) ? order.points : order.amount_minor);
+const isMembershipGrant = (order: Order) => order.kind === 'membership' && !order.account && order.amount_minor === 0;
+function canReverse(order: Order) {
+  return (order.state === 'fulfilled' || order.state === 'succeeded')
+    && (isMembershipGrant(order) || ((order.kind === 'membership' || order.kind === 'resource_unlock') && order.amount_minor > 0));
+}
 function openCommerce(order: Order) {
   commerce.value = order;
   success.value = '';
   write.dismiss();
-  Object.assign(commerceForm, { amount: minorText(order.amount_minor), points: order.points, reason: '' });
+  Object.assign(commerceForm, { amount: minorText(order.amount_minor), points: order.amount_minor, reason: '' });
 }
 const commerceAmount = computed(() => {
   const order = commerce.value;
   if (!order) return undefined;
-  if (order.kind === 'resource_unlock') return fullAmount(order);
+  if (order.kind === 'resource_unlock' || isMembershipGrant(order)) return order.amount_minor;
   const value = paidInPoints(order) ? commerceForm.points : parseMinor(commerceForm.amount);
-  return value && value > 0 && value <= fullAmount(order) ? value : undefined;
+  return value !== undefined && value > 0 && value <= order.amount_minor ? value : undefined;
 });
 async function refundCommerce() {
   const order = commerce.value;
-  if (!order || !target.value || !commerceAmount.value || !commerceForm.reason.trim()) return;
+  const amount = commerceAmount.value;
+  const reason = commerceForm.reason.trim();
+  if (!order || !target.value || amount === undefined || !reason) return;
   success.value = '';
-  const body = { target: target.value, order_id: order.id, amount: commerceAmount.value, reason: commerceForm.reason.trim() };
+  const body = { target: target.value, order_id: order.id, amount, reason };
   const result = await write.run(`commerce-refund:${order.id}`, body, (value, key) => api.commerceRefund(value, key));
   if (result) commerce.value = undefined;
-  await after(result, t('page.billing.accounts.commerceRefunded'));
+  await after(result, t(isMembershipGrant(order) ? 'page.billing.accounts.membershipGrantRevoked' : 'page.billing.accounts.commerceRefunded'));
 }
 
 // A granted membership is recorded as a zero-price order with the reason.
@@ -319,7 +325,7 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
                   <template v-else-if="column.key === 'state'"><Tag :color="stateColor(record.state)">{{ t(`page.billing.orderState.${record.state}`) }}</Tag></template>
                   <template v-else-if="column.key === 'action' && !ledgerOnly">
                     <Button v-if="record.kind === 'purchase' && record.state === 'succeeded'" type="link" size="small" :disabled="locked" @click="refunding = record as Order">{{ t('page.billing.accounts.refundPurchase') }}</Button>
-                    <Button v-else-if="(record.kind === 'resource_unlock' || record.kind === 'membership') && (record.state === 'fulfilled' || record.state === 'succeeded') && fullAmount(record as Order) > 0" type="link" size="small" :disabled="locked" @click="openCommerce(record as Order)">{{ t('page.billing.accounts.refundCommerce') }}</Button>
+                    <Button v-else-if="canReverse(record as Order)" type="link" size="small" :disabled="locked" @click="openCommerce(record as Order)">{{ t(isMembershipGrant(record as Order) ? 'page.billing.accounts.revokeMembershipGrant' : 'page.billing.accounts.refundCommerce') }}</Button>
                     <Button v-else-if="record.state === 'needs_review'" type="link" size="small" :disabled="locked" @click="reviewing = record as Order">{{ t('page.billing.review.open') }}</Button>
                   </template>
                 </template>
@@ -405,15 +411,16 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
         </Form>
       </template>
     </Modal>
-    <Modal :open="!!commerce" :title="t('page.billing.accounts.refundCommerce')" :footer="null" :mask-closable="false" @cancel="!locked && (commerce = undefined)">
+    <Modal :open="!!commerce" :title="t(commerce && isMembershipGrant(commerce) ? 'page.billing.accounts.revokeMembershipGrant' : 'page.billing.accounts.refundCommerce')" :footer="null" :mask-closable="false" @cancel="!locked && (commerce = undefined)">
       <template v-if="commerce">
-        <p class="mb-3">{{ t(commerce.kind === 'resource_unlock' ? 'page.billing.accounts.unlockRefundSummary' : 'page.billing.accounts.membershipRefundSummary', { amount: paidInPoints(commerce) ? money.points(commerce.points) : money.ivory(commerce.amount_minor) }) }}</p>
+        <p v-if="isMembershipGrant(commerce)" class="mb-3">{{ t('page.billing.accounts.membershipGrantRevocationSummary') }}</p>
+        <p v-else class="mb-3">{{ t(commerce.kind === 'resource_unlock' ? 'page.billing.accounts.unlockRefundSummary' : 'page.billing.accounts.membershipRefundSummary', { amount: money.order(commerce) }) }}</p>
         <Form layout="vertical" @submit.prevent="refundCommerce">
-          <template v-if="commerce.kind === 'membership'">
+          <template v-if="commerce.kind === 'membership' && !isMembershipGrant(commerce)">
             <FormItem v-if="paidInPoints(commerce)" :label="t('page.billing.accounts.refundPoints')" required html-for="commerce-refund-points">
-              <InputNumber id="commerce-refund-points" v-model:value="commerceForm.points" :min="1" :max="commerce.points" :precision="0" :disabled="locked" />
+              <InputNumber id="commerce-refund-points" v-model:value="commerceForm.points" :min="1" :max="commerce.amount_minor" :precision="0" :disabled="locked" />
             </FormItem>
-            <FormItem v-else :label="t('page.billing.accounts.refundIvory')" required :validate-status="commerceAmount ? undefined : 'error'" html-for="commerce-refund-ivory">
+            <FormItem v-else :label="t('page.billing.accounts.refundIvory')" required :validate-status="commerceAmount === undefined ? 'error' : undefined" html-for="commerce-refund-ivory">
               <Input id="commerce-refund-ivory" v-model:value="commerceForm.amount" inputmode="decimal" autocomplete="off" :disabled="locked" />
             </FormItem>
           </template>
@@ -422,7 +429,7 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
           </FormItem>
           <MutationAlert :busy="write.busy.value" :error="write.error.value" :uncertain="write.uncertain.value" @retry="retry" />
           <div class="mt-4 flex gap-2">
-            <Button type="primary" danger html-type="submit" :loading="write.busy.value" :disabled="!commerceAmount || !commerceForm.reason.trim() || write.uncertain.value">{{ t('page.billing.accounts.confirmRefund') }}</Button>
+            <Button type="primary" danger html-type="submit" :loading="write.busy.value" :disabled="commerceAmount === undefined || !commerceForm.reason.trim() || write.uncertain.value">{{ t(isMembershipGrant(commerce) ? 'page.billing.accounts.confirmGrantRevocation' : 'page.billing.accounts.confirmRefund') }}</Button>
             <Button :disabled="locked" @click="commerce = undefined">{{ t('page.common.cancel') }}</Button>
           </div>
         </Form>

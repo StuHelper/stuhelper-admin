@@ -96,6 +96,7 @@
       "apps/web-antd/src/features/billing/ConflictAndScale.test.ts#preserves drafts and shows server comparison on 409 conflict, paginates >100 folders in MembershipsView, filters pending applications on the server and loads the conflicting application directly, localizes EligibilityView action names, and omits empty Card in PresentationView"
     ],
     "WP-ADMIN-03": [
+      "apps/web-antd/src/features/billing/AccountView.test.ts#shows the points debit and revokes a free membership with a reason and zero amount",
       "tests/e2e/commerce.spec.mjs#an administrator grants a membership and refunds a resource unlock in full",
       "tests/e2e/commerce.spec.mjs#a membership refund may be partial but not above the price paid"
     ],
