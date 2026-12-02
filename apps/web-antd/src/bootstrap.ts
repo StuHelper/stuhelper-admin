@@ -107,7 +107,7 @@ async function bootstrap(namespace: string, fetcher: typeof fetch = sessionFetch
         legalMenu.allowed.value,
         undefined,
         (path) => path === '/system/event-retries'
-          ? session.session.value?.event_retry_operator === true
+          ? session.session.value?.event_retry_reader === true
           : teacherHomepageAccess.canShowMenu(path),
       ),
     ),

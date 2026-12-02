@@ -262,7 +262,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List sanitized manual deliveries for one source, restricted to explicitly granted global retry operators. */
+        /** List sanitized manual deliveries for one source, restricted to explicitly granted global retry readers. */
         get: operations["listManualEventDeliveries"];
         put?: never;
         /** Requeue the exact failed delivery generation and audit the operator. */
@@ -707,7 +707,9 @@ export interface components {
             content_school_id: string;
             /** @enum {boolean} */
             consent_required: false;
-            /** @description The current business account has an explicit global manual delivery retry grant. */
+            /** @description The current business account may read the global manual delivery queue. */
+            event_retry_reader?: boolean;
+            /** @description The current business account may enqueue retries. Reading the queue requires a separate grant. */
             event_retry_operator?: boolean;
         };
         ConsentPendingSession: {
