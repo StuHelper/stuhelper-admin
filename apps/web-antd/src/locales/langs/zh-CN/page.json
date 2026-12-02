@@ -204,6 +204,8 @@
     "home": "返回工作台"
   },
   "moderation": {
+    "policyPreview": "试运行审核规则",
+    "policyPreviewBlocked": "该示例内容命中拦截规则。",
     "queueTitle": "审核工作台",
     "queueIntro": "处理评价、举报和作者申请。",
     "contentTitle": "内容管理",
@@ -286,6 +288,7 @@
     "dimensionName": "维度名称",
     "levelLabel": "第 {level} 级",
     "kind": {
+      "resource": "学习资料",
       "course": "课程评价",
       "mentor": "导师评论",
       "reply": "讨论回复"
@@ -305,6 +308,7 @@
       "appeal": "处置复核"
     },
     "taskState": {
+      "cancelled": "已取消",
       "waiting": "待处理",
       "decided": "决定待执行",
       "applied": "已处理",
@@ -542,6 +546,7 @@
     "reviewIntro": "审核首次上传、信息更正和新文件版本。审核期间已发布版本继续可用。",
     "reviewDetail": "审核详情",
     "reviewActions": {
+      "reject": "驳回发布",
       "publish": "通过并发布",
       "hide": "安全屏蔽",
       "restore": "恢复发布",
@@ -1865,6 +1870,12 @@
     "currentPolicy": "服务端当前策略"
   },
   "feedback": {
+    "assigneeId": "处理人账号标识",
+    "suspiciousFilter": "可疑状态",
+    "notSuspicious": "非可疑",
+    "claim": "认领工单",
+    "unassign": "取消认领",
+    "relatedTaskId": "关联审核任务编号",
     "title": "反馈",
     "description": "统一处理发送到 {address} 的来信。结案材料保存 12 个月。",
     "loading": "加载中…",

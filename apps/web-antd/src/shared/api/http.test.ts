@@ -248,5 +248,6 @@ describe('HTTP boundary', () => {
       queryString({ a: '1', b: '', c: undefined, d: null, e: 0, f: false }),
     ).toBe('?a=1&e=0&f=false');
     expect(queryString({})).toBe('');
+    expect(queryString(new URLSearchParams({ assignee: '', suspicious: 'false' }))).toBe('?assignee=&suspicious=false');
   });
 });

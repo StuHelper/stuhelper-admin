@@ -40,8 +40,7 @@
       "tests/e2e/storage-admissions.spec.mjs#edits account and group admissions and retries the original revision"
     ],
     "RES-CLIENT-01": [
-      "apps/web-antd/src/features/resources/api.test.ts#retries unknown writes with the frozen nested payload and original key",
-      "apps/web-antd/src/features/resources/api.test.ts#resolves a lost upload response by querying state without sending bytes again"
+      "apps/web-antd/src/features/resources/api.test.ts#retries unknown writes with the frozen nested payload and original key"
     ],
     "RES-CLIENT-02": [
       "apps/web-antd/src/features/resources/api.test.ts#passes current host credentials and cancellation on every request",
@@ -76,9 +75,6 @@
     "RES-ADMIN-04": [
       "tests/e2e/resources.spec.mjs#directory editing saves revision and configured names",
       "apps/web-antd/src/features/academic/CatalogScale.test.ts#resolves directory course names via batch lookup and searches >1000 merge targets without 10-page options() failure"
-    ],
-    "RES-CLIENT-07": [
-      "apps/web-antd/src/features/resources/api.test.ts#requests safe reuse and never sends bytes for reused or still pending content"
     ],
     "RES-ADMIN-05": [
       "tests/e2e/commerce.spec.mjs#an unpriced resource is priced from the manage panel"

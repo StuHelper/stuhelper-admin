@@ -204,6 +204,8 @@
     "home": "Return to the workspace"
   },
   "moderation": {
+    "policyPreview": "Test moderation rule",
+    "policyPreviewBlocked": "The rule blocks this sample.",
     "queueTitle": "Moderation queue",
     "queueIntro": "Handle reviews, reports and author requests within your authorized schools.",
     "contentTitle": "Content management",
@@ -286,6 +288,7 @@
     "dimensionName": "Dimension name",
     "levelLabel": "Level {level}",
     "kind": {
+      "resource": "Study resources",
       "course": "Course review",
       "mentor": "Mentor comment",
       "reply": "Discussion reply"
@@ -305,6 +308,7 @@
       "appeal": "Decision review"
     },
     "taskState": {
+      "cancelled": "Cancelled",
       "waiting": "Waiting",
       "decided": "Decision awaiting execution",
       "applied": "Completed",
@@ -542,6 +546,7 @@
     "reviewIntro": "Review first uploads, corrections and new file versions. Published versions stay available during review.",
     "reviewDetail": "Review details",
     "reviewActions": {
+      "reject": "Reject publication",
       "publish": "Approve and publish",
       "hide": "Block for safety",
       "restore": "Restore publication",
@@ -1865,6 +1870,12 @@
     "currentPolicy": "Policy currently saved on the server"
   },
   "feedback": {
+    "assigneeId": "Assignee ID",
+    "suspiciousFilter": "Suspicion status",
+    "notSuspicious": "Not suspicious",
+    "claim": "Claim this ticket",
+    "unassign": "Unassign",
+    "relatedTaskId": "Related review task ID",
     "title": "Feedback",
     "description": "Manage mail sent to {address}. Closed case materials are retained for 12 months.",
     "loading": "Loading…",

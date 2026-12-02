@@ -5,7 +5,7 @@ export type Query = Record<string, QueryValue>;
 
 export interface RequestOptions {
   method?: string;
-  query?: Query;
+  query?: Query | URLSearchParams;
   /** JSON request body. */
   body?: unknown;
   /** Raw request body, sent as application/octet-stream unless a type is given. */
@@ -33,7 +33,8 @@ const jsonLimit = 4 * 1024 * 1024;
 const errorLimit = 64 * 1024;
 const readMethods = new Set(['GET', 'HEAD']);
 
-export function queryString(values: Query = {}) {
+export function queryString(values: Query | URLSearchParams = {}) {
+  if (values instanceof URLSearchParams) return values.size > 0 ? `?${values.toString()}` : '';
   const entries = Object.entries(values)
     .filter(
       (entry): entry is [string, boolean | number | string] =>

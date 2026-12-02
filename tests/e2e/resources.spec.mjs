@@ -100,6 +100,7 @@ test('resource delivery recovery applies the result of retrying the original req
   const failed = { ...s.task, state: 'failed', error_code: 'unavailable' };
   await page.route('**/api/v1/moderation/tasks/**', async (route) => {
     const request = route.request();
+    if (new URL(request.url()).pathname.endsWith('/tasks/page')) return route.fallback();
     if (request.method() === 'POST') {
       retries.push({ key: request.headers()['idempotency-key'], body: request.postDataJSON() });
       if (retries.length === 1) return route.abort();
@@ -124,11 +125,12 @@ test('resource review pagination uses the submitted state until the next search'
   const oldRows = Array.from({ length: 25 }, (_, i) => ({ ...s.task, id: `waiting-${i}`, submission: { ...s.task.submission, reason: `Waiting ${i}` } }));
   const last = { ...s.task, id: 'old-last', submission: { ...s.task.submission, reason: 'Old last row' } };
   const failed = { ...s.task, id: 'new-first', state: 'failed', submission: { ...s.task.submission, reason: 'New first row' } };
-  await page.route('**/api/v1/moderation/tasks?*', async (route) => {
+  await page.route('**/api/v1/moderation/tasks/page?*', async (route) => {
     const query = Object.fromEntries(new URL(route.request().url()).searchParams);
     seen.push(query);
-    if (query.state === 'failed') return route.fulfill({ json: [failed] });
-    return route.fulfill({ json: query.after ? [last] : oldRows });
+    if (query.state === 'failed') return route.fulfill({ json: { items: [failed], next_cursor: '' } });
+    if (query.after) return route.fulfill({ json: { items: [last], next_cursor: '' } });
+    return route.fulfill({ json: { items: oldRows, next_cursor: 'waiting-cursor' } });
   });
   await page.getByRole('button', { name: c.search, exact: true }).click();
   await expect(page.getByText('Waiting 24', { exact: true })).toBeVisible();
@@ -136,7 +138,7 @@ test('resource review pagination uses the submitted state until the next search'
   await page.locator('.ant-select-dropdown:visible').getByText(all.moderation.taskState.failed, { exact: true }).click();
   await page.getByRole('button', { name: c.loadMore, exact: true }).click();
   await expect(page.getByText('Old last row', { exact: true })).toBeVisible();
-  expect(seen.at(-1)).toMatchObject({ state: 'waiting', after: 'waiting-24' });
+  expect(seen.at(-1)).toMatchObject({ state: 'waiting', after: 'waiting-cursor' });
   await page.getByRole('button', { name: c.search, exact: true }).click();
   await expect(page.getByText('New first row', { exact: true })).toBeVisible();
   await expect(page.getByText('Old last row', { exact: true })).toHaveCount(0);

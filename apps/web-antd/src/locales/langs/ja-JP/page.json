@@ -204,6 +204,8 @@
     "home": "管理画面へ戻る"
   },
   "moderation": {
+    "policyPreview": "審査ルールを試す",
+    "policyPreviewBlocked": "このサンプルはルールでブロックされます。",
     "queueTitle": "審査キュー",
     "queueIntro": "許可された学校のレビュー、通報、投稿者の申請を処理します。",
     "contentTitle": "投稿管理",
@@ -286,6 +288,7 @@
     "dimensionName": "項目名",
     "levelLabel": "レベル {level}",
     "kind": {
+      "resource": "学習資料",
       "course": "授業レビュー",
       "mentor": "指導教員へのコメント",
       "reply": "スレッドの返信"
@@ -305,6 +308,7 @@
       "appeal": "判断の再審査"
     },
     "taskState": {
+      "cancelled": "取消済み",
       "waiting": "対応待ち",
       "decided": "決定の適用待ち",
       "applied": "対応済み",
@@ -542,6 +546,7 @@
     "reviewIntro": "初回アップロード、情報修正、新しいファイル版を審査します。審査中も公開版は利用できます。",
     "reviewDetail": "審査の詳細",
     "reviewActions": {
+      "reject": "公開を却下",
       "publish": "承認して公開",
       "hide": "安全のため非表示",
       "restore": "公開を再開",
@@ -1865,6 +1870,12 @@
     "currentPolicy": "サーバーに保存されている現在のポリシー"
   },
   "feedback": {
+    "assigneeId": "担当者ID",
+    "suspiciousFilter": "不審判定",
+    "notSuspicious": "不審ではない",
+    "claim": "このチケットを担当する",
+    "unassign": "担当を解除",
+    "relatedTaskId": "関連する審査タスクID",
     "title": "フィードバック",
     "description": "{address} 宛てのメールを管理します。対応完了後の資料は12か月保存します。",
     "loading": "読み込み中…",

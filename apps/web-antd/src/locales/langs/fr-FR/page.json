@@ -204,6 +204,8 @@
     "home": "Retour à l’espace de travail"
   },
   "moderation": {
+    "policyPreview": "Tester la règle de modération",
+    "policyPreviewBlocked": "La règle bloque cet exemple.",
     "queueTitle": "File de modération",
     "queueIntro": "Traitez les avis, signalements et demandes dans les établissements autorisés.",
     "contentTitle": "Gestion du contenu",
@@ -286,6 +288,7 @@
     "dimensionName": "Nom du critère",
     "levelLabel": "Niveau {level}",
     "kind": {
+      "resource": "Ressources d’étude",
       "course": "Avis sur un cours",
       "mentor": "Avis sur un encadrant",
       "reply": "Réponse à la discussion"
@@ -305,6 +308,7 @@
       "appeal": "Réexamen de décision"
     },
     "taskState": {
+      "cancelled": "Annulée",
       "waiting": "En attente",
       "decided": "Décision à appliquer",
       "applied": "Traité",
@@ -542,6 +546,7 @@
     "reviewIntro": "Validez premiers dépôts, corrections et nouvelles versions. Les versions publiées restent disponibles.",
     "reviewDetail": "Détails de la validation",
     "reviewActions": {
+      "reject": "Refuser la publication",
       "publish": "Approuver et publier",
       "hide": "Bloquer pour sécurité",
       "restore": "Rétablir la publication",
@@ -1865,6 +1870,12 @@
     "currentPolicy": "Politique actuellement enregistrée sur le serveur"
   },
   "feedback": {
+    "assigneeId": "Identifiant du responsable",
+    "suspiciousFilter": "Niveau de suspicion",
+    "notSuspicious": "Non suspect",
+    "claim": "Prendre en charge ce ticket",
+    "unassign": "Annuler l’affectation",
+    "relatedTaskId": "Identifiant de la tâche de modération associée",
     "title": "Retours",
     "description": "Gérez les messages reçus à {address}. Les dossiers clos sont conservés 12 mois.",
     "loading": "Chargement…",

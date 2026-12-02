@@ -16,7 +16,7 @@ test('feedback preserves pending writes and reply identity across retry',async({
    if(outage){outage=false;return route.fulfill({status:503,json:{code:'unavailable'}})}
    const reply={id:'reply-one',body:request.postDataJSON().body,actor:'operator',state:'unknown',created_at:'2026-11-15T01:00:00Z'};message.replies=[reply];return route.fulfill({json:reply});
   }
-  if(request.method()==='PATCH'){message={...message,...request.postDataJSON(),revision:message.revision+1,assignee:'operator'};return route.fulfill({json:message});}
+  if(request.method()==='PATCH'){message={...message,...request.postDataJSON(),revision:message.revision+1,assignee:'operator'};return route.fulfill({json:{id:message.id,revision:message.revision,state:message.state}});}
   return route.fulfill({json:path.endsWith('/case-one')?message:{items:[message],next_cursor:''}});
  });
  await page.goto(`${base}/moderation/feedback?lang=${info.project.metadata.locale}`);
@@ -109,7 +109,10 @@ test('feedback opens and updates a detail whose escaped replies exceed the defau
   let message = { ...fixture(), replies: Array.from({ length: 40 }, (_, index) => ({ id: `reply-${index}`, body: replyBody, actor: 'operator', state: 'sent', created_at: '2026-11-15T01:00:00Z' })) };
   await page.route('**/api/v1/moderation/feedback**', async route => {
     const request = route.request();
-    if (request.method() === 'PATCH') message = { ...message, ...request.postDataJSON(), revision: message.revision + 1 };
+    if (request.method() === 'PATCH') {
+      message = { ...message, ...request.postDataJSON(), revision: message.revision + 1 };
+      return route.fulfill({ json: { id: message.id, revision: message.revision, state: message.state } });
+    }
     const detail = new URL(request.url()).pathname.endsWith('/case-one');
     const value = detail ? message : { items: [{ ...message, body: '', replies: [], attachments: [] }], next_cursor: '' };
     const body = JSON.stringify(value).replaceAll('<', String.raw`\u003c`);
@@ -123,4 +126,59 @@ test('feedback opens and updates a detail whose escaped replies exceed the defau
   await page.getByRole('button', { name: text.save, exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: text.saved })).toBeVisible();
   await expect(page.getByText(replyBody, { exact: true })).toHaveCount(40);
+});
+
+test('feedback filters the queue and claims, transfers, unassigns and associates a ticket', async ({ page }, info) => {
+  const labels = JSON.parse(fs.readFileSync('apps/web-antd/src/locales/langs/' + info.project.metadata.locale + '/page.json', 'utf8')).feedback;
+  let message = fixture();
+  const queries = [];
+  const writes = [];
+  await page.route('**/api/v1/moderation/feedback**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === 'PATCH') {
+      const body = request.postDataJSON();
+      writes.push(body);
+      expect(body.revision).toBe(message.revision);
+      message = {
+        ...message, ...body, revision: message.revision + 1,
+        assignee: body.claim ? 'signed-in-operator' : (body.assignee ?? message.assignee),
+      };
+      delete message.claim;
+      return route.fulfill({ json: { id: message.id, revision: message.revision, state: message.state } });
+    }
+    if (url.pathname.endsWith('/case-one')) return route.fulfill({ json: message });
+    queries.push(Object.fromEntries(url.searchParams));
+    const matches = (!url.searchParams.has('assignee') || url.searchParams.get('assignee') === message.assignee) &&
+      (!url.searchParams.has('suspicious') || url.searchParams.get('suspicious') === String(message.suspicious));
+    return route.fulfill({ json: { items: matches ? [message] : [], next_cursor: '' } });
+  });
+  await page.goto(base + '/moderation/feedback?lang=' + info.project.metadata.locale);
+  async function pick(id, label) {
+    await page.locator(id).press('ArrowDown');
+    await page.locator('.ant-select-dropdown:visible').getByText(label, { exact: true }).click();
+  }
+  await pick('#feedback-assignee-scope', labels.unassigned);
+  await pick('#feedback-suspicious', labels.suspicious);
+  await expect.poll(() => queries.at(-1)).toMatchObject({ assignee: '', suspicious: 'true' });
+  await page.getByRole('button').filter({ hasText: 'Synthetic feedback' }).click();
+  const assignee = page.locator('#feedback-edit-assignee');
+  const related = page.getByLabel(labels.relatedTaskId, { exact: true });
+  await page.getByRole('button', { name: labels.claim, exact: true }).click();
+  await expect(assignee).toHaveValue('signed-in-operator');
+  await assignee.fill('second-operator');
+  await related.fill('task-123');
+  await page.getByRole('button', { name: labels.save, exact: true }).click();
+  await expect.poll(() => message.assignee).toBe('second-operator');
+  await expect(assignee).toBeEnabled();
+  await page.getByRole('button', { name: labels.unassign, exact: true }).click();
+  await related.fill('');
+  await page.getByRole('button', { name: labels.save, exact: true }).click();
+  await expect.poll(() => message.assignee).toBe('');
+  expect(writes).toEqual([
+    { revision: 1, state: 'new', note: '', claim: true },
+    { revision: 2, state: 'new', note: '', assignee: 'second-operator', related_task_id: 'task-123' },
+    { revision: 3, state: 'new', note: '', assignee: '', related_task_id: '' },
+  ]);
+  expect(message.related_task_id).toBe('');
 });

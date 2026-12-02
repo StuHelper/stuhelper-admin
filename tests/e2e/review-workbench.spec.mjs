@@ -91,8 +91,8 @@ test('resource review renders a PDF page, warns above 15 MiB, applies reason pre
         },
       });
     }
-    if (url.pathname === '/api/v1/moderation/tasks') {
-      return route.fulfill({ json: decidedFirst ? [nextTask] : [s.task] });
+    if (url.pathname === '/api/v1/moderation/tasks/page') {
+      return route.fulfill({ json: { items: decidedFirst ? [nextTask] : [s.task], next_cursor: '' } });
     }
     if (url.pathname.endsWith('/task-page-2')) {
       return route.fulfill({ json: nextTask });
@@ -280,6 +280,9 @@ test('moderation decision panel shows target course and term, highlights propose
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/summary')) {
       return route.fulfill({ json: queueSummary({ waiting: 1 }) });
+    }
+    if (url.pathname === '/api/v1/moderation/tasks/page') {
+      return route.fulfill({ json: { items: [editTask], next_cursor: '' } });
     }
     if (url.pathname === '/api/v1/moderation/tasks') {
       return route.fulfill({

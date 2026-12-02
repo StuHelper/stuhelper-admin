@@ -204,6 +204,8 @@
     "home": "Volver al panel"
   },
   "moderation": {
+    "policyPreview": "Probar regla de moderación",
+    "policyPreviewBlocked": "La regla bloquea este contenido de prueba.",
     "queueTitle": "Cola de moderación",
     "queueIntro": "Gestiona reseñas, denuncias y solicitudes en tus centros autorizados.",
     "contentTitle": "Gestión de contenido",
@@ -286,6 +288,7 @@
     "dimensionName": "Nombre del aspecto",
     "levelLabel": "Nivel {level}",
     "kind": {
+      "resource": "Recursos de estudio",
       "course": "Reseña de curso",
       "mentor": "Comentario sobre tutor",
       "reply": "Respuesta en la conversación"
@@ -305,6 +308,7 @@
       "appeal": "Revisión de decisión"
     },
     "taskState": {
+      "cancelled": "Cancelada",
       "waiting": "Pendiente",
       "decided": "Decisión pendiente de aplicar",
       "applied": "Completado",
@@ -542,6 +546,7 @@
     "reviewIntro": "Revisa primeras subidas, correcciones y nuevas versiones. Las publicadas siguen disponibles.",
     "reviewDetail": "Detalle de la revisión",
     "reviewActions": {
+      "reject": "Rechazar la publicación",
       "publish": "Aprobar y publicar",
       "hide": "Bloquear por seguridad",
       "restore": "Restaurar publicación",
@@ -1865,6 +1870,12 @@
     "currentPolicy": "Política guardada actualmente en el servidor"
   },
   "feedback": {
+    "assigneeId": "ID de la persona asignada",
+    "suspiciousFilter": "Estado de sospecha",
+    "notSuspicious": "No sospechoso",
+    "claim": "Asignarme esta solicitud",
+    "unassign": "Quitar asignación",
+    "relatedTaskId": "ID de la tarea de revisión vinculada",
     "title": "Comentarios",
     "description": "Gestiona los mensajes enviados a {address}. Los expedientes cerrados se conservan 12 meses.",
     "loading": "Cargando…",

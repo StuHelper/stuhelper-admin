@@ -22,7 +22,7 @@ import ModerationReasonField from '#/shared/ui/ModerationReasonField.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
-import { arrayCursor, useAcademicAdmin } from '../academic/api';
+import { useAcademicAdmin } from '../academic/api';
 import { useCampusId } from '../academic/campus';
 import CampusPending from '../academic/CampusPending.vue';
 import CategoryCounts from '../academic/CategoryCounts.vue';
@@ -60,7 +60,15 @@ const selected = shallowRef<Task>();
 const entry = shallowRef<Resource>();
 const superseded = ref(false);
 const openError = ref('');
-const action = ref<Decision['action']>('publish');
+const action = ref<Decision['action']>();
+const actions: Record<Task['submission']['kind'], Decision['action'][]> = {
+  appeal: ['restore', 'dismiss'],
+  delete_request: ['delete', 'dismiss'],
+  edit_request: ['publish', 'reject'],
+  report: ['hide', 'delete', 'dismiss'],
+  review: ['publish', 'reject'],
+};
+const allowedActions = computed(() => selected.value ? actions[selected.value.submission.kind] : []);
 const reason = ref('');
 const success = ref('');
 const lastResult = ref('');
@@ -91,8 +99,8 @@ onBeforeUnmount(clearPreview);
 const tasks = usePagedSearch(
   () => ({ school_id: school.value, state: taskState.value, category: categoryFilter.value }),
   async (query, after, signal) => {
-    const rows = await moderation.tasks({ ...query, content_kind: 'resource', after, limit: pageSize }, signal);
-    return { items: rows, next: arrayCursor(rows, (row) => row.id, pageSize) };
+    const page = await moderation.taskPage({ ...query, content_kind: 'resource', after, limit: pageSize }, signal);
+    return { items: page.items, next: page.next_cursor };
   },
   { onDenied: denySelection },
 );
@@ -189,7 +197,7 @@ async function open(task: Task) {
     selected.value = current;
     await reloadVersion(active);
     if (!active.isCurrent()) return;
-    action.value = entry.value?.proposal ? 'publish' : 'hide';
+    action.value = allowedActions.value[0];
     category.value = taskCategory(current);
   } catch (error) {
     if (!active.isCurrent()) return;
@@ -230,7 +238,7 @@ async function togglePreview() {
 async function decide() {
   const task = selected.value;
   const current = entry.value;
-  if (!task || !current || !isValidModerationReason(reason.value)) return;
+  if (!task || !current || !action.value || !allowedActions.value.includes(action.value) || !isValidModerationReason(reason.value)) return;
   const body = { revision: task.revision, decision: { id: '', object_id: task.submission.object_id, revision: current.revision, action: action.value, signed: false, reason: reason.value, ...(category.value ? { category: category.value } : {}) } };
   const result = await deciding.run(`decide:${task.id}`, body, (value, key) => moderation.decide(task.id, value, key));
   if (result) await decided(result);
@@ -300,7 +308,7 @@ const columns = computed(() => [
       <Card :bordered="false">
         <Form layout="inline" class="flex flex-wrap gap-y-3" @submit.prevent="tasks.search()">
           <FormItem :label="t('page.common.status')" html-for="reviewview-field-1">
-            <Select id="reviewview-field-1" v-model:value="taskState" class="w-40" :options="['waiting', 'decided', 'applied', 'failed'].map((value) => ({ value, label: label(`page.moderation.taskState.${value}`) }))" />
+            <Select id="reviewview-field-1" v-model:value="taskState" class="w-40" :options="['waiting', 'decided', 'applied', 'failed', 'cancelled'].map((value) => ({ value, label: label(`page.moderation.taskState.${value}`) }))" />
           </FormItem>
           <FormItem :label="t('page.moderation.category')" html-for="reviewview-field-category">
             <Select
@@ -404,7 +412,7 @@ const columns = computed(() => [
         <TaskPollNotice v-if="selected.state === 'decided' && poller.needsRefresh.value" @refresh="poller.refresh" />
         <Form v-if="selected.state === 'waiting' || deciding.uncertain.value" layout="vertical" @submit.prevent="decide">
           <FormItem :label="t('page.moderation.action')" html-for="reviewview-field-2">
-            <Select id="reviewview-field-2" v-model:value="action" :disabled="busy" :options="(['publish', 'hide', 'restore', 'delete', 'dismiss'] as const).map((value) => ({ value, label: t(`page.resources.reviewActions.${value}`) }))" />
+            <Select id="reviewview-field-2" v-model:value="action" :disabled="busy" :options="allowedActions.map((value) => ({ value, label: t(`page.resources.reviewActions.${value}`) }))" />
           </FormItem>
           <FormItem :label="t('page.moderation.category')" html-for="reviewview-field-decision-category">
             <Select

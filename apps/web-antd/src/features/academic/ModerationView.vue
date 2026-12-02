@@ -42,7 +42,7 @@ import ModerationReasonField from '#/shared/ui/ModerationReasonField.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
-import { arrayCursor, pageSize, useAcademicAdmin } from './api';
+import { pageSize, useAcademicAdmin } from './api';
 import { useCampusId } from './campus';
 import CampusPending from './CampusPending.vue';
 import CategoryCounts from './CategoryCounts.vue';
@@ -106,18 +106,18 @@ const rows = usePaged<AdminEntry | Task>(async (after, signal) => {
       limit: pageSize,
     };
     if (query.content_kind === 'teacher_homepage') {
-      const page = await api.teacherComplaints(query, signal);
+      const page = await api.taskPage(query, signal);
       return { items: page.items, next: page.next_cursor };
     }
     let cursor = after;
     for (let step = 0; step < maxSkippedEmptyPages; step++) {
-      const tasks = await api.tasks(
+      const page = await api.taskPage(
         { ...query, after: cursor, include_teacher_homepage: true },
         signal,
       );
-      const next = arrayCursor(tasks, (task) => task.id);
+      const next = page.next_cursor;
       // Resource reviews have their own queue.
-      const visible = tasks.filter((task) => task.content_kind !== 'resource');
+      const visible = page.items.filter((task) => task.content_kind !== 'resource');
       if (visible.length > 0 || !next || next === cursor) {
         return { items: visible, next };
       }

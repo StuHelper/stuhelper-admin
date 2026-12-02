@@ -204,6 +204,8 @@
     "home": "관리 화면으로 돌아가기"
   },
   "moderation": {
+    "policyPreview": "검토 규칙 시험하기",
+    "policyPreviewBlocked": "이 규칙은 시험 내용을 차단합니다.",
     "queueTitle": "심사 대기열",
     "queueIntro": "허용된 학교 범위에서 평가, 신고 및 작성자 신청을 처리합니다.",
     "contentTitle": "콘텐츠 관리",
@@ -286,6 +288,7 @@
     "dimensionName": "항목 이름",
     "levelLabel": "{level}단계",
     "kind": {
+      "resource": "학습 자료",
       "course": "강의 평가",
       "mentor": "지도교수 후기",
       "reply": "토론 답글"
@@ -305,6 +308,7 @@
       "appeal": "처리 재검토"
     },
     "taskState": {
+      "cancelled": "취소됨",
       "waiting": "대기 중",
       "decided": "결정 적용 대기",
       "applied": "처리 완료",
@@ -542,6 +546,7 @@
     "reviewIntro": "첫 업로드, 정보 수정, 새 파일 버전을 심사합니다. 심사 중에도 게시 버전은 유지됩니다.",
     "reviewDetail": "심사 상세",
     "reviewActions": {
+      "reject": "게시 거부",
       "publish": "승인 및 공개",
       "hide": "안전상 숨김",
       "restore": "공개 복원",
@@ -1865,6 +1870,12 @@
     "currentPolicy": "서버에 저장된 현재 정책"
   },
   "feedback": {
+    "assigneeId": "담당자 ID",
+    "suspiciousFilter": "의심 여부",
+    "notSuspicious": "의심 없음",
+    "claim": "이 문의 맡기",
+    "unassign": "담당 해제",
+    "relatedTaskId": "연결할 검토 작업 ID",
     "title": "피드백",
     "description": "{address}으로 온 메일을 관리합니다. 종결 자료는 12개월 보관합니다.",
     "loading": "불러오는 중…",
