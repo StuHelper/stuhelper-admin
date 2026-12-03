@@ -11,7 +11,7 @@
   "loginPresent": "Existe un vínculo de inicio de sesión con QQ en Casdoor.",
   "loginUnbound": "Casdoor no tiene un vínculo de inicio de sesión con QQ.",
   "loginUnavailable": "El estado del inicio de sesión con QQ en Casdoor no está disponible por el momento.",
-  "connectReleaseHint": "Esta operación libera la vinculación de QQ Connect en StuHelper. Si la cuenta original aún tiene vinculado el inicio de sesión con QQ en Casdoor, su titular debe iniciar sesión o recuperar la cuenta y eliminar ese vínculo en la configuración antes de transferirlo.",
+  "connectReleaseHint": "Desvincular QQ Connect también elimina el vínculo de inicio de sesión con QQ en Casdoor.",
   "reasonHint": "Escribe un motivo de una sola línea de hasta {limit} caracteres.",
   "loginMismatch": "La vinculación de QQ Connect y el estado de inicio de sesión con QQ en Casdoor no coinciden."
 }

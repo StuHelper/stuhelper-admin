@@ -11,7 +11,7 @@
   "loginPresent": "Casdoor에 QQ 로그인 연결이 있습니다.",
   "loginUnbound": "Casdoor에 QQ 로그인 연결이 없습니다.",
   "loginUnavailable": "현재 Casdoor의 QQ 로그인 상태를 확인할 수 없습니다.",
-  "connectReleaseHint": "이 작업은 StuHelper의 QQ Connect 연결을 해제합니다. 원래 계정에 Casdoor의 QQ 로그인 연결이 남아 있다면 소유자가 로그인하거나 계정을 복구한 뒤 계정 설정에서 해당 연결을 해제해야 변경할 수 있습니다.",
+  "connectReleaseHint": "QQ Connect 연결을 해제하면 Casdoor의 QQ 로그인 연결도 해제됩니다.",
   "reasonHint": "해제 사유는 한 줄로 {limit}자 이내로 입력하세요.",
   "loginMismatch": "QQ Connect 연결과 Casdoor의 QQ 로그인 상태가 일치하지 않습니다."
 }

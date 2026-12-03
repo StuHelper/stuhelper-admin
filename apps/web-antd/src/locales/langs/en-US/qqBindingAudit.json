@@ -11,7 +11,7 @@
   "loginPresent": "A QQ sign-in link exists in Casdoor.",
   "loginUnbound": "Casdoor has no QQ sign-in link.",
   "loginUnavailable": "The Casdoor QQ sign-in status is temporarily unavailable.",
-  "connectReleaseHint": "This releases the QQ Connect binding in StuHelper. If the original account still has a Casdoor QQ sign-in link, its owner must sign in or recover the account and remove that link in account settings before transferring the binding.",
+  "connectReleaseHint": "Releasing QQ Connect also removes the QQ sign-in link in Casdoor.",
   "reasonHint": "Enter a single-line reason of no more than {limit} characters.",
   "loginMismatch": "The QQ Connect binding and the Casdoor QQ sign-in state do not match."
 }
