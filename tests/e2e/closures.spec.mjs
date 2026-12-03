@@ -121,7 +121,9 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
     .getByRole('button', { name: all.common.retryOriginal, exact: true })
     .click();
   await expect(drawer.getByText(c.completedNotice, { exact: true })).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: '00000000-0000-4000-8000-000000000099' })).toHaveCount(0);
+  const completedProfile = '00000000-0000-4000-8000-000000000099';
+  await expect(page.getByRole('main').getByRole('row').filter({ hasText: completedProfile })).toHaveCount(0);
+  await expect(drawer.getByText(completedProfile, { exact: true })).toBeVisible();
   expect(lists.slice(-2)).toEqual(['processing', 'processing']);
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBeTruthy();
