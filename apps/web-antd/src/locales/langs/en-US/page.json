@@ -1139,27 +1139,31 @@
   },
   "qqBinding": {
     "title": "QQ binding",
-    "intro": "Look up the three QQ binding parts of an account and release one when needed. Each lookup is audited.",
+    "intro": "Look up QQ Connect and QQ number links. Administrators can unlink after reviewing a request.",
     "owner": "Account key",
     "ownerHint": "Enter the server account key (encoded issuer and user ID); copy it from the account’s records.",
     "lookup": "Look up",
     "result": "Binding status",
-    "complete": "All three parts are bound.",
+    "complete": "Both links are complete.",
     "incomplete": "QQ binding is incomplete.",
     "number": "Bound QQ number (masked): {number}",
     "bound": "Bound",
     "unbound": "Not bound",
-    "release": "Release",
-    "releaseTitle": "Release {part}",
-    "releaseHint": "The account’s QQ binding becomes incomplete at once; the other two parts are kept. The user can bind again.",
-    "reason": "Reason",
-    "confirmRelease": "Confirm release",
-    "released": "{part} was released.",
+    "release": "Unlink",
+    "releaseTitle": "Unlink {part}",
+    "releaseHint": "Unlinking QQ Connect also removes QQ sign-in for this account.",
+    "reason": "Reason for unlinking",
+    "confirmRelease": "Confirm unlink",
+    "released": "Unlinked {part}.",
     "parts": {
-      "onebot": "OneBot bot",
-      "connect": "QQ Connect",
-      "official": "Official QQ bot"
-    }
+      "onebot": "QQ number",
+      "connect": "QQ Connect"
+    },
+    "numberMode": "QQ number linking method",
+    "modeCode": "Private-message verification code",
+    "modeManual": "Manual QQ number entry",
+    "saveMode": "Save linking method",
+    "modeSaved": "Linking method saved."
   },
   "teacherVerification": {
     "title": "Teacher verification",

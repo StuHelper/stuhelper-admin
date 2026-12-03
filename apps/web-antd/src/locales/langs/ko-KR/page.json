@@ -1139,27 +1139,31 @@
   },
   "qqBinding": {
     "title": "QQ 연결 관리",
-    "intro": "계정별로 세 가지 QQ 연결 상태를 조회하고 필요하면 한 항목을 해제합니다. 조회는 감사 기록에 남습니다.",
+    "intro": "QQ Connect와 QQ 번호 연동 상태를 조회합니다. 관리자는 요청을 심사한 후 연동을 해제할 수 있습니다.",
     "owner": "계정 키",
     "ownerHint": "서버 계정 키(발급자와 사용자 ID를 인코딩한 값)를 입력하세요.",
     "lookup": "조회",
     "result": "연결 상태",
-    "complete": "세 항목이 모두 연결되었습니다.",
+    "complete": "두 항목이 모두 연동되었습니다.",
     "incomplete": "QQ 연결이 완료되지 않았습니다.",
     "number": "연결된 QQ 번호(가림): {number}",
     "bound": "연결됨",
     "unbound": "연결 안 됨",
-    "release": "해제",
-    "releaseTitle": "{part} 해제",
-    "releaseHint": "해제하면 이 계정의 QQ 연결은 즉시 미완료가 되며 나머지 두 항목은 유지됩니다. 사용자는 다시 연결할 수 있습니다.",
+    "release": "연동 해제",
+    "releaseTitle": "{part} 연동 해제",
+    "releaseHint": "QQ Connect를 해제하면 이 계정의 QQ 로그인도 해제됩니다.",
     "reason": "해제 사유",
     "confirmRelease": "해제 확인",
-    "released": "{part}을(를) 해제했습니다.",
+    "released": "{part} 연동을 해제했습니다.",
     "parts": {
-      "onebot": "OneBot 봇",
-      "connect": "QQ 로그인 연동",
-      "official": "QQ 공식 봇"
-    }
+      "onebot": "QQ 번호",
+      "connect": "QQ 로그인 연동"
+    },
+    "numberMode": "QQ 번호 연동 방식",
+    "modeCode": "개인 메시지 인증 코드",
+    "modeManual": "QQ 번호 직접 입력",
+    "saveMode": "연동 방식 저장",
+    "modeSaved": "연동 방식을 저장했습니다."
   },
   "teacherVerification": {
     "title": "교원 인증",

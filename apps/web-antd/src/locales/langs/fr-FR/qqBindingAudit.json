@@ -11,7 +11,7 @@
   "loginPresent": "Une connexion via QQ est associée dans Casdoor.",
   "loginUnbound": "Aucune connexion via QQ n’est associée dans Casdoor.",
   "loginUnavailable": "L’état de la connexion via QQ dans Casdoor est temporairement indisponible.",
-  "connectReleaseHint": "Cette opération libère l’association QQ Connect dans StuHelper. Si le compte d’origine dispose encore d’une connexion via QQ dans Casdoor, son titulaire doit se connecter ou récupérer le compte, puis supprimer cette association dans les paramètres avant de la transférer.",
+  "connectReleaseHint": "Dissocier QQ Connect supprime aussi le lien de connexion via QQ dans Casdoor.",
   "reasonHint": "Saisissez un motif sur une seule ligne, avec au maximum {limit} caractères.",
   "loginMismatch": "L’association QQ Connect et l’état de la connexion via QQ dans Casdoor diffèrent."
 }

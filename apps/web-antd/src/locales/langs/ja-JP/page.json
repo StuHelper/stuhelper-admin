@@ -1139,27 +1139,31 @@
   },
   "qqBinding": {
     "title": "QQ 連携の管理",
-    "intro": "アカウントごとに 3 項目の QQ 連携状態を確認し、必要に応じて 1 項目を解除します。照会は監査記録に残ります。",
+    "intro": "QQ 互聯と QQ 番号の連携を確認し、申請を審査した管理者が解除できます。",
     "owner": "アカウントキー",
     "ownerHint": "サーバーのアカウントキー（発行者とユーザー ID を符号化したもの）を入力します。",
     "lookup": "照会",
     "result": "連携状態",
-    "complete": "3 項目すべて連携済みです。",
+    "complete": "両方の連携が完了しています。",
     "incomplete": "QQ 連携は未完了です。",
     "number": "連携済み QQ 番号（マスク）：{number}",
     "bound": "連携済み",
     "unbound": "未連携",
     "release": "解除",
-    "releaseTitle": "{part}を解除",
-    "releaseHint": "解除するとこのアカウントの QQ 連携はすぐに未完了になり、他の 2 項目は残ります。ユーザーは再度連携できます。",
-    "reason": "解除の理由",
+    "releaseTitle": "{part}の連携を解除",
+    "releaseHint": "QQ 互聯を解除すると、このアカウントへの QQ ログインも解除されます。",
+    "reason": "解除理由",
     "confirmRelease": "解除を確定",
-    "released": "{part}を解除しました。",
+    "released": "{part}の連携を解除しました。",
     "parts": {
-      "onebot": "OneBot ボット",
-      "connect": "QQ ログイン連携",
-      "official": "QQ 公式ボット"
-    }
+      "onebot": "QQ 番号",
+      "connect": "QQ ログイン連携"
+    },
+    "numberMode": "QQ 番号の連携方法",
+    "modeCode": "個別メッセージの確認コード",
+    "modeManual": "QQ 番号を手入力",
+    "saveMode": "連携方法を保存",
+    "modeSaved": "連携方法を保存しました。"
   },
   "teacherVerification": {
     "title": "教員認証",

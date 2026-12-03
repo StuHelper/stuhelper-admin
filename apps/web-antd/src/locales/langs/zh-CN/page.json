@@ -1139,27 +1139,31 @@
   },
   "qqBinding": {
     "title": "QQ 绑定处理",
-    "intro": "按账号查询三项 QQ 绑定状态，必要时释放其中一项。查询会记录审计。",
+    "intro": "查询账号的 QQ 互联和 QQ 号绑定。管理员核查申请后可解绑。",
     "owner": "账号键",
     "ownerHint": "填写服务端账号键（签发方与用户标识的编码），可从账号相关记录中复制。",
     "lookup": "查询",
     "result": "绑定状态",
-    "complete": "三项绑定均已完成。",
+    "complete": "两项绑定均已完成。",
     "incomplete": "QQ 绑定未完成。",
     "number": "已绑定 QQ 号码（脱敏）：{number}",
     "bound": "已绑定",
     "unbound": "未绑定",
-    "release": "释放",
-    "releaseTitle": "释放{part}",
-    "releaseHint": "释放后该账号的 QQ 绑定立即变为未完成，另外两项保留。用户可以重新绑定。",
-    "reason": "释放原因",
-    "confirmRelease": "确认释放",
-    "released": "已释放{part}。",
+    "release": "解绑",
+    "releaseTitle": "解绑{part}",
+    "releaseHint": "解绑 QQ 互联时也会解除该 QQ 的统一登录关联。",
+    "reason": "解绑原因",
+    "confirmRelease": "确认解绑",
+    "released": "已解绑{part}。",
     "parts": {
-      "onebot": "OneBot 机器人",
-      "connect": "QQ 互联",
-      "official": "QQ 官方机器人"
-    }
+      "onebot": "QQ 号",
+      "connect": "QQ 互联"
+    },
+    "numberMode": "QQ 号绑定方式",
+    "modeCode": "私聊验证码",
+    "modeManual": "手动填写 QQ 号",
+    "saveMode": "保存绑定方式",
+    "modeSaved": "绑定方式已保存。"
   },
   "teacherVerification": {
     "title": "教师认证",

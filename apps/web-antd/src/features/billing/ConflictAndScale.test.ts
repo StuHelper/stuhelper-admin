@@ -236,7 +236,7 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
         return Response.json({
           complete: true,
           connect: { bound: true, revision: bindingRev },
-          official: { bound: true, revision: 1 },
+          qq_number_verified: true, number_mode: 'code',
           onebot: { bound: true, revision: 1 },
           qq_number: '28******56',
         });
