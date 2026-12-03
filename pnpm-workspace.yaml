@@ -190,7 +190,7 @@ catalog:
   pinia: ^4.1.0
   pinia-plugin-persistedstate: ^4.7.1
   pkg-types: ^2.3.1
-  playwright: 1.64.1
+  playwright: 1.65.1
   postcss: 8.5.23
   postcss-html: ^2.0.1
   postcss-scss: ^4.0.9
