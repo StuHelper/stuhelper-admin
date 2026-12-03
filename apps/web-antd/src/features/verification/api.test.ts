@@ -70,6 +70,43 @@ describe('verification contract boundary', () => {
     expect(calls).toEqual(['POST /api/v1/verification/applications', `GET /api/v1/verification/operations/${'b'.repeat(64)}`, 'POST /api/v1/verification/applications'])
   })
 
+  it('keeps the original write key when the accepted operation cannot be read', async () => {
+    const keys: string[] = []
+    const api = client(vi.fn(async (url, init) => {
+      if (String(url).includes('/operations/')) throw new Error('network')
+      keys.push(keyOf(init))
+      return keys.length === 1 ? json({ operation_id: 'b'.repeat(64) }, 202) : json(application)
+    }))
+    const path = '/api/v1/verification/applications'
+    await expect(api.write('Application', path, {})).rejects.toMatchObject({ code: 'network', uncertain: true })
+    await expect(api.write('Application', path, {})).resolves.toMatchObject({ id: 'a1' })
+    expect(keys[0]).toBeTruthy()
+    expect(keys).toEqual([keys[0], keys[0]])
+  })
+
+  it('times out a write when only part of its response body arrives', async () => {
+    vi.useFakeTimers()
+    let controller: ReadableStreamDefaultController<Uint8Array> | undefined
+    try {
+      const body = new ReadableStream<Uint8Array>({
+        start(stream) {
+          controller = stream
+          stream.enqueue(new TextEncoder().encode('{"operation_id":'))
+        },
+      })
+      const fetcher = vi.fn(async () => new Response(body, { status: 202 }))
+      const outcome = client(fetcher).write('Application', '/api/v1/verification/applications', {})
+        .catch((error: unknown) => error)
+      await vi.waitFor(() => expect(fetcher).toHaveBeenCalledOnce())
+      await vi.advanceTimersByTimeAsync(25_000)
+      const result = await Promise.race([outcome, Promise.resolve('pending')])
+      expect(result).toMatchObject({ code: 'timeout', uncertain: true })
+    } finally {
+      try { controller?.close() } catch { /* the deadline already cancelled the stream */ }
+      vi.useRealTimers()
+    }
+  })
+
   it('requires a positive console authorization and never trusts local role hints', async () => {
     await expect(client(async () => json({ allowed: false })).consoleAccess()).rejects.toMatchObject({ code: 'forbidden' })
     await expect(client(async () => json({ allowed: true })).consoleAccess()).resolves.toBe(true)
@@ -78,6 +115,16 @@ describe('verification contract boundary', () => {
   it('reads list pages with the last id as the next cursor', async () => {
     const api = client(async () => json(Array.from({ length: 25 }, (_, index) => ({ ...application, id: `a${index}` }))))
     await expect(api.list('Application', '/api/v1/verification/applications')).resolves.toMatchObject({ next: 'a24' })
+  })
+
+  it('keeps the selected school separate from pagination parameters in the jobs request', async () => {
+    const fetcher = vi.fn(async () => json([]))
+    const api = client(fetcher)
+    await api.list('Job', '/api/v1/admin/verification/jobs?school_id=school-1', { limit: 25, after: 'previous' })
+    expect(fetcher).toHaveBeenCalledWith(
+      '/api/v1/admin/verification/jobs?school_id=school-1&limit=25&after=previous',
+      expect.any(Object),
+    )
   })
 })
 
