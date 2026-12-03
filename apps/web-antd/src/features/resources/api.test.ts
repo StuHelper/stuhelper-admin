@@ -12,6 +12,7 @@ const category: Category = {
   names: { 'zh-CN': '试题' },
   enabled: true,
   fields: [],
+  group_by: '',
   order: 1,
   revision: 1,
 }
@@ -19,6 +20,7 @@ const draft: CategoryWrite = {
   names: { ...category.names },
   enabled: category.enabled,
   fields: category.fields,
+  group_by: category.group_by,
   order: category.order,
   revision: category.revision,
 }
@@ -77,4 +79,6 @@ it('passes current host credentials and cancellation on every request', async ()
 
 it('uses configured fields without category-name branches and preserves missing values', () => {
   const field: Field = { key: 'edition', names: { 'zh-CN': '版次' }, kind: 'integer', required: false, filterable: true, groupable: true, min: 1900, max: 2100 }
+  expect(attributeText(field, { number: 2025 }, 'en-US')).toBe('2025')
+  expect(attributeText(field, undefined, 'en-US')).toBe('')
 })

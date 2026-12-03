@@ -1,11 +1,15 @@
 {
   "repository": "StuHelper/stuhelper-verification",
-  "revision": "f8ba0c4ca670fbb9adf2af09cac70549247c16cf",
+  "revision": "32c3ebc0ba6392e77934b05381fdc2c14d5c32e4",
   "version": "0.9.0",
-  "sha256": "bfecadbbe33e87e79baa58d0a22a05d0bfc1fc73267b06657b012aee364ac8a5",
   "files": {
     "contracts/verification.openapi.yaml": "contracts/verification.openapi.yaml",
     "sdk/verification.gen.ts": "apps/web-antd/src/api/verification.gen.ts",
     "contracts/verification-cases.json": "contracts/verification-cases.json"
+  },
+  "sha256": {
+    "contracts/verification.openapi.yaml": "bfecadbbe33e87e79baa58d0a22a05d0bfc1fc73267b06657b012aee364ac8a5",
+    "apps/web-antd/src/api/verification.gen.ts": "eeba2d99bd56f3a25c4dc1e9067db1eb197a0ace54b445a4693ddfaadb06f021",
+    "contracts/verification-cases.json": "918ef29446f0728bd4f45bb5cb740a35f2625dad29a7170fe7d358f9427cc598"
   }
 }

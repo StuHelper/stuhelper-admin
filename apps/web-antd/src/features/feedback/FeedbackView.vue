@@ -21,7 +21,7 @@ import contract from '../../../../../contracts/moderation.openapi.json';
 
 type Feedback = components['schemas']['Feedback'];
 type FeedbackUpdate = components['schemas']['FeedbackUpdate'];
-type UpdateReceipt = components['schemas']['FeedbackUpdateReceipt'];
+type UpdateReceipt = components['schemas']['UpdateFeedbackReceipt'];
 const { t } = useI18n();
 const http = useHttp();
 const contactAddress = 'feedback@stuhelper.com';
@@ -32,7 +32,7 @@ const format = useFormat();
 const errorText = useErrorText();
 const parsePage = schemaOf<components['schemas']['FeedbackPage']>(contract.components.schemas, 'FeedbackPage');
 const parseMessage = schemaOf<Feedback>(contract.components.schemas, 'Feedback');
-const parseUpdate = schemaOf<UpdateReceipt>(contract.components.schemas, 'FeedbackUpdateReceipt');
+const parseUpdate = schemaOf<UpdateReceipt>(contract.components.schemas, 'UpdateFeedbackReceipt');
 const parseReply = schemaOf<components['schemas']['FeedbackReply']>(contract.components.schemas, 'FeedbackReply');
 
 const selected = ref<Feedback>();

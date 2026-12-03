@@ -1,6 +1,6 @@
 {
   "repository": "StuHelper/stuhelper-platform",
-  "revision": "2614a1a5191799a9a1f12dafe6e1e86137aff08b",
+  "revision": "590d1d17d2816b97bc39f4323a68a2d49c51868d",
   "version": "0.4.0",
   "files": {
     "contracts/eligibility.openapi.json": "contracts/platform-eligibility.openapi.json",

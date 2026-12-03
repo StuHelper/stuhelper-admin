@@ -1,6 +1,6 @@
 {
   "repository": "StuHelper/stuhelper-information-query",
-  "revision": "48e095fb5f1fdeea67d1e8a5687380cd63aff5d1",
+  "revision": "89e4beaaf2e32b1dc16f0fb5cf596290d577910d",
   "version": "0.4.0",
   "files": {
     "contracts/information-query.openapi.json": "contracts/information-query.openapi.json",
