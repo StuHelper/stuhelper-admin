@@ -1601,8 +1601,7 @@
         "enum": [
           "pending",
           "running",
-          "manual",
-          "done"
+          "failed"
         ]
       },
       "attempts": {

@@ -59,7 +59,7 @@ it('shows the points debit and revokes a free membership with a reason and zero 
     if (path.endsWith('/accounts')) {
       return Response.json({
         ledger: { items: [], next: '' },
-        orders: { items: [unlock, writes.length ? { ...grant, state: 'refunded' } : grant], next: '' },
+        orders: { items: [unlock, writes.length > 0 ? { ...grant, state: 'refunded' } : grant], next: '' },
         rewards: { items: [], next: '' },
         target,
         wallet: { debt_points: 0, expiring_points: 0, expiring_soon_points: 0, frozen: false, frozen_ivory_minor: 0, ivory_minor: 0, permanent_points: 0, points: 0 },

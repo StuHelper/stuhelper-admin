@@ -308,7 +308,7 @@
       "appeal": "Decision review"
     },
     "taskState": {
-      "cancelled": "Cancelled",
+      "cancelled": "Withdrawn",
       "waiting": "Waiting",
       "decided": "Decision awaiting execution",
       "applied": "Completed",

@@ -430,5 +430,3 @@ export class AcademicAdminApi {
 export function useAcademicAdmin() {
   return new AcademicAdminApi(useHttp());
 }
-
-/** Cursor for endpoints that return a bare array: the last id when the page is full. */

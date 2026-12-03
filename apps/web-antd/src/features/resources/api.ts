@@ -10,6 +10,7 @@ import resourcesContract from '../../../../../contracts/resources.openapi.json';
 export type Schema = Resources['schemas'];
 export type Category = Schema['Category'];
 export type Resource = Schema['Resource'];
+export type ResourceFile = Schema['File'];
 export type Version = Schema['Version'];
 export type Field = Schema['Field'];
 export type Value = Schema['Value'];
@@ -127,11 +128,12 @@ export class ResourcesApi {
     filename: string,
     size: number,
     signal?: AbortSignal,
+    fileVersionID?: string,
   ) {
     const blob = await this.http.blob(
       `/api/v1/resources/review/${segment(version)}/file`,
       size + (4 << 20),
-      { signal },
+      { signal, query: { file_version_id: fileVersionID } },
     );
     signal?.throwIfAborted();
     saveBlob(blob, filename);
@@ -184,11 +186,16 @@ export class ResourcesApi {
     );
   }
 
-  async reviewFile(version: string, contentType: string, signal?: AbortSignal) {
+  async reviewFile(
+    version: string,
+    contentType: string,
+    signal?: AbortSignal,
+    fileVersionID?: string,
+  ) {
     const blob = await this.http.blob(
       `/api/v1/resources/review/${segment(version)}/file`,
       reviewPreviewLimit,
-      { query: { preview: 1 }, signal },
+      { query: { preview: 1, file_version_id: fileVersionID }, signal },
     );
     if (blob.type !== contentType) throw new ApiError('incompatible');
     return blob;
@@ -198,7 +205,7 @@ export class ResourcesApi {
     return this.http.json(
       `/api/v1/resources/review/${segment(version)}`,
       parse.resource,
-      { signal },
+      { signal, headers: { 'X-StuHelper-Resource-Files': '1' } },
     );
   }
 

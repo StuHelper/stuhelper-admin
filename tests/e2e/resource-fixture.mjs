@@ -274,7 +274,9 @@ export async function routes(page, s) {
         subject_key: body.subject_key,
         revoked: body.revoked,
       };
-      s.grants = [grant];
+      const previous = s.grants.findIndex(item => item.id === id);
+      if (previous === -1) s.grants.push(grant);
+      else s.grants[previous] = grant;
       return route.fulfill({ json: grant });
     }
     if (path.endsWith('/state')) {

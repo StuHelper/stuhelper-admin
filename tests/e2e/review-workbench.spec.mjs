@@ -281,14 +281,8 @@ test('moderation decision panel shows target course and term, highlights propose
     if (url.pathname.endsWith('/summary')) {
       return route.fulfill({ json: queueSummary({ waiting: 1 }) });
     }
-    if (url.pathname === '/api/v1/moderation/tasks/page') {
-      return route.fulfill({ json: { items: [editTask], next_cursor: '' } });
-    }
-    if (url.pathname === '/api/v1/moderation/tasks') {
-      return route.fulfill({
-        json: url.searchParams.get('object_id') ? [editTask] : [editTask],
-      });
-    }
+    if (url.pathname === '/api/v1/moderation/tasks/page') return route.fulfill({ json: { items: [editTask], next_cursor: '' } });
+    if (url.pathname === '/api/v1/moderation/tasks') return route.fulfill({ json: [editTask] });
     return route.fulfill({ json: editTask });
   });
 

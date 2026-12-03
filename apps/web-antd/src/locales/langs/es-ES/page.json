@@ -308,7 +308,7 @@
       "appeal": "Revisión de decisión"
     },
     "taskState": {
-      "cancelled": "Cancelada",
+      "cancelled": "Retirada",
       "waiting": "Pendiente",
       "decided": "Decisión pendiente de aplicar",
       "applied": "Completado",

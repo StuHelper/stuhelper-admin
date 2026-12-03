@@ -144,7 +144,9 @@ function reloadList() {
 }
 
 function readMessage(id: string) {
-  return opening.run(() => http.json(`/api/v1/moderation/feedback/${encodeURIComponent(id)}`, parseMessage, detailOptions));
+  return opening.run(() =>
+    http.json(`/api/v1/moderation/feedback/${encodeURIComponent(id)}`, parseMessage, detailOptions),
+  );
 }
 
 async function open(id: string) {
@@ -184,9 +186,9 @@ async function save(claim = false) {
             body: value,
           }),
       ))) as undefined | UpdateReceipt;
-  if (!updated) return;
-  const fresh = await readMessage(updated.id);
-  if (!selected.value) return;
+  if (!updated || updated.id !== targetId) return;
+  const fresh = await readMessage(targetId);
+  if (selected.value?.id !== targetId) return;
   if (fresh) adopt(fresh);
   else editBase.value = { ...editBase.value, revision: updated.revision };
   success.value = 'saved';

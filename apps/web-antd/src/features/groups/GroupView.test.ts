@@ -312,7 +312,7 @@ it('targets an exempt member, a pending action, or a failed action with the corr
     if (path.endsWith('/commands')) {
       const body = JSON.parse(String(init?.body));
       writes.push({ body, key: new Headers(init?.headers).get('Idempotency-Key') });
-      const state = body.kind === 'cancel_action' ? 'cancelled' : body.kind === 'retry_action' ? 'pending' : 'succeeded';
+      const state = body.kind === 'cancel_action' ? 'cancelled' : (body.kind === 'retry_action' ? 'pending' : 'succeeded');
       return Response.json({ action: body.kind, detail: '', id: 'result-1', state, value: 0 });
     }
     return Response.json({ items: [], next_cursor: '' });

@@ -591,7 +591,7 @@ export async function handleDemoRequest(
     return json({ items: [] });
   }
   if (p === '/information-query/capabilities' && method === 'POST') {
-    const scope = (await body(init)).scope;
+    const { scope } = await body(init);
     const domains = ['profiles', 'reviews', 'resources'];
     return json({
       scope, allowed_domains: domains, available_domains: domains,

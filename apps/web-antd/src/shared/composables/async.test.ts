@@ -101,17 +101,21 @@ describe('loading state', () => {
 
   it('clears the pagination spinner and ignores a page resolved after access loss', async () => {
     const scope = effectScope();
-    const deferred = Promise.withResolvers<{ items: number[]; next: string }>();
+    type Page = { items: number[]; next: string };
+    let finishPage!: (page: Page) => void;
+    const pendingPage = new Promise<Page>((resolve) => {
+      finishPage = resolve;
+    });
     const paged = scope.run(() =>
       usePaged(async (cursor) =>
-        cursor ? deferred.promise : { items: [1], next: 'second' },
+        cursor ? pendingPage : { items: [1], next: 'second' },
       ),
     )!;
     await paged.reload();
     const more = paged.loadMore();
     expect(paged.appending.value).toBe(true);
     paged.clear();
-    deferred.resolve({ items: [2], next: '' });
+    finishPage({ items: [2], next: '' });
     await more;
     expect(paged.items.value).toEqual([]);
     expect(paged.appending.value).toBe(false);

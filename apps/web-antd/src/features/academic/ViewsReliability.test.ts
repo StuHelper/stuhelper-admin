@@ -168,7 +168,6 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
         if (contentKind === 'resource') {
           return Response.json({ items: [makeTask('rt-1', 'resource', reviewTaskState)], next_cursor: '' });
         }
-        // First page: 20 resource tasks; second page: 1 review task!
         if (!after) {
           return Response.json({ items: Array.from({ length: 20 }, (_, i) => makeTask(`t-${i + 1}`, 'resource')), next_cursor: 'opaque-cursor' });
         }
@@ -322,7 +321,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
       root.remove();
     });
 
-    // A-09: ModerationView queue auto-advances past 20 filtered resource tasks to reach t-21
+    // A-09: ModerationView follows the server cursor after a filtered page.
     await vi.waitFor(() => {
       expect(root.textContent).toContain('page.moderation.ruleReview');
     });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Decision, Task } from '../academic/api';
-import type { Resource } from './api';
+import type { Resource, ResourceFile } from './api';
 
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
 
@@ -64,7 +64,7 @@ const action = ref<Decision['action']>();
 const actions: Record<Task['submission']['kind'], Decision['action'][]> = {
   appeal: ['restore', 'dismiss'],
   delete_request: ['delete', 'dismiss'],
-  edit_request: ['publish', 'reject'],
+  edit_request: [],
   report: ['hide', 'delete', 'dismiss'],
   review: ['publish', 'reject'],
 };
@@ -74,6 +74,7 @@ const success = ref('');
 const lastResult = ref('');
 const autoNext = ref(true);
 const preview = shallowRef<Blob>();
+const previewFileID = ref('');
 const imageUrl = ref('');
 const selectionRequest = useLatestRequest();
 let selection: ReturnType<typeof selectionRequest.start> | undefined;
@@ -93,6 +94,7 @@ function clearPreview() {
   if (imageUrl.value) URL.revokeObjectURL(imageUrl.value);
   imageUrl.value = '';
   preview.value = undefined;
+  previewFileID.value = '';
 }
 onBeforeUnmount(clearPreview);
 
@@ -107,8 +109,11 @@ const tasks = usePagedSearch(
 // Resource tasks reference "resource:<version id>".
 const versionId = computed(() => selected.value?.submission.object_id.replace(/^resource:/, '') ?? '');
 const version = computed(() => [entry.value?.proposal, entry.value?.current].find((value) => value?.id === versionId.value));
-const previewable = computed(() => previewTypes.has(version.value?.file?.content_type ?? ''));
-const previewTooLarge = computed(() => previewable.value && (version.value?.file?.size ?? 0) > reviewPreviewLimit);
+const attachments = computed(() => version.value?.files ?? (version.value?.file ? [version.value.file] : []));
+const previewFile = computed(() => attachments.value.find((file) => file.version_id === previewFileID.value) ?? attachments.value[0]);
+function previewable(file: ResourceFile) {
+  return previewTypes.has(file.content_type);
+}
 const reasonPresets = computed(() => presetKeys.map((key) => ({ key, text: t(`page.resources.presets.${key}`) })));
 const busy = computed(() => deciding.busy.value || deciding.uncertain.value || retrying.busy.value || retrying.uncertain.value);
 
@@ -221,16 +226,20 @@ async function fileInSelection<T>(load: (signal: AbortSignal) => Promise<T>) {
   }
 }
 
-async function togglePreview() {
-  if (preview.value) {
+async function togglePreview(file: ResourceFile) {
+  if (preview.value && previewFileID.value === file.version_id) {
     clearPreview();
     return;
   }
-  const file = version.value?.file;
   const id = version.value?.id;
-  if (!file || !id || !previewable.value || previewTooLarge.value) return;
-  const blob = await previewLoad.run(() => fileInSelection((signal) => api.reviewFile(id, file.content_type, signal)));
-  if (!blob) return;
+  if (!id || !previewable(file) || file.size > reviewPreviewLimit) return;
+  clearPreview();
+  previewFileID.value = file.version_id;
+  const attachmentID = attachments.value.length > 1 ? file.version_id : undefined;
+  const blob = await previewLoad.run(() =>
+    fileInSelection((signal) => api.reviewFile(id, file.content_type, signal, attachmentID)),
+  );
+  if (!blob || previewFileID.value !== file.version_id) return;
   preview.value = blob;
   if (blob.type !== 'application/pdf') imageUrl.value = URL.createObjectURL(blob);
 }
@@ -238,8 +247,9 @@ async function togglePreview() {
 async function decide() {
   const task = selected.value;
   const current = entry.value;
-  if (!task || !current || !action.value || !allowedActions.value.includes(action.value) || !isValidModerationReason(reason.value)) return;
-  const body = { revision: task.revision, decision: { id: '', object_id: task.submission.object_id, revision: current.revision, action: action.value, signed: false, reason: reason.value, ...(category.value ? { category: category.value } : {}) } };
+  const choice = action.value;
+  if (!task || !current || !choice || !allowedActions.value.includes(choice) || !isValidModerationReason(reason.value)) return;
+  const body = { revision: task.revision, decision: { id: '', object_id: task.submission.object_id, revision: current.revision, action: choice, signed: false, reason: reason.value, ...(category.value ? { category: category.value } : {}) } };
   const result = await deciding.run(`decide:${task.id}`, body, (value, key) => moderation.decide(task.id, value, key));
   if (result) await decided(result);
 }
@@ -284,10 +294,13 @@ async function move(step: number) {
   if (!target || (hasDraft.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
   await open(target);
 }
-function save() {
-  const file = version.value?.file;
+function save(file: ResourceFile) {
   const id = version.value?.id;
-  if (file && id) void download.run(() => fileInSelection((signal) => api.downloadReviewFile(id, file.filename, file.size, signal)));
+  if (!id) return;
+  const attachmentID = attachments.value.length > 1 ? file.version_id : undefined;
+  void download.run(() =>
+    fileInSelection((signal) => api.downloadReviewFile(id, file.filename, file.size, signal, attachmentID)),
+  );
 }
 
 const columns = computed(() => [
@@ -378,7 +391,22 @@ const columns = computed(() => [
           <DescriptionsItem v-if="version.metadata.origin.license" :label="t('page.resources.license')">{{ version.metadata.origin.license }}</DescriptionsItem>
           <DescriptionsItem :label="t('page.moderation.category')">{{ (selected.decision?.category ?? selected.submission.category) ? label(`page.moderation.categories.${selected.decision?.category ?? selected.submission.category}`) : t('page.moderation.uncategorized') }}</DescriptionsItem>
           <DescriptionsItem :label="t('page.resources.versionLabel')"><Tag :color="stateColor(version.state)">{{ t(`page.resources.versionState.${version.state}`) }}</Tag></DescriptionsItem>
-          <DescriptionsItem v-if="version.file" :label="t('page.resources.file')">{{ version.file.filename }} · {{ format.bytes(version.file.size) }}</DescriptionsItem>
+          <DescriptionsItem v-for="file in attachments" :key="file.version_id" :label="t('page.resources.file')">
+            <Space wrap>
+              <span class="break-all">{{ file.filename }} · {{ format.bytes(file.size) }}</span>
+              <Button
+                v-if="previewable(file) && file.size <= reviewPreviewLimit"
+                size="small"
+                :aria-expanded="!!preview && previewFileID === file.version_id"
+                :loading="previewLoad.busy.value && previewFileID === file.version_id"
+                :disabled="previewLoad.busy.value"
+                @click="togglePreview(file)"
+              >
+                {{ t(preview && previewFileID === file.version_id ? 'page.resources.hidePreview' : 'page.resources.previewFile') }}
+              </Button>
+              <Button size="small" :disabled="download.busy.value" @click="save(file)">{{ t('page.resources.downloadFile') }}</Button>
+            </Space>
+          </DescriptionsItem>
         </Descriptions>
         <Alert v-if="selected.submission.reason !== 'content_review' || selected.submission.evidence.length > 0" type="info" :message="label(`page.moderation.taskKind.${selected.submission.kind}`)">
           <template #description>
@@ -387,27 +415,25 @@ const columns = computed(() => [
           </template>
         </Alert>
         <Space wrap>
-          <Button v-if="version.file && previewable && !previewTooLarge" :loading="previewLoad.busy.value" @click="togglePreview">{{ t(preview ? 'page.resources.hidePreview' : 'page.resources.previewFile') }}</Button>
-          <Button v-if="version.file" :loading="download.busy.value" @click="save">{{ t('page.resources.downloadFile') }}</Button>
           <Tag :color="stateColor(selected.state)">{{ label(`page.moderation.taskState.${selected.state}`) }}</Tag>
           <span v-if="selected.decision" class="text-sm">{{ t('page.moderation.decisionNote', { reason: selected.decision.reason }) }}</span>
         </Space>
         <MaterialPreview
-          v-if="version.file && previewTooLarge"
-          :content-type="version.file.content_type"
-          :label="version.file.filename"
-          :size="version.file.size"
+          v-if="previewFile && attachments.length === 1 && previewable(previewFile) && previewFile.size > reviewPreviewLimit"
+          :content-type="previewFile.content_type"
+          :label="previewFile.filename"
+          :size="previewFile.size"
           :too-large="true"
         />
-        <PdfPreview v-else-if="version.file && preview?.type === 'application/pdf'" :file="preview" :filename="version.file.filename" />
+        <PdfPreview v-else-if="previewFile && preview?.type === 'application/pdf'" :file="preview" :filename="previewFile.filename" />
         <MaterialPreview
-          v-else-if="version.file && imageUrl"
-          :content-type="version.file.content_type"
-          :label="version.file.filename"
-          :size="version.file.size"
+          v-else-if="previewFile && imageUrl"
+          :content-type="previewFile.content_type"
+          :label="previewFile.filename"
+          :size="previewFile.size"
           :url="imageUrl"
         />
-        <p v-else-if="version.file && !previewable" class="text-muted-foreground text-xs">{{ t('page.resources.previewUnsupported') }}</p>
+        <p v-else-if="previewFile && attachments.length === 1 && !previewable(previewFile)" class="text-muted-foreground text-xs">{{ t('page.resources.previewUnsupported') }}</p>
         <p v-if="download.error.value || previewLoad.error.value" class="text-destructive" role="alert">{{ errorText(download.error.value || previewLoad.error.value) }}</p>
         <TaskPollNotice v-if="selected.state === 'decided' && poller.needsRefresh.value" @refresh="poller.refresh" />
         <Form v-if="selected.state === 'waiting' || deciding.uncertain.value" layout="vertical" @submit.prevent="decide">
@@ -434,7 +460,7 @@ const columns = computed(() => [
             :disabled="busy"
           />
           <MutationAlert :busy="deciding.busy.value" :error="deciding.error.value" :uncertain="deciding.uncertain.value" :success="success" @retry="retryDecision" />
-          <Button class="mt-3" type="primary" html-type="submit" :loading="deciding.busy.value" :disabled="deciding.uncertain.value || !isValidModerationReason(reason)">{{ t('page.moderation.applyDecision') }}</Button>
+          <Button class="mt-3" type="primary" html-type="submit" :loading="deciding.busy.value" :disabled="deciding.uncertain.value || !action || !isValidModerationReason(reason)">{{ t('page.moderation.applyDecision') }}</Button>
         </Form>
         <template v-else>
           <MutationAlert :busy="retrying.busy.value" :error="retrying.error.value" :uncertain="retrying.uncertain.value" :success="success" @retry="retryOriginalDelivery" />
