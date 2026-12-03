@@ -10,6 +10,7 @@ import type {
 import type { TabDefinition } from '@vben-core/typings';
 
 import { markRaw, toRaw } from 'vue';
+import { stringifyQuery } from 'vue-router';
 
 import { preferences } from '@vben-core/preferences';
 import {
@@ -712,6 +713,7 @@ function isTabShown(tab: TabDefinition) {
 function getTabKey(tab: RouteLocationNormalized | RouteRecordNormalized) {
   const {
     fullPath,
+    hash,
     path,
     meta: { fullPathKey } = {},
     query = {},
@@ -723,8 +725,16 @@ function getTabKey(tab: RouteLocationNormalized | RouteRecordNormalized) {
   let rawKey;
   if (pageKey) {
     rawKey = pageKey;
+  } else if (fullPathKey === false) {
+    rawKey = path;
+  } else if (query.lang === undefined) {
+    rawKey = fullPath ?? path;
   } else {
-    rawKey = fullPathKey === false ? path : (fullPath ?? path);
+    // Language changes presentation without replacing the page or its draft.
+    const businessQuery = { ...query };
+    delete businessQuery.lang;
+    const search = stringifyQuery(businessQuery);
+    rawKey = `${path}${search ? `?${search}` : ''}${hash ?? ''}`;
   }
   try {
     return decodeURIComponent(rawKey);

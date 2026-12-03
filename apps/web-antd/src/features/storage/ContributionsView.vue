@@ -23,13 +23,13 @@ type Contribution = DeepReadonly<ContributionData>;
 const { t, te } = useI18n();
 const format = useFormat();
 const errorText = useErrorText();
-const { data, loading, sending, error, pending, uncertain, completed, reload, prepare, cancel, submit, next, first } = useContributions(true);
+const { data, loading, sending, error, pending, uncertain, completed, reload, prepare, cancel, submit, next, first } = useContributions();
 const label = (key: string) => (te(key) ? t(key) : t('page.contribution.unknown'));
 const desired: Record<Contribution['desired_state'], string> = { active: 'resume', paused: 'pause', exiting: 'exit', revoked: 'revoke' };
 const locked = computed(() => loading.value || sending.value || !!pending.value);
 useLeaveGuard(() => (uncertain.value ? t('page.common.leaveUncertain') : (sending.value || !!pending.value ? t('page.common.leaveUnsaved') : '')));
 function retry(item: Contribution) {
-  prepare({ kind: 'retry', id: item.id, key: crypto.randomUUID(), body: { revision: item.revision } });
+  prepare(item.id, item.revision);
 }
 </script>
 
@@ -79,7 +79,7 @@ function retry(item: Contribution) {
     </div>
     <Modal :open="!!pending" :title="t('page.contribution.confirmRetry')" :closable="!sending && !uncertain" :keyboard="!sending && !uncertain" :mask-closable="false" @cancel="cancel">
       <template v-if="pending">
-        <p class="break-all font-mono text-xs"><bdi>{{ pending.kind === 'create' ? '' : pending.id }}</bdi></p>
+        <p class="break-all font-mono text-xs"><bdi>{{ pending.id }}</bdi></p>
         <p>{{ t('page.contribution.adminHint') }}</p>
         <Alert v-if="error" class="mt-2" type="error" show-icon :message="errorText(error)" />
         <Alert v-if="uncertain" class="mt-2" type="warning" show-icon :message="t('page.common.uncertain')" />

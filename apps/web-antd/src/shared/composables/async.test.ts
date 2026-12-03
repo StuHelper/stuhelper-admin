@@ -4,7 +4,7 @@ import { effectScope } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../api/errors';
-import { useAsync, useMutation, usePaged } from './async';
+import { useAsync, useLatestRequest, useMutation, usePaged } from './async';
 
 describe('loading state', () => {
   it('appends pages and keeps shown rows when the next page fails', async () => {
@@ -59,9 +59,12 @@ describe('loading state', () => {
     const asyncDenied = vi.fn();
     const mutationDenied = vi.fn();
     const single = scope.run(() =>
-      useAsync(async () => {
-        throw new ApiError('billing_forbidden', false, 403);
-      }, { onDenied: asyncDenied }),
+      useAsync(
+        async () => {
+          throw new ApiError('billing_forbidden', false, 403);
+        },
+        { onDenied: asyncDenied },
+      ),
     );
     const write = scope.run(() => useMutation({ onDenied: mutationDenied }));
     if (!single || !write) throw new Error('scope');
@@ -78,6 +81,44 @@ describe('loading state', () => {
       throw new ApiError('unauthenticated', false, 401);
     });
     expect(mutationDenied).toHaveBeenCalledTimes(1);
+    scope.stop();
+  });
+
+  it('invalidates previous work on replacement, clearing and scope disposal', () => {
+    const scope = effectScope();
+    const request = scope.run(useLatestRequest)!;
+    const first = request.start();
+    const second = request.start();
+    expect(first.signal.aborted).toBe(true);
+    expect(first.isCurrent()).toBe(false);
+    expect(second.isCurrent()).toBe(true);
+    request.clear();
+    expect(second.isCurrent()).toBe(false);
+    const last = request.start();
+    scope.stop();
+    expect(last.isCurrent()).toBe(false);
+  });
+
+  it('clears the pagination spinner and ignores a page resolved after access loss', async () => {
+    const scope = effectScope();
+    type Page = { items: number[]; next: string };
+    let finishPage!: (page: Page) => void;
+    const pendingPage = new Promise<Page>((resolve) => {
+      finishPage = resolve;
+    });
+    const paged = scope.run(() =>
+      usePaged(async (cursor) =>
+        cursor ? pendingPage : { items: [1], next: 'second' },
+      ),
+    )!;
+    await paged.reload();
+    const more = paged.loadMore();
+    expect(paged.appending.value).toBe(true);
+    paged.clear();
+    finishPage({ items: [2], next: '' });
+    await more;
+    expect(paged.items.value).toEqual([]);
+    expect(paged.appending.value).toBe(false);
     scope.stop();
   });
 

@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import type { Application, ReviewInput, Scope } from './api';
+import type { Application, Policy, ReviewInput, Scope } from './api';
 
 import { computed, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { RouterLink } from 'vue-router';
 
 import { useI18n } from '@vben/locales';
 
 import { Alert, Button, Card, Checkbox, CheckboxGroup, Descriptions, DescriptionsItem, Drawer, Form, FormItem, InputNumber, Radio, RadioGroup, Segmented, Table, Tag, Textarea } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
-import { useMutation, usePaged, useTask } from '#/shared/composables/async';
+import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useSession } from '#/shared/session';
@@ -28,78 +29,74 @@ type Filter = 'all' | Application['state'];
 const { t } = useI18n();
 const format = useFormat();
 const errorText = useErrorText();
-const comparison = useTask();
 const api = useOpenPlatformAdmin();
 const session = useSession();
-const apps = usePaged<Application>((after, signal) => api.apps(after, signal));
 const filter = ref<Filter>('pending');
-const rows = computed(() => apps.items.value.filter((app) => filter.value === 'all' || app.state === filter.value));
-const maxAutoPages = 5;
-let autoPages = 0;
-
-async function reloadApps() {
-  autoPages = 0;
-  await apps.reload();
-}
-onMounted(() => void reloadApps());
-
-watch(filter, () => {
-  autoPages = 0;
-  if (apps.status.value === 'ready' && rows.value.length === 0 && apps.next.value) {
-    autoPages++;
-    void apps.loadMore();
-  }
-});
-
-watch(
-  [apps.status, () => rows.value.length, apps.next],
-  ([status, count, next]) => {
-    if (status === 'ready' && count === 0 && next && autoPages < maxAutoPages) {
-      autoPages++;
-      void apps.loadMore();
-    }
-  },
-);
+const apps = usePaged<Application>((after, signal) => api.apps(after, signal, filter.value === 'all' ? undefined : filter.value));
+const rows = apps.items;
+const reloadApps = apps.reload;
+onMounted(reloadApps);
+watch(filter, reloadApps, { flush: 'sync' });
 
 const stateColor: Record<Application['state'], string> = { pending: 'blue', changes_requested: 'orange', active: 'green', suspended: 'red' };
 
 const selected = shallowRef<Application>();
-const form = reactive({ decision: 'approve' as ReviewInput['decision'], scopes: [] as Scope[], grantDays: 180, tokenMinutes: 60, dailyQuota: 1000, note: '' });
+const defaultPolicy: Policy = { grant_seconds: 180 * 86_400, token_seconds: 3600, daily_quota: 1000 };
+const form = reactive({
+  decision: 'approve' as ReviewInput['decision'],
+  scopes: [] as Scope[],
+  grantSeconds: undefined as number | undefined,
+  tokenSeconds: undefined as number | undefined,
+  dailyQuota: undefined as number | undefined,
+  note: '',
+});
 const baseline = ref('');
 const comparing = ref(false);
-const review = useMutation();
+const review = useMutation({ onDenied: clearSensitive });
+const comparison = useAsync(async (signal) => {
+  const app = selected.value;
+  if (!app) throw new ApiError('not_found');
+  return api.app(app.id, signal);
+}, { onDenied: clearSensitive });
 const success = ref('');
 
-watch(session.state, (state, prev) => {
-  if (prev === 'member' && state === 'guest') {
-    selected.value = undefined;
-    comparing.value = false;
-    apps.clear();
-  }
-});
+function clearSensitive() {
+  selected.value = undefined;
+  comparing.value = false;
+  apps.clear();
+  comparison.clear();
+}
 
-watch([apps.error, review.error, comparison.error], ([loadErr, writeErr, compareErr]) => {
-  if (
-    compareErr === 'forbidden' || compareErr === 'unauthenticated' ||
-    loadErr === 'forbidden' ||
-    loadErr === 'unauthenticated' ||
-    writeErr === 'forbidden' ||
-    writeErr === 'unauthenticated'
-  ) {
+watch(session.state, (state, prev) => {
+  if (prev === 'member' && state === 'guest') clearSensitive();
+}, { flush: 'sync' });
+
+watch(apps.error, (code) => {
+  if (code === 'forbidden' || code === 'unauthenticated') {
     selected.value = undefined;
     comparing.value = false;
-    apps.clear();
+    comparison.clear();
   }
 });
 
 const dirty = computed(() => !!selected.value && JSON.stringify(form) !== baseline.value);
 const noteRequired = computed(() => form.decision !== 'approve');
-const valid = computed(() => (form.decision === 'approve' ? form.scopes.length > 0 : !!form.note.trim()));
+const inRange = (value: number | undefined, min: number, max: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+const policy = computed<Policy | undefined>(() => {
+  const { grantSeconds, tokenSeconds, dailyQuota } = form;
+  if (!inRange(grantSeconds, 60, policyLimits.grantSeconds) ||
+      !inRange(tokenSeconds, 60, Math.min(grantSeconds, policyLimits.tokenSeconds)) ||
+      !inRange(dailyQuota, 1, policyLimits.dailyQuota)) return;
+  return { grant_seconds: grantSeconds, token_seconds: tokenSeconds, daily_quota: dailyQuota };
+});
 const decisions = computed<ReviewInput['decision'][]>(() => {
   if (selected.value?.state === 'active') return ['approve', 'suspend'];
   if (selected.value?.state === 'suspended') return ['approve'];
   return ['approve', 'changes_requested', 'suspend'];
 });
+const valid = computed(() => decisions.value.includes(form.decision) &&
+  (form.decision === 'approve' ? form.scopes.length > 0 && !!policy.value : !!form.note.trim()));
 useLeaveGuard(() => {
   if (review.uncertain.value) return t('page.common.leaveUncertain');
   return dirty.value || review.busy.value ? t('page.common.leaveUnsaved') : '';
@@ -107,18 +104,21 @@ useLeaveGuard(() => {
 
 function appFormState(app: Application) {
   const approved = app.approved_scopes.length > 0 ? app.approved_scopes : app.requested_scopes;
+  const currentPolicy = app.approved_scopes.length === 0 && app.policy.grant_seconds === 0 ? defaultPolicy : app.policy;
   return {
     decision: 'approve' as ReviewInput['decision'],
     scopes: approved.filter((scope) => app.requested_scopes.includes(scope)),
-    grantDays: Math.round(app.policy.grant_seconds / 86_400) || 180,
-    tokenMinutes: Math.round(app.policy.token_seconds / 60) || 60,
-    dailyQuota: app.policy.daily_quota || 1000,
+    grantSeconds: currentPolicy.grant_seconds,
+    tokenSeconds: currentPolicy.token_seconds,
+    dailyQuota: currentPolicy.daily_quota,
     note: '',
   };
 }
 
 function open(app: Application) {
+  if (review.busy.value || review.uncertain.value) return;
   if (selected.value && dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
+  comparison.clear();
   selected.value = app;
   comparing.value = false;
   success.value = '';
@@ -129,57 +129,41 @@ function open(app: Application) {
 }
 function close() {
   if (review.busy.value || review.uncertain.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
+  comparison.clear();
   selected.value = undefined;
 }
 async function submit() {
   const app = selected.value;
-  if (!app || !valid.value || comparison.busy.value || review.error.value === 'conflict') return;
+  if (!app || !valid.value || comparison.status.value === 'loading' || review.error.value === 'conflict') return;
   const body: ReviewInput = {
     revision: app.revision,
     decision: form.decision,
     approved_scopes: form.decision === 'approve' ? scopes.filter((scope) => form.scopes.includes(scope)) : [],
-    policy: { grant_seconds: form.grantDays * 86_400, token_seconds: form.tokenMinutes * 60, daily_quota: form.dailyQuota },
+    ...(form.decision === 'approve' ? { policy: policy.value } : {}),
     note: form.note.trim(),
   };
   const result = await review.run(`review:${app.id}:${app.revision}`, body, (value, key) => api.review(app.id, value, key));
-  if (result) reviewed(result);
+  if (result && selected.value === app) reviewed(result);
 }
 async function retry() {
+  const app = selected.value;
   const result = await review.retry();
-  // The retried request is the original review and returns the Application.
-  if (result) reviewed(result as Application);
+  if (result && selected.value === app) reviewed(result as Application);
 }
 function reviewed(app: Application) {
-  apps.items.value = apps.items.value.map((item) => (item.id === app.id ? app : item));
   selected.value = app;
   comparing.value = false;
   baseline.value = JSON.stringify(form);
   success.value = t(`page.openPlatform.reviewed.${app.state}`);
+  void reloadApps();
 }
-async function reloadCompare() {
-  const original = selected.value;
-  if (!original) return;
-  const current = await comparison.run(async () => {
-    const seen = new Set<string>();
-    let after = '';
-    do {
-      seen.add(after);
-      const page = await api.apps(after);
-      if (selected.value !== original) return;
-      const match = page.items.find((item) => item.id === original.id);
-      if (match) return match;
-      after = page.next;
-      if (seen.has(after) && after) throw new ApiError('incompatible');
-    } while (after && seen.size < 100);
-    throw new ApiError(after ? 'capacity_exceeded' : 'not_found');
-  });
-  if (!current || selected.value !== original) return;
+watch(comparison.data, (current) => {
+  if (!current) return;
   selected.value = current;
-  apps.items.value = apps.items.value.map((item) => item.id === current.id ? current : item);
   baseline.value = JSON.stringify(appFormState(current));
   review.dismiss();
   comparing.value = true;
-}
+});
 const savedAppSummary = computed(() => {
   const app = selected.value;
   if (!app) return '';
@@ -187,8 +171,8 @@ const savedAppSummary = computed(() => {
   return [
     t(`page.openPlatform.state.${app.state}`),
     approvedText,
-    `${t('page.openPlatform.grantDays')} ${format.value.number(app.policy.grant_seconds / 86_400)}`,
-    `${t('page.openPlatform.tokenMinutes')} ${format.value.number(app.policy.token_seconds / 60)}`,
+    `${t('page.openPlatform.grantSeconds')} ${format.value.number(app.policy.grant_seconds)}`,
+    `${t('page.openPlatform.tokenSeconds')} ${format.value.number(app.policy.token_seconds)}`,
     `${t('page.openPlatform.dailyQuota')} ${format.value.number(app.policy.daily_quota)}`,
     app.note,
   ]
@@ -208,6 +192,7 @@ const columns = computed(() => [
 <template>
   <AdminPage :title="t('page.openPlatform.title')" :description="t('page.openPlatform.intro')">
     <Card :bordered="false">
+      <template #extra><RouterLink :to="{ name: 'OpenPlatformOverdue' }">{{ t('page.openPlatform.overdue.title') }}</RouterLink></template>
       <Segmented
         v-model:value="filter"
         class="mb-4"
@@ -278,16 +263,17 @@ const columns = computed(() => [
               </CheckboxGroup>
             </FormItem>
             <div class="grid gap-x-4 sm:grid-cols-3">
-              <FormItem :label="t('page.openPlatform.grantDays')" html-for="open-platform-grant">
-                <InputNumber id="open-platform-grant" v-model:value="form.grantDays" class="w-full" :min="1" :max="policyLimits.grantDays" :precision="0" :disabled="review.busy.value || review.uncertain.value" />
+              <FormItem :label="t('page.openPlatform.grantSeconds')" html-for="open-platform-grant">
+                <InputNumber id="open-platform-grant" v-model:value="form.grantSeconds" class="w-full" :disabled="review.busy.value || review.uncertain.value" />
               </FormItem>
-              <FormItem :label="t('page.openPlatform.tokenMinutes')" html-for="open-platform-token">
-                <InputNumber id="open-platform-token" v-model:value="form.tokenMinutes" class="w-full" :min="1" :max="policyLimits.tokenMinutes" :precision="0" :disabled="review.busy.value || review.uncertain.value" />
+              <FormItem :label="t('page.openPlatform.tokenSeconds')" html-for="open-platform-token">
+                <InputNumber id="open-platform-token" v-model:value="form.tokenSeconds" class="w-full" :disabled="review.busy.value || review.uncertain.value" />
               </FormItem>
               <FormItem :label="t('page.openPlatform.dailyQuota')" html-for="open-platform-quota">
-                <InputNumber id="open-platform-quota" v-model:value="form.dailyQuota" class="w-full" :min="0" :max="policyLimits.dailyQuota" :precision="0" :disabled="review.busy.value || review.uncertain.value" />
+                <InputNumber id="open-platform-quota" v-model:value="form.dailyQuota" class="w-full" :disabled="review.busy.value || review.uncertain.value" />
               </FormItem>
             </div>
+            <Alert v-if="!policy" type="warning" show-icon :message="t('page.openPlatform.invalidPolicy', { grantMax: format.number(policyLimits.grantSeconds), tokenMax: format.number(policyLimits.tokenSeconds), quotaMax: format.number(policyLimits.dailyQuota) })" />
           </template>
           <FormItem :label="t(noteRequired ? 'page.openPlatform.noteRequired' : 'page.openPlatform.noteOptional')" :required="noteRequired" html-for="open-platform-note">
             <Textarea id="open-platform-note" v-model:value="form.note" :rows="3" :maxlength="1000" :disabled="review.busy.value || review.uncertain.value" />
@@ -298,7 +284,7 @@ const columns = computed(() => [
             <Button type="primary" html-type="submit" :danger="form.decision === 'suspend'" :loading="review.busy.value" :disabled="!valid || review.uncertain.value || review.error.value === 'conflict'">
               {{ t(`page.openPlatform.submit.${form.decision}`) }}
             </Button>
-            <Button v-if="review.error.value === 'conflict'" :loading="comparison.busy.value" @click="reloadCompare">{{ t('page.common.reloadCompare') }}</Button>
+            <Button v-if="review.error.value === 'conflict'" :loading="comparison.status.value === 'loading'" @click="comparison.reload">{{ t('page.common.reloadCompare') }}</Button>
           </div>
         </Form>
       </div>

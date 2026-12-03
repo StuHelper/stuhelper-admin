@@ -5,12 +5,13 @@ import { computed, onMounted, ref } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Form, FormItem, Select, Space, Tag, Textarea } from 'ant-design-vue';
+import { Alert, Button, Card, Form, FormItem, Input, Select, Space, Tag, Textarea } from 'ant-design-vue';
 
 import { saveBlob } from '#/shared/api/http';
 import { schemaOf } from '#/shared/api/schema';
-import { useMutation, usePaged, useTask } from '#/shared/composables/async';
+import { useMutation, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
+import { usePagedSearch } from '#/shared/composables/pagination';
 import { useFormat } from '#/shared/format';
 import { useHttp } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -19,6 +20,7 @@ import { useErrorText } from '#/shared/ui/messages';
 import contract from '../../../../../contracts/moderation.openapi.json';
 
 type Feedback = components['schemas']['Feedback'];
+type FeedbackUpdate = components['schemas']['FeedbackUpdate'];
 type UpdateReceipt = components['schemas']['UpdateFeedbackReceipt'];
 const { t } = useI18n();
 const http = useHttp();
@@ -33,38 +35,53 @@ const parseMessage = schemaOf<Feedback>(contract.components.schemas, 'Feedback')
 const parseUpdate = schemaOf<UpdateReceipt>(contract.components.schemas, 'UpdateFeedbackReceipt');
 const parseReply = schemaOf<components['schemas']['FeedbackReply']>(contract.components.schemas, 'FeedbackReply');
 
-function parseUpdateResponse(value: unknown) {
-  // Older deployments return a complete message. The detail GET still enforces read permission.
-  if (typeof value === 'object' && value !== null && 'replies' in value) {
-    const { id, revision, state } = parseMessage(value);
-    return { id, revision, state };
-  }
-  return parseUpdate(value);
-}
-
 const selected = ref<Feedback>();
 const state = ref<Feedback['state']>('new');
 const filter = ref('');
+const assigneeScope = ref('all');
+const assigneeFilter = ref('');
+const suspicious = ref('');
 const note = ref('');
+const assignee = ref('');
+const relatedTask = ref('');
 const body = ref('');
 const success = ref('');
 const states: Feedback['state'][] = ['new', 'processing', 'resolved', 'spam'];
 const stateColor: Record<Feedback['state'], string> = { new: 'blue', processing: 'gold', resolved: 'green', spam: 'default' };
 // A details refresh must not silently upgrade the revision of an existing draft.
-const editBase = ref({ revision: 0, state: 'new', note: '' });
+const fieldsOf = (message?: Feedback) => ({
+  revision: message?.revision ?? 0,
+  state: message?.state ?? 'new',
+  note: message?.note ?? '',
+  assignee: message?.assignee ?? '',
+  relatedTask: message?.related_task_id ?? '',
+});
+const editBase = ref(fieldsOf());
 
 function clearDetail() {
   selected.value = undefined;
   note.value = '';
+  assignee.value = '';
+  relatedTask.value = '';
   body.value = '';
   success.value = '';
-  editBase.value = { revision: 0, state: 'new', note: '' };
+  editBase.value = fieldsOf();
 }
 
-const messages = usePaged<Feedback>(
-  async (after, signal) => {
+const messages = usePagedSearch(
+  () => {
+    const query = new URLSearchParams({ limit: '25' });
+    if (filter.value) query.set('state', filter.value);
+    if (suspicious.value) query.set('suspicious', suspicious.value);
+    if (assigneeScope.value === 'unassigned') query.set('assignee', '');
+    if (assigneeScope.value === 'specific' && assigneeFilter.value.trim()) query.set('assignee', assigneeFilter.value.trim());
+    return query;
+  },
+  async (selection, after, signal) => {
+    const query = new URLSearchParams(selection);
+    if (after) query.set('after', after);
     const page = await http.json('/api/v1/moderation/feedback', parsePage, {
-      query: { after, state: filter.value, limit: 25 },
+      query,
       signal,
     });
     return { items: page.items, next: page.next_cursor };
@@ -99,7 +116,8 @@ const activeError = computed(
 const editDirty = computed(
   () =>
     !!selected.value &&
-    (state.value !== editBase.value.state || note.value !== editBase.value.note),
+    (state.value !== editBase.value.state || note.value !== editBase.value.note ||
+      assignee.value !== editBase.value.assignee || relatedTask.value !== editBase.value.relatedTask),
 );
 const dirty = computed(() => editDirty.value || !!body.value);
 useLeaveGuard(() =>
@@ -110,16 +128,19 @@ useLeaveGuard(() =>
 
 function adopt(message: Feedback) {
   selected.value = message;
-  state.value = message.state;
-  note.value = message.note;
-  editBase.value = { revision: message.revision, state: message.state, note: message.note };
+  const fields = fieldsOf(message);
+  state.value = fields.state;
+  note.value = fields.note;
+  assignee.value = fields.assignee;
+  relatedTask.value = fields.relatedTask;
+  editBase.value = fields;
 }
 
 function reloadList() {
   success.value = '';
   updateWrite.dismiss();
   replyWrite.dismiss();
-  void messages.reload();
+  void messages.search();
 }
 
 function readMessage(id: string) {
@@ -141,24 +162,25 @@ async function open(id: string) {
   }
 }
 
-async function save() {
+async function save(claim = false) {
   const current = selected.value;
   if (busy.value || !current || replyWrite.uncertain.value) return;
   success.value = '';
   const targetId = current.id;
-  const payload: components['schemas']['FeedbackUpdate'] = {
+  const payload: FeedbackUpdate = {
     revision: editBase.value.revision,
     state: state.value,
     note: note.value,
+    ...(claim ? { claim: true } : (assignee.value.trim() === editBase.value.assignee ? {} : { assignee: assignee.value.trim() })),
+    ...(relatedTask.value.trim() === editBase.value.relatedTask ? {} : { related_task_id: relatedTask.value.trim() }),
   };
   const updated = (await (updateWrite.uncertain.value
     ? updateWrite.retry()
     : updateWrite.run(
-        `feedback-update:${targetId}:${payload.revision}:${payload.state}:${payload.note}`,
+        `feedback-update:${targetId}`,
         payload,
         (value, key) =>
-          http.json(`/api/v1/moderation/feedback/${encodeURIComponent(targetId)}`, parseUpdateResponse, {
-            ...detailOptions,
+          http.json(`/api/v1/moderation/feedback/${encodeURIComponent(targetId)}`, parseUpdate, {
             method: 'PATCH',
             key,
             body: value,
@@ -167,12 +189,10 @@ async function save() {
   if (!updated || updated.id !== targetId) return;
   const fresh = await readMessage(targetId);
   if (selected.value?.id !== targetId) return;
-  const saved = fresh ?? { ...current, ...updated, note: payload.note.trim() };
-  adopt(saved);
+  if (fresh) adopt(fresh);
+  else editBase.value = { ...editBase.value, revision: updated.revision };
   success.value = 'saved';
-  messages.items.value = messages.items.value.map((item) =>
-    item.id === saved.id ? saved : item,
-  );
+  await messages.reload();
 }
 
 async function send() {
@@ -222,9 +242,19 @@ const filterOptions = computed(() => [
 const stateOptions = computed(() =>
   states.map((value) => ({ value, label: t(`page.feedback.${value}`) })),
 );
+const assigneeOptions = computed(() => [
+  { value: 'all', label: t('page.feedback.all') },
+  { value: 'unassigned', label: t('page.feedback.unassigned') },
+  { value: 'specific', label: t('page.feedback.assigneeId') },
+]);
+const suspiciousOptions = computed(() => [
+  { value: '', label: t('page.feedback.all') },
+  { value: 'true', label: t('page.feedback.suspicious') },
+  { value: 'false', label: t('page.feedback.notSuspicious') },
+]);
 
 onMounted(() => {
-  void messages.reload();
+  void messages.search();
 });
 </script>
 
@@ -235,7 +265,7 @@ onMounted(() => {
       <Alert v-if="activeError" type="error" show-icon role="alert" :message="errorText(activeError)" />
       <Alert v-if="success" type="success" show-icon role="status" :message="t(`page.feedback.${success}`)" />
       <Card :bordered="false">
-        <Space wrap align="end">
+        <Form layout="inline" class="flex flex-wrap items-end gap-y-3" @submit.prevent="reloadList">
           <div class="flex flex-col gap-1">
             <span class="text-sm">{{ t('page.feedback.filter') }}</span>
             <Select
@@ -247,9 +277,26 @@ onMounted(() => {
               @change="reloadList"
             />
           </div>
-          <Button html-type="button" :disabled="busy" @click="reloadList">{{ t('page.feedback.refresh') }}</Button>
+          <FormItem :label="t('page.feedback.assignee')" html-for="feedback-assignee-scope">
+            <Select
+id="feedback-assignee-scope" v-model:value="assigneeScope" class="w-44 max-w-full"
+              :aria-label="t('page.feedback.assignee')" :options="assigneeOptions" :disabled="busy" @change="reloadList"
+/>
+          </FormItem>
+          <FormItem v-if="assigneeScope === 'specific'" :label="t('page.feedback.assigneeId')" html-for="feedback-filter-assignee">
+            <Input id="feedback-filter-assignee" v-model:value="assigneeFilter" :maxlength="256" :disabled="busy" />
+          </FormItem>
+          <FormItem :label="t('page.feedback.suspiciousFilter')" html-for="feedback-suspicious">
+            <Select
+id="feedback-suspicious" v-model:value="suspicious" class="w-44 max-w-full"
+              :aria-label="t('page.feedback.suspiciousFilter')" :options="suspiciousOptions" :disabled="busy" @change="reloadList"
+/>
+          </FormItem>
+          <FormItem>
+            <Button html-type="submit" :disabled="busy">{{ t('page.feedback.refresh') }}</Button>
+          </FormItem>
           <a class="text-sm underline" href="mailto:feedback@stuhelper.com">{{ contactAddress }}</a>
-        </Space>
+        </Form>
       </Card>
       <p v-if="!busy && messages.items.value.length === 0" class="text-muted-foreground">{{ t('page.feedback.empty') }}</p>
       <div class="grid min-w-0 gap-4 lg:grid-cols-2">
@@ -295,7 +342,7 @@ onMounted(() => {
               </li>
             </ul>
             <p class="break-all">{{ t('page.feedback.assignee') }}: {{ selected.assignee || t('page.feedback.unassigned') }}</p>
-            <Form layout="vertical" @submit.prevent="save">
+            <Form layout="vertical" @submit.prevent="save()">
               <FormItem :label="t('page.feedback.state')" html-for="feedback-state">
                 <Select
                   id="feedback-state"
@@ -314,10 +361,30 @@ onMounted(() => {
                   :disabled="busy || updateWrite.uncertain.value || replyWrite.uncertain.value"
                 />
               </FormItem>
+              <FormItem :label="t('page.feedback.assigneeId')" html-for="feedback-edit-assignee">
+                <Input
+id="feedback-edit-assignee" v-model:value="assignee" :maxlength="256"
+                  :disabled="busy || updateWrite.uncertain.value || replyWrite.uncertain.value"
+/>
+              </FormItem>
+              <FormItem :label="t('page.feedback.relatedTaskId')" html-for="feedback-related-task">
+                <Input
+id="feedback-related-task" v-model:value="relatedTask" :maxlength="128"
+                  :disabled="busy || updateWrite.uncertain.value || replyWrite.uncertain.value"
+/>
+              </FormItem>
               <p v-if="updateWrite.uncertain.value" role="status" class="mb-2 text-sm">{{ t('page.feedback.retryPending') }}</p>
-              <Button type="primary" html-type="submit" :loading="updateWrite.busy.value" :disabled="busy || replyWrite.uncertain.value">
-                {{ t(updateWrite.uncertain.value ? 'page.feedback.retry' : 'page.feedback.save') }}
-              </Button>
+              <Space wrap>
+                <Button type="primary" html-type="submit" :loading="updateWrite.busy.value" :disabled="busy || replyWrite.uncertain.value">
+                  {{ t(updateWrite.uncertain.value ? 'page.feedback.retry' : 'page.feedback.save') }}
+                </Button>
+                <Button v-if="!selected.assignee && !assignee.trim()" :disabled="busy || updateWrite.uncertain.value || replyWrite.uncertain.value" @click="save(true)">
+                  {{ t('page.feedback.claim') }}
+                </Button>
+                <Button v-if="selected.assignee && assignee" :disabled="busy || updateWrite.uncertain.value || replyWrite.uncertain.value" @click="assignee = ''">
+                  {{ t('page.feedback.unassign') }}
+                </Button>
+              </Space>
             </Form>
             <h3 class="font-semibold">{{ t('page.feedback.replies') }}</h3>
             <article v-for="reply in selected.replies" :key="reply.id" class="rounded border p-3">

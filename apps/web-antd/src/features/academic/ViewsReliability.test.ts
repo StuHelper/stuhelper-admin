@@ -169,9 +169,9 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
           return Response.json({ items: [makeTask('rt-1', 'resource', reviewTaskState)], next_cursor: '' });
         }
         if (!after) {
-          return Response.json({ items: [makeTask('t-1', 'resource')], next_cursor: 't1.next-review-page' });
+          return Response.json({ items: Array.from({ length: 20 }, (_, i) => makeTask(`t-${i + 1}`, 'resource')), next_cursor: 'opaque-cursor' });
         }
-        expect(after).toBe('t1.next-review-page');
+        expect(after).toBe('opaque-cursor');
         return Response.json({ items: [makeTask('t-21', 'review')], next_cursor: '' });
       }
       if (path === '/api/v1/moderation/tasks/rt-1') {

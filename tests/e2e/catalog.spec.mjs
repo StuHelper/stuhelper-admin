@@ -96,6 +96,7 @@ test('catalog paged search appends courses, preserves edits across conflict relo
               },
             });
           }
+          if (after) return route.fulfill({ status: 400, json: { code: 'invalid_input' } });
           return route.fulfill({
             json: {
               items: [
@@ -153,11 +154,13 @@ test('catalog paged search appends courses, preserves edits across conflict relo
   await expect(page.getByText('CS101', { exact: true })).toBeVisible();
   await expect(page.getByText('CS102', { exact: true })).toHaveCount(0);
 
+  await page.locator('#catalogview-field-1').fill('Unsubmitted keyword');
   await page
     .getByRole('button', { name: all.common.loadMore, exact: true })
     .click();
   await expect(page.getByText('CS101', { exact: true })).toBeVisible();
   await expect(page.getByText('CS102', { exact: true })).toBeVisible();
+  await expect(page.locator('#catalogview-field-1')).toHaveValue('Unsubmitted keyword');
 
   await page
     .getByRole('row')

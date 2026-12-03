@@ -39,6 +39,7 @@ import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
 import { dimensions, pageSize, useAcademicAdmin } from './api';
+import TaskPollNotice from './TaskPollNotice.vue';
 import { diffText } from './textDiff';
 import { useTaskPoll } from './useTaskPoll';
 import { violationCategories, type ViolationCategory } from './violationCategories';
@@ -384,7 +385,10 @@ const poller = useTaskPoll({
     await load(true);
     emit('changed');
   },
-  onDenied: () => data.clear(),
+  onDenied: () => {
+    task.value = undefined;
+    data.clear();
+  },
 });
 
 onBeforeUnmount(() => {
@@ -566,6 +570,7 @@ v-if="data.data.value?.teachers === undefined" type="warning" show-icon
           </template>
         </Alert>
 
+        <TaskPollNotice v-if="task?.state === 'decided' && poller.needsRefresh.value" @refresh="poller.refresh" />
         <Form v-if="editable" layout="vertical" @submit.prevent="decide">
           <FormItem :label="t('page.moderation.action')" required html-for="decisionpanel-field-1">
             <Select

@@ -1,5 +1,6 @@
 import type { components } from '#/api/legal.gen';
 import type { Http, RequestOptions } from '#/shared/api/http';
+import type { Validator } from '#/shared/api/schema';
 
 import { ApiError } from '#/shared/api/errors';
 import { segment } from '#/shared/api/http';
@@ -18,6 +19,7 @@ export type CreateVariable = Schemas['CreateVariable'];
 export type DraftContent = Schemas['DraftContent'];
 export type DocumentLocale = Schemas['DocumentLocale'];
 export type Preview = Schemas['Preview'];
+export type PublishDocument = Schemas['PublishDocument'];
 export type PublicDocument = Schemas['PublicDocument'];
 export type ValidationIssue = Schemas['ValidationIssue'];
 export type Variable = Schemas['Variable'];
@@ -34,6 +36,7 @@ const parse = {
   document: schemaOf<AdminDocument>(schemas, 'AdminDocument'),
   documents: schemaOf<AdminDocumentPage>(schemas, 'AdminDocumentPage'),
   preview: schemaOf<Preview>(schemas, 'Preview'),
+  publication: schemaOf<Schemas['PublicationPreview']>(schemas, 'PublicationPreview'),
   variable: schemaOf<Variable>(schemas, 'Variable'),
   variables: schemaOf<VariablePage>(schemas, 'VariablePage'),
 };
@@ -175,7 +178,19 @@ export class LegalApi {
     );
   }
 
-  async previewVersion(
+  async previewPublication(slug: string, version: string, signal?: AbortSignal) {
+    const value = await this.readPreview(
+      `${versionPath(slug, version)}/publication-preview`,
+      parse.publication,
+      { signal, maxJsonBytes: 16 * 1024 * 1024 },
+    );
+    if (new Set(value.locales.map(item => item.locale)).size !== documentLocales.length) {
+      throw new ApiError('incompatible');
+    }
+    return value;
+  }
+
+  previewVersion(
     slug: string,
     version: string,
     body?: DraftContent,
@@ -183,39 +198,21 @@ export class LegalApi {
     locale = defaultDocumentLocale,
   ) {
     if (body !== undefined) checkInput(body, schemas.DraftContent);
-    try {
-      return await this.http.json(
-        `${versionPath(slug, version)}/preview`,
-        parse.preview,
-        {
-          method: 'POST',
-          body,
-          query: locale === defaultDocumentLocale ? undefined : { locale },
-          signal,
-        },
-      );
-    } catch (error) {
-      // The preview POST renders without changing the document.
-      if (error instanceof ApiError && error.uncertain) {
-        throw new ApiError(
-          error.code,
-          false,
-          error.status,
-          error.operationId,
-          error.detail,
-        );
-      }
-      throw error;
-    }
+    return this.readPreview(`${versionPath(slug, version)}/preview`, parse.preview, {
+      body,
+      query: locale === defaultDocumentLocale ? undefined : { locale },
+      signal,
+    });
   }
 
-  publishVersion(slug: string, version: string, revision: number, key: string, requireReread = false) {
+  publishVersion(slug: string, version: string, revision: number, body: PublishDocument, key: string) {
+    checkInput(body, schemas.PublishDocument);
     return this.http.json(
       `${versionPath(slug, version)}/publish`,
       parse.document,
       {
         ...revisionOptions('POST', key, revision),
-        body: { require_reread: requireReread } satisfies Schemas['PublishDocument'],
+        body,
       },
     );
   }
@@ -247,6 +244,24 @@ export class LegalApi {
       ...revisionOptions('PUT', key, revision),
       body,
     });
+  }
+
+  private async readPreview<T>(path: string, parseResponse: Validator<T>, options: RequestOptions) {
+    try {
+      return await this.http.json(path, parseResponse, { ...options, method: 'POST' });
+    } catch (error) {
+      // The preview POST renders without changing the document.
+      if (error instanceof ApiError && error.uncertain) {
+        throw new ApiError(
+          error.code,
+          false,
+          error.status,
+          error.operationId,
+          error.detail,
+        );
+      }
+      throw error;
+    }
   }
 
   private async remove(

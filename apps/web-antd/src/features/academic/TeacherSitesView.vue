@@ -2,7 +2,7 @@
 import type { TeacherRefreshRun, UnmatchedTeacherSite } from './api';
 
 import { computed, inject, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
-import { routerKey } from 'vue-router';
+import { routerKey, RouterLink } from 'vue-router';
 
 import { useI18n } from '@vben/locales';
 
@@ -33,11 +33,8 @@ import CampusPending from './CampusPending.vue';
 import { useCatalogJump } from './catalogJump';
 
 /**
- * Teacher homepage refresh for the selected school. The scheduled refresh runs
- * monthly and is incremental; a full refresh is started here by hand. The page
- * shows the latest run, the current teacher mark counts and the homepages that
- * could not be matched to exactly one catalog teacher. Staff numbers and
- * contact details are never part of these responses.
+ * The latest teacher homepage refresh and the automatic matching snapshot.
+ * Current unresolved sites appear in the separate matching queue.
  */
 const { t } = useI18n();
 const format = useFormat();
@@ -336,6 +333,13 @@ const dash = '—';
       </Card>
 
       <Card :bordered="false" :title="t('page.teacherSites.unmatched')">
+        <RouterLink
+          v-if="router"
+          :to="{ name: 'TeacherHomepageMatching' }"
+          class="mb-4 inline-block text-primary underline"
+        >
+          {{ t('page.teacherHomepage.nav.matching') }}
+        </RouterLink>
         <template #extra>
           <Select
             v-model:value="reason"

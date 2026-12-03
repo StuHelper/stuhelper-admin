@@ -153,6 +153,7 @@ const savedSummary = computed(() => {
       <Input id="group-password" v-model:value="password" type="password" autocomplete="new-password" :maxlength="128" :disabled="locked" />
     </FormItem>
     <Space wrap class="mb-4">
+      <Checkbox v-model:checked="form.require_qq_connect" :disabled="locked">{{ t('page.groups.config.requireQqConnect') }}</Checkbox>
       <Checkbox v-model:checked="form.require_student" :disabled="locked">{{ t('page.groups.requireStudent') }}</Checkbox>
       <Checkbox v-model:checked="form.accept_alumni" :disabled="locked || !form.require_student">{{ t('page.groups.config.acceptAlumni') }}</Checkbox>
       <Checkbox v-model:checked="form.accept_temporary" :disabled="locked || !form.require_student">{{ t('page.groups.config.acceptTemporary') }}</Checkbox>

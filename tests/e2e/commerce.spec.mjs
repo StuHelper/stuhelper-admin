@@ -35,6 +35,10 @@ async function server(page, options = {}) {
       { id: 'draft', name: 'Draft plan', valid_seconds: 30 * 86_400, enabled: false, points: 100, ivory_minor: null, version: 1 },
     ],
     coverage: { semester: { plan_id: 'semester', revision: 3, rules: [{ school_id: 'school' }] } },
+    orders: [
+      order({ id: 'u1', kind: 'resource_unlock', state: 'fulfilled', amount_minor: 80, original_amount_minor: 80, account: 'points', resource_id: 'resource' }),
+      order({ id: 'm1', kind: 'membership', state: 'succeeded', amount_minor: 1500, original_amount_minor: 1500, account: 'ivory', plan_id: 'semester' }),
+    ],
     price: options.price ?? null,
     writes: [],
     reads: [],
@@ -49,7 +53,7 @@ async function server(page, options = {}) {
       if (path === '/resource-prices/resource') return state.price ? route.fulfill({ json: state.price }) : route.fulfill({ status: 404, json: { code: 'billing_not_found' } });
       if (path === '/admin/refunds') return route.fulfill({ json: { items: url.searchParams.get('state') === 'awaiting_manual' ? [order({ id: 'r1', kind: 'refund', state: 'awaiting_manual', amount_minor: 1000, target })] : [], next: '' } });
       if (path === '/admin/refunds/r1/payee') return options.payee ? route.fulfill({ json: options.payee }) : route.fulfill({ status: 404, json: { code: 'billing_not_found' } });
-      if (path === '/admin/accounts') return route.fulfill({ json: { target, rewards: { items: [], next: '' }, wallet: { points: 40, permanent_points: 40, expiring_points: 0, expiring_soon_points: 0, ivory_minor: 2500, frozen_ivory_minor: 0, debt_points: 0, frozen: false }, orders: { items: [order({ id: 'u1', kind: 'resource_unlock', state: 'fulfilled', points: 80, account: 'points', resource_id: 'resource' }), order({ id: 'm1', kind: 'membership', state: 'succeeded', amount_minor: 1500, account: 'ivory', plan_id: 'semester' })], next: '' }, ledger: { items: [], next: '' } } });
+      if (path === '/admin/accounts') return route.fulfill({ json: { target, rewards: { items: [], next: '' }, wallet: { points: 40, permanent_points: 40, expiring_points: 0, expiring_soon_points: 0, ivory_minor: 2500, frozen_ivory_minor: 0, debt_points: 0, frozen: false }, orders: { items: state.orders, next: '' }, ledger: { items: [], next: '' } } });
       return route.fulfill({ status: 404, json: { code: 'billing_not_found' } });
     }
     const body = request.method() === 'DELETE' ? undefined : request.postDataJSON();
@@ -70,8 +74,19 @@ async function server(page, options = {}) {
       state.price = body;
       return route.fulfill({ json: body });
     }
-    if (path === '/admin/memberships/grants') return route.fulfill({ json: order({ id: 'g1', kind: 'membership', state: 'succeeded', account: 'points', plan_id: body.plan_id }) });
-    if (path === '/admin/commerce-refunds') return route.fulfill({ json: order({ id: body.order_id, kind: 'resource_unlock', state: 'refunded', points: 80, account: 'points' }) });
+    if (path === '/admin/memberships/grants') {
+      const granted = order({ id: 'g1', kind: 'membership', state: 'succeeded', plan_id: body.plan_id, reason: body.reason });
+      state.orders.push(granted);
+      return route.fulfill({ json: granted });
+    }
+    if (path === '/admin/commerce-refunds') {
+      const index = state.orders.findIndex(item => item.id === body.order_id);
+      const previous = state.orders[index];
+      if (!previous) return route.fulfill({ status: 404, json: { code: 'billing_not_found' } });
+      const refunded = { ...previous, state: 'refunded', refunded_amount: body.amount, entitlement: 'revoked' };
+      state.orders[index] = refunded;
+      return route.fulfill({ json: refunded });
+    }
     return route.fulfill({ status: 404, json: { code: 'billing_not_found' } });
   });
   await page.route('**/api/v1/resources/coverage/**', async (route) => {
@@ -146,7 +161,9 @@ test('an administrator grants a membership and refunds a resource unlock in full
   await expect(page.getByText(all.billing.kind.resource_unlock, { exact: true })).toBeVisible();
   await expect(page.getByText(all.billing.orderState.fulfilled, { exact: true })).toBeVisible();
 
-  await page.getByRole('row').filter({ hasText: all.billing.kind.resource_unlock }).getByRole('button', { name: a.refundCommerce, exact: true }).click();
+  const unlock = page.getByRole('row').filter({ hasText: all.billing.kind.resource_unlock });
+  const refund = unlock.getByRole('button', { name: a.refundCommerce, exact: true });
+  await refund.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('#commerce-refund-points')).toHaveCount(0);
   const confirm = dialog.getByRole('button', { name: a.confirmRefund });
@@ -155,6 +172,8 @@ test('an administrator grants a membership and refunds a resource unlock in full
   await confirm.click();
   await expect(page.getByText(a.commerceRefunded, { exact: true })).toBeVisible();
   expect(state.writes[0]).toEqual({ method: 'POST', path: '/admin/commerce-refunds', key: expect.any(String), body: { target, order_id: 'u1', amount: 80, reason: 'File was corrupted.' } });
+  await expect(unlock.getByText(all.billing.orderState.refunded, { exact: true })).toBeVisible();
+  await expect(refund).toHaveCount(0);
 
   // Narrow tab bars measure their overflow after the first render; click again until the tab is selected.
   const tab = page.getByRole('tab', { name: a.membership, exact: true });

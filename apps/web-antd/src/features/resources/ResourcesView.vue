@@ -5,8 +5,8 @@ import { useI18n } from '@vben/locales';
 
 import { Button, Card, Drawer, Form, FormItem, Input, Table, Tag } from 'ant-design-vue';
 
-import { usePaged } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
+import { usePagedSearch } from '#/shared/composables/pagination';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -28,17 +28,20 @@ const query = ref('');
 const selected = ref('');
 const panelPending = ref(false);
 
-const rows = usePaged(async (after, signal) => {
-  if (!school.value) return { items: [], next: '' };
-  const page = await api.manage({ school_id: school.value, query: query.value, after }, signal);
-  return { items: page.items, next: page.next_cursor };
-});
+const rows = usePagedSearch(
+  () => ({ school_id: school.value, query: query.value }),
+  async (query, after, signal) => {
+    const page = await api.manage({ ...query, after }, signal);
+    return { items: page.items, next: page.next_cursor };
+  },
+);
 
 watch(
   school,
   () => {
-    if (!school.value) return;
-    void rows.reload();
+    rows.clear();
+    selected.value = '';
+    if (school.value) void rows.search();
   },
   { immediate: true },
 );
@@ -62,7 +65,7 @@ const columns = computed(() => [
   <AdminPage :title="t('page.resources.manageTitle')" :description="t('page.resources.manageIntro')">
     <div class="flex flex-col gap-4">
       <Card :bordered="false">
-        <Form layout="inline" class="flex flex-wrap gap-y-3" @submit.prevent="rows.reload()">
+        <Form layout="inline" class="flex flex-wrap gap-y-3" @submit.prevent="rows.search()">
           <FormItem :label="t('page.common.keyword')" html-for="resourcesview-field-1">
             <Input id="resourcesview-field-1" v-model:value="query" :maxlength="200" allow-clear />
           </FormItem>

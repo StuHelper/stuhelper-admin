@@ -168,7 +168,7 @@ const todos = useAsync(async (signal) => {
         ),
     },
   ];
-  sources.push({
+  if (capabilities.has('moderation.feedback')) sources.push({
     key: 'feedback',
     to: '/moderation/feedback',
     icon: Mail,

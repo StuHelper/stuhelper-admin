@@ -1,0 +1,17 @@
+{
+  "conflictTitle": "所有権の確認",
+  "reference": "照会番号",
+  "inspectConflict": "番号で照会",
+  "referenceHint": "ユーザーから提供された QQC 照会番号を入力してください。",
+  "requester": "申請したアカウント",
+  "holder": "現在の所有アカウント",
+  "binding": "使用中の連携",
+  "revision": "競合発生時の連携リビジョン",
+  "holderChanged": "使用中だった連携は変更されています。",
+  "loginPresent": "Casdoor に QQ ログイン連携があります。",
+  "loginUnbound": "Casdoor に QQ ログイン連携はありません。",
+  "loginUnavailable": "現在 Casdoor の QQ ログイン状態を確認できません。",
+  "connectReleaseHint": "この操作では StuHelper の QQ Connect 連携を解除します。元のアカウントに Casdoor の QQ ログイン連携が残っている場合、所有者がログインするかアカウントを復旧し、アカウント設定でその連携を解除してから変更してください。",
+  "reasonHint": "解除理由は1行で、{limit}文字以内で入力してください。",
+  "loginMismatch": "QQ Connect の連携と Casdoor の QQ ログイン状態が一致しません。"
+}

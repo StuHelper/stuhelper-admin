@@ -152,7 +152,7 @@ async function legalFixture(page, handlers = {}) {
         key: headers['idempotency-key'],
         ifMatch: headers['if-match'],
       };
-      if (path.endsWith('/preview')) {
+      if (path.endsWith('/preview') || path.endsWith('/publication-preview')) {
         expect(request.key).toBeUndefined();
         state.previews.push(request);
       } else {
@@ -288,7 +288,7 @@ test('legal draft saves, validates and isolates preview, then publishes after co
     common,
     legal: { documents: copy, validation },
   } = labels(info);
-  let savedPreviews = 0;
+  let changed = false;
   const changedDigest = 'b'.repeat(64);
   const newerHtml = '<h1>Service terms with the updated variable</h1>';
   const state = await legalFixture(page, {
@@ -310,25 +310,35 @@ test('legal draft saves, validates and isolates preview, then publishes after co
           },
         });
       }
-      if (request.body === null) savedPreviews += 1;
       return route.fulfill({
-        json:
-          savedPreviews > 2
-            ? {
-                locale: 'zh-CN',
-                title: 'Changed service terms',
-                html: newerHtml,
-                digest: changedDigest,
-              }
-            : {
-                locale: 'zh-CN',
-                title: 'Rendered service terms',
-                html: `${renderedHtml}<script>document.body.dataset.previewRan = 'true'</script>`,
-                digest,
-              },
+        json: {
+          locale: 'zh-CN',
+          title: 'Rendered service terms',
+          html: `${renderedHtml}<script>document.body.dataset.previewRan = 'true'</script>`,
+          digest,
+        },
       });
     },
-    [`POST ${docPath}/publish`]: ({ route, state }) => {
+    [`POST ${docPath}/publication-preview`]: ({ route, state, request }) => {
+      expect(request.body).toBeNull();
+      return route.fulfill({ json: {
+        revision: state.document.revision,
+        effective_date: state.document.effective_date,
+        publication_digest: changed ? changedDigest : digest,
+        locales: termsDraft.available_locales.map((locale) => ({
+          locale,
+          title: 'Rendered service terms',
+          html: changed && locale === 'fr-FR' ? newerHtml : renderedHtml,
+          digest: changed && locale === 'fr-FR' ? changedDigest : digest,
+        })),
+      } });
+    },
+    [`POST ${docPath}/publish`]: ({ route, state, request }) => {
+      if (request.body.publication_digest === digest) {
+        changed = true;
+        return fail(route, 409, 'publication_preview_changed');
+      }
+      expect(request.body.publication_digest).toBe(changedDigest);
       state.document = {
         ...state.document,
         status: 'published',
@@ -404,7 +414,8 @@ test('legal draft saves, validates and isolates preview, then publishes after co
     ),
   ).toBeVisible();
   await expect(button(dialog, copy.confirmPublish)).toBeEnabled();
-  expect(state.previews.at(-1).body).toBeNull();
+  expect(state.previews.at(-1)).toMatchObject({ path: `${docPath}/publication-preview`, body: null });
+  await expect(dialog.locator('#legal-publication-locale option')).toHaveCount(8);
   expect(state.writes).toHaveLength(1);
   await button(dialog, common.cancel).click();
   await expect(dialog).toHaveCount(0);
@@ -416,26 +427,29 @@ test('legal draft saves, validates and isolates preview, then publishes after co
   await expect(
     dialog.getByText(copy.publicationChanged, { exact: true }),
   ).toBeVisible();
+  await dialog.locator('#legal-publication-locale').selectOption('fr-FR');
   await expect(
     frame.getByRole('heading', {
       name: 'Service terms with the updated variable',
     }),
   ).toBeVisible();
-  expect(state.writes).toHaveLength(1);
+  expect(state.writes).toHaveLength(2);
+  expect(state.document.status).toBe('draft');
+  expect(state.writes[1].body.publication_digest).toBe(digest);
   await confirm.click();
   await expect(dialog).toHaveCount(0);
   await expect(
     page.getByText(copy.publishedNotice, { exact: true }),
   ).toBeVisible();
-  expect(state.writes).toHaveLength(2);
-  expect(state.writes[1]).toMatchObject({
+  expect(state.writes).toHaveLength(3);
+  expect(state.writes[2]).toMatchObject({
     method: 'POST',
     path: `${docPath}/publish`,
-    body: { require_reread: false },
+    body: { publication_digest: changedDigest, require_reread: false },
     ifMatch: '"5"',
   });
-  expect(state.writes[1].key).not.toBe(state.writes[0].key);
-  expect(savedPreviews).toBe(4);
+  expect(state.writes[2].key).not.toBe(state.writes[1].key);
+  expect(state.previews.filter(item => item.path.endsWith('/publication-preview'))).toHaveLength(3);
 });
 
 test('legal draft conflict keeps input and uncertain writes replay only the original request', async ({

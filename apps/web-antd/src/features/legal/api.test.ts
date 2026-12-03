@@ -121,7 +121,7 @@ describe('legal administration API', () => {
         url: `${versionPath}/publish`,
         method: 'POST',
         revision: '"7"',
-        run: () => api.publishVersion('terms', '2.0', 7, 'publish-document'),
+        run: () => api.publishVersion('terms', '2.0', 7, { publication_digest: 'a'.repeat(64), require_reread: false }, 'publish-document'),
       },
       {
         url: `${versionPath}/archive`,
@@ -291,7 +291,7 @@ describe('legal administration API', () => {
     input.revision = 9;
     await expect(
       mutation.run('publish', {}, () =>
-        api.publishVersion('terms', '2.0', 9, 'publish'),
+        api.publishVersion('terms', '2.0', 9, { publication_digest: 'a'.repeat(64), require_reread: false }, 'publish'),
       ),
     ).rejects.toMatchObject({ code: 'retry_required' });
     expect(fetcher).toHaveBeenCalledTimes(1);

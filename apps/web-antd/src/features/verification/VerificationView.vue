@@ -10,6 +10,8 @@ import type {
   Suggestion,
 } from './api';
 
+import type { ReadRequest } from '#/shared/composables/async';
+
 import {
   computed,
   getCurrentInstance,
@@ -64,6 +66,7 @@ import { safeExternalUrl } from '#/shared/url';
 
 import { methods, schoolDataSchoolId, useVerification } from './api';
 import CancelPendingRechecks from './CancelPendingRechecks.vue';
+import { loadReviewPictures, type Picture, revokeReviewPictures } from './material-preview';
 import SchoolDataAuthorization from './SchoolDataAuthorization.vue';
 import SchoolSelect from './SchoolSelect.vue';
 
@@ -81,16 +84,6 @@ type Tab =
   | 'reviews'
   | 'suggestions';
 
-interface PreviewItem {
-  id: string;
-  objectUrl?: string;
-  size?: number;
-  tooLarge?: boolean;
-  type: string;
-  url?: string;
-}
-
-const inlinePreviewLimit = 15 * 1024 * 1024;
 const applicationStates: Application['state'][] = ['pending_review', 'supplement_required', 'approved', 'rejected', 'in_progress', 'expired', 'deleted'];
 const presetKeys = ['blurry', 'unregistered', 'mismatch', 'wrongType'] as const;
 
@@ -110,11 +103,11 @@ const schoolId = ref('');
 const tab = ref<Tab>('reviews');
 const stateFilter = ref<'' | Application['state']>('');
 const autoNext = ref(true);
-const readTask = useTask({ onDenied: clearSensitive });
+const readTask = useTask({ onDenied: deniedList });
 const profileRead = useTask({
   onDenied: (cause) => {
     if (cause.status === 403 && cause.code !== 'unauthenticated') studentProfile.value = undefined;
-    else clearSensitive();
+    else deniedList(cause);
   },
 });
 const busy = computed(() => readTask.busy.value || profileRead.busy.value);
@@ -163,7 +156,7 @@ const currentPaged = computed(() => {
 });
 const reviewing = shallowRef<Application>();
 const manual = shallowRef<Schemas['ManualInput']>();
-const pictures = ref<PreviewItem[]>([]);
+const pictures = ref<Picture[]>([]);
 const note = ref('');
 const expiry = ref<string>();
 const credentialId = ref('');
@@ -219,9 +212,7 @@ const stateOptions = computed(() => [
 ]);
 
 function clearPictures() {
-  for (const picture of pictures.value) {
-    if (picture.objectUrl) URL.revokeObjectURL(picture.objectUrl);
-  }
+  revokeReviewPictures(pictures.value);
   pictures.value = [];
 }
 
@@ -231,6 +222,8 @@ function deniedList(cause: ApiError) {
 }
 
 function clearSensitive() {
+  readTask.clear();
+  profileRead.clear();
   applications.clear();
   removals.clear();
   jobs.clear();
@@ -246,14 +239,15 @@ function clearSensitive() {
 }
 
 watch(
-  () => session?.state.value,
-  (state) => {
-    if (state === 'guest') clearSensitive();
+  () => session?.session.value?.profile.id,
+  (id, previous) => {
+    if (previous && id !== previous) clearSensitive();
   },
+  { flush: 'sync' },
 );
 
 async function readAction(
-  work: () => Promise<void>,
+  work: (request: ReadRequest) => Promise<void>,
   keepCredentialOn403 = false,
 ) {
   if (locked.value) return;
@@ -262,7 +256,7 @@ async function readAction(
   write.dismiss();
   const task = keepCredentialOn403 ? profileRead : readTask;
   await task.run(work);
-  error.value = task.error.value;
+  if (task.error.value) error.value = task.error.value;
 }
 
 async function runWrite<B, R>(
@@ -335,39 +329,20 @@ async function load(append = false) {
   }
 }
 
-async function loadReviewTarget(row: Application) {
+async function loadReviewTarget(row: Application, request: ReadRequest) {
   clearPictures();
   const id = encodeURIComponent(row.id);
-  const form = await api.get('ManualInput', `/api/v1/admin/verification/applications/${id}/form`);
-  const materials = await api.list('Material', `/api/v1/verification/applications/${id}/materials`);
-  const items: PreviewItem[] = [];
-  try {
-    for (const material of materials.items) {
-      if (material.size > inlinePreviewLimit) {
-        items.push({ id: material.id, size: material.size, tooLarge: true, type: material.content_type });
-        continue;
-      }
-      try {
-        const blob = await api.material(material.id);
-        if (blob.size > inlinePreviewLimit) {
-          items.push({ id: material.id, size: blob.size, tooLarge: true, type: blob.type });
-        } else {
-          const objectUrl = URL.createObjectURL(blob);
-          items.push({ id: material.id, objectUrl, size: blob.size, type: blob.type, url: objectUrl });
-        }
-      } catch (error_) {
-        if (errorCode(error_) === 'capacity_exceeded') {
-          items.push({ id: material.id, size: material.size, tooLarge: true, type: material.content_type });
-        } else {
-          throw error_;
-        }
-      }
-    }
-  } catch (error_) {
-    for (const item of items) {
-      if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
-    }
-    throw error_;
+  const form = await api.get('ManualInput', `/api/v1/admin/verification/applications/${id}/form`, request.signal);
+  const materials = await api.list('Material', `/api/v1/verification/applications/${id}/materials`, { signal: request.signal });
+  const items = await loadReviewPictures(
+    materials.items.map(({ content_type, id, size }) => ({ id, size, type: content_type })),
+    (id, signal) => api.material(id, signal),
+    request,
+  );
+  if (!items) return;
+  if (!request.isCurrent()) {
+    revokeReviewPictures(items);
+    return;
   }
   reviewing.value = row;
   manual.value = form;
@@ -378,7 +353,7 @@ async function loadReviewTarget(row: Application) {
 
 async function downloadMaterial(id: string, size?: number) {
   const application = reviewing.value;
-  if (application) await readAction(() => api.downloadMaterial(application.id, id, size));
+  if (application) await readAction(({ signal }) => api.downloadMaterial(application.id, id, size, signal));
 }
 function neighbour(step: number) {
   const rows = visibleApplications.value;
@@ -392,7 +367,7 @@ async function moveReview(step: number) {
   await openReview(target);
 }
 async function openReview(row: Application) {
-  await readAction(() => loadReviewTarget(row));
+  await readAction(request => loadReviewTarget(row, request));
 }
 function closeReview() {
   if (locked.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
@@ -434,7 +409,7 @@ async function review(decision: Schemas['ReviewInput']['decision']) {
       notice.value = t('page.common.saved');
       note.value = '';
       if (!autoNext.value) return;
-      await readTask.run(async () => {
+      await readTask.run(async (request) => {
         let next = following;
         if (!next && applications.next.value) {
           await applications.loadMore();
@@ -442,7 +417,7 @@ async function review(decision: Schemas['ReviewInput']['decision']) {
           next = visibleApplications.value.find((item) => item.id !== row.id && item.state === 'pending_review')
             ?? visibleApplications.value.find((item) => item.id !== row.id);
         }
-        if (next) await loadReviewTarget(next);
+        if (next && request.isCurrent()) await loadReviewTarget(next, request);
       });
       if (readTask.error.value) error.value = readTask.error.value;
     },
@@ -501,28 +476,6 @@ async function decideSuggestion(row: Suggestion, approve: boolean) {
   );
 }
 
-async function retryJob(job: Job) {
-  await runWrite(
-    `job:${job.id}:${job.attempts}`,
-    null,
-    (_frozen, key) =>
-      api.write(
-        'Job',
-        `/api/v1/admin/verification/jobs/${encodeURIComponent(job.id)}/retry`,
-        undefined,
-        'POST',
-        undefined,
-        key,
-      ),
-    (updated) => {
-      jobs.items.value = jobs.items.value.map((item) =>
-        item.id === updated.id ? updated : item,
-      );
-      notice.value = t('page.common.saved');
-    },
-  );
-}
-
 async function saveConfig() {
   const body: School = {
     ...config,
@@ -557,14 +510,15 @@ async function saveConfig() {
 }
 
 async function lookupCredential() {
-  await readAction(async () => {
+  await readAction(async ({ signal, isCurrent }) => {
     studentProfile.value = undefined;
     credential.value = undefined;
     note.value = '';
-    credential.value = await api.get(
+    const found = await api.get(
       'Credential',
-      `/api/v1/admin/verification/credentials/${encodeURIComponent(credentialId.value.trim())}`,
+      `/api/v1/admin/verification/credentials/${encodeURIComponent(credentialId.value.trim())}`, signal,
     );
+    if (isCurrent()) credential.value = found;
   });
 }
 
@@ -635,14 +589,15 @@ async function cancelPendingRechecks() {
 async function showProfile(mode: 'basic' | 'document' | 'full' | 'raw') {
   const current = credential.value;
   if (!current) return;
-  await readAction(async () => {
+  await readAction(async ({ signal, isCurrent }) => {
     studentProfile.value = undefined;
     const full = mode === 'full' || mode === 'raw';
     const document = mode === 'document' || mode === 'raw';
-    studentProfile.value = await api.get(
+    const found = await api.get(
       'StudentProfile',
-      `/api/v1/admin/verification/credentials/${encodeURIComponent(current.id)}/profile?full=${full}&document=${document}&raw=${mode === 'raw'}`,
+      `/api/v1/admin/verification/credentials/${encodeURIComponent(current.id)}/profile?full=${full}&document=${document}&raw=${mode === 'raw'}`, signal,
     );
+    if (isCurrent()) studentProfile.value = found;
   }, true);
 }
 
@@ -660,18 +615,22 @@ function profileValue(value: unknown, field: string) {
 }
 
 watch(schoolId, () => {
+  clearSensitive();
   if (write.uncertain.value) return;
-  applications.clear();
   removals.clear();
   jobs.clear();
   if (access.value === 'allowed' && schoolId.value) void load();
 });
 watch(tab, () => {
   if (write.uncertain.value) return;
+  readTask.clear();
+  profileRead.clear();
   if (schoolId.value) void load();
 });
 watch(credentialId, () => {
   if (write.uncertain.value) return;
+  readTask.clear();
+  profileRead.clear();
   credential.value = undefined;
   studentProfile.value = undefined;
 });
@@ -712,7 +671,6 @@ const jobColumns = computed(() => [
     title: t('page.verification.attempts'),
   },
   { key: 'code', title: t('page.verification.resultCode') },
-  { key: 'action', title: t('page.common.operation') },
 ]);
 // Ant Design Vue types table rows as Record<string, any>; each row comes from this page's typed data source.
 function chooseSchool(school: School) {
@@ -1208,25 +1166,14 @@ function chooseSchool(school: School) {
                   {{ label(`page.verification.jobKinds.${record.kind}`) }}
                 </template>
                 <template v-else-if="column.key === 'state'">
-                  <Tag :color="record.state === 'manual' ? 'red' : 'default'">
+                  <Tag :color="record.state === 'failed' ? 'red' : 'default'">
                     {{ label(`page.verification.jobStates.${record.state}`) }}
                   </Tag>
                 </template>
                 <template v-else-if="column.key === 'code'">
                   <span class="font-mono text-xs">{{ record.code }}</span>
                 </template>
-                <template v-else-if="column.key === 'action'">
-                  <Button
-                    v-if="record.state === 'manual'"
-                    type="link"
-                    size="small"
-                    :disabled="locked"
-                    @click="retryJob(record as Job)"
-                  >
-                    {{ t('page.verification.retryJob') }}
-                  </Button>
-                </template>
-              </template>
+</template>
             </Table>
           </TabPane>
           <TabPane

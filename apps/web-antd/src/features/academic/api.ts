@@ -34,6 +34,7 @@ export type Task = Moderation['schemas']['TaskView'];
 export type QueueSummary = Moderation['schemas']['QueueSummary'];
 export type Decision = Moderation['schemas']['Decision'];
 export type Policy = Moderation['schemas']['Policy'];
+export type PolicyPreviewInput = Moderation['schemas']['PolicyPreviewInput'];
 export type PolicyView = Moderation['schemas']['PolicyView'];
 export type BatchRequest = Moderation['schemas']['BatchRequest'];
 export type BatchPreview = Moderation['schemas']['BatchPreview'];
@@ -69,6 +70,7 @@ const parse = {
   task: schemaOf<Task>(moderation, 'TaskView'),
   tasks: schemaOf<Task[]>(moderation, 'TaskView', true),
   taskPage: schemaOf<Moderation['schemas']['TaskPage']>(moderation, 'TaskPage'),
+  policyPreview: schemaOf<Moderation['schemas']['PolicyPreview']>(moderation, 'PolicyPreview'),
   teacherComplaintTarget: schemaOf<Moderation['schemas']['TeacherHomepageComplaintTarget']>(
     moderation,
     'TeacherHomepageComplaintTarget',
@@ -263,11 +265,11 @@ export class AcademicAdminApi {
     );
   }
 
-  previewBatch(body: BatchRequest, key: string) {
+  previewBatch(body: BatchRequest, key: string, signal?: AbortSignal) {
     return this.http.json(
       '/api/v1/moderation/tasks/batch-preview',
       parse.batch,
-      { method: 'POST', body, key },
+      { method: 'POST', body, key, signal },
     );
   }
 
@@ -285,6 +287,10 @@ export class AcademicAdminApi {
       parse.mergePreview,
       { method: 'POST', body, key },
     );
+  }
+
+  previewPolicy(body: PolicyPreviewInput, signal?: AbortSignal) {
+    return this.http.json('/api/v1/moderation/policies/preview', parse.policyPreview, { method: 'POST', body, signal });
   }
 
   /** The school's open-task counts, including waiting tasks per violation category. */

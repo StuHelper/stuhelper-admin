@@ -1,15 +1,26 @@
 import type { Task } from './api';
 
-import { onBeforeUnmount, onMounted, type Ref } from 'vue';
+import { onBeforeUnmount, onMounted, readonly, ref, type Ref } from 'vue';
 
 import { ApiError } from '#/shared/api/errors';
+import { useLatestRequest } from '#/shared/composables/async';
 
 export interface TaskPollOptions {
   fetchTask: (id: string, signal: AbortSignal) => Promise<Task>;
   isPaused: () => boolean;
-  onDenied?: () => void;
+  onDenied?: (error: ApiError) => void;
   onSettled: (task: Task) => Promise<void> | void;
   task: Ref<Task | undefined>;
+}
+
+const maxPolls = 20;
+const interval = 3000;
+
+function temporaryReadFailure(error: unknown) {
+  return error instanceof ApiError && (
+    ['network', 'rate_limited', 'timeout', 'unavailable'].includes(error.code) ||
+    (error.status !== undefined && error.status >= 500)
+  );
 }
 
 /**
@@ -18,51 +29,64 @@ export interface TaskPollOptions {
  */
 export function useTaskPoll(options: TaskPollOptions) {
   let polls = 0;
-  let polling = false;
+  let inFlight: AbortSignal | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
-  const stop = new AbortController();
+  const request = useLatestRequest();
+  const needsRefresh = ref(false);
 
   async function poll() {
     const open = options.task.value;
     if (
-      polling ||
+      inFlight ||
       options.isPaused() ||
       open?.state !== 'decided' ||
-      polls >= 20
+      needsRefresh.value
     ) {
       return;
     }
-    polling = true;
+    const { signal, isCurrent } = request.start();
+    inFlight = signal;
     polls++;
     try {
-      const current = await options.fetchTask(open.id, stop.signal);
-      if (options.task.value?.id !== open.id) return;
+      const current = await options.fetchTask(open.id, signal);
+      if (!isCurrent() || options.task.value !== open) return;
       options.task.value = current;
-      if (current.state !== 'decided') {
-        await options.onSettled(current);
-      }
+      if (current.state === 'decided') {needsRefresh.value = polls === maxPolls;}
+      else {await options.onSettled(current);}
     } catch (error) {
-      polls = 20;
+      if (!isCurrent() || options.task.value !== open) return;
       if (error instanceof ApiError && error.denied) {
-        options.onDenied?.();
+        needsRefresh.value = true;
+        options.onDenied?.(error);
+        return;
       }
+      needsRefresh.value = polls === maxPolls || !temporaryReadFailure(error);
     } finally {
-      polling = false;
+      if (inFlight === signal) inFlight = undefined;
     }
   }
 
+  function resetPolls() {
+    request.clear();
+    inFlight = undefined;
+    needsRefresh.value = false;
+    polls = 0;
+  }
+
   onMounted(() => {
-    timer = setInterval(() => void poll(), 3000);
+    timer = setInterval(() => void poll(), interval);
   });
 
   onBeforeUnmount(() => {
     clearInterval(timer);
-    stop.abort();
   });
 
   return {
-    resetPolls() {
-      polls = 0;
+    needsRefresh: readonly(needsRefresh),
+    resetPolls,
+    refresh() {
+      resetPolls();
+      return poll();
     },
   };
 }

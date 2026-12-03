@@ -7,6 +7,7 @@ import {
   inject,
   onMounted,
   ref,
+  shallowRef,
   watch,
 } from 'vue';
 
@@ -19,6 +20,7 @@ import { ApiError, isDeniedCode } from '#/shared/api/errors';
 import { schemaOf } from '#/shared/api/schema';
 import { useAsync, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
+import { useFormat } from '#/shared/format';
 import { sessionKey, useHttp } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
@@ -26,6 +28,7 @@ import { useErrorText } from '#/shared/ui/messages';
 import contract from '../../../../../contracts/session.openapi.json';
 
 const { t } = useI18n();
+const format = useFormat();
 const http = useHttp();
 const accountJump = useAccountJump();
 const errorText = useErrorText();
@@ -45,7 +48,9 @@ const parseResult = schemaOf<components['schemas']['SessionMutationResult']>(
 
 const interval = ref(30);
 const grace = ref(30);
-const version = ref(0);
+const currentPolicy = shallowRef<components['schemas']['SessionPolicy']>();
+const stale = ref(false);
+const comparing = ref(false);
 const subject = ref('');
 const confirmed = ref(false);
 const prefilled = ref(false);
@@ -71,11 +76,18 @@ const activeError = computed(() => write.error.value || policyLoad.error.value);
 
 useLeaveGuard(() => {
   if (write.uncertain.value) return t('page.common.leaveUncertain');
-  return busy.value ? t('page.common.leaveUnsaved') : '';
+  const saved = currentPolicy.value;
+  const edited = saved && (interval.value !== saved.interval_minutes || grace.value !== saved.grace_minutes);
+  return busy.value || edited ? t('page.common.leaveUnsaved') : '';
 });
 
 function clearSensitive() {
-  version.value = 0;
+  policyLoad.clear();
+  currentPolicy.value = undefined;
+  stale.value = false;
+  comparing.value = false;
+  interval.value = 30;
+  grace.value = 30;
   subject.value = '';
   message.value = '';
   confirmed.value = false;
@@ -94,17 +106,21 @@ async function load() {
   message.value = '';
   await policyLoad.reload();
   const policy = policyLoad.data.value;
-  if (policy) {
+  if (!policy) return;
+  comparing.value = stale.value || comparing.value;
+  stale.value = false;
+  currentPolicy.value = policy;
+  if (!comparing.value) {
     interval.value = policy.interval_minutes;
     grace.value = policy.grace_minutes;
-    version.value = policy.version;
   }
 }
 
 function applyOutcome(kind: 'revoke' | 'save', result: unknown) {
   if (kind === 'save') {
     const policy = result as components['schemas']['SessionPolicy'];
-    version.value = policy.version;
+    currentPolicy.value = policy;
+    comparing.value = false;
     message.value = 'saved';
     return;
   }
@@ -113,14 +129,14 @@ function applyOutcome(kind: 'revoke' | 'save', result: unknown) {
 }
 
 async function save() {
-  if (locked.value || !version.value) return;
+  if (locked.value || !currentPolicy.value || stale.value) return;
   policyLoad.clear();
   message.value = '';
   pendingKind = 'save';
   const body: components['schemas']['SessionPolicyUpdate'] = {
     interval_minutes: interval.value,
     grace_minutes: grace.value,
-    expected_version: version.value,
+    expected_version: currentPolicy.value.version,
   };
   const policy = await write.run('session-policy', body, (frozen, key) =>
     http.json('/api/v1/admin/session-policy', parsePolicy, {
@@ -135,6 +151,7 @@ async function save() {
   } else if (!write.uncertain.value) {
     pendingKind = undefined;
     if (isDeniedCode(write.error.value)) clearSensitive();
+    if (write.error.value === 'session_policy_conflict') stale.value = true;
   }
 }
 
@@ -178,6 +195,7 @@ async function retryWrite() {
   } else if (!write.uncertain.value) {
     pendingKind = undefined;
     if (isDeniedCode(write.error.value)) clearSensitive();
+    if (kind === 'save' && write.error.value === 'session_policy_conflict') stale.value = true;
   }
 }
 
@@ -216,6 +234,23 @@ onMounted(() => {
       </Alert>
       <Alert v-if="message && !busy" type="success" role="status" :message="t(`page.sessionPolicy.${message}`)" />
       <Card :bordered="false">
+        <Alert
+          v-if="comparing && currentPolicy"
+          class="mb-4"
+          type="info"
+          show-icon
+          role="status"
+          :message="t('page.sessionPolicy.currentPolicy')"
+        >
+          <template #description>
+            <dl class="grid grid-cols-[1fr_auto] gap-x-3">
+              <dt>{{ t('page.sessionPolicy.interval') }}</dt>
+              <dd>{{ format.number(currentPolicy.interval_minutes) }}</dd>
+              <dt>{{ t('page.sessionPolicy.grace') }}</dt>
+              <dd>{{ format.number(currentPolicy.grace_minutes) }}</dd>
+            </dl>
+          </template>
+        </Alert>
         <Form layout="vertical" @submit.prevent="save">
           <FormItem :label="t('page.sessionPolicy.interval')" required html-for="session-review">
             <Input
@@ -226,7 +261,7 @@ onMounted(() => {
               max="240"
               step="1"
               required
-              :disabled="locked || !version"
+              :disabled="locked || !currentPolicy"
               @update:value="(val) => { interval = Number(val); }"
             />
           </FormItem>
@@ -239,11 +274,11 @@ onMounted(() => {
               max="240"
               step="1"
               required
-              :disabled="locked || !version"
+              :disabled="locked || !currentPolicy"
               @update:value="(val) => { grace = Number(val); }"
             />
           </FormItem>
-          <Button type="primary" html-type="submit" :loading="write.busy.value && pendingKind === 'save'" :disabled="locked || !version">
+          <Button type="primary" html-type="submit" :loading="write.busy.value && pendingKind === 'save'" :disabled="locked || !currentPolicy || stale">
             {{ t('page.sessionPolicy.save') }}
           </Button>
         </Form>
@@ -257,17 +292,17 @@ onMounted(() => {
               v-model:value="subject"
               :maxlength="256"
               required
-              :disabled="locked || !version"
+              :disabled="locked || !currentPolicy"
               autocomplete="off"
               dir="ltr"
             />
           </FormItem>
           <FormItem>
-            <Checkbox v-model:checked="confirmed" :disabled="locked || !version">
+            <Checkbox v-model:checked="confirmed" :disabled="locked || !currentPolicy">
               {{ t('page.sessionPolicy.confirm') }}
             </Checkbox>
           </FormItem>
-          <Button danger html-type="submit" :loading="write.busy.value && pendingKind === 'revoke'" :disabled="locked || !version || !confirmed || !subject.trim()">
+          <Button danger html-type="submit" :loading="write.busy.value && pendingKind === 'revoke'" :disabled="locked || !currentPolicy || !confirmed || !subject.trim()">
             {{ t('page.sessionPolicy.force') }}
           </Button>
         </Form>

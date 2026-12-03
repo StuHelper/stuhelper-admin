@@ -27,6 +27,7 @@ import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
 import { useAcademicAdmin } from './api';
+import TaskPollNotice from './TaskPollNotice.vue';
 import { useTaskPoll } from './useTaskPoll';
 import { violationCategories } from './violationCategories';
 
@@ -238,6 +239,7 @@ function decided(result: Task) {
           {{ t(`page.teacherHomepage.moderation.${task.decision.action}`) }} ·
           {{ t('page.moderation.decisionNote', { reason: task.decision.reason }) }}
         </p>
+        <TaskPollNotice v-if="task.state === 'decided' && poller.needsRefresh.value" @refresh="poller.refresh" />
         <Form v-if="canDecide" layout="vertical" @submit.prevent="decide">
           <FormItem
             :label="t('page.moderation.action')"

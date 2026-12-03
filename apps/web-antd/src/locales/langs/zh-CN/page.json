@@ -24,7 +24,7 @@
     "verificationGroup": "认证管理",
     "teacherVerification": "教师认证",
     "billingGroup": "账务",
-    "billingRefunds": "退款处理",
+    "billingRefunds": "退款与支付核对",
     "billingAccounts": "账号账务",
     "billingMemberships": "会员套餐",
     "billingConfig": "账务配置",
@@ -41,6 +41,8 @@
     "legalVariables": "法律文件变量"
   },
   "common": {
+    "timeZoneInput": "输入时间采用 {zone}。",
+    "invalidWallTime": "此时间在 {zone} 不存在，请换一个时间。",
     "all": "全部",
     "cancel": "取消",
     "choose": "请选择",
@@ -202,6 +204,8 @@
     "home": "返回工作台"
   },
   "moderation": {
+    "policyPreview": "试运行审核规则",
+    "policyPreviewBlocked": "该示例内容命中拦截规则。",
     "queueTitle": "审核工作台",
     "queueIntro": "处理评价、举报和作者申请。",
     "contentTitle": "内容管理",
@@ -239,6 +243,7 @@
     "decisionApplied": "决定已执行。",
     "decisionNote": "处理说明：{reason}",
     "retryDelivery": "重试执行",
+    "deliveryStatusPending": "执行结果待查。点击刷新重新核对。",
     "objectHistory": "同一内容的处理记录",
     "versions": "历史版本",
     "olderVersions": "查看更早版本",
@@ -283,6 +288,7 @@
     "dimensionName": "维度名称",
     "levelLabel": "第 {level} 级",
     "kind": {
+      "resource": "学习资料",
       "course": "课程评价",
       "mentor": "导师评论",
       "reply": "讨论回复"
@@ -533,7 +539,6 @@
     "changeCount": "{state}（{count}）"
   },
   "resources": {
-    "reviewVersionSuperseded": "本次审核的版本已更替。可查看处理结果。",
     "manageTitle": "资料管理",
     "manageIntro": "在管理范围内查看资料，设置公开、普通下架或安全停用，并为指定用户授予或撤回访问权。",
     "manageDetail": "资料管理详情",
@@ -598,6 +603,7 @@
     "revoke": "撤回授权",
     "revokeConfirm": "撤回这项授权？其他访问来源不受影响。",
     "revoked": "已撤回",
+    "grantExpired": "已到期",
     "active": "有效",
     "categoriesTitle": "分类配置",
     "categoriesIntro": "分类及其字段决定资料的筛选与分组方式。稳定标识在改名后保持不变。",
@@ -664,6 +670,9 @@
     "hidePreview": "收起预览",
     "previewTooLarge": "文件超过 15 MB 内嵌预览上限，请直接下载后核查。",
     "previewUnsupported": "该文件格式暂不支持内嵌预览，请下载后查看。",
+    "previewFailed": "PDF 预览失败，请下载文件核查。",
+    "previewPage": "第 {page} 页，共 {total} 页",
+    "reviewVersionSuperseded": "本次审核的版本已更替。可查看处理结果。",
     "rotateLeft": "向左旋转",
     "rotateRight": "向右旋转",
     "zoomIn": "放大",
@@ -742,12 +751,10 @@
     "jobStates": {
       "pending": "待处理",
       "running": "处理中",
-      "manual": "等待人工处理",
-      "done": "已完成"
+      "failed": "失败"
     },
     "attempts": "尝试次数",
     "resultCode": "结果代码",
-    "retryJob": "按原任务重试",
     "methods": {
       "real_name_identity_check": "实名信息校验",
       "school_sso": "学校账号核验",
@@ -1089,8 +1096,16 @@
       "suspend": "立即停用应用并撤销全部用户授权，旧令牌失效。"
     },
     "approvedScopes": "批准的信息范围",
-    "grantDays": "用户授权期限（天）",
-    "tokenMinutes": "访问令牌有效期（分钟）",
+    "grantSeconds": "用户授权期限（秒）",
+    "tokenSeconds": "访问令牌有效期（秒）",
+    "invalidPolicy": "授权期限须为 60 至 {grantMax} 秒，令牌期限须为 60 至 {tokenMax} 秒且不得超过授权期限，日配额须为 1 至 {quotaMax}。",
+    "overdue": {
+      "title": "逾期回执",
+      "intro": "查看超过期限仍未提交删除或依法保留声明的应用。",
+      "count": "逾期通知数",
+      "oldest": "最早通知时间",
+      "empty": "没有逾期回执。"
+    },
     "dailyQuota": "每日查询配额",
     "noteRequired": "审核说明（必填，开发者可见）",
     "noteOptional": "审核说明（可选，开发者可见）",
@@ -1218,7 +1233,7 @@
       "refunded": "已退款"
     },
     "refunds": {
-      "title": "退款处理",
+      "title": "退款与支付核对",
       "intro": "审核用户提交的充值退款。批准后按原支付渠道退回，或转为人工打款；人工打款完成后登记实际结果。",
       "empty": "当前状态下没有退款。",
       "handle": "处理",
@@ -1302,6 +1317,10 @@
       },
       "refundCommerce": "退款",
       "commerceRefunded": "退款已完成，对应的访问权限或会员期间已撤销。",
+      "revokeMembershipGrant": "撤销免费授予",
+      "membershipGrantRevocationSummary": "撤销后，该订单剩余的会员期间结束，之后的会员期间会提前，时长保持不变。",
+      "confirmGrantRevocation": "确认撤销授予",
+      "membershipGrantRevoked": "免费授予已撤销。",
       "unlockRefundSummary": "资料解锁需要整单退款：{amount}。退款后用户失去这次购买获得的访问权。",
       "membershipRefundSummary": "原价 {amount}。退款会结束该订单剩余的会员期间，之后的会员期间顺延提前。",
       "refundPoints": "退回积分",
@@ -1365,7 +1384,22 @@
       "evidenceHint": "填写渠道工单号、对账单编号等可追溯的编号，不要粘贴支付载荷。",
       "submit": "提交",
       "open": "核实处理",
-      "title": "核实支付结果"
+      "title": "核实支付结果",
+        "late": {
+          "queue": "晚到支付",
+          "title": "核对晚到支付",
+          "intro": "请先核对渠道流水。确认结算会更新本站账本。渠道撤销完成后，可在这里登记结果。",
+          "empty": "当前没有待核对的晚到支付。",
+          "originalState": "原订单状态",
+          "reportedAt": "渠道成功回执收到时间",
+          "reportedAmount": "渠道确认金额",
+          "channelReference": "渠道流水号",
+          "confirm_late_settled": "确认渠道结果并入账",
+          "confirm_late_returned": "登记渠道已撤销资金变动",
+          "submit": "提交核对结果",
+          "settled": "已根据渠道结果入账。",
+          "returned": "已登记渠道撤销结果。"
+        }
     },
     "memberships": {
       "title": "会员套餐",
@@ -1414,8 +1448,8 @@
     "title": "角色授权",
     "intro": "为管理员授予角色及学校、群、业务范围。平台管理员自动拥有全部能力；其他管理员只拥有被授予的能力。每次授予和撤销都要填写原因并记入操作记录。",
     "administrator": "管理员授权",
-    "subject": "管理员账号标识",
-    "subjectHint": "填写管理员在统一身份中的用户标识（subject）。",
+    "subject": "账号键",
+    "subjectHint": "输入完整账号键，或用 {separator} 分隔签发方与账号标识。",
     "platformAdmin": "该账号是平台管理员，自动拥有全部能力和范围，无需授予角色。",
     "noGrants": "该管理员还没有授予的角色。",
     "role": "角色",
@@ -1443,7 +1477,15 @@
     "capabilities": "能力",
     "capabilitiesHint": "输入能力标识后回车，例如 billing.manage。",
     "createRole": "创建角色",
-    "created": "角色已创建。"
+    "created": "角色已创建。",
+    "roleTemplate": {
+      "platform": "平台管理",
+      "school": "学校管理",
+      "moderation": "内容审核",
+      "resources": "资料管理",
+      "groups": "群管理",
+      "finance": "财务管理"
+    }
   },
   "audit": {
     "title": "操作记录",
@@ -1475,7 +1517,10 @@
       "success": "成功",
       "denied": "被拒绝",
       "failed": "失败",
-      "unknown": "结果未知"
+      "unknown": "结果未知",
+      "invalid_request": "请求无效",
+      "unauthenticated": "需要登录",
+      "unavailable": "暂不可用"
     }
   },
   "lookup": {
@@ -1513,7 +1558,6 @@
       "refund_payee": "退款收款"
     },
     "purpose": "查询目的",
-    "purposeHint": "说明为什么需要这些信息，例如对应的工单或申诉编号。目的会写入查询记录。",
     "submit": "查询",
     "incomplete": "以下业务暂未接入查询，结果不完整：{domains}",
     "empty": "没有找到符合条件且有权查看的记录。",
@@ -1523,7 +1567,6 @@
     "changedAt": "变更于 {time}",
     "masked": "已脱敏",
     "any": "全部",
-    "auditPurposeHint": "说明为什么需要查看查询记录。查看本身也会被记录。",
     "auditEmpty": "没有符合条件的查询记录。",
     "auditActor": "操作者",
     "auditCount": "返回 {count} 条",
@@ -1541,7 +1584,33 @@
     "batch": "批量预览",
     "leads": "每行一条线索，最多 20 条，每条最多 256 个字符",
     "partialBatch": "已达到预览上限，请缩小查询范围。",
-    "atLeast": "至少 {count}"
+    "atLeast": "至少 {count}",
+    "kindUnavailable": "当前部署或查询范围暂不支持部分线索类型。",
+    "ticket": "业务工单编号",
+    "ticketHint": "填写已分配的工单编号，例如 OPS-1234。",
+    "channel": "渠道",
+    "purposes": {
+      "support": "用户支持",
+      "moderation": "内容审核",
+      "investigation": "调查核对",
+      "compliance": "合规检查",
+      "batch_preview": "批量预览"
+    },
+    "auditActions": {
+      "query": "执行查询",
+      "query_rejected": "拒绝查询",
+      "audit_query": "读取审计",
+      "audit_rejected": "拒绝审计读取",
+      "provider_query": "提供方查询",
+      "batch_preview": "预览一批线索",
+      "unknown": "未知动作"
+    },
+    "auditChannels": {
+      "admin": "管理端",
+      "bot_private": "机器人私聊",
+      "bot_group": "机器人群聊",
+      "unknown": "未知渠道"
+    }
   },
   "timetable": {
     "title": "学校作息",
@@ -1652,6 +1721,9 @@
       "ai_execute": "执行建议"
     },
     "commandHints": {
+      "unexempt": "移除成员豁免，并按当前条件重新核对资格。",
+      "cancel_action": "取消这个等待执行的操作。",
+      "retry_action": "为这个已确认失败的操作安排一次重试。",
       "recheck": "按当前认证与绑定状态重新判断入群资格。",
       "extend": "在原期限上延长，需要填写原因。",
       "exempt": "不再要求此成员满足资格条件，需要填写原因。",
@@ -1758,7 +1830,8 @@
         "name": "请填写群名称。",
         "grace": "宽限期至少 1 小时。",
         "password": "口令入群需要设置口令。"
-      }
+      },
+      "requireQqConnect": "要求 QQ 互联"
     },
     "backToGroup": "返回群详情"
   },
@@ -1815,9 +1888,16 @@
     "subject": "用户 subject（稳定账号标识）",
     "confirm": "我已核对账号，将撤销该用户的全部本地会话。",
     "force": "强制下线该用户",
-    "revoked": "该用户的全部本地会话已撤销。"
+    "revoked": "该用户的全部本地会话已撤销。",
+    "currentPolicy": "服务端当前策略"
   },
   "feedback": {
+    "assigneeId": "处理人账号标识",
+    "suspiciousFilter": "可疑状态",
+    "notSuspicious": "非可疑",
+    "claim": "认领工单",
+    "unassign": "取消认领",
+    "relatedTaskId": "关联审核任务编号",
     "title": "反馈",
     "description": "统一处理发送到 {address} 的来信。结案材料保存 12 个月。",
     "loading": "加载中…",
@@ -1858,7 +1938,7 @@
   },
   "teacherSites": {
     "title": "教师官网刷新",
-    "intro": "从北航教师主页平台读取教师名单，与授课记录一起决定教师列表显示哪些教师。每月自动增量刷新一次，全量刷新只能在这里手动开始。",
+    "intro": "教师官网采集结合授课记录，供目录标记和人工匹配使用。",
     "marks": "教师标记",
     "eligible": "显示的教师",
     "teaching": "有授课记录",
@@ -1869,7 +1949,7 @@
     "runFull": "全量刷新",
     "fullConfirm": "全量刷新会重新抓取全部教师主页，耗时较长。确定开始吗？",
     "alreadyRunning": "已有刷新正在进行，请等它结束。",
-    "schedule": "自动刷新：每月一次增量刷新。增量刷新读取完整名单，只重新抓取有变化的主页。",
+    "schedule": "自动刷新计划为每月一次增量更新。启用状态由运维管理。",
     "mode": "类型",
     "requestedAt": "开始时间",
     "finishedAt": "结束时间",
@@ -1879,7 +1959,7 @@
     "sites": "官网主页数",
     "failure": "失败原因",
     "noRun": "还没有刷新记录。",
-    "unmatched": "未匹配的官网主页",
+    "unmatched": "本次采集未自动匹配",
     "name": "官网姓名",
     "unit": "官网单位",
     "reason": "原因",
@@ -1955,14 +2035,14 @@
       "assets": "资产核对与清零",
       "sessions": "撤销本地会话",
       "authorizations": "撤回授权与绑定",
-      "content": "公开内容去关联与收藏清理"
+      "content": "解除内容关联并清理个人数据"
     },
     "blockers": {
       "assets_unavailable": "账务资产服务不可用",
       "assets_pending": "仍有余额、退款或未决支付待结清",
       "sessions_unavailable": "会话服务不可用",
       "authorizations_unavailable": "授权或绑定服务不可用",
-      "content_unavailable": "内容或收藏服务不可用",
+      "content_unavailable": "注销的数据处理服务不可用",
       "storage_draining": "存储副本正在迁移。",
       "background_processing": "后台正在处理，稍后可查看进度。"
     },
@@ -1975,7 +2055,9 @@
       "reviews": "评价",
       "resources": "学习资料",
       "favorites": "收藏",
-      "qq-binding": "QQ 绑定"
+      "qq-binding": "QQ 绑定",
+      "legal": "法律文件",
+      "notifications": "站内通知"
     },
     "pointsPolicies": {
       "forfeit_all_points_and_pending_deductions": "正式注销时清零全部积分与待扣记录，不兑换现金或 Ivory"
@@ -1986,6 +2068,9 @@
       "refund_in_progress": "退款处理中",
       "payment_pending_reconciliation": "支付结果待核对"
     }
+  },
+  "closureAudit": {
+    "title": "注销审计"
   },
   "accountJump": {
     "copyAccount": "复制账号标识",
@@ -1998,6 +2083,10 @@
     "recentIssuerHint": "已自动填入本次会话最近查询的签发方。"
   },
   "admissions": {
+    "currentRevision": "当前修订 {value}",
+    "compareDraft": "草稿已保留。请与当前规则比较，核对差异后再保存。",
+    "keepDraftRevision": "保留草稿并继续核对",
+    "replaceDraft": "用当前版本替换草稿",
     "title": "贡献存储准入",
     "help": "普通贡献默认承载公开资料。限定实例的规则优先，收窄级别后系统会修复不合规副本。",
     "rules": "准入规则",
@@ -2255,7 +2344,7 @@
       "changedVariablesHint": "已发布的正文保留发布时的变量值。",
       "publish": "发布",
       "publishTitle": "确认发布 {version}",
-      "publishHint": "生效日期为 {date}（北京时间）。发布后将保存此版本的正文和变量值。",
+      "publishHint": "生效日期为 {date}（北京时间）。发布会保存预览中的八语正文和变量值。",
       "confirmPublish": "确认发布",
       "publishedNotice": "已发布。",
       "archive": "归档",

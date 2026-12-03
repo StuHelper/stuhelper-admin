@@ -19,19 +19,27 @@ export type Result = Schemas['Result'];
 export type BatchPreviewRequest = Schemas['BatchPreviewRequest'];
 export type BatchPreviewResult = Schemas['BatchPreviewResult'];
 export type Audit = Schemas['Audit'];
+export type AuditFilter = Schemas['AuditFilter'];
 export type AuditPage = Schemas['AuditPage'];
+export type Purpose = Schemas['Purpose'];
 export type Domain = Query['domains'][number];
 export type Sensitive = NonNullable<Query['fields']>[number];
 
 const schemas = contract.components.schemas;
 const parse = {
   preview: schemaOf<BatchPreviewResult>(schemas, 'BatchPreviewResult'),
+  capabilities: schemaOf<Schemas['Capabilities']>(schemas, 'Capabilities'),
   audit: schemaOf<AuditPage>(schemas, 'AuditPage'),
   result: schemaOf<Result>(schemas, 'Result'),
 };
 
-export function validPurpose(value: string) {
-  return validates(value.trim(), schemas.Query.properties.purpose, schemas);
+export const purposes = schemas.Purpose.enum;
+export const auditActions = schemas.AuditFilter.properties.action.enum;
+export const auditResults = schemas.AuditFilter.properties.result.enum;
+export const auditChannels = schemas.AuditFilter.properties.channel.enum;
+
+export function validTicketReference(value: string) {
+  return !value.trim() || validates(value.trim(), schemas.TicketReference, schemas);
 }
 
 export const domains: Domain[] = ['profiles', 'verification', 'catalog', 'reviews', 'resources', 'billing', 'groups'];
@@ -47,15 +55,16 @@ export const candidateKey = (candidate: Candidate) => `${candidate.source}:${can
  * next page under the same candidate, so its records join the group already shown.
  */
 export function mergeGroups(shown: CandidateGroup[], page: CandidateGroup[]) {
-  const merged = shown.map((group) => ({ ...group, items: [...group.items] }));
-  for (const group of page) {
-    const existing = merged.find((item) => candidateKey(item.candidate) === candidateKey(group.candidate));
+  const merged = new Map<string, CandidateGroup>();
+  for (const group of [...shown, ...page]) {
+    const key = candidateKey(group.candidate);
+    const existing = merged.get(key);
     if (existing) {
       existing.items.push(...group.items);
       existing.has_more = group.has_more;
-    } else merged.push({ ...group, items: [...group.items] });
+    } else merged.set(key, { ...group, items: [...group.items] });
   }
-  return merged;
+  return [...merged.values()];
 }
 
 /**
@@ -79,17 +88,20 @@ function queryFailure(error: unknown): never {
 export class InformationQuery {
   constructor(private readonly http: Http) {}
 
-  audit(scope: Scope, purpose: string, after: string, signal?: AbortSignal) {
-    return this.http.json('/api/v1/information-query/audit/query', parse.audit, { method: 'POST', body: { scope, purpose, after, limit: pageSize }, signal });
+  audit(body: AuditFilter, signal?: AbortSignal) {
+    return this.http.json('/api/v1/information-query/audit/query', parse.audit, { method: 'POST', body, signal });
   }
 
-  async currentAccount(signal?: AbortSignal) {
-    const response = await this.http.send('/api/v1/information-query/capabilities', { method: 'POST', body: {}, signal });
-    const key = response.headers.get('StuHelper-Account-Key');
-    if (!key) return undefined;
-    const target = parseAccountIdentifier(key);
-    if (!target.issuer || target.principalKey !== key) throw new ApiError('incompatible');
-    return key;
+  capabilities(scope: Scope, signal?: AbortSignal) {
+    return this.http.json('/api/v1/information-query/capabilities', (value, headers) => {
+      const capabilities = parse.capabilities(value);
+      const account = headers.get('StuHelper-Account-Key');
+      if (account) {
+        const target = parseAccountIdentifier(account);
+        if (!target.issuer || target.principalKey !== account) throw new ApiError('incompatible');
+      }
+      return { ...capabilities, account };
+    }, { method: 'POST', body: { scope }, signal });
   }
 
   preview(body: BatchPreviewRequest, signal?: AbortSignal) {

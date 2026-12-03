@@ -51,12 +51,13 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
   let networkLost = true;
   let denied = false;
   const keys = [];
+  const lists = [];
 
   await page.route('**/api/v1/profiles/admin/closures**', async (route) => {
     if (denied)
       return route.fulfill({ status: 403, json: { code: 'forbidden' } });
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const { pathname: path, searchParams } = new URL(request.url());
     if (request.method() === 'POST' && path.endsWith('/process')) {
       keys.push(request.headers()['idempotency-key']);
       if (networkLost) {
@@ -76,7 +77,9 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
     if (path.endsWith(`/${current.id}`)) return route.fulfill({ json: current });
     if (path.endsWith(`/${coolingItem().id}`))
       return route.fulfill({ json: coolingItem() });
-    return route.fulfill({ json: { items: [current, coolingItem()] } });
+    const filter = searchParams.get('state');
+    lists.push(filter);
+    return route.fulfill({ json: { items: [current, coolingItem()].filter(item => !filter || item.state === filter) } });
   });
 
   await page.goto(`${base}/system/closures?lang=${info.project.metadata.locale}`);
@@ -96,6 +99,9 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
   ).toBeDisabled();
   await drawer.locator('.ant-drawer-close').click();
 
+  const stateFilter = page.locator('#closures-state-filter');
+  await page.locator('.ant-select').filter({ has: stateFilter }).locator('.ant-select-selector').click();
+  await page.locator('.ant-select-dropdown:visible').getByTitle(c.states.processing, { exact: true }).click();
   // Post-cooling blocked closure displays steps, skipped modules and resumes with original key on retry.
   await page
     .getByRole('row')
@@ -115,6 +121,10 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
     .getByRole('button', { name: all.common.retryOriginal, exact: true })
     .click();
   await expect(drawer.getByText(c.completedNotice, { exact: true })).toBeVisible();
+  const completedProfile = '00000000-0000-4000-8000-000000000099';
+  await expect(page.getByRole('main').getByRole('row').filter({ hasText: completedProfile })).toHaveCount(0);
+  await expect(drawer.getByText(completedProfile, { exact: true })).toBeVisible();
+  expect(lists.slice(-2)).toEqual(['processing', 'processing']);
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBeTruthy();
   expect(keys[1]).toBe(keys[0]);
