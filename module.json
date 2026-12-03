@@ -126,6 +126,7 @@
     "CAP-01": [
       "tests/e2e/capabilities.spec.mjs#disabled module direct routes never mount business pages",
       "tests/e2e/capabilities.spec.mjs#menus follow deployment capabilities and discovery failure keeps entries",
+      "tests/e2e/capabilities.spec.mjs#the feedback inbox is unavailable when only moderation tasks are enabled",
       "tests/e2e/layout-shell.spec.mjs#disabled module routes set the unavailable document title instead of exposing disabled module names"
     ],
     "OP-01": [
@@ -174,6 +175,8 @@
       "tests/e2e/account-navigation.spec.mjs#lookup jumps to billing in memory without URL query params and remembers the recent issuer",
       "tests/e2e/account-navigation.spec.mjs#refund details jump to QQ binding, roles and session logout according to enabled capabilities",
       "tests/e2e/student-verification.spec.mjs#student verification reviews manual materials and clears private materials immediately on permission revocation",
+      "apps/web-antd/src/features/verification/VerificationView.test.ts#a late material response cannot restore a closed verification review after the session ends",
+      "apps/web-antd/src/features/verification/VerificationView.test.ts#a late teacher material response cannot reopen the review or submit a decision after the session ends",
       "tests/e2e/student-verification.spec.mjs#student credential lookup loads profile scopes on demand and revokes with a note"
     ],
     "CM-19": [

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '#/shared/api/errors';
 import { createSessionStore, sessionKey } from '#/shared/session';
 
+import TeacherView from './TeacherView.vue';
 import VerificationView from './VerificationView.vue';
 
 const routerGuards = vi.hoisted(() => ({
@@ -338,7 +339,23 @@ describe('VerificationView security, revocation cleanup and idempotent locking (
   });
 });
 
-it('a late material response cannot restore a closed verification review after the session ends', async () => {
+async function checkLateMaterialAfterSessionEnds(audience: 'student' | 'teacher') {
+  const teacher = audience === 'teacher';
+  const form = teacher
+    ? {
+        name: 'Fixture teacher applicant',
+        organization: 'Synthetic faculty',
+        email: 'teacher@example.test',
+        material_type: 'staff_card',
+        material_ids: ['capture-1'],
+        disclosures: ['teacher'],
+        revision: 3,
+      }
+    : manualForm;
+  const formPath = `/api/v1/admin/verification/applications/app-1/${teacher ? 'teacher-form' : 'form'}`;
+  const listPath = `/api/v1/admin/verification/schools/buaa/${teacher ? 'teacher-applications' : 'applications'}`;
+  const reviewPath = `/api/v1/admin/verification/applications/app-1/${teacher ? 'teacher-review' : 'review'}`;
+  const reviewWrites: string[] = [];
   let observeMaterial: (signal: AbortSignal | null | undefined) => void;
   let releaseMaterial: (response: Response) => void;
   const materialRequested = new Promise<AbortSignal | null | undefined>(resolve => { observeMaterial = resolve; });
@@ -347,10 +364,6 @@ it('a late material response cannot restore a closed verification review after t
     const path = new URL(String(input), 'http://localhost').pathname;
     switch (path) {
       case '/api/v1/admin/verification/access': { return Response.json({ allowed: true });
-      }
-      case '/api/v1/admin/verification/applications/app-1/form': { return Response.json(manualForm);
-      }
-      case '/api/v1/admin/verification/schools/buaa/applications': { return Response.json([application]);
       }
       case '/api/v1/auth/session': { return Response.json(sessionPayload);
       }
@@ -366,6 +379,14 @@ it('a late material response cannot restore a closed verification review after t
       }
       case '/api/v1/verification/schools': { return Response.json([school]);
       }
+      case formPath: { return Response.json(form);
+      }
+      case listPath: { return Response.json([{ ...application, kind: audience }]);
+      }
+      case reviewPath: {
+        reviewWrites.push(path);
+        return Response.json({ code: 'forbidden' }, { status: 403 });
+      }
       default: { return Response.json({ code: 'not_found' }, { status: 404 });
       }
     }
@@ -375,7 +396,7 @@ it('a late material response cannot restore a closed verification review after t
   await store.reload();
   const mount = document.createElement('div');
   document.body.append(mount);
-  const app = createApp(VerificationView);
+  const app = createApp(teacher ? TeacherView : VerificationView);
   app.provide(sessionKey, store);
   app.mount(mount);
   cleanups.push(() => {
@@ -392,7 +413,21 @@ it('a late material response cannot restore a closed verification review after t
   releaseMaterial!(new Response('fixture', { headers: { 'Content-Type': 'application/pdf' } }));
   await new Promise(resolve => setTimeout(resolve, 20));
   await nextTick();
+
+  const decisionButtons = [...document.querySelectorAll('.ant-drawer button')].filter(
+    button => ['page.verification.approve', 'page.verification.reject', 'page.verification.supplement'].includes(button.textContent?.trim() ?? ''),
+  );
   expect(signal?.aborted).toBe(true);
   expect(makeObjectUrl).not.toHaveBeenCalled();
-  expect(document.body.textContent).not.toContain(manualForm.name);
+  expect(document.body.textContent).not.toContain(form.name);
+  expect(decisionButtons).toHaveLength(0);
+  expect(reviewWrites).toEqual([]);
+}
+
+it('a late material response cannot restore a closed verification review after the session ends', async () => {
+  await checkLateMaterialAfterSessionEnds('student');
+});
+
+it('a late teacher material response cannot reopen the review or submit a decision after the session ends', async () => {
+  await checkLateMaterialAfterSessionEnds('teacher');
 });

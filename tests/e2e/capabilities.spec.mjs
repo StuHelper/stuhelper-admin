@@ -32,19 +32,28 @@ test('menus follow deployment capabilities and discovery failure keeps entries',
   await expect(page.locator('a[href="/qq/groups"]').first()).toBeAttached();
 });
 
-test('the feedback inbox is unavailable when only moderation tasks are enabled', async ({ page }) => {
+test('the feedback inbox is unavailable when only moderation tasks are enabled', async ({ page }, info) => {
+  await page.route('**/api/v1/**', route => route.fulfill({ status: 404, json: { code: 'not_found' } }));
   await schoolSession(page);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ json: { api_version: 1, capabilities: ['moderation.tasks'] } }));
-  const calls = [];
-  page.on('request', (request) => {
-    if (new URL(request.url()).pathname.startsWith('/api/v1/moderation/feedback')) calls.push(request.url());
+  await page.route(/\/api\/v1\/moderation\/tasks(?:\/page)?(?:\?|$)/, route => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ json: path.endsWith('/page') ? { items: [], next_cursor: '' } : [] });
   });
-  await page.goto(base);
-  await expect(page.locator('main h1')).toBeVisible();
-  await page.goto(`${base}/moderation/queue`);
+  const calls = [];
+  await page.route('**/api/v1/moderation/feedback**', route => {
+    calls.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 404, json: { code: 'not_found' } });
+  });
+  const locale = info.project.metadata.locale;
+  await page.goto(`${base}/?lang=${locale}`);
+  await expect(page.locator('main a[href="/moderation/queue"]').first()).toBeVisible();
+  await expect.soft(page.locator('main a[href="/moderation/feedback"]')).toHaveCount(0);
+  await page.goto(`${base}/moderation/queue?lang=${locale}`);
   await expect(page.locator('a[href="/moderation/queue"]')).toBeAttached();
-  await expect(page.locator('a[href="/moderation/feedback"]')).toHaveCount(0);
-  await page.goto(`${base}/moderation/feedback`);
-  await expect(page.locator('.ant-result-info')).toBeVisible();
+  await expect.soft(page.locator('a[href="/moderation/feedback"]')).toHaveCount(0);
+  await page.goto(`${base}/moderation/feedback?lang=${locale}`);
+  await expect.soft(page.locator('.ant-result-info')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar-EG' ? 'rtl' : 'ltr');
   expect(calls).toEqual([]);
 });
