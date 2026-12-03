@@ -1,78 +1,106 @@
-import { getCurrentInstance, inject, onMounted, onScopeDispose, readonly, shallowRef } from 'vue';
+import { inject, onMounted, onScopeDispose, readonly, shallowRef } from 'vue';
 
-import { type Candidates, contributionAPI, ContributionError, type Operation, type Page, type Policy, type Statistics } from '#/api/contribution';
+import {
+  contributionAPI,
+  ContributionError,
+  type Operation,
+  type Page,
+} from '#/api/contribution';
 import { useHostFetch } from '#/shared/api/transport';
+import { useLatestRequest } from '#/shared/composables/async';
 import { sessionKey } from '#/shared/session';
 
-export function useContributions(admin = false, api = contributionAPI(useHostFetch())) {
-  const session = getCurrentInstance() ? inject(sessionKey, undefined) : undefined;
+type Retry = Extract<Operation, { kind: 'retry' }>;
+
+export function useContributions(
+  api: Pick<ReturnType<typeof contributionAPI>, 'execute' | 'list'> = contributionAPI(useHostFetch()),
+) {
+  const session = inject(sessionKey, undefined);
+  const read = useLatestRequest();
+  const write = useLatestRequest();
   const data = shallowRef<null | Page>(null);
-  const options = shallowRef<Candidates | null>(null);
-  const policy = shallowRef<null | Policy>(null);
-  const statistics = shallowRef<null | Statistics>(null);
-  const completed = shallowRef(false); const loading = shallowRef(false); const sending = shallowRef(false); const uncertain = shallowRef(false);
+  const pending = shallowRef<null | Retry>(null);
   const error = shallowRef<ContributionError['code'] | null>(null);
-  const publicError = shallowRef<ContributionError['code'] | null>(null);
-  const pending = shallowRef<null | Operation>(null);
-  let command: AbortController | undefined, current: AbortController | undefined;
-  let cursor = ''; let disposed = false; let optionCursor = '';
-  async function reload(after = cursor, candidatesAfter = optionCursor) {
-    if (pending.value || sending.value || disposed) return;
-    current?.abort();
-    const controller = new AbortController(); current = controller;
-    const timeout = setTimeout(() => controller.abort(), 10_000);
-    const fresh = () => !disposed && current === controller;
-    loading.value = true; data.value = null; options.value = null; error.value = null;
-    policy.value = null; statistics.value = null; publicError.value = null;
-    // Public policy/statistics may remain available when private authorization fails.
-    const publicRead = admin ? Promise.resolve() : (async () => {
-      try {
-        const [p, s] = await Promise.all([api.policy(controller.signal), api.statistics(controller.signal)]);
-        if (controller.signal.aborted) throw new ContributionError('network');
-        if (fresh()) { policy.value = p; statistics.value = s; }
-      } catch (error_) { if (fresh()) publicError.value = error_ instanceof ContributionError ? error_.code : 'network'; }
-    })();
+  const completed = shallowRef(false);
+  const loading = shallowRef(false);
+  const sending = shallowRef(false);
+  const uncertain = shallowRef(false);
+  let cursor = '';
+
+  async function reload(after = cursor) {
+    if (pending.value || sending.value) return;
+    const request = read.start();
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
+    loading.value = true;
+    data.value = null;
+    error.value = null;
     try {
-      const [page, candidates] = await Promise.all([api.list(controller.signal, after, admin), admin ? Promise.resolve(null) : api.options(controller.signal, candidatesAfter)]);
-      if (controller.signal.aborted) throw new ContributionError('network');
-      if (fresh()) { data.value = page; options.value = candidates; cursor = after; optionCursor = candidatesAfter; }
+      const page = await api.list(signal, after, true);
+      signal.throwIfAborted();
+      if (!request.isCurrent()) return;
+      data.value = page;
+      cursor = after;
     } catch (error_) {
-      if (fresh()) {
-        error.value = error_ instanceof ContributionError ? error_.code : 'network';
-        if (error.value === 'unauthenticated') session?.invalidate();
-      }
+      if (!request.isCurrent()) return;
+      error.value = error_ instanceof ContributionError ? error_.code : 'network';
+      if (error.value === 'unauthenticated') session?.invalidate();
+    } finally {
+      if (request.isCurrent()) loading.value = false;
     }
-    finally { await publicRead; clearTimeout(timeout); if (fresh()) loading.value = false; }
   }
-  function prepare(operation: Operation) {
-    if (!data.value || pending.value || loading.value || disposed) return;
-    // Snapshot the body so editing a form cannot change an idempotent retry.
-    pending.value = structuredClone(operation); completed.value = false; error.value = null;
+
+  function prepare(id: string, revision: number) {
+    if (!data.value || pending.value || loading.value) return;
+    pending.value = { kind: 'retry', id, body: { revision }, key: crypto.randomUUID() };
+    completed.value = false;
+    error.value = null;
   }
-  function cancel() { if (!sending.value && !uncertain.value) pending.value = null; }
+
+  function cancel() {
+    if (!sending.value && !uncertain.value) pending.value = null;
+  }
+
   async function submit() {
-    if (!pending.value || sending.value || disposed) return;
-    const controller = new AbortController(); const operation = pending.value; command = controller;
-    const timeout = setTimeout(() => controller.abort(), 10_000);
-    sending.value = true; error.value = null;
-    let refresh = false;
+    const operation = pending.value;
+    if (!operation || sending.value) return;
+    const request = write.start();
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
+    sending.value = true;
+    error.value = null;
     try {
-      await api.execute(operation, controller.signal);
-      if (controller.signal.aborted) throw new ContributionError('network', true);
-      if (disposed) return;
-      pending.value = null; uncertain.value = false; completed.value = true; refresh = true;
+      await api.execute(operation, signal);
+      signal.throwIfAborted();
+      if (!request.isCurrent()) return;
+      pending.value = null;
+      uncertain.value = false;
+      completed.value = true;
     } catch (error_) {
-      if (disposed) return;
+      if (!request.isCurrent()) return;
       const failure = error_ instanceof ContributionError ? error_ : new ContributionError('network', true);
-      error.value = failure.code; uncertain.value = failure.uncertain;
+      error.value = failure.code;
+      uncertain.value = failure.uncertain;
       if (!failure.uncertain) pending.value = null;
+      if (failure.code === 'unauthenticated' || failure.code === 'forbidden') {
+        read.clear();
+        data.value = null;
+      }
       if (failure.code === 'unauthenticated') session?.invalidate();
-      if (failure.code === 'unauthenticated' || failure.code === 'forbidden') { current?.abort(); current = undefined; data.value = null; options.value = null; }
-    } finally { clearTimeout(timeout); sending.value = false; command = undefined; }
-    if (refresh) await reload('', '');
+    } finally {
+      if (request.isCurrent()) sending.value = false;
+    }
+    if (completed.value) await reload('');
   }
+
   onMounted(() => reload());
-  onScopeDispose(() => { disposed = true; current?.abort(); command?.abort(); data.value = null; options.value = null; pending.value = null; });
-  return { data: readonly(data), options: readonly(options), policy: readonly(policy), statistics: readonly(statistics), loading: readonly(loading), sending: readonly(sending), error: readonly(error), publicError: readonly(publicError), pending: readonly(pending), uncertain: readonly(uncertain), completed: readonly(completed), reload, prepare, cancel, submit,
-    next: () => reload(data.value?.next_cursor), nextOptions: () => reload(cursor, options.value?.next_cursor), first: () => reload('', '') };
+  onScopeDispose(() => {
+    data.value = null;
+    pending.value = null;
+  });
+
+  return {
+    data: readonly(data), loading: readonly(loading), sending: readonly(sending),
+    error: readonly(error), pending: readonly(pending), uncertain: readonly(uncertain),
+    completed: readonly(completed), reload, prepare, cancel, submit,
+    next: () => reload(data.value?.next_cursor), first: () => reload(''),
+  };
 }

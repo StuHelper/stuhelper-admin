@@ -26,8 +26,8 @@ describe('shared host transport', () => {
     let custody: ReturnType<typeof useCustody> | undefined;
     let contributions: ReturnType<typeof useContributions> | undefined;
     const app = createApp({ setup() {
-      custody = useCustody(true);
-      contributions = useContributions(true);
+      custody = useCustody();
+      contributions = useContributions();
       return () => h('div');
     } }).provide(hostFetchKey, fetcher);
     app.mount(document.createElement('div'));

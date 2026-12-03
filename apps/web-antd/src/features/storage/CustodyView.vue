@@ -20,7 +20,7 @@ import { useCustody } from './useCustody';
 const { t, te } = useI18n();
 const format = useFormat();
 const errorText = useErrorText();
-const { data, loading, sending, error, recovery, reload, resume, recover } = useCustody(true);
+const { data, loading, sending, error, recovery, reload, resume, recover } = useCustody();
 const locked = computed(() => loading.value || sending.value || !!recovery.value);
 useLeaveGuard(() => (recovery.value ? t('page.common.leaveUncertain') : (sending.value ? t('page.common.leaveUnsaved') : '')));
 const label = (key: string) => (te(key) ? t(key) : t('page.contribution.unknown'));
