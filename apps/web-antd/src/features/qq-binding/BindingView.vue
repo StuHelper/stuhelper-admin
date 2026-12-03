@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { Part, Status } from './api';
+import type { NumberSettings, Part, Status } from './api';
 
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Form, FormItem, Input, List, ListItem, Modal, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Form, FormItem, Input, List, ListItem, Modal, Radio, RadioGroup, Tag } from 'ant-design-vue';
 
 import { useAccountJump } from '#/shared/account-jump';
 import { errorCode } from '#/shared/api/errors';
@@ -41,11 +41,49 @@ const lookupConflict = () => {
 
 onMounted(() => {
   const jumped = accountJump.consume('qqBinding');
+  void loadSettings();
   if (jumped) {
     owner.value = jumped.principalKey;
     prefilled.value = true;
   }
 });
+
+const settings = shallowRef<NumberSettings>();
+const selectedMode = ref<NumberSettings['number_mode']>('code');
+const settingsLoading = ref(false);
+const settingsError = ref('');
+const settingsSaved = ref(false);
+const writeSettings = useMutation();
+async function loadSettings() {
+  settingsLoading.value = true;
+  settingsError.value = '';
+  try {
+    settings.value = await api.settings();
+    selectedMode.value = settings.value.number_mode;
+  } catch (error) {
+    settingsError.value = errorCode(error);
+  } finally {
+    settingsLoading.value = false;
+  }
+}
+async function saveSettings() {
+  const current = settings.value;
+  if (!current) return;
+  settingsSaved.value = false;
+  const submitted = { number_mode: selectedMode.value, revision: current.revision };
+  const result = writeSettings.uncertain.value ? await writeSettings.retry() : await writeSettings.run('qq-number-mode', submitted, (value, key) => api.setSettings(value, key));
+  if (result) {
+    settings.value = result as NumberSettings;
+    selectedMode.value = settings.value.number_mode;
+    settingsSaved.value = true;
+  } else if (writeSettings.error.value === 'qq_binding_revision_conflict') {
+    await loadSettings();
+  }
+}
+
+function canRelease(current: Status, part: Part) {
+  return current[part].bound || (part === 'connect' && current.connect_login === 'reauthorize');
+}
 
 async function lookup() {
   const key = owner.value.trim();
@@ -118,7 +156,11 @@ watch(session.state, (state, prev) => {
     conflict.clear();
   }
 });
-useLeaveGuard(() => (release.uncertain.value ? t('page.common.leaveUncertain') : ((releasing.value && reason.value) || release.busy.value ? t('page.common.leaveUnsaved') : '')));
+useLeaveGuard(() => {
+  if (writeSettings.uncertain.value || release.uncertain.value) return t('page.common.leaveUncertain');
+  if (writeSettings.busy.value || release.busy.value || (releasing.value && reason.value)) return t('page.common.leaveUnsaved');
+  return '';
+});
 function startRelease(part: Part) {
   releasing.value = part;
   reason.value = '';
@@ -129,7 +171,7 @@ async function confirmRelease() {
   const part = releasing.value;
   const current = status.value;
   const target = shown.value;
-  if (!part || !current?.[part].bound || !validReason.value || !target) return;
+  if (!part || !current || !canRelease(current, part) || !validReason.value || !target) return;
   const body = { kind: part, revision: current[part].revision, reason: reason.value };
   const result = await release.run(`release:${target}:${part}:${body.revision}`, body, (value, key) => api.release(target, value, key));
   if (result && shown.value === target) released(part, result);
@@ -141,7 +183,7 @@ async function retry() {
   if (part && result && shown.value === target) released(part, result as Status);
 }
 function released(part: Part, result: Status) {
-  status.value = result;
+  status.value = { ...result, connect_login: result.connect_login ?? status.value?.connect_login };
   conflict.clear();
   releasing.value = undefined;
   comparing.value = false;
@@ -182,6 +224,20 @@ function cancelRelease() {
 <template>
   <AdminPage :title="t('page.qqBinding.title')" :description="t('page.qqBinding.intro')">
     <div class="flex flex-col gap-4">
+      <Card :bordered="false" :title="t('page.qqBinding.numberMode')" :loading="settingsLoading">
+        <Alert v-if="settingsError" type="error" show-icon role="alert" :message="errorText(settingsError)" />
+        <Form v-if="settings" layout="vertical" @submit.prevent="saveSettings">
+          <FormItem>
+            <RadioGroup :aria-label="t('page.qqBinding.numberMode')" v-model:value="selectedMode" :disabled="writeSettings.busy.value || writeSettings.uncertain.value">
+              <Radio value="code">{{ t('page.qqBinding.modeCode') }}</Radio>
+              <Radio value="manual">{{ t('page.qqBinding.modeManual') }}</Radio>
+            </RadioGroup>
+          </FormItem>
+          <MutationAlert :busy="writeSettings.busy.value" :error="writeSettings.error.value" :uncertain="writeSettings.uncertain.value" @retry="saveSettings" />
+          <Button type="primary" html-type="submit" :loading="writeSettings.busy.value" :disabled="selectedMode === settings.number_mode || writeSettings.uncertain.value">{{ t('page.qqBinding.saveMode') }}</Button>
+          <Alert v-if="settingsSaved" class="mt-4" type="success" show-icon role="status" :message="t('page.qqBinding.modeSaved')" />
+        </Form>
+      </Card>
       <Card :bordered="false">
         <Alert v-if="prefilled" class="mb-4" type="info" show-icon closable :message="t('page.accountJump.prefilledHint')" @close="prefilled = false" />
         <Form layout="vertical" class="max-w-2xl" @submit.prevent="lookup">
@@ -203,7 +259,7 @@ function cancelRelease() {
                 <span class="font-medium">{{ t(`page.qqBinding.parts.${item}`) }}</span>
                 <span class="flex items-center gap-2">
                   <Tag :color="status[item as Part].bound ? 'green' : undefined">{{ t(status[item as Part].bound ? 'page.qqBinding.bound' : 'page.qqBinding.unbound') }}</Tag>
-                  <Button v-if="status[item as Part].bound" danger size="small" :disabled="locked" @click="startRelease(item as Part)">{{ t('page.qqBinding.release') }}</Button>
+                  <Button v-if="canRelease(status, item as Part)" danger size="small" :disabled="locked" @click="startRelease(item as Part)">{{ t('page.qqBinding.release') }}</Button>
                 </span>
               </div>
             </ListItem>
@@ -249,7 +305,7 @@ function cancelRelease() {
         </FormItem>
         <MutationAlert :busy="release.busy.value" :error="release.error.value" :uncertain="release.uncertain.value" @retry="retry" />
         <div class="mt-4 flex flex-wrap gap-2">
-          <Button v-if="status && releasing && status[releasing].bound" danger type="primary" html-type="submit" :loading="release.busy.value" :disabled="!validReason || release.uncertain.value">{{ t('page.qqBinding.confirmRelease') }}</Button>
+          <Button v-if="status && releasing && canRelease(status, releasing)" danger type="primary" html-type="submit" :loading="release.busy.value" :disabled="!validReason || release.uncertain.value">{{ t('page.qqBinding.confirmRelease') }}</Button>
           <Button :disabled="locked" @click="cancelRelease">{{ t('page.common.cancel') }}</Button>
           <Button v-if="release.error.value === 'qq_binding_revision_conflict'" :disabled="locked" @click="reloadCompare">{{ t('page.common.reloadCompare') }}</Button>
         </div>

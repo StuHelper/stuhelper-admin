@@ -1139,27 +1139,31 @@
   },
   "qqBinding": {
     "title": "Liaison QQ",
-    "intro": "Consultez les trois éléments de liaison QQ d’un compte et libérez-en un si nécessaire. Chaque consultation est journalisée.",
+    "intro": "Consultez QQ Connect et le numéro QQ liés. Les administrateurs peuvent les dissocier après examen de la demande.",
     "owner": "Clé de compte",
     "ownerHint": "Saisissez la clé de compte du serveur (émetteur et identifiant encodés), copiée depuis les enregistrements du compte.",
     "lookup": "Consulter",
     "result": "État de la liaison",
-    "complete": "Les trois éléments sont liés.",
+    "complete": "Les deux associations sont terminées.",
     "incomplete": "La liaison QQ est incomplète.",
     "number": "Numéro QQ lié (masqué) : {number}",
     "bound": "Lié",
     "unbound": "Non lié",
-    "release": "Libérer",
-    "releaseTitle": "Libérer {part}",
-    "releaseHint": "La liaison QQ du compte devient aussitôt incomplète ; les deux autres éléments sont conservés. L’utilisateur peut lier à nouveau.",
-    "reason": "Motif",
-    "confirmRelease": "Confirmer la libération",
-    "released": "{part} a été libéré.",
+    "release": "Dissocier",
+    "releaseTitle": "Dissocier {part}",
+    "releaseHint": "Dissocier QQ Connect supprime également la connexion à ce compte par QQ.",
+    "reason": "Motif de la dissociation",
+    "confirmRelease": "Confirmer la dissociation",
+    "released": "{part} a été dissocié.",
     "parts": {
-      "onebot": "Bot OneBot",
-      "connect": "Connexion QQ",
-      "official": "Bot QQ officiel"
-    }
+      "onebot": "Numéro QQ",
+      "connect": "Connexion QQ"
+    },
+    "numberMode": "Méthode d’association du numéro QQ",
+    "modeCode": "Code par message privé",
+    "modeManual": "Saisie manuelle du numéro QQ",
+    "saveMode": "Enregistrer la méthode",
+    "modeSaved": "Méthode enregistrée."
   },
   "teacherVerification": {
     "title": "Vérification enseignant",

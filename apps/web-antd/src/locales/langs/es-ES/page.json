@@ -1139,27 +1139,31 @@
   },
   "qqBinding": {
     "title": "Vinculación con QQ",
-    "intro": "Consulta las tres partes de la vinculación con QQ de una cuenta y libera una si hace falta. Cada consulta queda auditada.",
+    "intro": "Consulta las vinculaciones de QQ Connect y del número QQ. El administrador puede desvincularlas tras revisar una solicitud.",
     "owner": "Clave de cuenta",
     "ownerHint": "Introduce la clave de cuenta del servidor (emisor e ID de usuario codificados), copiada de los registros de la cuenta.",
     "lookup": "Consultar",
     "result": "Estado de la vinculación",
-    "complete": "Las tres partes están vinculadas.",
+    "complete": "Ambas vinculaciones están completas.",
     "incomplete": "La vinculación con QQ está incompleta.",
     "number": "Número de QQ vinculado (oculto): {number}",
     "bound": "Vinculado",
     "unbound": "No vinculado",
-    "release": "Liberar",
-    "releaseTitle": "Liberar {part}",
-    "releaseHint": "La vinculación con QQ de la cuenta queda incompleta al instante; las otras dos partes se mantienen. El usuario puede volver a vincular.",
-    "reason": "Motivo",
-    "confirmRelease": "Confirmar liberación",
-    "released": "Se liberó {part}.",
+    "release": "Desvincular",
+    "releaseTitle": "Desvincular {part}",
+    "releaseHint": "Al desvincular QQ Connect se elimina también el inicio de sesión con QQ.",
+    "reason": "Motivo de la desvinculación",
+    "confirmRelease": "Confirmar desvinculación",
+    "released": "Se ha desvinculado {part}.",
     "parts": {
-      "onebot": "Bot OneBot",
-      "connect": "Conexión QQ",
-      "official": "Bot oficial de QQ"
-    }
+      "onebot": "Número QQ",
+      "connect": "Conexión QQ"
+    },
+    "numberMode": "Método para vincular el número QQ",
+    "modeCode": "Código por mensaje privado",
+    "modeManual": "Introducción manual del número QQ",
+    "saveMode": "Guardar método",
+    "modeSaved": "Método guardado."
   },
   "teacherVerification": {
     "title": "Verificación docente",
