@@ -302,6 +302,7 @@
       "appeal": "Réexamen de décision"
     },
     "taskState": {
+      "cancelled": "Retirée",
       "waiting": "En attente",
       "decided": "Décision à appliquer",
       "applied": "Traité",
@@ -532,6 +533,7 @@
     "changeCount": "{state} : {count}"
   },
   "resources": {
+    "reviewVersionSuperseded": "La version examinée a été remplacée. Le résultat de la révision reste disponible.",
     "manageTitle": "Gestion des ressources",
     "manageIntro": "Consultez les ressources de votre périmètre, publiez, retirez ou bloquez-les, et gérez les accès individuels.",
     "manageDetail": "Détails de la ressource",
@@ -539,6 +541,7 @@
     "reviewIntro": "Validez premiers dépôts, corrections et nouvelles versions. Les versions publiées restent disponibles.",
     "reviewDetail": "Détails de la validation",
     "reviewActions": {
+      "reject": "Refuser la publication",
       "publish": "Approuver et publier",
       "hide": "Bloquer pour sécurité",
       "restore": "Rétablir la publication",

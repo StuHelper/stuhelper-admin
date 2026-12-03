@@ -302,6 +302,7 @@
       "appeal": "处置复核"
     },
     "taskState": {
+      "cancelled": "已撤回",
       "waiting": "待处理",
       "decided": "决定待执行",
       "applied": "已处理",
@@ -532,6 +533,7 @@
     "changeCount": "{state}（{count}）"
   },
   "resources": {
+    "reviewVersionSuperseded": "本次审核的版本已更替。可查看处理结果。",
     "manageTitle": "资料管理",
     "manageIntro": "在管理范围内查看资料，设置公开、普通下架或安全停用，并为指定用户授予或撤回访问权。",
     "manageDetail": "资料管理详情",
@@ -539,6 +541,7 @@
     "reviewIntro": "审核首次上传、信息更正和新文件版本。审核期间已发布版本继续可用。",
     "reviewDetail": "审核详情",
     "reviewActions": {
+      "reject": "驳回发布",
       "publish": "通过并发布",
       "hide": "安全屏蔽",
       "restore": "恢复发布",

@@ -162,19 +162,17 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
           if (termOutage) return Response.json({ code: 'unavailable' }, { status: 503 });
           return Response.json({ items: termsEmpty ? [] : [], next: '' });
         }
-      if (path === '/api/v1/moderation/tasks') {
+      if (path === '/api/v1/moderation/tasks/page') {
         const contentKind = url.searchParams.get('content_kind') ?? '';
         const after = url.searchParams.get('after') ?? '';
         if (contentKind === 'resource') {
-          return Response.json([makeTask('rt-1', 'resource', reviewTaskState)]);
+          return Response.json({ items: [makeTask('rt-1', 'resource', reviewTaskState)], next_cursor: '' });
         }
-        // First page: 20 resource tasks; second page: 1 review task!
         if (!after) {
-          return Response.json(
-            Array.from({ length: 20 }, (_, i) => makeTask(`t-${i + 1}`, 'resource')),
-          );
+          return Response.json({ items: [makeTask('t-1', 'resource')], next_cursor: 't1.next-review-page' });
         }
-        return Response.json([makeTask('t-21', 'review')]);
+        expect(after).toBe('t1.next-review-page');
+        return Response.json({ items: [makeTask('t-21', 'review')], next_cursor: '' });
       }
       if (path === '/api/v1/moderation/tasks/rt-1') {
         return Response.json(makeTask('rt-1', 'resource', reviewTaskState));
@@ -323,7 +321,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
       root.remove();
     });
 
-    // A-09: ModerationView queue auto-advances past 20 filtered resource tasks to reach t-21
+    // A-09: ModerationView follows the server cursor after a filtered page.
     await vi.waitFor(() => {
       expect(root.textContent).toContain('page.moderation.ruleReview');
     });

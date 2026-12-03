@@ -7,7 +7,7 @@ const fixture=()=>({id:'case-one',sender:'sender@example.test',subject:'Syntheti
 test.beforeEach(async({page})=>{await schoolSession(page);await page.route('**/api/v1/system/capabilities',route=>route.fulfill({json:{api_version:1,capabilities:['moderation.tasks']}}));});
 test('feedback preserves pending writes and reply identity across retry',async({page},info)=>{
  const text=JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,'utf8')).feedback;
- let message=fixture();const replyKeys=[];let outage=true;
+ let message=fixture();const replyKeys=[];let outage=true;const operations=[];
  await page.route('**/api/v1/moderation/feedback**',async route=>{
   const request=route.request();const path=new URL(request.url()).pathname;
   if(path.endsWith('/attachments/one'))return route.fulfill({body:'proof',headers:{'content-type':'application/octet-stream'}});
@@ -16,7 +16,12 @@ test('feedback preserves pending writes and reply identity across retry',async({
    if(outage){outage=false;return route.fulfill({status:503,json:{code:'unavailable'}})}
    const reply={id:'reply-one',body:request.postDataJSON().body,actor:'operator',state:'unknown',created_at:'2026-11-15T01:00:00Z'};message.replies=[reply];return route.fulfill({json:reply});
   }
-  if(request.method()==='PATCH'){message={...message,...request.postDataJSON(),revision:message.revision+1,assignee:'operator'};return route.fulfill({json:message});}
+  if(request.method()==='PATCH'){
+   operations.push('save');
+   message={...message,...request.postDataJSON(),revision:message.revision+1,assignee:'operator'};
+   return route.fulfill({json:{id:message.id,revision:message.revision,state:message.state}});
+  }
+  if(path.endsWith('/case-one'))operations.push('read');
   return route.fulfill({json:path.endsWith('/case-one')?message:{items:[message],next_cursor:''}});
  });
  await page.goto(`${base}/moderation/feedback?lang=${info.project.metadata.locale}`);
@@ -28,6 +33,7 @@ test('feedback preserves pending writes and reply identity across retry',async({
  await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').getByTitle(text.processing,{exact:true}).click();
  await page.getByRole('button',{name:text.save,exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:text.saved})).toBeVisible();
+ expect(operations).toEqual(['read','save','read']);
  await page.getByLabel(text.reply,{exact:true}).fill('Synthetic reply');
  await page.getByRole('button',{name:text.send,exact:true}).click();
  await expect(page.getByRole('alert')).toBeVisible();
@@ -109,7 +115,10 @@ test('feedback opens and updates a detail whose escaped replies exceed the defau
   let message = { ...fixture(), replies: Array.from({ length: 40 }, (_, index) => ({ id: `reply-${index}`, body: replyBody, actor: 'operator', state: 'sent', created_at: '2026-11-15T01:00:00Z' })) };
   await page.route('**/api/v1/moderation/feedback**', async route => {
     const request = route.request();
-    if (request.method() === 'PATCH') message = { ...message, ...request.postDataJSON(), revision: message.revision + 1 };
+    if (request.method() === 'PATCH') {
+      message = { ...message, ...request.postDataJSON(), revision: message.revision + 1 };
+      return route.fulfill({ json: { id: message.id, revision: message.revision, state: message.state } });
+    }
     const detail = new URL(request.url()).pathname.endsWith('/case-one');
     const value = detail ? message : { items: [{ ...message, body: '', replies: [], attachments: [] }], next_cursor: '' };
     const body = JSON.stringify(value).replaceAll('<', String.raw`\u003c`);
