@@ -1,8 +1,8 @@
 import type { components } from '#/api/verification.gen'
 
 import verificationSchemas from '#/api/verification.schemas.json'
-import { ApiError, isUncertain } from '#/shared/api/errors'
-import { type Http, readLimited, saveBlob, segment } from '#/shared/api/http'
+import { ApiError, errorCode, isUncertain } from '#/shared/api/errors'
+import { type Http, saveBlob, segment } from '#/shared/api/http'
 import { validates } from '#/shared/api/schema'
 import { useHttp } from '#/shared/session'
 
@@ -182,17 +182,24 @@ export class VerificationApi {
     }
     try {
       for (let attempt = 0; attempt < 12; attempt++) {
-        const response = await this.http.send(path, { method, body: input, key, signal, timeout: 25_000 })
-        const value = await this.body(response)
-        if (response.status !== 202) {
-          const result = parseEntity(kind, value)
+        const receipt = await this.http.json(path, (value, _headers, status) => {
+          if (status !== 202) return { state: 'complete', value: parseEntity(kind, value) } as const
+          if (!object(value) || !text(value.operation_id) || !operationId.test(value.operation_id)) throw new ApiError('incompatible')
+          return { state: 'pending', id: value.operation_id } as const
+        }, { method, body: input, key, signal, timeout: 25_000, maxJsonBytes: 1 << 20 })
+        if (receipt.state === 'complete') {
           this.keys.delete(print)
-          return result
+          return receipt.value
         }
-        // 202: the provider is still working; ask for the operation and send the same request again.
-        if (!object(value) || !text(value.operation_id) || !operationId.test(value.operation_id)) throw new ApiError('incompatible', true)
+        // After acceptance, a failed read leaves the original write's outcome unknown.
         await new Promise((resolve) => setTimeout(resolve, 250))
-        const operation = await this.get('Operation', `/api/v1/verification/operations/${value.operation_id}`, signal)
+        const operation = await this.get('Operation', `/api/v1/verification/operations/${receipt.id}`, signal)
+          .catch((error: unknown) => {
+            if (error instanceof ApiError) {
+              throw new ApiError(error.code, true, error.status, receipt.id, error.detail, error.retryAfter)
+            }
+            throw new ApiError(errorCode(error), true, undefined, receipt.id)
+          })
         if (operation.state === 'failed') throw new ApiError(operation.code || 'unavailable')
         if (signal?.aborted) throw new ApiError('cancelled', true)
       }
@@ -200,14 +207,6 @@ export class VerificationApi {
     } catch (error) {
       if (!isUncertain(error)) this.keys.delete(print)
       throw error
-    }
-  }
-
-  private async body(response: Response) {
-    try {
-      return JSON.parse(new TextDecoder().decode(await readLimited(response, 1 << 20))) as unknown
-    } catch {
-      throw new ApiError('incompatible', true, response.status)
     }
   }
 }
