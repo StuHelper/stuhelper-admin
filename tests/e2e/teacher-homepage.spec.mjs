@@ -439,7 +439,7 @@ test('teacher homepage complaints use a server-filtered queue and hide or dismis
     if (path === '/api/v1/moderation/tasks/page') {
       filtered.push(Object.fromEntries(url.searchParams));
       return route.fulfill({
-        json: { items: complaints.filter(({ state }) => state === 'waiting'), next_cursor: '' },
+        json: { items: url.searchParams.get('content_kind') === 'teacher_homepage' ? complaints.filter(({ state }) => state === 'waiting') : [], next_cursor: '' },
       });
     }
     if (path === '/api/v1/moderation/tasks') return route.fulfill({ json: [] });
@@ -463,7 +463,7 @@ test('teacher homepage complaints use a server-filtered queue and hide or dismis
   await chooseAntOption(page, antSelect(page, 'moderationview-field-2'), moderation.kind);
   await button(page, all.common.search).click();
   await expect(page.getByText(complaints[0].submission.reason, { exact: true })).toBeVisible();
-  expect(filtered[0]).toMatchObject({ school_id: 'school', content_kind: 'teacher_homepage' });
+  expect(filtered).toContainEqual(expect.objectContaining({ school_id: 'school', content_kind: 'teacher_homepage' }));
 
   const drawer = page.locator('.ant-drawer-content:visible');
   const firstRow = page.getByRole('row').filter({ hasText: complaints[0].submission.reason });

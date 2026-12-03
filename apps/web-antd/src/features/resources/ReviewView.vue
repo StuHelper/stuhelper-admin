@@ -21,7 +21,7 @@ import ModerationReasonField from '#/shared/ui/ModerationReasonField.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
-import { arrayCursor, useAcademicAdmin } from '../academic/api';
+import { useAcademicAdmin } from '../academic/api';
 import { useCampusId } from '../academic/campus';
 import CampusPending from '../academic/CampusPending.vue';
 import CategoryCounts from '../academic/CategoryCounts.vue';
@@ -55,8 +55,17 @@ const category = ref<ViolationCategory>();
 const categoryOptions = computed(() => violationCategories.map((value) => ({ value, label: t(`page.moderation.categories.${value}`) })));
 const selected = shallowRef<Task>();
 const entry = shallowRef<Resource>();
+const superseded = ref(false);
 const openError = ref('');
-const action = ref<Decision['action']>('publish');
+const action = ref<Decision['action']>();
+const actions: Record<Task['submission']['kind'], Decision['action'][]> = {
+  appeal: ['restore', 'dismiss'],
+  delete_request: ['delete', 'dismiss'],
+  edit_request: [],
+  report: ['hide', 'delete', 'dismiss'],
+  review: ['publish', 'reject'],
+};
+const allowedActions = computed(() => selected.value ? actions[selected.value.submission.kind] : []);
 const reason = ref('');
 const success = ref('');
 const lastResult = ref('');
@@ -88,8 +97,8 @@ onBeforeUnmount(clearPreview);
 
 const tasks = usePaged(async (after, signal) => {
   if (!school.value) return { items: [], next: '' };
-  const rows = await moderation.tasks({ school_id: school.value, content_kind: 'resource', state: taskState.value, category: categoryFilter.value, after, limit: pageSize }, signal);
-  return { items: rows, next: arrayCursor(rows, (row) => row.id, pageSize) };
+  const page = await moderation.taskPage({ school_id: school.value, content_kind: 'resource', state: taskState.value, category: categoryFilter.value, after, limit: pageSize }, signal);
+  return { items: page.items, next: page.next_cursor };
 });
 // Resource tasks reference "resource:<version id>".
 const versionId = computed(() => selected.value?.submission.object_id.replace(/^resource:/, '') ?? '');
@@ -108,6 +117,7 @@ watch(
     clearPreview();
     selected.value = undefined;
     entry.value = undefined;
+    superseded.value = false;
     if (!school.value) return;
     void tasks.reload();
   },
@@ -134,9 +144,18 @@ const poller = useTaskPoll({
     success.value = current.state === 'applied' ? statusText : '';
     const selection = selectionVersion;
     if (versionId.value) {
-      const latest = await api.reviewVersion(versionId.value).catch(() => undefined);
-      if (selection !== selectionVersion) return;
-      if (latest) entry.value = latest;
+      try {
+        const latest = await api.reviewVersion(versionId.value);
+        if (selection !== selectionVersion) return;
+        entry.value = latest;
+      } catch (error) {
+        if (selection !== selectionVersion) return;
+        if (errorCode(error) === 'resource_version_superseded') {
+          clearPreview();
+          entry.value = undefined;
+          superseded.value = true;
+        }
+      }
     }
     await tasks.reload();
   },
@@ -144,6 +163,7 @@ const poller = useTaskPoll({
     clearPreview();
     selected.value = undefined;
     entry.value = undefined;
+    superseded.value = false;
     tasks.clear();
   },
 });
@@ -154,6 +174,7 @@ async function open(task: Task) {
   const selection = selectionVersion;
   poller.resetPolls();
   entry.value = undefined;
+  superseded.value = false;
   deciding.dismiss();
   retrying.dismiss();
   openError.value = '';
@@ -165,12 +186,14 @@ async function open(task: Task) {
     const detail = await api.reviewVersion(versionId.value);
     if (selection !== selectionVersion) return;
     entry.value = detail;
-    action.value = entry.value.proposal ? 'publish' : 'hide';
+    action.value = allowedActions.value[0];
     reason.value = '';
     category.value = taskCategory(current);
   } catch (error) {
     if (selection !== selectionVersion) return;
-    openError.value = errorCode(error);
+    const code = errorCode(error);
+    if (code === 'resource_version_superseded') superseded.value = true;
+    else openError.value = code;
     entry.value = undefined;
   }
 }
@@ -179,6 +202,7 @@ function close() {
   clearPreview();
   selected.value = undefined;
   entry.value = undefined;
+  superseded.value = false;
 }
 
 async function togglePreview(file: ResourceFile) {
@@ -204,8 +228,9 @@ async function togglePreview(file: ResourceFile) {
 async function decide() {
   const task = selected.value;
   const current = entry.value;
-  if (!task || !current || !isValidModerationReason(reason.value)) return;
-  const body = { revision: task.revision, decision: { id: '', object_id: task.submission.object_id, revision: current.revision, action: action.value, signed: false, reason: reason.value, ...(category.value ? { category: category.value } : {}) } };
+  const choice = action.value;
+  if (!task || !current || !choice || !allowedActions.value.includes(choice) || !isValidModerationReason(reason.value)) return;
+  const body = { revision: task.revision, decision: { id: '', object_id: task.submission.object_id, revision: current.revision, action: choice, signed: false, reason: reason.value, ...(category.value ? { category: category.value } : {}) } };
   const result = await deciding.run(`decide:${task.id}`, body, (value, key) => moderation.decide(task.id, value, key));
   if (result) await decided(result);
 }
@@ -267,7 +292,7 @@ const columns = computed(() => [
       <Card :bordered="false">
         <Form layout="inline" class="flex flex-wrap gap-y-3" @submit.prevent="tasks.reload()">
           <FormItem :label="t('page.common.status')" html-for="reviewview-field-1">
-            <Select id="reviewview-field-1" v-model:value="taskState" class="w-40" :options="['waiting', 'decided', 'applied', 'failed'].map((value) => ({ value, label: label(`page.moderation.taskState.${value}`) }))" />
+            <Select id="reviewview-field-1" v-model:value="taskState" class="w-40" :options="['waiting', 'decided', 'applied', 'failed', 'cancelled'].map((value) => ({ value, label: label(`page.moderation.taskState.${value}`) }))" />
           </FormItem>
           <FormItem :label="t('page.moderation.category')" html-for="reviewview-field-category">
             <Select
@@ -314,7 +339,14 @@ const columns = computed(() => [
       </Card>
     </div>
 
-    <Drawer :open="!!selected && !!entry" :width="720" :title="t('page.resources.reviewDetail')" :mask-closable="false" destroy-on-close @close="close">
+    <Drawer :open="!!selected && (superseded || !!entry)" :width="720" :title="t('page.resources.reviewDetail')" :mask-closable="false" destroy-on-close @close="close">
+      <div v-if="selected && superseded" class="flex flex-col gap-3">
+        <Alert type="info" show-icon :message="t('page.resources.reviewVersionSuperseded')" />
+        <Space wrap>
+          <Tag :color="stateColor(selected.state)">{{ label(`page.moderation.taskState.${selected.state}`) }}</Tag>
+          <span v-if="selected.decision">{{ t('page.moderation.decisionNote', { reason: selected.decision.reason }) }}</span>
+        </Space>
+      </div>
       <div v-if="selected && entry && version" class="flex flex-col gap-4">
         <Space wrap>
           <Checkbox v-model:checked="autoNext">{{ t('page.moderation.autoNext') }}</Checkbox>
@@ -375,7 +407,7 @@ const columns = computed(() => [
         <p v-if="download.error.value || previewLoad.error.value" class="text-destructive" role="alert">{{ errorText(download.error.value || previewLoad.error.value) }}</p>
         <Form v-if="selected.state === 'waiting' || deciding.uncertain.value" layout="vertical" @submit.prevent="decide">
           <FormItem :label="t('page.moderation.action')" html-for="reviewview-field-2">
-            <Select id="reviewview-field-2" v-model:value="action" :disabled="busy" :options="(['publish', 'hide', 'restore', 'delete', 'dismiss'] as const).map((value) => ({ value, label: t(`page.resources.reviewActions.${value}`) }))" />
+            <Select id="reviewview-field-2" v-model:value="action" :disabled="busy" :options="allowedActions.map((value) => ({ value, label: t(`page.resources.reviewActions.${value}`) }))" />
           </FormItem>
           <FormItem :label="t('page.moderation.category')" html-for="reviewview-field-decision-category">
             <Select
@@ -397,7 +429,7 @@ const columns = computed(() => [
             :disabled="busy"
           />
           <MutationAlert :busy="deciding.busy.value" :error="deciding.error.value" :uncertain="deciding.uncertain.value" :success="success" @retry="retryDecision" />
-          <Button class="mt-3" type="primary" html-type="submit" :loading="deciding.busy.value" :disabled="deciding.uncertain.value || !isValidModerationReason(reason)">{{ t('page.moderation.applyDecision') }}</Button>
+          <Button class="mt-3" type="primary" html-type="submit" :loading="deciding.busy.value" :disabled="deciding.uncertain.value || !action || !isValidModerationReason(reason)">{{ t('page.moderation.applyDecision') }}</Button>
         </Form>
         <template v-else>
           <MutationAlert :busy="retrying.busy.value" :error="retrying.error.value" :uncertain="retrying.uncertain.value" :success="success" @retry="retrying.retry" />

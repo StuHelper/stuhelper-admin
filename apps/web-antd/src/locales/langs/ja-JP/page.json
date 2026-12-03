@@ -302,6 +302,7 @@
       "appeal": "判断の再審査"
     },
     "taskState": {
+      "cancelled": "取り下げ済み",
       "waiting": "対応待ち",
       "decided": "決定の適用待ち",
       "applied": "対応済み",
@@ -532,6 +533,7 @@
     "changeCount": "{state}（{count}件）"
   },
   "resources": {
+    "reviewVersionSuperseded": "審査した版は更新されました。審査結果を確認できます。",
     "manageTitle": "資料管理",
     "manageIntro": "管理範囲の資料を確認し、公開・非公開・停止を設定し、個別のアクセス権を付与または取り消します。",
     "manageDetail": "資料の詳細",
@@ -539,6 +541,7 @@
     "reviewIntro": "初回アップロード、情報修正、新しいファイル版を審査します。審査中も公開版は利用できます。",
     "reviewDetail": "審査の詳細",
     "reviewActions": {
+      "reject": "公開を却下",
       "publish": "承認して公開",
       "hide": "安全のため非表示",
       "restore": "公開を再開",

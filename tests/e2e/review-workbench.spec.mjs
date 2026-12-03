@@ -71,8 +71,8 @@ test('resource review previews sandboxed PDFs, warns above 15 MiB, applies reaso
         },
       });
     }
-    if (url.pathname === '/api/v1/moderation/tasks') {
-      return route.fulfill({ json: decidedFirst ? [nextTask] : [s.task] });
+    if (url.pathname === '/api/v1/moderation/tasks/page') {
+      return route.fulfill({ json: { items: decidedFirst ? [nextTask] : [s.task], next_cursor: '' } });
     }
     if (url.pathname.endsWith('/task-page-2')) {
       return route.fulfill({ json: nextTask });
@@ -127,7 +127,7 @@ test('resource review previews sandboxed PDFs, warns above 15 MiB, applies reaso
   await drawer.locator('.ant-drawer-close').click();
   await page.getByRole('button', { name: all.common.open, exact: true }).click();
   await expect(drawer.getByText('Sandboxed PDF', { exact: true })).toBeVisible();
-  const received = page.waitForResponse(response => response.url().endsWith('/file'));
+  const received = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/file'));
   deliverFile();
   const response = await received;
   await response.finished();
@@ -256,11 +256,8 @@ test('moderation decision panel shows target course and term, highlights propose
     if (url.pathname.endsWith('/summary')) {
       return route.fulfill({ json: queueSummary({ waiting: 1 }) });
     }
-    if (url.pathname === '/api/v1/moderation/tasks') {
-      return route.fulfill({
-        json: url.searchParams.get('object_id') ? [editTask] : [editTask],
-      });
-    }
+    if (url.pathname === '/api/v1/moderation/tasks/page') return route.fulfill({ json: { items: [editTask], next_cursor: '' } });
+    if (url.pathname === '/api/v1/moderation/tasks') return route.fulfill({ json: [editTask] });
     return route.fulfill({ json: editTask });
   });
 

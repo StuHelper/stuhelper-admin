@@ -117,6 +117,7 @@ test('moderation previews and applies multiple teachers from the review term', a
       decisionBody = req.postDataJSON();
       return route.fulfill({ json: { ...task, state: 'applied', revision: 4, decision: decisionBody.decision } });
     }
+    if (path.endsWith('/page')) return route.fulfill({ json: { items: [task], next_cursor: '' } });
     return route.fulfill({ json: path.endsWith('/tasks') ? [task] : task });
   });
   await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}`);
@@ -211,9 +212,7 @@ test('queue batch preview applies decisions per item and content view handles un
     if (u.searchParams.get('object_id')) {
       return route.fulfill({ json: [] });
     }
-    return route.fulfill({
-      json: applied ? [] : [makeTask('t-1', entryId)],
-    });
+    return route.fulfill({ json: { items: applied ? [] : [makeTask('t-1', entryId)], next_cursor: '' } });
   });
   await page.route('**/api/v1/reviews/admin/entries**', (route) => {
     const u = new URL(route.request().url());
@@ -428,6 +427,7 @@ test('a moderator rejects the selected follow-up without deciding its sibling or
       task.state = 'applied';
       return route.fulfill({ json: { ...task, decision } });
     }
+    if (path.endsWith('/page')) return route.fulfill({ json: { items: tasks, next_cursor: '' } });
     return route.fulfill({ json: task ?? tasks });
   });
   await page.route('**/api/v1/reviews/admin/entries/PoSt00000001**', route => {
@@ -485,11 +485,11 @@ test('the queue shows each task category and filters by a chosen category', asyn
     if (u.pathname.endsWith('/summary')) {
       return route.fulfill({ json: queueSummary({ waiting: 2, byCategory: { privacy_leak: 1 } }) });
     }
-    if (u.pathname !== '/api/v1/moderation/tasks') return route.fallback();
+    if (u.pathname !== '/api/v1/moderation/tasks/page') return route.fallback();
     queries.push(u.searchParams.get('category') ?? '');
     const categorised = { ...makeTask('task-1', entryId), submission: { ...makeTask('task-1', entryId).submission, category: 'privacy_leak' } };
     const plain = makeTask('task-2', 'entry-2');
-    return route.fulfill({ json: u.searchParams.get('category') ? [categorised] : [categorised, plain] });
+    return route.fulfill({ json: { items: u.searchParams.get('category') ? [categorised] : [categorised, plain], next_cursor: '' } });
   });
   await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}`);
   await expect(page.getByRole('cell', { name: m.categories.privacy_leak, exact: true })).toBeVisible();

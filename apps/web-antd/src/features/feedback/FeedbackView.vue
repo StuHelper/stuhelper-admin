@@ -19,6 +19,7 @@ import { useErrorText } from '#/shared/ui/messages';
 import contract from '../../../../../contracts/moderation.openapi.json';
 
 type Feedback = components['schemas']['Feedback'];
+type UpdateReceipt = components['schemas']['UpdateFeedbackReceipt'];
 const { t } = useI18n();
 const http = useHttp();
 const contactAddress = 'feedback@stuhelper.com';
@@ -29,7 +30,17 @@ const format = useFormat();
 const errorText = useErrorText();
 const parsePage = schemaOf<components['schemas']['FeedbackPage']>(contract.components.schemas, 'FeedbackPage');
 const parseMessage = schemaOf<Feedback>(contract.components.schemas, 'Feedback');
+const parseUpdate = schemaOf<UpdateReceipt>(contract.components.schemas, 'UpdateFeedbackReceipt');
 const parseReply = schemaOf<components['schemas']['FeedbackReply']>(contract.components.schemas, 'FeedbackReply');
+
+function parseUpdateResponse(value: unknown) {
+  // Older deployments return a complete message. The detail GET still enforces read permission.
+  if (typeof value === 'object' && value !== null && 'replies' in value) {
+    const { id, revision, state } = parseMessage(value);
+    return { id, revision, state };
+  }
+  return parseUpdate(value);
+}
 
 const selected = ref<Feedback>();
 const state = ref<Feedback['state']>('new');
@@ -111,15 +122,19 @@ function reloadList() {
   void messages.reload();
 }
 
+function readMessage(id: string) {
+  return opening.run(() =>
+    http.json(`/api/v1/moderation/feedback/${encodeURIComponent(id)}`, parseMessage, detailOptions),
+  );
+}
+
 async function open(id: string) {
   if (busy.value || replyWrite.uncertain.value || updateWrite.uncertain.value) return;
   if (dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
   success.value = '';
   updateWrite.dismiss();
   replyWrite.dismiss();
-  const message = await opening.run(() =>
-    http.json(`/api/v1/moderation/feedback/${encodeURIComponent(id)}`, parseMessage, detailOptions),
-  );
+  const message = await readMessage(id);
   if (message) {
     adopt(message);
     body.value = '';
@@ -142,18 +157,21 @@ async function save() {
         `feedback-update:${targetId}:${payload.revision}:${payload.state}:${payload.note}`,
         payload,
         (value, key) =>
-          http.json(`/api/v1/moderation/feedback/${encodeURIComponent(targetId)}`, parseMessage, {
+          http.json(`/api/v1/moderation/feedback/${encodeURIComponent(targetId)}`, parseUpdateResponse, {
             ...detailOptions,
             method: 'PATCH',
             key,
             body: value,
           }),
-      ))) as Feedback | undefined;
-  if (!updated) return;
-  adopt(updated);
+      ))) as undefined | UpdateReceipt;
+  if (!updated || updated.id !== targetId) return;
+  const fresh = await readMessage(targetId);
+  if (selected.value?.id !== targetId) return;
+  const saved = fresh ?? { ...current, ...updated, note: payload.note.trim() };
+  adopt(saved);
   success.value = 'saved';
   messages.items.value = messages.items.value.map((item) =>
-    item.id === updated.id ? updated : item,
+    item.id === saved.id ? saved : item,
   );
 }
 
@@ -179,9 +197,7 @@ async function send() {
   if (!reply) return;
   body.value = '';
   success.value = reply.state;
-  const fresh = await opening.run(() =>
-    http.json(`/api/v1/moderation/feedback/${encodeURIComponent(targetId)}`, parseMessage, detailOptions),
-  );
+  const fresh = await readMessage(targetId);
   if (!fresh) return;
   if (editDirty.value) selected.value = fresh;
   else adopt(fresh);

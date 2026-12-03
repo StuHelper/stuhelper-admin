@@ -302,6 +302,7 @@
       "appeal": "처리 재검토"
     },
     "taskState": {
+      "cancelled": "철회됨",
       "waiting": "대기 중",
       "decided": "결정 적용 대기",
       "applied": "처리 완료",
@@ -532,6 +533,7 @@
     "changeCount": "{state} ({count}건)"
   },
   "resources": {
+    "reviewVersionSuperseded": "검토한 버전이 교체되었습니다. 검토 결과를 확인할 수 있습니다.",
     "manageTitle": "자료 관리",
     "manageIntro": "관리 범위의 자료를 보고 공개, 내리기, 차단을 설정하며 사용자별 접근 권한을 부여하거나 회수합니다.",
     "manageDetail": "자료 상세",
@@ -539,6 +541,7 @@
     "reviewIntro": "첫 업로드, 정보 수정, 새 파일 버전을 심사합니다. 심사 중에도 게시 버전은 유지됩니다.",
     "reviewDetail": "심사 상세",
     "reviewActions": {
+      "reject": "게시 거부",
       "publish": "승인 및 공개",
       "hide": "안전상 숨김",
       "restore": "공개 복원",

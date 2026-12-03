@@ -89,8 +89,8 @@ test('review reads the pending file and retries an unknown decision without dupl
   expect(errors).toEqual([]);
 });
 
-test('review shows every pending attachment and downloads the selected file', async ({ page }, info) => {
-  const { m, c, s, errors } = await open(page, info, '/resources/reviews', state => {
+test('review downloads the selected attachment and can reject the submitted version', async ({ page }, info) => {
+  const { all, m, c, s, errors } = await open(page, info, '/resources/reviews', state => {
     state.version.files = [state.file, { ...state.file, version_id: 'second-file', filename: 'answers.txt' }];
   });
   await page.getByRole('button', { name: c.open, exact: true }).click();
@@ -99,8 +99,40 @@ test('review shows every pending attachment and downloads the selected file', as
   const attachment = drawer.getByRole('row').filter({ hasText: 'answers.txt' });
   await attachment.getByRole('button', { name: m.downloadFile, exact: true }).click();
   await expect.poll(() => s.calls.find((call) => call.path === '/review/version/file')?.query).toEqual({ file_version_id: 'second-file' });
+  await drawer.locator('#reviewview-field-2').press('ArrowDown');
+  const actions = page.locator('.ant-select-dropdown:visible');
+  await expect(actions.getByText(m.reviewActions.hide, { exact: true })).toHaveCount(0);
+  await actions.getByText(m.reviewActions.reject, { exact: true }).click();
+  await drawer.getByLabel(c.reason, { exact: true }).fill('The submitted files are incomplete');
+  await drawer.getByRole('button', { name: all.moderation.applyDecision, exact: true }).click();
+  await expect.poll(() => s.calls.find((call) => call.path.endsWith('/decisions'))?.body.decision).toMatchObject({ object_id: 'resource:version', revision: 2, action: 'reject' });
   await fits(page, info);
   expect(errors).toEqual([]);
+});
+
+test('an older resource review opens its withdrawn receipt after replacement', async ({ page }, info) => {
+  const all = catalogue(info);
+  const s = fixture();
+  s.task = { ...s.task, state: 'cancelled' };
+  await routes(page, s);
+  await page.route('**/api/v1/moderation/tasks/page**', (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    return route.fulfill({ json: { items: query.get('state') === 'cancelled' ? [s.task] : [], next_cursor: '' } });
+  });
+  await page.route('**/api/v1/resources/review/version', (route) => route.fulfill({
+    status: 409,
+    json: { code: 'resource_version_superseded' },
+  }));
+  await page.goto(`${base}/resources/reviews?lang=${info.project.metadata.locale}`);
+  await page.locator('#reviewview-field-1').press('ArrowDown');
+  await page.locator('.ant-select-dropdown:visible').getByText(all.moderation.taskState.cancelled, { exact: true }).click();
+  await page.getByRole('button', { name: all.common.search, exact: true }).click();
+  await page.getByRole('button', { name: all.common.open, exact: true }).click();
+  const drawer = page.locator('.ant-drawer-content');
+  await expect(drawer.getByText(all.resources.reviewVersionSuperseded, { exact: true })).toBeVisible();
+  await expect(drawer.getByText(all.moderation.taskState.cancelled, { exact: true })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: all.moderation.applyDecision, exact: true })).toHaveCount(0);
+  await expect(drawer.getByRole('button', { name: all.resources.downloadFile, exact: true })).toHaveCount(0);
 });
 
 test('resource state changes accept up to 2,000 Unicode code points in the reason', async ({ page }, info) => {

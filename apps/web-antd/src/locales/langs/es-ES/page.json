@@ -302,6 +302,7 @@
       "appeal": "Revisión de decisión"
     },
     "taskState": {
+      "cancelled": "Retirada",
       "waiting": "Pendiente",
       "decided": "Decisión pendiente de aplicar",
       "applied": "Completado",
@@ -532,6 +533,7 @@
     "changeCount": "{state}: {count}"
   },
   "resources": {
+    "reviewVersionSuperseded": "La versión revisada fue reemplazada. El resultado de la revisión está disponible.",
     "manageTitle": "Gestión de materiales",
     "manageIntro": "Consulta materiales de tu ámbito, publícalos, retíralos o bloquéalos y gestiona accesos individuales.",
     "manageDetail": "Detalle del material",
@@ -539,6 +541,7 @@
     "reviewIntro": "Revisa primeras subidas, correcciones y nuevas versiones. Las publicadas siguen disponibles.",
     "reviewDetail": "Detalle de la revisión",
     "reviewActions": {
+      "reject": "Rechazar la publicación",
       "publish": "Aprobar y publicar",
       "hide": "Bloquear por seguridad",
       "restore": "Restaurar publicación",

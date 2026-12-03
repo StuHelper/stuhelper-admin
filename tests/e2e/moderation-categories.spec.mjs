@@ -5,7 +5,7 @@ import { expect, test } from '../session-fixture.mjs';
 import { fixture, queueSummary, routes } from './resource-fixture.mjs';
 
 const base = 'http://127.0.0.1:18786';
-const tasksPath = /\/api\/v1\/moderation\/tasks(?:\?|$)/;
+const tasksPath = /\/api\/v1\/moderation\/tasks\/page(?:\?|$)/;
 const summaryPath = /\/api\/v1\/moderation\/tasks\/summary(?:\?|$)/;
 
 const catalogue = (locale) =>
@@ -81,7 +81,7 @@ test('resource review filters tasks and submits the selected violation category'
         (!searchParams.has('category') ||
           task.submission.category === searchParams.get('category')),
     );
-    return route.fulfill({ json: tasks });
+    return route.fulfill({ json: { items: tasks, next_cursor: '' } });
   });
   await page.route(summaryPath, (route) => {
     const waiting = state.task.state === 'waiting';
@@ -254,9 +254,7 @@ async function checkCategoryCounts(page, locale, path, contentKind) {
     const { searchParams } = new URL(route.request().url());
     taskQueries.push(Object.fromEntries(searchParams));
     return route.fulfill({
-      json: searchParams.has('category')
-        ? [categorized]
-        : [categorized, uncategorized],
+      json: { items: searchParams.has('category') ? [categorized] : [categorized, uncategorized], next_cursor: '' },
     });
   });
   await page.route(summaryPath, async (route) => {
