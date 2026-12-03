@@ -663,21 +663,19 @@ id="moderationview-field-5"
         >
           <template #renderItem="{ item }">
             <ListItem>
-              <div class="min-w-0 break-words">
-                <div v-if="item.target">{{ item.target.title }}</div>
-                <span class="font-mono text-xs">{{ item.id }}</span>
+              <div class="flex w-full min-w-0 flex-wrap items-center gap-2">
+                <div class="w-full min-w-0 break-words md:w-auto md:min-w-36 md:flex-1">
+                  <div v-if="item.target">{{ item.target.title }}</div>
+                  <span class="font-mono text-xs">{{ item.id }}</span>
+                </div>
+                <Tag v-if="item.target" class="max-w-full whitespace-normal">
+                  {{ t(`page.moderation.actions.${item.target.action}`) }}
+                </Tag>
+                <Tag :color="item.code ? 'red' : 'green'" class="max-w-full whitespace-normal">
+                  {{ label(`page.moderation.batchState.${item.state}`) }}
+                </Tag>
+                <span v-if="item.code" class="text-destructive break-words text-sm">{{ errorText(item.code) }}</span>
               </div>
-              <Tag v-if="item.target">
-                {{ t(`page.moderation.actions.${item.target.action}`) }}
-              </Tag>
-              <Tag :color="item.code ? 'red' : 'green'">
-{{
-                label(`page.moderation.batchState.${item.state}`)
-              }}
-</Tag>
-              <span v-if="item.code" class="text-destructive text-sm">{{
-                errorText(item.code)
-              }}</span>
             </ListItem>
           </template>
         </List>
