@@ -6,6 +6,7 @@ import operations from '../../../../contracts/storage-operations.example.json';
 import { schemaOf } from '../shared/api/schema';
 import * as d from './data';
 import { createDemoLegalHandler } from './legal';
+import { createDemoResourcePolicyHandler } from './resourcePolicy';
 import {
   handleDemoTeacherHomepage,
   hideDemoTeacherHomepageTarget,
@@ -19,6 +20,7 @@ void example;
 
 const DEMO_CSRF_TOKEN = 'a'.repeat(43);
 const handleLegalRequest = createDemoLegalHandler({ csrfToken: DEMO_CSRF_TOKEN });
+const handleResourcePolicyRequest = createDemoResourcePolicyHandler(DEMO_CSRF_TOKEN);
 
 const demoCapabilities = [
   'platform.status',
@@ -29,6 +31,7 @@ const demoCapabilities = [
   'groups.configure',
   'qq-binding.manage',
   'open-platform.manage',
+  'resources.policy.manage',
   'information-query.query',
 ];
 
@@ -263,6 +266,8 @@ export async function handleDemoRequest(
 ): Promise<Response> {
   const legal = await handleLegalRequest(u, method, init);
   if (legal) return legal;
+  const resourcePolicy = handleResourcePolicyRequest(u, method, init);
+  if (resourcePolicy) return resourcePolicy;
   // The demo serves maintenance reads from the same objects as the public catalog.
   const p = u.pathname
     .replace('/api/v1', '')
