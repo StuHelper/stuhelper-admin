@@ -2430,8 +2430,177 @@
     "code": "Código de error",
     "queued": "El evento está en la cola de reintentos."
   },
+  "accessGuard": {
+    "title": "Control de acceso",
+    "tideHeading": "Límites por temporada",
+    "rulesHeading": "Reglas de acceso",
+    "tideMode": "Periodo",
+    "multiplier": "Multiplicador del umbral",
+    "conflict": "Otro administrador ha cambiado la política. Carga la configuración más reciente antes de volver a aplicar tus cambios.",
+    "reload": "Cargar la política más reciente",
+    "tide": {
+      "normal": "Periodo habitual",
+      "enrollment": "Matrícula en asignaturas",
+      "exams": "Exámenes finales"
+    },
+    "mode": {
+      "off": "Desactivada",
+      "shadow": "Observación (solo registrar)",
+      "enforce": "Aplicar"
+    },
+    "rule": {
+      "quota": "Cuota de lectura por categoría",
+      "script": "Clientes automatizados",
+      "coverage": "Cobertura de lectura",
+      "network": "Señal de red compartida",
+      "download_bytes": "Bytes descargados al día",
+      "download_repeats": "Descargas repetidas de un archivo",
+      "download_connections": "Conexiones de descarga simultáneas"
+    },
+    "rules": {
+      "empty": "Ninguna regla se aplica a esta categoría.",
+      "state": "Modo de {rule}",
+      "windows": "Umbrales",
+      "source": "Origen del umbral",
+      "automatic": "Automático",
+      "manual": "Configuración manual",
+      "value": "Umbral manual",
+      "valueBytes": "Umbral manual en bytes",
+      "reason": "Motivo del umbral manual",
+      "lower": "Mínimo del umbral automático",
+      "upper": "Máximo del umbral automático",
+      "effective": "Umbral efectivo antes del multiplicador estacional",
+      "noValue": "A la espera del primer cálculo. Se aplica el mínimo configurado.",
+      "method": "Método de cálculo",
+      "sampleRange": "Periodo de la muestra",
+      "sampleCount": "Número de muestras",
+      "percentile": "Valor del percentil",
+      "calculated": "Último cálculo",
+      "activeMode": "Modo activo de la regla: {mode}",
+      "activeSource": "Origen activo del umbral: {source}",
+      "windowInstant": "Conexiones simultáneas",
+      "window": "Ventana de {seconds} segundos",
+      "numericError": "Introduce un número entero entre {min} y {max}.",
+      "reasonError": "Introduce un motivo de hasta {limit} caracteres.",
+      "boundsError": "Introduce números enteros entre {min} y {max}. El mínimo no puede superar el máximo.",
+      "resultBytes": "{value} B",
+      "regularPeriod": "Periodo habitual",
+      "tidePeriod": "Periodo estacional",
+      "insufficient": "Muestras insuficientes",
+      "methodP95": "Percentil 95 × 1,20, con al menos 20 cuentas normales",
+      "sampleTimeRange": "Del {start} al {end}"
+    },
+    "captcha": {
+      "activation": "Estos ajustes se aplicarán cuando se conecte el servicio de CAPTCHA.",
+      "title": "Configuración de CAPTCHA",
+      "enabled": "Activar CAPTCHA",
+      "emergency": "Aplicar cuotas a L1 y L2 durante una interrupción",
+      "scenes": "Escenarios de verificación",
+      "scene": "ID del escenario del nivel {level}",
+      "categories": "CAPTCHA por categoría de lectura",
+      "category": "Usar CAPTCHA para {category}",
+      "usage": "Uso de CAPTCHA",
+      "calls": "Llamadas",
+      "remaining": "Llamadas restantes",
+      "unavailable": "No disponible",
+      "invalidScene": "Introduce un ID de escenario de 1 a 64 caracteres ASCII: letras, dígitos, guiones bajos o guiones.",
+      "duplicateScenes": "Usa un ID de escenario distinto para cada nivel.",
+      "noEnabledCategory": "Activa CAPTCHA en al menos una categoría de lectura."
+    },
+    "actionsHeading": "Acciones por nivel de riesgo",
+    "action": {
+      "allow": "Permitir",
+      "rate_limit": "Aplicar la cuota",
+      "captcha": "Usar el CAPTCHA de este nivel",
+      "suspend": "Suspender la lectura"
+    },
+    "tideStart": "Inicio",
+    "tideEnd": "Fin",
+    "tideRequired": "Indica el inicio y el final de este periodo.",
+    "tideOrder": "Elige un final posterior al inicio.",
+    "integerRange": "Introduce un número entero entre {min} y {max}.",
+    "signalsHeading": "Señales de riesgo",
+    "signalWeight": "Peso de la señal «{rule}»",
+    "signalDecay": "Tiempo de atenuación de la señal «{rule}» (segundos)",
+    "readingCategory": "Categoría de lectura",
+    "lane": {
+      "overview": "Resumen",
+      "rules": "Configuración de reglas",
+      "captcha": "Ajustes de CAPTCHA",
+      "history": "Historial y auditoría"
+    },
+    "category": {
+      "catalog": {
+        "list": "Lista de asignaturas",
+        "detail": "Detalles de asignaturas"
+      },
+      "teacher": {
+        "list": "Lista de docentes",
+        "detail": "Detalles de docentes"
+      },
+      "review": {
+        "read": "Lectura de reseñas"
+      },
+      "resource": {
+        "meta": "Información de recursos",
+        "download": "Descarga de recursos"
+      },
+      "search": "Búsqueda en el sitio"
+    },
+    "level": {
+      "L0": "L0 Acceso habitual",
+      "L1": "L1 Riesgo bajo",
+      "L2": "L2 Riesgo medio",
+      "L3": "L3 Riesgo alto",
+      "L4": "L4 Suspender la lectura"
+    },
+    "workflow": {
+      "activeRevision": "Revisión activa {revision}",
+      "draftRevision": "Revisión guardada del borrador {revision}",
+      "viewDraft": "Mostrar borrador",
+      "viewActive": "Mostrar la configuración activa",
+      "saveDraft": "Guardar borrador",
+      "preview": "Vista previa del impacto",
+      "previewHeading": "Resultados de la simulación de siete días",
+      "previewWindow": "Periodo simulado: del {start} al {end}",
+      "publishReason": "Motivo de la publicación",
+      "publish": "Publicar borrador",
+      "rollbackHeading": "Restaurar una revisión anterior",
+      "rollbackTarget": "Número de revisión de destino",
+      "rollbackReason": "Motivo de la restauración",
+      "rollback": "Confirmar restauración",
+      "receipt": {
+        "save": "Borrador guardado.",
+        "preview": "Simulación completada.",
+        "publish": "Configuración publicada.",
+        "rollback": "Configuración anterior restaurada."
+      }
+    },
+    "metrics": {
+      "heading": "Métricas en modo de observación",
+      "empty": "No hay reglas activadas que mostrar.",
+      "rule": "Regla y categoría de lectura",
+      "window": "Ventana (segundos)",
+      "hits": "Coincidencias observadas",
+      "accounts": "Cuentas afectadas",
+      "requests": "Solicitudes afectadas",
+      "shadowOnly": "Durante la primera fase, las reglas habilitadas se evalúan en modo de observación."
+    },
+    "history": {
+      "lane": "Tipo de configuración",
+      "published": "Revisiones publicadas",
+      "revision": "Revisión {revision}",
+      "audit": "Registro de auditoría",
+      "action": {
+        "save_draft": "Borrador guardado",
+        "preview": "Vista previa del impacto",
+        "publish": "Configuración publicada",
+        "rollback": "Configuración restaurada"
+      }
+    }
+  },
   "readingCases": {
-    "title": "Casos de acceso a reseñas",
+    "title": "Casos de restricción de lectura",
     "queueFilter": "Estado del caso",
     "refresh": "Actualizar la cola",
     "loading": "Cargando casos…",
@@ -2446,7 +2615,7 @@
     "audit": "Historial de decisiones",
     "decision": "Decisión de la revisión",
     "reason": "Motivo de la decisión",
-    "confirmPermanent": "Confirmo la restricción permanente de lectura de reseñas de la comunidad para esta cuenta.",
+    "confirmPermanent": "Confirmo que esta cuenta debe perder de forma permanente el acceso al contenido protegido.",
     "retryDecision": "Reintentar la misma decisión",
     "save": "Enviar decisión",
     "refreshDetails": "Actualizar los detalles del caso",

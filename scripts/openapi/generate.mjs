@@ -19,6 +19,7 @@ const requiredContracts = [
   'contribution.openapi.json',
   'favorites.openapi.json',
   'groups.openapi.json',
+  'guard.openapi.json',
   'information-query.openapi.json',
   'legal.openapi.json',
   'media.openapi.json',

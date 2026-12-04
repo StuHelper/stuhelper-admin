@@ -11,6 +11,12 @@ dayjs.extend(timezone);
 
 export const wallTimeFormat = 'YYYY-MM-DDTHH:mm:ss';
 
+/** Display a stored instant as a date-picker value in the application's time zone. */
+export function instantToWallTime(value: string, zone: string): string | undefined {
+  const instant = dayjs.utc(value);
+  return instant.isValid() ? instant.tz(zone).format(wallTimeFormat) : undefined;
+}
+
 /** Interpret a date-picker value in the application's time zone. */
 export function wallTimeToInstant(
   value: null | string | undefined,
@@ -36,6 +42,7 @@ export function useDateTimeInput() {
   return {
     zone,
     toInstant: (value: null | string | undefined) => wallTimeToInstant(value, zone.value),
+    fromInstant: (value: string) => instantToWallTime(value, zone.value),
     invalid: (...values: (null | string | undefined)[]) =>
       values.some((value) => !!value && !wallTimeToInstant(value, zone.value)),
   };
