@@ -3,13 +3,14 @@ import fs from 'node:fs';
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_CLOSURE_PREVIEW ?? 'http://127.0.0.1:18786';
 const endpoint = '/api/v1/profiles/admin/closures/audit';
 const id = (suffix) => `00000000-0000-4000-8000-${String(suffix).padStart(12, '0')}`;
 const event = (idNumber) => ({
   id: idNumber,
   closure_id: id(idNumber),
   action: 'request',
+  profile_id: id(idNumber + 100),
   created_at: '2026-11-01T14:00:00Z',
 });
 
@@ -26,7 +27,8 @@ test('closure audit filters and pages records and clears them when read permissi
   const newest = event(10);
   const previous = event(9);
   const stale = event(8);
-  const selected = event(6);
+  const selected = { ...event(6), closure_id: previous.closure_id, action: 'approve' };
+  const requestedFilters = [];
   let releaseLate;
   const late = new Promise(resolve => { releaseLate = resolve; });
   let permitted = true;
@@ -35,6 +37,7 @@ test('closure audit filters and pages records and clears them when read permissi
     expect(request.method()).toBe('GET');
     const { searchParams } = new URL(request.url());
     expect(searchParams.get('limit')).toBe('50');
+    requestedFilters.push(searchParams.get('closure_id'));
     if (!permitted) {
       return route.fulfill({ status: 403, json: { code: 'forbidden' } });
     }
@@ -56,20 +59,30 @@ test('closure audit filters and pages records and clears them when read permissi
 
   try {
     await page.goto(`${base}/system/closure-audit?lang=${locale}`);
-    await expect(page.getByText(newest.closure_id, { exact: true })).toBeVisible();
+    await expect(page.getByRole('table').getByText(newest.closure_id.slice(-8), { exact: true })).toBeVisible();
+    await expect(page.getByText(newest.profile_id, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(newest.closure_id, { exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: all.closureAudit.title, exact: true })).toBeVisible();
     const more = page.getByRole('button', { name: all.common.loadMore, exact: true });
     await more.click();
-    await expect(page.getByText(previous.closure_id, { exact: true })).toBeVisible();
+    await expect(page.getByRole('table').getByText(previous.closure_id.slice(-8), { exact: true })).toBeVisible();
     const requested = page.waitForRequest(request => new URL(request.url()).searchParams.get('after') === 'pending');
     await more.click();
     await requested;
-    await page.getByLabel(all.closures.closureId, { exact: true }).fill(selected.closure_id);
-    await page.getByRole('button', { name: all.common.search, exact: true }).click();
-    await expect(page.getByText(selected.closure_id, { exact: true })).toBeVisible();
+    const chooseCase = page.getByRole('combobox', { name: all.closureAudit.requestFilter, exact: true });
+    await chooseCase.press('ArrowDown');
+    await chooseCase.fill(previous.closure_id.slice(-8));
+    const option = page.locator('.ant-select-dropdown:visible .ant-select-item-option-content')
+      .filter({ hasText: previous.closure_id.slice(-8) });
+    await expect(option).toContainText(all.closureAudit.actions.request);
+    await option.click();
+    await expect.poll(() => requestedFilters.includes(previous.closure_id)).toBe(true);
+    await expect(page.getByRole('table').getByText(all.closureAudit.actions.approve, { exact: true })).toBeVisible();
+    await expect(page.getByText(selected.profile_id, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(selected.closure_id, { exact: true })).toHaveCount(0);
     releaseLate();
-    for (const item of [newest, previous, stale]) {
-      await expect(page.getByText(item.closure_id, { exact: true })).toHaveCount(0);
+    for (const item of [newest, stale]) {
+      await expect(page.getByRole('table').getByText(item.closure_id.slice(-8), { exact: true })).toHaveCount(0);
     }
     await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar-EG' ? 'rtl' : 'ltr');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -77,7 +90,8 @@ test('closure audit filters and pages records and clears them when read permissi
     permitted = false;
     await more.click();
     await expect(page.getByRole('alert')).toContainText(all.errors.forbidden);
-    await expect(page.getByText(selected.closure_id, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('table')).toHaveCount(0);
+    await expect(chooseCase).toHaveCount(0);
     await expect(more).toHaveCount(0);
   } finally {
     releaseLate();

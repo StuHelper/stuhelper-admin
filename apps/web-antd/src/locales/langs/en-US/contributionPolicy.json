@@ -18,5 +18,6 @@
   "seconds": "Seconds",
   "reload": "Load current settings",
   "conflict": "Another administrator saved these settings. Load the current version before editing.",
-  "invalid": "Check the minimums, maximums, and per-person limit. Values must be within the allowed ranges."
+  "invalid": "Check the minimums, maximums, and per-person limit. Values must be within the allowed ranges.",
+  "renewalNotice": "Advance notice for renewal"
 }

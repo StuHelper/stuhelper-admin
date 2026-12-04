@@ -197,6 +197,17 @@ async function loadRules() {
 }
 const grantForm = reactive({ rule: '', object: '' });
 const grantRule = computed(() => rules.value.find((item) => item.id === grantForm.rule));
+const billingDays = (seconds: number) => t('page.billing.config.days', { days: format.value.number(seconds / 86_400, { maximumFractionDigits: 2 }) });
+const grantOptions = computed(() => rules.value.map(rule => ({
+  value: rule.id,
+  label: [
+    money.points(rule.points),
+    t('page.billing.config.limitText', { limit: format.value.number(rule.limit), period: billingDays(rule.period_seconds) }),
+    ...(rule.object_scoped ? [t('page.billing.config.perObject')] : []),
+    format.value.dateTime(rule.effective_at),
+  ].join(' · '),
+  disabled: !rule.enabled,
+})));
 const grantReady = computed(() => !!grantRule.value && (!grantRule.value.object_scoped || !!grantForm.object.trim()));
 async function grant() {
   if (!target.value || !grantReady.value) return;
@@ -207,7 +218,7 @@ async function grant() {
 }
 const revokeForm = reactive({ event: undefined as string | undefined, restoreQuota: false });
 const revokeOptions = computed(() => rewards.value.filter(reward => !reward.revoked && reward.state === 'granted')
-  .map(reward => ({ value: reward.event_id, label: `${reward.rule_id} · ${format.value.dateTime(reward.occurred_at)} · ${money.points(reward.points)}` })));
+  .map(reward => ({ value: reward.event_id, label: `${format.value.dateTime(reward.occurred_at)} · ${money.points(reward.points)}` })));
 async function revoke() {
   if (!target.value || !revokeForm.event) return;
   success.value = '';
@@ -355,7 +366,7 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
               <Alert v-if="rulesError" class="mb-4" type="error" show-icon :message="errorText(rulesError)" />
               <Form layout="vertical" class="max-w-2xl" @submit.prevent="grant">
                 <FormItem :label="t('page.billing.accounts.rule')" required html-for="billing-grant-rule">
-                  <Select id="billing-grant-rule" v-model:value="grantForm.rule" :disabled="locked" :options="rules.map((rule) => ({ value: rule.id, label: `${rule.id} · ${money.points(rule.points)}`, disabled: !rule.enabled }))" />
+                  <Select id="billing-grant-rule" v-model:value="grantForm.rule" :disabled="locked" :options="grantOptions" />
                 </FormItem>
                 <FormItem v-if="grantRule?.object_scoped" :label="t('page.billing.accounts.object')" required :extra="t('page.billing.accounts.objectHint')" html-for="billing-grant-object">
                   <Input id="billing-grant-object" v-model:value="grantForm.object" :maxlength="256" :disabled="locked" />
@@ -368,7 +379,7 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
               <Alert v-if="plansError" class="mb-4" type="error" show-icon :message="errorText(plansError)" />
               <Form layout="vertical" class="max-w-2xl" @submit.prevent="grantMembership">
                 <FormItem :label="t('page.billing.accounts.plan')" required html-for="billing-membership-plan">
-                  <Select id="billing-membership-plan" v-model:value="membershipForm.plan" :disabled="locked" :options="plans.map((plan) => ({ value: plan.id, label: `${plan.name} · ${plan.id}`, disabled: !plan.enabled }))" />
+                  <Select id="billing-membership-plan" v-model:value="membershipForm.plan" :disabled="locked" :options="plans.map((plan) => ({ value: plan.id, label: `${plan.name} · ${billingDays(plan.valid_seconds)}`, disabled: !plan.enabled }))" />
                 </FormItem>
                 <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="!membershipForm.plan || write.uncertain.value">{{ t('page.billing.accounts.membershipSubmit') }}</Button>
               </Form>

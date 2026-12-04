@@ -1372,7 +1372,7 @@
       "refundPoints": "Points to refund",
       "refundIvory": "Ivory to refund",
       "membership": "Grant membership",
-      "membershipHint": "Grant a membership to this account without payment. The reason is recorded in the order and the audit log.",
+      "membershipHint": "Grant a membership to this account without payment.",
       "plan": "Membership plan",
       "membershipReasonHint": "State why, for example an event reward or compensation.",
       "membershipSubmit": "Grant membership",
@@ -2022,7 +2022,6 @@
     "runFull": "Full refresh",
     "fullConfirm": "A full refresh fetches every teacher homepage again and takes longer. Start it?",
     "alreadyRunning": "A refresh is already running. Wait for it to finish.",
-    "schedule": "Monthly incremental refresh is planned. Operations manages whether the schedule is active.",
     "mode": "Type",
     "requestedAt": "Started",
     "finishedAt": "Finished",
@@ -2143,7 +2142,15 @@
     }
   },
   "closureAudit": {
-    "title": "Account closure audit"
+    "title": "Account closure audit",
+    "requestFilter": "Closure request",
+    "actions": {
+      "request": "Request submitted",
+      "cancel": "Request canceled",
+      "approve": "Request approved",
+      "retry": "Processing retried",
+      "other": "Other action"
+    }
   },
   "accountJump": {
     "copyAccount": "Copy account identifier",

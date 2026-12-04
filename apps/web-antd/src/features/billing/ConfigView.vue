@@ -16,7 +16,7 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
-import { minorText, parseMinor, useBillingAdmin } from './api';
+import { minorText, newBillingConfigId, parseMinor, useBillingAdmin } from './api';
 import { useMoney } from './money';
 
 /**
@@ -64,8 +64,8 @@ const locked = computed(() => write.busy.value || write.uncertain.value);
 const dirty = computed(() => !!editing.value && JSON.stringify(form) !== baseline.value);
 useLeaveGuard(() => (write.uncertain.value ? t('page.common.leaveUncertain') : (dirty.value || write.busy.value ? t('page.common.leaveUnsaved') : '')));
 
-function snapshotFor(kind: Kind, item?: Channel | Offer | Rule) {
-  const base = { id: '', enabled: true, amounts: '', originalRefunds: true, amount: '', points: 0, validDays: 0, periodDays: 1, limit: 1, objectScoped: false, version: 0 };
+function snapshotFor(kind: Kind, item?: Channel | Offer | Rule, id = '') {
+  const base = { id, enabled: true, amounts: '', originalRefunds: true, amount: '', points: 0, validDays: 0, periodDays: 1, limit: 1, objectScoped: false, version: 0 };
   if (kind === 'channel' && item) {
     const channel = item as Channel;
     Object.assign(base, { id: channel.id, enabled: channel.enabled, amounts: channel.amounts_minor.map((value) => minorText(value)).join(', '), originalRefunds: channel.original_refunds });
@@ -85,7 +85,8 @@ function edit(kind: Kind, item?: Channel | Offer | Rule) {
   comparing.value = false;
   success.value = '';
   write.dismiss();
-  Object.assign(form, snapshotFor(kind, item));
+  const id = !item && kind !== 'channel' ? newBillingConfigId(kind) : '';
+  Object.assign(form, snapshotFor(kind, item, id));
   baseline.value = JSON.stringify(form);
 }
 function close() {
@@ -98,10 +99,12 @@ const amounts = computed(() => {
   return values.every((value) => value !== undefined && value > 0) && values.length > 0 && values.length <= 100 && new Set(values).size === values.length ? (values as number[]) : undefined;
 });
 const offerAmount = computed(() => parseMinor(form.amount));
-const idValid = computed(() => /^[\w.-]{1,128}$/u.test(form.id));
 const ready = computed(() => {
-  if (!idValid.value) return false;
-  if (editing.value === 'channel') return !!amounts.value;
+  if (editing.value === 'channel') {
+    // A payment channel's existing public identity belongs to its provider.
+    const newChannelIdentityValid = /^[\w.:-]{1,128}$/u.test(form.id) && !channels.value.some(channel => channel.id === form.id);
+    return !!amounts.value && (!isNew.value || newChannelIdentityValid);
+  }
   if (editing.value === 'offer') return !!offerAmount.value && form.points > 0;
   return form.points > 0 && form.periodDays >= 1 && form.limit >= 1;
 });
@@ -151,7 +154,7 @@ async function reloadCompare() {
   else if (kind === 'offer') latest = offers.value.find((item) => item.id === form.id);
   else latest = rules.value.find((item) => item.id === form.id);
   if (latest && 'version' in latest) form.version = latest.version;
-  baseline.value = JSON.stringify(snapshotFor(kind, latest));
+  baseline.value = JSON.stringify(snapshotFor(kind, latest, form.id));
   write.dismiss();
   comparing.value = true;
 }
@@ -175,14 +178,13 @@ const savedSummary = computed(() => {
 
 const days = (seconds: number) => (seconds ? t('page.billing.config.days', { days: format.value.number(seconds / day, { maximumFractionDigits: 2 }) }) : t('page.billing.config.noExpiry'));
 const channelColumns = computed(() => [
-  { key: 'id', title: t('page.billing.config.id') },
+  { key: 'channel', title: t('page.billing.channel') },
   { key: 'enabled', title: t('page.common.status') },
   { key: 'amounts', title: t('page.billing.config.amounts') },
   { key: 'refunds', title: t('page.billing.config.originalRefunds') },
   { key: 'action', title: t('page.common.operation') },
 ]);
 const offerColumns = computed(() => [
-  { key: 'id', title: t('page.billing.config.id') },
   { key: 'enabled', title: t('page.common.status') },
   { key: 'price', title: t('page.billing.config.price') },
   { key: 'points', title: t('page.billing.config.points') },
@@ -191,7 +193,6 @@ const offerColumns = computed(() => [
   { key: 'action', title: t('page.common.operation') },
 ]);
 const ruleColumns = computed(() => [
-  { key: 'id', title: t('page.billing.config.id') },
   { key: 'enabled', title: t('page.common.status') },
   { key: 'points', title: t('page.billing.config.points') },
   { key: 'limit', title: t('page.billing.config.limitColumn') },
@@ -212,7 +213,7 @@ const ruleColumns = computed(() => [
           <Button class="mb-3" @click="edit('channel')">{{ t('page.billing.config.newChannel') }}</Button>
           <Table :columns="channelColumns" :data-source="channels" :pagination="false" row-key="id" size="middle" :scroll="{ x: 640 }" :locale="{ emptyText: t('page.common.empty') }">
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'id'"><code>{{ record.id }}</code></template>
+              <template v-if="column.key === 'channel'"><bdi>{{ record.id }}</bdi></template>
               <template v-else-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
               <template v-else-if="column.key === 'amounts'">{{ format.list(record.amounts_minor.map((value: number) => money.cny(value))) }}</template>
               <template v-else-if="column.key === 'refunds'">{{ t(record.original_refunds ? 'page.billing.config.yes' : 'page.billing.config.no') }}</template>
@@ -224,8 +225,7 @@ const ruleColumns = computed(() => [
           <Button class="mb-3" @click="edit('offer')">{{ t('page.billing.config.newOffer') }}</Button>
           <Table :columns="offerColumns" :data-source="offers" :pagination="false" row-key="id" size="middle" :scroll="{ x: 720 }" :locale="{ emptyText: t('page.common.empty') }">
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'id'"><code>{{ record.id }}</code></template>
-              <template v-else-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
+              <template v-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
               <template v-else-if="column.key === 'price'">{{ money.ivory(record.amount_minor) }}</template>
               <template v-else-if="column.key === 'points'">{{ money.points(record.points) }}</template>
               <template v-else-if="column.key === 'valid'">{{ days(record.valid_seconds) }}</template>
@@ -238,8 +238,7 @@ const ruleColumns = computed(() => [
           <Button class="mb-3" @click="edit('rule')">{{ t('page.billing.config.newRule') }}</Button>
           <Table :columns="ruleColumns" :data-source="rules" :pagination="false" row-key="id" size="middle" :scroll="{ x: 760 }" :locale="{ emptyText: t('page.common.empty') }">
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'id'"><code>{{ record.id }}</code></template>
-              <template v-else-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
+              <template v-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
               <template v-else-if="column.key === 'points'">{{ money.points(record.points) }}</template>
               <template v-else-if="column.key === 'limit'">{{ t('page.billing.config.limitText', { limit: format.number(record.limit), period: days(record.period_seconds) }) }}<template v-if="record.object_scoped"> · {{ t('page.billing.config.perObject') }}</template></template>
               <template v-else-if="column.key === 'valid'">{{ days(record.valid_seconds) }}</template>
@@ -253,8 +252,8 @@ const ruleColumns = computed(() => [
     <Drawer :open="!!editing" :width="560" :title="editing ? t(`page.billing.config.edit.${editing}`) : ''" :mask-closable="false" destroy-on-close @close="close">
       <Form v-if="editing" layout="vertical" @submit.prevent="save">
         <Alert v-if="comparing" class="mb-4" type="info" show-icon :message="t('page.common.compareNotice')" :description="savedSummary" />
-        <FormItem :label="t('page.billing.config.id')" required :extra="t('page.billing.config.idHint')" html-for="billing-config-id">
-          <Input id="billing-config-id" v-model:value="form.id" :maxlength="128" :disabled="!isNew || locked" autocomplete="off" />
+        <FormItem v-if="editing === 'channel' && isNew" :label="t('page.billing.channel')" required :extra="t('page.billing.config.idHint')" html-for="billing-config-id">
+          <Input id="billing-config-id" v-model:value="form.id" :maxlength="128" :disabled="locked" autocomplete="off" />
         </FormItem>
         <FormItem>
           <Checkbox v-model:checked="form.enabled" :disabled="locked">{{ t('page.billing.config.enabled') }}</Checkbox>

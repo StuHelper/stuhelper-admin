@@ -53,4 +53,5 @@ export const runtimeSettings = [
   { path: '/resources/upload-settings', title: 'resourcePolicy.title' },
   { path: '/system/information-query-settings', title: 'informationQuerySettings.title' },
   { path: '/system/notification-settings', title: 'notificationSettings.title' },
+  { path: '/system/recommendation-settings', title: 'recommendationSettings.title' },
 ];

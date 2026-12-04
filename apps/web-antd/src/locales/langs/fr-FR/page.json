@@ -1372,7 +1372,7 @@
       "refundPoints": "Points à rembourser",
       "refundIvory": "Ivory à rembourser",
       "membership": "Attribuer un abonnement",
-      "membershipHint": "Attribuer un abonnement à ce compte sans paiement. Le motif est enregistré dans la commande et le journal d'audit.",
+      "membershipHint": "Attribuer un abonnement à ce compte sans paiement.",
       "plan": "Formule d'abonnement",
       "membershipReasonHint": "Indiquez le motif, par exemple une récompense ou une compensation.",
       "membershipSubmit": "Attribuer l'abonnement",
@@ -2022,7 +2022,6 @@
     "runFull": "Actualisation complète",
     "fullConfirm": "Une actualisation complète récupère à nouveau toutes les pages et prend plus de temps. La lancer ?",
     "alreadyRunning": "Une actualisation est déjà en cours. Attendez sa fin.",
-    "schedule": "Une actualisation incrémentielle mensuelle est prévue. L’équipe d’exploitation en gère l’activation.",
     "mode": "Genre",
     "requestedAt": "Début",
     "finishedAt": "Fin",
@@ -2143,7 +2142,15 @@
     }
   },
   "closureAudit": {
-    "title": "Audit de fermeture des comptes"
+    "title": "Audit de fermeture des comptes",
+    "requestFilter": "Demande de fermeture",
+    "actions": {
+      "request": "Demande déposée",
+      "cancel": "Demande annulée",
+      "approve": "Demande approuvée",
+      "retry": "Nouvel essai de traitement",
+      "other": "Autre action"
+    }
   },
   "accountJump": {
     "copyAccount": "Copier l’identifiant du compte",

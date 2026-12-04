@@ -1,3 +1,4 @@
+import type { components as Groups } from '../api/groups.gen';
 import type { components as Moderation } from '../api/moderation.gen';
 
 import example from '../../../../contracts/contribution.example.json';
@@ -680,6 +681,24 @@ export async function handleDemoRequest(
 
   const billing = billingRoute(p, method, u);
   if (billing) return billing;
+  if (p === '/groups/operations/archive-settings') {
+    if (method === 'GET') {
+      return json({
+        ...archiveSettings,
+        worker: { state: 'unreported', reported_at: null, reported_revision: null },
+      });
+    }
+    if (method === 'PUT') {
+      const input = (await body(init)) as Groups['schemas']['ArchiveSettingsInput'];
+      if (input.expected_revision !== archiveSettings.revision) return nope('groups_conflict', 409);
+      archiveSettings = {
+        automatic_enrollment: input.automatic_enrollment,
+        retention_days: input.retention_days,
+        revision: input.expected_revision + 1,
+      };
+      return json(archiveSettings);
+    }
+  }
   const groups = groupsRoute(p, method, u.searchParams.get('q') ?? '');
   if (groups) return groups;
 
@@ -740,6 +759,11 @@ const groupList = [
   groupConfig('g1', '2026 秋 数据结构答疑群', '****4821'),
   groupConfig('g2', 'StuHelper 反馈群', '****7109'),
 ];
+let archiveSettings: Groups['schemas']['ArchiveSettings'] = {
+  automatic_enrollment: { enabled: false, platforms: [], until: null },
+  retention_days: null,
+  revision: 0,
+};
 const member = (owner: string, displayLabel: string, state: string, hours: number) => ({
   owner,
   display_label: displayLabel,

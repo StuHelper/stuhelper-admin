@@ -1,0 +1,12 @@
+{
+  "title": "Actualización programada",
+  "active": "Activada",
+  "paused": "En pausa",
+  "enabled": "Activar la actualización incremental programada",
+  "hint": "Se ejecuta como máximo una vez al mes. Las ventanas perdidas se omiten.",
+  "days": "Días del mes",
+  "start": "Hora de inicio (Pekín)",
+  "minutes": "Duración de la ventana (minutos)",
+  "invalid": "Selecciona al menos un día. La ventana debe durar entre 5 y 120 minutos y terminar el mismo día.",
+  "reload": "Volver a cargar la programación"
+}

@@ -1372,7 +1372,7 @@
       "refundPoints": "Puntos a reembolsar",
       "refundIvory": "Ivory a reembolsar",
       "membership": "Otorgar membresía",
-      "membershipHint": "Otorga una membresía a esta cuenta sin pago. El motivo queda registrado en el pedido y en la auditoría.",
+      "membershipHint": "Otorga una membresía a esta cuenta sin pago.",
       "plan": "Plan de membresía",
       "membershipReasonHint": "Indica el motivo, por ejemplo una recompensa o una compensación.",
       "membershipSubmit": "Otorgar membresía",
@@ -2022,7 +2022,6 @@
     "runFull": "Actualización completa",
     "fullConfirm": "La actualización completa vuelve a descargar todas las páginas y tarda más. ¿Iniciarla?",
     "alreadyRunning": "Ya hay una actualización en curso. Espera a que termine.",
-    "schedule": "Está prevista una actualización incremental mensual. El equipo de operaciones gestiona su activación.",
     "mode": "Tipo",
     "requestedAt": "Inicio",
     "finishedAt": "Fin",
@@ -2143,7 +2142,15 @@
     }
   },
   "closureAudit": {
-    "title": "Auditoría del cierre de cuentas"
+    "title": "Auditoría del cierre de cuentas",
+    "requestFilter": "Solicitud de cierre",
+    "actions": {
+      "request": "Solicitud presentada",
+      "cancel": "Solicitud cancelada",
+      "approve": "Solicitud aprobada",
+      "retry": "Reintento de tramitación",
+      "other": "Otra acción"
+    }
   },
   "accountJump": {
     "copyAccount": "Copiar identificador de cuenta",

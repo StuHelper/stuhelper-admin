@@ -11,7 +11,7 @@ const catalogue = (info) =>
     ),
   );
 
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_CLOSURE_PREVIEW ?? 'http://127.0.0.1:18786';
 
 test.beforeEach(async ({ page }) => {
   await schoolSession(page);
@@ -84,13 +84,13 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
 
   await page.goto(`${base}/system/closures?lang=${info.project.metadata.locale}`);
   await expect(
-    page.getByText('00000000-0000-4000-8000-000000000099', { exact: true }),
+    page.getByText(blockedItem().id.slice(-8), { exact: true }),
   ).toBeVisible();
 
   // Cooling closure keeps resume disabled before the seven-day deadline.
   await page
     .getByRole('row')
-    .filter({ hasText: '00000000-0000-4000-8000-000000000088' })
+    .filter({ hasText: coolingItem().id.slice(-8) })
     .getByRole('button', { name: all.common.open, exact: true })
     .click();
   const drawer = page.locator('.ant-drawer-content');
@@ -105,7 +105,7 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
   // Post-cooling blocked closure displays steps, skipped modules and resumes with original key on retry.
   await page
     .getByRole('row')
-    .filter({ hasText: '00000000-0000-4000-8000-000000000099' })
+    .filter({ hasText: blockedItem().id.slice(-8) })
     .getByRole('button', { name: all.common.open, exact: true })
     .click();
   await expect(
@@ -121,9 +121,11 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
     .getByRole('button', { name: all.common.retryOriginal, exact: true })
     .click();
   await expect(drawer.getByText(c.completedNotice, { exact: true })).toBeVisible();
-  const completedProfile = '00000000-0000-4000-8000-000000000099';
-  await expect(page.getByRole('main').getByRole('row').filter({ hasText: completedProfile })).toHaveCount(0);
-  await expect(drawer.getByText(completedProfile, { exact: true })).toBeVisible();
+  const completedReference = blockedItem().id.slice(-8);
+  await expect(page.getByRole('main').getByRole('row').filter({ hasText: completedReference })).toHaveCount(0);
+  await expect(drawer.getByText(completedReference, { exact: true })).toBeVisible();
+  await expect(page.getByText(blockedItem().profile_id, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(blockedItem().id, { exact: true })).toHaveCount(0);
   expect(lists.slice(-2)).toEqual(['processing', 'processing']);
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBeTruthy();
@@ -145,7 +147,7 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
   denied = true;
   await page.getByRole('button', { name: all.common.refresh, exact: true }).click();
   await expect(
-    page.getByText('00000000-0000-4000-8000-000000000099'),
+    page.getByText(blockedItem().id.slice(-8), { exact: true }),
   ).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText(all.errors.forbidden);
 });

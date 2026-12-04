@@ -1372,7 +1372,7 @@
       "refundPoints": "返金するポイント",
       "refundIvory": "返金する Ivory",
       "membership": "会員を付与",
-      "membershipHint": "このアカウントに無料で会員を付与します。理由は注文と監査ログに記録されます。",
+      "membershipHint": "このアカウントに無料で会員を付与します。",
       "plan": "会員プラン",
       "membershipReasonHint": "付与の理由を入力してください（例：イベント特典、補償）。",
       "membershipSubmit": "会員を付与",
@@ -2022,7 +2022,6 @@
     "runFull": "全件更新",
     "fullConfirm": "全件更新はすべての個人ページを取り直すため時間がかかります。開始しますか？",
     "alreadyRunning": "更新が実行中です。終了までお待ちください。",
-    "schedule": "月次の差分更新を予定しています。有効化は運用担当が管理します。",
     "mode": "種類",
     "requestedAt": "開始",
     "finishedAt": "終了",
@@ -2143,7 +2142,15 @@
     }
   },
   "closureAudit": {
-    "title": "アカウント削除の監査"
+    "title": "アカウント削除の監査",
+    "requestFilter": "アカウント削除申請",
+    "actions": {
+      "request": "申請を受け付けました",
+      "cancel": "申請を取り消しました",
+      "approve": "申請を承認しました",
+      "retry": "処理を再試行しました",
+      "other": "その他の操作"
+    }
   },
   "accountJump": {
     "copyAccount": "アカウント識別子をコピー",

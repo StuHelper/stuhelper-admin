@@ -1372,7 +1372,7 @@
       "refundPoints": "退回积分",
       "refundIvory": "退回 Ivory 金额",
       "membership": "授予会员",
-      "membershipHint": "直接为该账号授予会员，不收取费用。原因会记录在订单和审计中。",
+      "membershipHint": "为该账号免费授予会员。",
       "plan": "会员套餐",
       "membershipReasonHint": "请说明授予原因，例如活动奖励或补偿。",
       "membershipSubmit": "授予会员",
@@ -2022,7 +2022,6 @@
     "runFull": "全量刷新",
     "fullConfirm": "全量刷新会重新抓取全部教师主页，耗时较长。确定开始吗？",
     "alreadyRunning": "已有刷新正在进行，请等它结束。",
-    "schedule": "自动刷新计划为每月一次增量更新。启用状态由运维管理。",
     "mode": "类型",
     "requestedAt": "开始时间",
     "finishedAt": "结束时间",
@@ -2143,7 +2142,15 @@
     }
   },
   "closureAudit": {
-    "title": "注销审计"
+    "title": "注销审计",
+    "requestFilter": "注销申请",
+    "actions": {
+      "request": "提交申请",
+      "cancel": "撤销申请",
+      "approve": "批准申请",
+      "retry": "重试处理",
+      "other": "其他操作"
+    }
   },
   "accountJump": {
     "copyAccount": "复制账号标识",

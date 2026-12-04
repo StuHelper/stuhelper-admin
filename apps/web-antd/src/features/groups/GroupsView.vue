@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { GroupSummary } from './api';
 
-import { computed, ref } from 'vue';
+import { computed, onActivated, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { useI18n } from '@vben/locales';
 
 import { Card, Input, Tag } from 'ant-design-vue';
 
+import { useAsync } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 
@@ -18,6 +19,11 @@ import ListPanel from './ListPanel.vue';
 const { t } = useI18n();
 const format = useFormat();
 const api = useGroupsAdmin();
+const archiveAccess = useAsync((signal) => api.archiveSettings(signal));
+onMounted(archiveAccess.reload);
+onActivated(() => {
+  if (archiveAccess.status.value !== 'loading') void archiveAccess.reload();
+});
 const InputSearch = Input.Search;
 const draftSearch = ref('');
 const search = ref('');
@@ -33,6 +39,9 @@ const columns = computed(() => [
 
 <template>
   <AdminPage :title="t('page.groups.title')" :description="t('page.groups.intro')">
+    <RouterLink v-if="archiveAccess.data.value" to="/qq/groups/operations/archive-settings" class="mb-3 inline-block text-primary hover:underline">
+      {{ t('groupArchiveSettings.title') }}
+    </RouterLink>
     <Card :bordered="false">
       <InputSearch
         v-model:value="draftSearch"

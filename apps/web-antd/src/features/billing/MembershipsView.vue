@@ -20,7 +20,7 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
-import { minorText, parseMinor, useBillingAdmin } from './api';
+import { minorText, newBillingConfigId, parseMinor, useBillingAdmin } from './api';
 import { useMoney } from './money';
 
 /**
@@ -78,10 +78,10 @@ const success = ref('');
 const locked = computed(() => write.busy.value || write.uncertain.value);
 const dirty = computed(() => editing.value && JSON.stringify(form) !== baseline.value);
 
-function planSnapshot(plan?: MembershipPlan) {
+function planSnapshot(plan?: MembershipPlan, id = '') {
   return plan
     ? { id: plan.id, name: plan.name, days: Math.round(plan.valid_seconds / day), enabled: plan.enabled, points: plan.points ?? undefined, ivory: plan.ivory_minor ? minorText(plan.ivory_minor) : '', version: plan.version }
-    : { id: '', name: '', days: 30, enabled: true, points: undefined, ivory: '', version: 0 };
+    : { id, name: '', days: 30, enabled: true, points: undefined, ivory: '', version: 0 };
 }
 
 function edit(plan?: MembershipPlan) {
@@ -90,14 +90,14 @@ function edit(plan?: MembershipPlan) {
   planComparing.value = false;
   success.value = '';
   write.dismiss();
-  Object.assign(form, planSnapshot(plan));
+  Object.assign(form, planSnapshot(plan, plan ? undefined : newBillingConfigId('membership')));
   baseline.value = JSON.stringify(form);
 }
 function close() {
   if (!locked.value) editing.value = false;
 }
 const ivory = computed(() => (form.ivory.trim() ? parseMinor(form.ivory) : null));
-const ready = computed(() => /^[\w.-]{1,128}$/u.test(form.id) && !!form.name.trim() && form.days >= 1 && ivory.value !== undefined && ivory.value !== 0 && (!!form.points || !!ivory.value));
+const ready = computed(() => !!form.name.trim() && form.days >= 1 && ivory.value !== undefined && ivory.value !== 0 && (!!form.points || !!ivory.value));
 async function save() {
   if (!ready.value) return;
   const body: MembershipPlan = { id: form.id, name: form.name.trim(), valid_seconds: form.days * day, enabled: form.enabled, points: form.points || null, ivory_minor: ivory.value ?? null, version: form.version };
@@ -118,7 +118,7 @@ async function reloadPlanCompare() {
   if (status.value !== 'ready') return;
   const latest = plans.value.find((plan) => plan.id === form.id);
   if (latest) form.version = latest.version;
-  baseline.value = JSON.stringify(planSnapshot(latest));
+  baseline.value = JSON.stringify(planSnapshot(latest, form.id));
   write.dismiss();
   planComparing.value = true;
 }
@@ -279,7 +279,6 @@ const savedPlanSummary = computed(() => {
 });
 const savedCoverageSummary = computed(() => (covering.value ? coverageText(covering.value) : ''));
 const columns = computed(() => [
-  { key: 'id', title: t('page.billing.config.id') },
   { key: 'name', dataIndex: 'name', title: t('page.billing.memberships.name') },
   { key: 'enabled', title: t('page.common.status') },
   { key: 'price', title: t('page.billing.config.price') },
@@ -298,8 +297,7 @@ const columns = computed(() => [
         <MutationAlert class="mb-3" :busy="removal.busy.value" :error="removal.error.value" :uncertain="removal.uncertain.value" @retry="retryStop" />
         <Table :columns="columns" :data-source="plans" :pagination="false" row-key="id" size="middle" :scroll="{ x: 860 }" :locale="{ emptyText: t('page.common.empty') }">
           <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'id'"><code>{{ record.id }}</code></template>
-            <template v-else-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
+            <template v-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
             <template v-else-if="column.key === 'price'">{{ prices(record as MembershipPlan) }}</template>
             <template v-else-if="column.key === 'valid'">{{ t('page.billing.config.days', { days: format.number(Math.round(record.valid_seconds / day)) }) }}</template>
             <template v-else-if="column.key === 'coverage'">
@@ -320,9 +318,6 @@ const columns = computed(() => [
     <Drawer :open="editing" :width="560" :title="t(isNew ? 'page.billing.memberships.new' : 'page.billing.memberships.edit')" :mask-closable="false" destroy-on-close @close="close">
       <Form layout="vertical" @submit.prevent="save">
         <Alert v-if="planComparing" class="mb-4" type="info" show-icon :message="t('page.common.compareNotice')" :description="savedPlanSummary" />
-        <FormItem :label="t('page.billing.config.id')" required :extra="t('page.billing.memberships.idHint')" html-for="plan-id">
-          <Input id="plan-id" v-model:value="form.id" :maxlength="128" :disabled="!isNew || locked" autocomplete="off" />
-        </FormItem>
         <FormItem :label="t('page.billing.memberships.name')" required :extra="t('page.billing.memberships.nameHint')" html-for="plan-name">
           <Input id="plan-name" v-model:value="form.name" :maxlength="128" :disabled="locked" autocomplete="off" />
         </FormItem>

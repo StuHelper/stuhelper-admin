@@ -18,5 +18,6 @@
   "seconds": "Segundos",
   "reload": "Cargar la configuración actual",
   "conflict": "Otro administrador guardó estos ajustes. Carga la versión actual antes de modificarla.",
-  "invalid": "Comprueba los mínimos, los máximos y el límite por persona. Los valores deben estar dentro del intervalo permitido."
+  "invalid": "Comprueba los mínimos, los máximos y el límite por persona. Los valores deben estar dentro del intervalo permitido.",
+  "renewalNotice": "Antelación del aviso de renovación"
 }

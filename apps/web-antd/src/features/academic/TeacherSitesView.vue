@@ -32,6 +32,7 @@ import { useAcademicAdmin } from './api';
 import { useCampusId } from './campus';
 import CampusPending from './CampusPending.vue';
 import { useCatalogJump } from './catalogJump';
+import TeacherRefreshScheduleCard from './TeacherRefreshScheduleCard.vue';
 
 /**
  * The latest teacher homepage refresh and the automatic matching snapshot.
@@ -292,9 +293,6 @@ const dash = '—';
           show-icon
           :message="t('page.teacherSites.alreadyRunning')"
         />
-        <p class="mb-4 text-sm opacity-70">
-          {{ t('page.teacherSites.schedule') }}
-        </p>
         <Descriptions
           v-if="latest"
           size="small"
@@ -345,6 +343,7 @@ const dash = '—';
           {{ t('page.teacherSites.noRun') }}
         </p>
       </Card>
+      <TeacherRefreshScheduleCard v-if="school" :school="school" />
 
       <Card :bordered="false" :title="t('page.teacherSites.unmatched')">
         <RouterLink
