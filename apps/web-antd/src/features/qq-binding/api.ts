@@ -8,6 +8,8 @@ import contract from '../../../../../contracts/qq-binding.openapi.json';
 
 export type Status = components['schemas']['Status'];
 export type Conflict = components['schemas']['ConflictInspection'];
+export type ConnectSettings = components['schemas']['ConnectSettings'];
+export type ConnectSettingsInput = components['schemas']['ConnectSettingsInput'];
 export type Part = 'connect' | 'onebot';
 export const parts: Part[] = ['onebot', 'connect'];
 export type NumberSettings = components['schemas']['NumberSettings'];
@@ -15,6 +17,7 @@ export type NumberSettings = components['schemas']['NumberSettings'];
 const parse = {
   status: schemaOf<Status>(contract.components.schemas, 'Status'),
   conflict: schemaOf<Conflict>(contract.components.schemas, 'ConflictInspection'),
+  connectSettings: schemaOf<ConnectSettings>(contract.components.schemas, 'ConnectSettings'),
   settings: schemaOf<NumberSettings>(contract.components.schemas, 'NumberSettings'),
 };
 const conflictPattern = new RegExp(contract.components.schemas.ConflictInspection.properties.conflict_ref.pattern);
@@ -22,6 +25,10 @@ export const validConflictReference = (reference: string) => conflictPattern.tes
 
 export class QqBindingAdmin {
   constructor(private readonly http: Http) {}
+
+  connectSettings(signal?: AbortSignal) {
+    return this.http.json('/api/v1/qq-binding/admin/connect-settings', parse.connectSettings, { signal });
+  }
 
   inspect(owner: string, signal?: AbortSignal) {
     return this.http.json(`/api/v1/qq-binding/admin/accounts/${segment(owner)}`, parse.status, { signal });
@@ -33,6 +40,10 @@ export class QqBindingAdmin {
 
   release(owner: string, body: { kind: Part; revision: number }, key: string) {
     return this.http.json(`/api/v1/qq-binding/admin/accounts/${segment(owner)}/release`, parse.status, { method: 'POST', body, key });
+  }
+
+  setConnectSettings(value: ConnectSettingsInput, key: string) {
+    return this.http.json('/api/v1/qq-binding/admin/connect-settings', parse.connectSettings, { method: 'PATCH', body: value, key });
   }
 
   setSettings(value: NumberSettings, key: string) {
