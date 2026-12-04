@@ -1880,6 +1880,25 @@
       "identity_verified": "Identité vérifiée"
     }
   },
+  "sessionLifetime": {
+    "title": "Durée des sessions et conservation des audits",
+    "configure": "Gérer les durées et la conservation",
+    "idle": "Délai d’inactivité",
+    "absolute": "Durée maximale de session",
+    "retention": "Conservation des audits (mois)",
+    "day": "Jours",
+    "hour": "Heures",
+    "minute": "Min",
+    "second": "Secondes",
+    "idleUnit": "Unité du délai d’inactivité",
+    "absoluteUnit": "Unité de la durée maximale de session",
+    "save": "Enregistrer la politique",
+    "saved": "La politique est active",
+    "conflict": "Un autre administrateur a modifié la politique. Rechargez les valeurs actuelles.",
+    "retry": "Réessayer l’enregistrement",
+    "bounds": "Le délai d’inactivité doit être d’au moins 1 minute. La durée maximale doit couvrir ce délai et rester dans la limite de 365 jours. La conservation doit être comprise entre 1 et 120 mois.",
+    "impact": "Des délais plus courts peuvent fermer des sessions en cours. Une conservation réduite supprime les anciens audits lors du prochain nettoyage."
+  },
   "sessionPolicy": {
     "title": "Gestion des sessions",
     "description": "Réglez la fréquence de vérification des comptes ou révoquez toutes les sessions d’un utilisateur dans cette application. Réservé aux administrateurs de la plateforme.",

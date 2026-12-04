@@ -1880,6 +1880,25 @@
       "identity_verified": "Identity verified"
     }
   },
+  "sessionLifetime": {
+    "title": "Session limits and audit retention",
+    "configure": "Manage limits and retention",
+    "idle": "Idle timeout",
+    "absolute": "Maximum session lifetime",
+    "retention": "Audit retention (months)",
+    "day": "Days",
+    "hour": "Hours",
+    "minute": "Minutes",
+    "second": "Seconds",
+    "idleUnit": "Idle timeout unit",
+    "absoluteUnit": "Maximum session lifetime unit",
+    "save": "Save policy",
+    "saved": "Policy is active",
+    "conflict": "Another administrator changed the policy. Reload its current values.",
+    "retry": "Retry save",
+    "bounds": "The idle timeout must be at least 1 minute. The maximum lifetime must cover the idle timeout and stay within 365 days. Retention must be 1–120 months.",
+    "impact": "Shorter limits may end existing sessions. A shorter retention period removes older audit records during the next cleanup batch."
+  },
   "sessionPolicy": {
     "title": "Session management",
     "description": "Set the account review frequency or revoke all of a user’s sessions in this application. Platform administrators only.",

@@ -1880,6 +1880,25 @@
       "identity_verified": "Identidad verificada"
     }
   },
+  "sessionLifetime": {
+    "title": "Límites de sesión y conservación de auditoría",
+    "configure": "Gestionar límites y conservación",
+    "idle": "Tiempo límite de inactividad",
+    "absolute": "Duración máxima de la sesión",
+    "retention": "Conservación de la auditoría (meses)",
+    "day": "Días",
+    "hour": "Horas",
+    "minute": "Minutos",
+    "second": "Segundos",
+    "idleUnit": "Unidad del límite de inactividad",
+    "absoluteUnit": "Unidad de duración máxima de la sesión",
+    "save": "Guardar política",
+    "saved": "La política está activa",
+    "conflict": "Otro administrador modificó la política. Vuelve a cargar los valores actuales.",
+    "retry": "Reintentar el guardado",
+    "bounds": "El límite de inactividad debe ser de al menos 1 minuto. La duración máxima debe cubrir ese límite y ser de hasta 365 días. La conservación debe ser de 1 a 120 meses.",
+    "impact": "Los límites más cortos pueden cerrar sesiones activas. Reducir el periodo de conservación elimina los registros antiguos en la próxima limpieza."
+  },
   "sessionPolicy": {
     "title": "Gestión de sesiones",
     "description": "Ajusta la frecuencia de revisión de cuentas o revoca todas las sesiones de un usuario en esta aplicación. Solo para administradores de la plataforma.",

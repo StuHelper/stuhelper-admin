@@ -1880,6 +1880,25 @@
       "identity_verified": "已实名认证"
     }
   },
+  "sessionLifetime": {
+    "title": "会话时限和审计保留",
+    "configure": "管理时限和保留期",
+    "idle": "空闲时限",
+    "absolute": "最长会话时限",
+    "retention": "审计保留期（月）",
+    "day": "天",
+    "hour": "小时",
+    "minute": "分钟",
+    "second": "秒",
+    "idleUnit": "空闲时限单位",
+    "absoluteUnit": "最长会话时限单位",
+    "save": "保存策略",
+    "saved": "策略已生效",
+    "conflict": "策略已由其他管理员更新，请重新读取当前值。",
+    "retry": "重试保存",
+    "bounds": "空闲时限至少 1 分钟，最长时限至多 365 天且不短于空闲时限，审计保留期为 1 至 120 个月。",
+    "impact": "缩短会话时限可能使现有会话到期。减少审计保留期后，系统会在下一批清理中移除超期记录。"
+  },
   "sessionPolicy": {
     "title": "会话管理",
     "description": "调整账号状态复核频率，或撤销用户在本应用的全部会话。仅平台管理员可操作。",
