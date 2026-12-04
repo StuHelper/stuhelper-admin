@@ -6,6 +6,7 @@
   "catalog_maintain": "Tenir à jour le catalogue des cours",
   "catalog_teacher-sites_read": "Consulter les pages personnelles des enseignants",
   "catalog_teacher-sites_refresh": "Actualiser les pages personnelles des enseignants",
+  "catalog_teacher-sites_schedule_manage": "Gérer le calendrier d’actualisation des pages personnelles des enseignants",
   "contributions_operations": "Voir les indicateurs de contribution au stockage",
   "contributions_operations_read": "Voir les tâches de contribution au stockage",
   "contributions_operations_retry": "Relancer les tâches de contribution au stockage",

@@ -1980,7 +1980,6 @@
     "runFull": "全量刷新",
     "fullConfirm": "全量刷新会重新抓取全部教师主页，耗时较长。确定开始吗？",
     "alreadyRunning": "已有刷新正在进行，请等它结束。",
-    "schedule": "自动刷新计划为每月一次增量更新。启用状态由运维管理。",
     "mode": "类型",
     "requestedAt": "开始时间",
     "finishedAt": "结束时间",

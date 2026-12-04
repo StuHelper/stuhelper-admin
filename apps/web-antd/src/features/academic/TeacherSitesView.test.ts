@@ -13,6 +13,7 @@ vi.mock('#/shared/format', () => ({ useFormat: () => ({ dateTime: (value: string
 vi.mock('#/shared/ui/messages', () => ({ useErrorText: () => (value: string) => `error:${value}` }));
 vi.mock('#/shared/ui/AdminPage.vue', () => ({ default: { template: '<div><slot /></div>' } }));
 vi.mock('./campus', () => ({ useCampusId: () => ref('school') }));
+vi.mock('./TeacherRefreshScheduleCard.vue', () => ({ default: { template: '<div />' } }));
 
 const counts = { teaching: 6218, official: 2223, both: 1918, eligible: 6523 };
 const run = (status: string) => ({ id: 'run-1', school_id: 'school', mode: 'incremental', trigger: 'scheduled', status, requested_at: '2026-11-15T00:00:00Z', started_at: '2026-11-15T00:00:01Z', finished_at: status === 'succeeded' ? '2026-11-15T00:01:00Z' : null, deadline_at: '2026-11-15T01:00:00Z', duration_ms: 57_000, requests: 34, site_count: 3134, counts, failure_reason: '' });

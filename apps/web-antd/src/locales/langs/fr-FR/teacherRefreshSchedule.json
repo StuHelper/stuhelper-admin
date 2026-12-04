@@ -1,0 +1,12 @@
+{
+  "title": "Actualisation planifiée",
+  "active": "Activée",
+  "paused": "En pause",
+  "enabled": "Activer l’actualisation incrémentielle planifiée",
+  "hint": "Une actualisation par mois au maximum. Les créneaux manqués sont ignorés.",
+  "days": "Jours du mois",
+  "start": "Heure de début (Pékin)",
+  "minutes": "Durée du créneau (minutes)",
+  "invalid": "Choisissez au moins un jour. Le créneau doit durer 5 à 120 minutes et se terminer le même jour.",
+  "reload": "Recharger la planification"
+}

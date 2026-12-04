@@ -6,6 +6,7 @@
   "catalog_maintain": "강의 목록 관리",
   "catalog_teacher-sites_read": "교원 홈페이지 보기",
   "catalog_teacher-sites_refresh": "교원 홈페이지 갱신",
+  "catalog_teacher-sites_schedule_manage": "교원 홈페이지 갱신 일정 관리",
   "contributions_operations": "저장공간 기여 운영 지표 보기",
   "contributions_operations_read": "저장공간 기여 작업 보기",
   "contributions_operations_retry": "저장공간 기여 작업 재시도",
