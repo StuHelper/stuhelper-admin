@@ -2430,8 +2430,177 @@
     "code": "Error code",
     "queued": "The event is queued for retry."
   },
+  "accessGuard": {
+    "title": "Access guard",
+    "tideHeading": "Seasonal limits",
+    "rulesHeading": "Access rules",
+    "tideMode": "Period",
+    "multiplier": "Threshold multiplier",
+    "conflict": "Another administrator updated the policy. Load the latest settings before applying your changes again.",
+    "reload": "Load the latest policy",
+    "tide": {
+      "normal": "Regular period",
+      "enrollment": "Course enrollment",
+      "exams": "Final exams"
+    },
+    "mode": {
+      "off": "Off",
+      "shadow": "Shadow (record only)",
+      "enforce": "Enforce"
+    },
+    "rule": {
+      "quota": "Reading quota by category",
+      "script": "Scripted clients",
+      "coverage": "Read coverage",
+      "network": "Shared network signal",
+      "download_bytes": "Daily download bytes",
+      "download_repeats": "Repeat downloads per file",
+      "download_connections": "Concurrent download connections"
+    },
+    "rules": {
+      "empty": "No rules apply to this category.",
+      "state": "Mode for {rule}",
+      "windows": "Thresholds",
+      "source": "Threshold source",
+      "automatic": "Automatic",
+      "manual": "Manual",
+      "value": "Manual threshold",
+      "valueBytes": "Manual threshold in bytes",
+      "reason": "Reason for manual threshold",
+      "lower": "Automatic threshold minimum",
+      "upper": "Automatic threshold maximum",
+      "effective": "Effective threshold before the seasonal multiplier",
+      "noValue": "Awaiting the first calculation. The configured minimum applies.",
+      "method": "Calculation method",
+      "sampleRange": "Sample period",
+      "sampleCount": "Sample count",
+      "percentile": "Percentile value",
+      "calculated": "Last calculation",
+      "activeMode": "Active rule mode: {mode}",
+      "activeSource": "Active threshold source: {source}",
+      "windowInstant": "Concurrent connections",
+      "window": "Window of {seconds} seconds",
+      "numericError": "Enter an integer between {min} and {max}.",
+      "reasonError": "Enter a reason of up to {limit} characters.",
+      "boundsError": "Enter integers between {min} and {max}. The minimum must not exceed the maximum.",
+      "resultBytes": "{value} bytes",
+      "regularPeriod": "Regular period",
+      "tidePeriod": "Seasonal period",
+      "insufficient": "Insufficient samples",
+      "methodP95": "95th percentile × 1.20, with at least 20 normal accounts",
+      "sampleTimeRange": "{start} to {end}"
+    },
+    "captcha": {
+      "activation": "These settings take effect once the CAPTCHA service is connected.",
+      "title": "CAPTCHA settings",
+      "enabled": "Enable CAPTCHA",
+      "emergency": "Use quota limits for L1 and L2 during an outage",
+      "scenes": "Verification scenarios",
+      "scene": "Level {level} scenario ID",
+      "categories": "CAPTCHA by reading category",
+      "category": "Use CAPTCHA for {category}",
+      "usage": "CAPTCHA usage",
+      "calls": "Calls",
+      "remaining": "Remaining calls",
+      "unavailable": "Unavailable",
+      "invalidScene": "Enter a scenario ID using 1–64 ASCII letters, digits, underscores or hyphens.",
+      "duplicateScenes": "Use a different scenario ID for each level.",
+      "noEnabledCategory": "Enable CAPTCHA in at least one reading category."
+    },
+    "actionsHeading": "Disposition by risk level",
+    "action": {
+      "allow": "Allow",
+      "rate_limit": "Apply quota limit",
+      "captcha": "Use this level’s CAPTCHA",
+      "suspend": "Suspend reads"
+    },
+    "tideStart": "Start time",
+    "tideEnd": "End time",
+    "tideRequired": "Set both start and end times for this period.",
+    "tideOrder": "Choose an end time after the start time.",
+    "integerRange": "Enter an integer from {min} to {max}.",
+    "signalsHeading": "Risk signals",
+    "signalWeight": "Weight for {rule}",
+    "signalDecay": "Decay time for {rule} (seconds)",
+    "readingCategory": "Reading category",
+    "lane": {
+      "overview": "Overview",
+      "rules": "Rule configuration",
+      "captcha": "CAPTCHA configuration",
+      "history": "History and audit"
+    },
+    "category": {
+      "catalog": {
+        "list": "Course list",
+        "detail": "Course details"
+      },
+      "teacher": {
+        "list": "Instructor list",
+        "detail": "Instructor details"
+      },
+      "review": {
+        "read": "Review reads"
+      },
+      "resource": {
+        "meta": "Resource information",
+        "download": "Resource downloads"
+      },
+      "search": "Site search"
+    },
+    "level": {
+      "L0": "L0 Normal",
+      "L1": "L1 Low risk",
+      "L2": "L2 Medium risk",
+      "L3": "L3 High risk",
+      "L4": "L4 Suspend reads"
+    },
+    "workflow": {
+      "activeRevision": "Active revision {revision}",
+      "draftRevision": "Saved draft revision {revision}",
+      "viewDraft": "Show draft",
+      "viewActive": "Show active configuration",
+      "saveDraft": "Save draft",
+      "preview": "Preview impact",
+      "previewHeading": "Seven-day replay results",
+      "previewWindow": "Replay period: {start} to {end}",
+      "publishReason": "Reason for publishing",
+      "publish": "Publish draft",
+      "rollbackHeading": "Roll back to an earlier revision",
+      "rollbackTarget": "Target revision number",
+      "rollbackReason": "Reason for rollback",
+      "rollback": "Confirm rollback",
+      "receipt": {
+        "save": "Draft saved.",
+        "preview": "Replay complete.",
+        "publish": "Configuration published.",
+        "rollback": "Earlier configuration restored."
+      }
+    },
+    "metrics": {
+      "heading": "Shadow metrics",
+      "empty": "There are no rule hits to show.",
+      "rule": "Rule and reading category",
+      "window": "Window (seconds)",
+      "hits": "Shadow hits",
+      "accounts": "Affected accounts",
+      "requests": "Affected requests",
+      "shadowOnly": "During phase one, enabled rules are evaluated in shadow mode."
+    },
+    "history": {
+      "lane": "Configuration type",
+      "published": "Published revisions",
+      "revision": "Revision {revision}",
+      "audit": "Audit log",
+      "action": {
+        "save_draft": "Saved draft",
+        "preview": "Previewed impact",
+        "publish": "Published configuration",
+        "rollback": "Rolled back configuration"
+      }
+    }
+  },
   "readingCases": {
-    "title": "Review access cases",
+    "title": "Reading restriction cases",
     "queueFilter": "Case status",
     "refresh": "Refresh queue",
     "loading": "Loading cases…",
@@ -2446,7 +2615,7 @@
     "audit": "Decision history",
     "decision": "Review decision",
     "reason": "Reason for the decision",
-    "confirmPermanent": "I confirm that this account should permanently lose access to community reviews.",
+    "confirmPermanent": "I confirm that this account should permanently lose access to protected content.",
     "retryDecision": "Retry the same decision",
     "save": "Submit decision",
     "refreshDetails": "Refresh case details",

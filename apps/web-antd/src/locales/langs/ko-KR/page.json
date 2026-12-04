@@ -2430,8 +2430,177 @@
     "code": "오류 코드",
     "queued": "이벤트가 재시도 대기열에 추가되었습니다."
   },
+  "accessGuard": {
+    "title": "접근 제어",
+    "tideHeading": "기간별 한도",
+    "rulesHeading": "접근 규칙",
+    "tideMode": "적용 기간",
+    "multiplier": "임계값 배율",
+    "conflict": "다른 관리자가 정책을 변경했습니다. 최신 설정을 불러온 뒤 다시 수정해 주세요.",
+    "reload": "최신 정책 불러오기",
+    "tide": {
+      "normal": "일반 기간",
+      "enrollment": "수강 신청 기간",
+      "exams": "기말시험 기간"
+    },
+    "mode": {
+      "off": "끄기",
+      "shadow": "관찰(기록만)",
+      "enforce": "적용"
+    },
+    "rule": {
+      "quota": "분류별 열람 한도",
+      "script": "스크립트 클라이언트",
+      "coverage": "열람 범위",
+      "network": "공유 네트워크 신호",
+      "download_bytes": "일일 다운로드 용량",
+      "download_repeats": "동일 파일 반복 다운로드",
+      "download_connections": "동시 다운로드 연결"
+    },
+    "rules": {
+      "empty": "이 분류에 적용되는 규칙이 없습니다.",
+      "state": "{rule} 모드",
+      "windows": "임계값",
+      "source": "임계값 설정 방식",
+      "automatic": "자동",
+      "manual": "수동",
+      "value": "수동 임계값",
+      "valueBytes": "수동 임계값(바이트)",
+      "reason": "수동 임계값 설정 사유",
+      "lower": "자동 임계값 하한",
+      "upper": "자동 임계값 상한",
+      "effective": "기간별 배율 적용 전 유효 임계값",
+      "noValue": "첫 계산 전에는 설정된 하한이 적용됩니다.",
+      "method": "계산 방법",
+      "sampleRange": "표본 기간",
+      "sampleCount": "표본 수",
+      "percentile": "백분위수 값",
+      "calculated": "마지막 계산 시각",
+      "activeMode": "현재 규칙 모드: {mode}",
+      "activeSource": "현재 임계값 설정 방식: {source}",
+      "windowInstant": "동시 연결",
+      "window": "{seconds}초 집계 구간",
+      "numericError": "{min}에서 {max} 사이의 정수를 입력하세요.",
+      "reasonError": "사유를 {limit}자 이내로 입력하세요.",
+      "boundsError": "{min}에서 {max} 사이의 정수를 입력하세요. 하한은 상한보다 클 수 없습니다.",
+      "resultBytes": "{value}바이트",
+      "regularPeriod": "일반 기간",
+      "tidePeriod": "집중 기간",
+      "insufficient": "표본 부족",
+      "methodP95": "정상 계정이 20개 이상일 때 95번째 백분위수에 1.20을 곱합니다",
+      "sampleTimeRange": "{start}부터 {end}까지"
+    },
+    "captcha": {
+      "activation": "CAPTCHA 서비스를 연결하면 이 설정이 적용됩니다.",
+      "title": "CAPTCHA 설정",
+      "enabled": "CAPTCHA 사용",
+      "emergency": "서비스 장애 시 L1과 L2에 할당량 제한 적용",
+      "scenes": "인증 시나리오",
+      "scene": "{level} 시나리오 ID",
+      "categories": "열람 분류별 CAPTCHA",
+      "category": "{category}에 CAPTCHA 적용",
+      "usage": "CAPTCHA 사용량",
+      "calls": "호출 횟수",
+      "remaining": "남은 호출 횟수",
+      "unavailable": "데이터 없음",
+      "invalidScene": "ASCII 영문자, 숫자, 밑줄 또는 하이픈으로 1~64자의 시나리오 ID를 입력해 주세요.",
+      "duplicateScenes": "레벨마다 다른 시나리오 ID를 사용해 주세요.",
+      "noEnabledCategory": "한 개 이상의 열람 분류에 CAPTCHA를 적용해 주세요."
+    },
+    "actionsHeading": "위험 수준별 조치",
+    "action": {
+      "allow": "허용",
+      "rate_limit": "한도 적용",
+      "captcha": "이 수준의 CAPTCHA 사용",
+      "suspend": "열람 일시 중지"
+    },
+    "tideStart": "시작 시각",
+    "tideEnd": "종료 시각",
+    "tideRequired": "이 기간의 시작 시각과 종료 시각을 모두 설정해 주세요.",
+    "tideOrder": "시작 시각보다 늦은 종료 시각을 선택해 주세요.",
+    "integerRange": "{min}에서 {max} 사이의 정수를 입력해 주세요.",
+    "signalsHeading": "위험 신호",
+    "signalWeight": "‘{rule}’ 가중치",
+    "signalDecay": "‘{rule}’ 감쇠 시간(초)",
+    "readingCategory": "열람 분류",
+    "lane": {
+      "overview": "운영 개요",
+      "rules": "규칙 설정",
+      "captcha": "CAPTCHA 구성",
+      "history": "변경 이력 및 감사"
+    },
+    "category": {
+      "catalog": {
+        "list": "강의 목록",
+        "detail": "강의 상세"
+      },
+      "teacher": {
+        "list": "교원 목록",
+        "detail": "교원 상세"
+      },
+      "review": {
+        "read": "평가 열람"
+      },
+      "resource": {
+        "meta": "자료 정보",
+        "download": "자료 다운로드"
+      },
+      "search": "사이트 검색"
+    },
+    "level": {
+      "L0": "L0 정상",
+      "L1": "L1 낮은 위험",
+      "L2": "L2 보통 위험",
+      "L3": "L3 높은 위험",
+      "L4": "L4 열람 중단"
+    },
+    "workflow": {
+      "activeRevision": "현재 게시 버전 {revision}",
+      "draftRevision": "저장된 초안 버전 {revision}",
+      "viewDraft": "초안 보기",
+      "viewActive": "현재 설정 보기",
+      "saveDraft": "초안 저장",
+      "preview": "영향 미리 보기",
+      "previewHeading": "7일간의 재현 결과",
+      "previewWindow": "재현 기간: {start} ~ {end}",
+      "publishReason": "게시 사유",
+      "publish": "초안 게시",
+      "rollbackHeading": "이전 버전으로 복원",
+      "rollbackTarget": "대상 버전 번호",
+      "rollbackReason": "복원 사유",
+      "rollback": "복원 확인",
+      "receipt": {
+        "save": "초안을 저장했습니다.",
+        "preview": "재현을 완료했습니다.",
+        "publish": "설정을 게시했습니다.",
+        "rollback": "이전 설정을 복원했습니다."
+      }
+    },
+    "metrics": {
+      "heading": "관찰 모드 지표",
+      "empty": "표시할 규칙 감지 데이터가 없습니다.",
+      "rule": "규칙 및 열람 분류",
+      "window": "집계 구간(초)",
+      "hits": "관찰 모드 감지 횟수",
+      "accounts": "영향을 받는 계정",
+      "requests": "영향을 받는 요청",
+      "shadowOnly": "첫 단계에서는 활성화된 규칙을 관찰 모드로 평가합니다."
+    },
+    "history": {
+      "lane": "설정 유형",
+      "published": "게시된 버전",
+      "revision": "버전 {revision}",
+      "audit": "감사 기록",
+      "action": {
+        "save_draft": "초안 저장",
+        "preview": "영향 미리 보기",
+        "publish": "설정 게시",
+        "rollback": "설정 복원"
+      }
+    }
+  },
   "readingCases": {
-    "title": "커뮤니티 평가 열람 제한 사건",
+    "title": "열람 제한 재검토",
     "queueFilter": "사건 상태",
     "refresh": "목록 새로 고침",
     "loading": "사건을 불러오는 중…",
@@ -2446,7 +2615,7 @@
     "audit": "조치 기록",
     "decision": "검토 결정",
     "reason": "결정 사유",
-    "confirmPermanent": "이 계정의 커뮤니티 평가 열람을 영구적으로 제한하는 데 동의합니다.",
+    "confirmPermanent": "이 계정에 대해 보호된 콘텐츠 열람을 영구 차단하는 데 동의합니다.",
     "retryDecision": "같은 결정 다시 전송",
     "save": "결정 제출",
     "refreshDetails": "사건 상세 새로 고침",

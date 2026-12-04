@@ -7,6 +7,7 @@
   "optional": [
     "catalog",
     "reviews",
+    "guard",
     "moderation",
     "storage",
     "media",
@@ -26,9 +27,35 @@
       "tests/e2e/qq-binding.spec.mjs#an administrator can release a Casdoor-only QQ sign-in link"
     ],
     "QQ-08": ["apps/web-antd/src/features/groups/GroupView.test.ts#targets an exempt member, a pending action, or a failed action with the correct command", "apps/web-antd/src/features/groups/GroupView.test.ts#clears the entire group workspace after any collection loses read access"],
-    "REVREAD-06": [
+    "GUARD-04": [
       "tests/e2e/reading-cases.spec.mjs#confirms permanent restriction and reuses the original key after uncertainty",
-      "tests/e2e/reading-cases.spec.mjs#clears private details when case access is revoked"
+      "tests/e2e/reading-cases.spec.mjs#clears private details when case access is revoked",
+      "tests/e2e/reading-cases.spec.mjs#a decision-only reviewer can decide a case without receiving technical evidence"
+    ],
+    "GUARD-05": [
+      "tests/e2e/access-guard.spec.mjs#a CAPTCHA manager edits only the CAPTCHA lane without viewer or rules permissions",
+      "tests/e2e/access-guard.spec.mjs#removes a lane draft when the server revokes its permission",
+      "apps/web-antd/src/features/guard/PolicyControls.test.ts#changes only the selected category and limits CAPTCHA to levels one through three",
+      "apps/web-antd/src/features/guard/PolicyControls.test.ts#uses the configured zone for a scheduled tide and preserves other categories",
+      "apps/web-antd/src/features/guard/PolicyControls.test.ts#keeps both tide instants when only the multiplier changes at a repeated hour",
+      "apps/web-antd/src/features/guard/PolicyControls.test.ts#reports missing and out-of-range signal fields without changing another rule",
+      "apps/web-antd/src/features/guard/CaptchaEditor.test.ts#emits independent draft updates for the scenario, category, emergency downgrade and global setting",
+      "apps/web-antd/src/features/guard/CaptchaEditor.test.ts#marks a CAPTCHA draft invalid until every scenario and a target category are configured",
+      "apps/web-antd/src/features/guard/CaptchaEditor.test.ts#keeps view-only CAPTCHA settings visible and prevents editing or emitting updates"
+    ],
+    "GUARD-11": [
+      "tests/e2e/access-guard.spec.mjs#a rules manager saves a draft, previews seven days, publishes and rolls back by revision",
+      "tests/e2e/access-guard.spec.mjs#reloads the current revision before retrying an edit rejected as stale"
+    ],
+    "GUARD-12": [
+      "apps/web-antd/src/features/guard/RulesEditor.test.ts#edits only the chosen category, rule and threshold window without mutating the original policy",
+      "apps/web-antd/src/features/guard/RulesEditor.test.ts#shows every rule for the requested category with edits disabled for a read-only operator",
+      "apps/web-antd/src/features/guard/RulesEditor.test.ts#shows active per-period threshold calculations even after a draft source change",
+      "apps/web-antd/src/features/guard/RulesEditor.test.ts#shows the active lower bound before the first automatic calculation"
+    ],
+    "GUARD-13": [
+      "tests/e2e/access-guard.spec.mjs#a viewer sees shadow metrics and audit without managing either lane",
+      "apps/web-antd/src/features/guard/CaptchaEditor.test.ts#shows unreported quota separately from a valid zero"
     ],
     "TERMSCOPE-ADMIN-01": [
       "apps/web-antd/src/features/verification/SchoolDataAuthorization.test.ts#shows the retained term and removes the previous status on permission denial",

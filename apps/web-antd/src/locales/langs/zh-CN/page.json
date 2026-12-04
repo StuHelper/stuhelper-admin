@@ -2430,8 +2430,177 @@
     "code": "错误码",
     "queued": "事件已排队重试。"
   },
+  "accessGuard": {
+    "title": "访问风控",
+    "tideHeading": "潮汐模式",
+    "rulesHeading": "风控规则",
+    "tideMode": "时段",
+    "multiplier": "阈值倍率",
+    "conflict": "其他管理员已修改策略。请加载最新设置，再重新修改。",
+    "reload": "加载最新策略",
+    "tide": {
+      "normal": "常态",
+      "enrollment": "选课季",
+      "exams": "期末周"
+    },
+    "mode": {
+      "off": "关闭",
+      "shadow": "影子模式（只记录）",
+      "enforce": "执行"
+    },
+    "rule": {
+      "quota": "分类读取额度",
+      "script": "脚本客户端",
+      "coverage": "读取覆盖率",
+      "network": "共享网络信号",
+      "download_bytes": "每日下载字节数",
+      "download_repeats": "单文件重复下载",
+      "download_connections": "并发下载连接"
+    },
+    "rules": {
+      "empty": "此类别没有规则。",
+      "state": "{rule}的状态",
+      "windows": "阈值",
+      "source": "阈值来源",
+      "automatic": "自动",
+      "manual": "手动",
+      "value": "手动阈值",
+      "valueBytes": "手动阈值（字节）",
+      "reason": "手动阈值原因",
+      "lower": "自动阈值下限",
+      "upper": "自动阈值上限",
+      "effective": "应用潮汐倍率前的生效阈值",
+      "noValue": "尚未计算，当前使用已配置的下限。",
+      "method": "计算方法",
+      "sampleRange": "样本区间",
+      "sampleCount": "样本数",
+      "percentile": "分位值",
+      "calculated": "上次计算时间",
+      "activeMode": "当前规则状态：{mode}",
+      "activeSource": "当前阈值来源：{source}",
+      "windowInstant": "并发连接",
+      "window": "{seconds} 秒窗口",
+      "numericError": "请输入 {min} 至 {max} 之间的整数。",
+      "reasonError": "请输入原因，最多 {limit} 个字符。",
+      "boundsError": "请输入 {min} 至 {max} 之间的整数，下限不能高于上限。",
+      "resultBytes": "{value} 字节",
+      "regularPeriod": "常态",
+      "tidePeriod": "潮汐期",
+      "insufficient": "样本不足",
+      "methodP95": "第 95 百分位值乘以 1.20，至少需要 20 个正常账号",
+      "sampleTimeRange": "{start} 至 {end}"
+    },
+    "captcha": {
+      "activation": "接入验证码服务后，这些配置才会生效。",
+      "title": "验证码设置",
+      "enabled": "启用验证码",
+      "emergency": "故障时对 L1 和 L2 改用额度限制",
+      "scenes": "验证场景",
+      "scene": "{level} 验证场景 ID",
+      "categories": "按读取类别启用验证码",
+      "category": "对{category}启用验证码",
+      "usage": "验证码用量",
+      "calls": "调用次数",
+      "remaining": "剩余可用次数",
+      "unavailable": "暂无数据",
+      "invalidScene": "请输入由 1–64 个 ASCII 字母、数字、下划线或连字符组成的场景 ID。",
+      "duplicateScenes": "每个等级须使用不同的场景 ID。",
+      "noEnabledCategory": "请为至少一个读取类别启用验证码。"
+    },
+    "actionsHeading": "各风险等级的处置",
+    "action": {
+      "allow": "放行",
+      "rate_limit": "按额度限制",
+      "captcha": "使用该等级的验证码场景",
+      "suspend": "暂停读取"
+    },
+    "tideStart": "开始时间",
+    "tideEnd": "结束时间",
+    "tideRequired": "请填写此时段的开始和结束时间。",
+    "tideOrder": "结束时间须晚于开始时间。",
+    "integerRange": "请输入 {min} 至 {max} 的整数。",
+    "signalsHeading": "风险信号",
+    "signalWeight": "{rule}的权重",
+    "signalDecay": "{rule}的衰减时间（秒）",
+    "readingCategory": "读取类别",
+    "lane": {
+      "overview": "运行概览",
+      "rules": "规则配置",
+      "captcha": "验证码配置",
+      "history": "修订与审计"
+    },
+    "category": {
+      "catalog": {
+        "list": "课程列表",
+        "detail": "课程详情"
+      },
+      "teacher": {
+        "list": "教师列表",
+        "detail": "教师详情"
+      },
+      "review": {
+        "read": "评价阅读"
+      },
+      "resource": {
+        "meta": "资料信息",
+        "download": "资料下载"
+      },
+      "search": "站内搜索"
+    },
+    "level": {
+      "L0": "L0 正常",
+      "L1": "L1 低风险",
+      "L2": "L2 中风险",
+      "L3": "L3 高风险",
+      "L4": "L4 暂停读取"
+    },
+    "workflow": {
+      "activeRevision": "当前发布修订 {revision}",
+      "draftRevision": "已保存草稿修订 {revision}",
+      "viewDraft": "查看草稿",
+      "viewActive": "查看已发布配置",
+      "saveDraft": "保存草稿",
+      "preview": "预览影响",
+      "previewHeading": "七天回放结果",
+      "previewWindow": "回放区间：{start} 至 {end}",
+      "publishReason": "发布原因",
+      "publish": "发布草稿",
+      "rollbackHeading": "回退到历史修订",
+      "rollbackTarget": "目标修订号",
+      "rollbackReason": "回退原因",
+      "rollback": "确认回退",
+      "receipt": {
+        "save": "草稿已保存。",
+        "preview": "回放已完成。",
+        "publish": "配置已发布。",
+        "rollback": "已恢复历史配置。"
+      }
+    },
+    "metrics": {
+      "heading": "影子模式指标",
+      "empty": "暂无命中数据。",
+      "rule": "规则与读取类别",
+      "window": "窗口（秒）",
+      "hits": "影子命中",
+      "accounts": "受影响账号",
+      "requests": "受影响请求",
+      "shadowOnly": "第一期只按影子模式评估启用的规则。"
+    },
+    "history": {
+      "lane": "配置类型",
+      "published": "已发布修订",
+      "revision": "修订 {revision}",
+      "audit": "操作审计",
+      "action": {
+        "save_draft": "保存草稿",
+        "preview": "预览影响",
+        "publish": "发布配置",
+        "rollback": "回退配置"
+      }
+    }
+  },
   "readingCases": {
-    "title": "社区评价禁读案件",
+    "title": "读取限制复核案",
     "queueFilter": "案件状态",
     "refresh": "刷新队列",
     "loading": "正在加载案件…",
@@ -2446,7 +2615,7 @@
     "audit": "处置记录",
     "decision": "复核决定",
     "reason": "处置原因",
-    "confirmPermanent": "我确认永久限制此账号读取社区评价。",
+    "confirmPermanent": "我确认永久禁止此账号读取站内受保护内容。",
     "retryDecision": "重试原决定",
     "save": "提交决定",
     "refreshDetails": "刷新案件详情",

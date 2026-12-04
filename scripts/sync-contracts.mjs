@@ -1,9 +1,9 @@
-import { execFileSync } from 'node:child_process';
 // Copies provider contracts and generated SDK types from local provider checkouts at
 // their current HEAD commit, then rewrites contracts/<name>.source.json.
 // Usage: node scripts/sync-contracts.mjs <workspace-dir> [module ...]
 // <workspace-dir> contains one checkout per provider repository (catalog, backend, ...).
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,6 +31,7 @@ const modules = {
   },
   catalog: { repo: 'catalog', files: { 'contracts/catalog.openapi.json': 'contracts/catalog.openapi.json', 'sdk/catalog.gen.ts': 'apps/web-antd/src/api/catalog.gen.ts' } },
   reviews: { repo: 'reviews', files: { 'contracts/reviews.openapi.json': 'contracts/reviews.openapi.json', 'sdk/reviews.gen.ts': 'apps/web-antd/src/api/reviews.gen.ts' } },
+  guard: { repo: 'guard', files: { 'contracts/guard.openapi.json': 'contracts/guard.openapi.json', 'sdk/guard.gen.ts': 'apps/web-antd/src/api/guard.gen.ts' } },
   moderation: { repo: 'moderation', files: { 'contracts/moderation.openapi.json': 'contracts/moderation.openapi.json', 'sdk/moderation.gen.ts': 'apps/web-antd/src/api/moderation.gen.ts' } },
   resources: { repo: 'resources', files: { 'contracts/resources.openapi.json': 'contracts/resources.openapi.json', 'sdk/resources.gen.ts': 'apps/web-antd/src/api/resources.gen.ts' } },
   media: { repo: 'media', files: { 'contracts/media.openapi.json': 'contracts/media.openapi.json', 'sdk/media.gen.ts': 'apps/web-antd/src/api/media.gen.ts' } },
