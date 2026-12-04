@@ -2,7 +2,7 @@ import type { ComputedRef } from 'vue';
 
 import type { ExtendedFormApi, FormActions, VbenFormProps } from './types';
 
-import { computed, unref, useSlots } from 'vue';
+import { computed, toRaw, unref, useSlots } from 'vue';
 
 import { createContext } from '@vben-core/shadcn-ui';
 import { isString, set } from '@vben-core/shared/utils';
@@ -48,7 +48,7 @@ export function useFormInitial(
       if (Reflect.has(field, 'defaultValue')) {
         set(values, field.fieldName, field.defaultValue);
       } else if (field.rules && !isString(field.rules)) {
-        const value = getRuleInitialValue(field.rules);
+        const value = getRuleInitialValue(toRaw(field.rules));
         if (value !== undefined) set(values, field.fieldName, value);
       }
     }

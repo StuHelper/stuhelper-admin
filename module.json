@@ -245,6 +245,7 @@
     ],
     "TEACHER-SITES-04": [
       "tests/e2e/teacher-homepage.spec.mjs#teacher homepage settings show overlapping eligibility counts and save exact labels against the latest allowlist revision",
+      "tests/e2e/teacher-homepage.spec.mjs#changing the teacher query confirms draft disposal and loads the selected teacher",
       "tests/e2e/teacher-homepage.spec.mjs#teacher homepage profile keeps edits after capacity rejection, validates a replacement photo and removes the override on request",
       "tests/e2e/teacher-homepage.spec.mjs#teacher homepage requests preview private photos and submit decisions using the current revisions",
       "tests/e2e/teacher-homepage.spec.mjs#authorized homepage images follow signed redirects and revoked previews disappear",
