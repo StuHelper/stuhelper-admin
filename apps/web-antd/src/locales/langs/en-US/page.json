@@ -45,6 +45,7 @@
     "invalidWallTime": "Choose a time that exists in {zone}.",
     "all": "All",
     "cancel": "Cancel",
+    "close": "Close",
     "choose": "Choose",
     "school": "School",
     "compareNotice": "Latest version loaded; your form changes are kept. Compare before submitting again.",

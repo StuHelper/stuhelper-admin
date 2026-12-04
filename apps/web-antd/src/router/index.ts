@@ -69,7 +69,14 @@ const children: RouteRecordRaw[] = [
 export const router = createRouter({
   history: createWebHistory(import.meta.env.VITE_BASE),
   routes: [
-    { name: 'Root', path: '/', component: () => import('#/layouts/basic.vue'), children },
+    {
+      name: 'Root',
+      path: '/',
+      component: () => import('#/layouts/basic.vue'),
+      // Language changes update the URL without replacing the active page.
+      meta: { fullPathKey: false, hideInBreadcrumb: true, title: 'page.framework.title' },
+      children,
+    },
     { name: 'NotFound', path: '/:pathMatch(.*)*', component: () => import('#/features/overview/NotFoundView.vue'), meta: { title: 'page.framework.unavailable' } },
   ],
   scrollBehavior: () => ({ top: 0 }),

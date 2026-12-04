@@ -10,6 +10,7 @@ import {
   nextTick,
   onUnmounted,
   ref,
+  toRaw,
   useTemplateRef,
   watch,
 } from 'vue';
@@ -34,7 +35,12 @@ import { injectComponentRefMap } from '../use-form-context';
 import { injectRenderFormProps, useFormContext } from './context';
 import useDependencies from './dependencies';
 import FormLabel from './form-label.vue';
-import { getInnerRule, isEventObjectLike, isRuleRequired, toTypedSchema } from './helper';
+import {
+  getInnerRule,
+  isEventObjectLike,
+  isRuleRequired,
+  toTypedSchema,
+} from './helper';
 
 interface Props extends FormFieldProps {}
 
@@ -114,7 +120,7 @@ const labelStyle = computed(() => {
 });
 
 const currentRules = computed(() => {
-  return dynamicRules.value || rules;
+  return toRaw(dynamicRules.value || rules);
 });
 
 const visible = computed(() => {
@@ -155,7 +161,9 @@ const fieldRules = computed(() => {
     return rules;
   }
 
-  return toTypedSchema(shouldRequired.value ? (getInnerRule(rules) ?? rules) : rules);
+  return toTypedSchema(
+    shouldRequired.value ? (getInnerRule(rules) ?? rules) : rules,
+  );
 });
 
 const computedProps = computed(() => {

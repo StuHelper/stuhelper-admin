@@ -25,7 +25,8 @@ const { isDark } = usePreferences();
 const { tokens } = useAntdDesignTokens();
 
 const tokenTheme = computed(() => {
-  const algorithm = isDark.value
+  const dark = isDark.value;
+  const algorithm = dark
     ? [theme.darkAlgorithm]
     : [theme.defaultAlgorithm];
 
@@ -36,8 +37,18 @@ const tokenTheme = computed(() => {
 
   return {
     algorithm,
+    components: dark ? undefined : { Tag: { 'orange-7': '#9b4700' } },
     // Softer motion and rounder corners than the Ant Design defaults, at a compact size.
-    token: { ...tokens, borderRadius: 8, controlHeight: 32, fontSize: 14, motionDurationMid: '0.25s', motionEaseOut: 'cubic-bezier(.22, 1, .36, 1)', wireframe: false },
+    token: {
+      ...tokens,
+      ...(dark && { colorLink: '#7db7ff', colorLinkHover: '#a6ceff', colorLinkActive: '#609fea' }),
+      borderRadius: 8,
+      controlHeight: 32,
+      fontSize: 14,
+      motionDurationMid: '0.25s',
+      motionEaseOut: 'cubic-bezier(.22, 1, .36, 1)',
+      wireframe: false,
+    },
   };
 });
 </script>

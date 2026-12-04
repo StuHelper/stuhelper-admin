@@ -37,6 +37,22 @@ const localesMap = loadLocalesMapFromDir(
 let loadMessages: LoadMessageFn;
 
 /**
+ * Load locale modules
+ * @param modules
+ */
+function loadLocalesMap(modules: Record<string, () => Promise<unknown>>) {
+  const localesMap: Record<Locale, ImportLocaleFn> = {};
+
+  for (const [path, loadLocale] of Object.entries(modules)) {
+    const key = path.match(/([\w-]*)\.(json)/)?.[1];
+    if (key) {
+      localesMap[key] = loadLocale as ImportLocaleFn;
+    }
+  }
+  return localesMap;
+}
+
+/**
  * Load locale modules with directory structure
  * @param regexp - Regular expression to match language and file names
  * @param modules - The modules object containing paths and import functions
@@ -132,6 +148,7 @@ async function loadLocaleMessages(lang: SupportedLanguagesType) {
 export {
   i18n,
   loadLocaleMessages,
+  loadLocalesMap,
   loadLocalesMapFromDir,
   setupI18n,
 };

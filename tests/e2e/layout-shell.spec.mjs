@@ -91,6 +91,7 @@ test('switching language preserves pending writes, original idempotency key, RTL
   );
   const sidebarToggle = page.locator('header button[aria-label]').first();
   await expect(sidebarToggle).toBeVisible();
+  await expect(page.locator('header .bell-button')).toHaveCount(0);
 
   await page.getByRole('button').filter({ hasText: 'Shell language switch check' }).click();
   await page.getByLabel(startText.note, { exact: true }).fill('Unsaved operator note');
@@ -149,6 +150,7 @@ test('choosing a language keeps the deep link and writing direction after refres
   await langControl(start).click();
   await page.getByRole('menuitem', { name: policy.languages[next].name, exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', next);
+  await expect(page).toHaveURL((url) => url.searchParams.get('lang') === next);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', next);
   await expect(page.locator('html')).toHaveAttribute('dir', next === 'ar-EG' ? 'rtl' : 'ltr');
