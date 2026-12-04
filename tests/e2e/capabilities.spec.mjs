@@ -1,7 +1,7 @@
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_TEST_PREVIEW_URL ?? 'http://127.0.0.1:18786';
 const paths = ['/moderation/queue', '/moderation/feedback', '/billing/refunds', '/billing/accounts', '/billing/memberships', '/billing/config', '/qq/groups', '/qq/groups/group-1/settings', '/qq-binding', '/open-platform', '/system/lookup', '/storage/custody'];
 const capabilities = ['billing.manage', 'groups.manage', 'qq-binding.manage', 'open-platform.manage', 'information-query.query', 'storage.custody.operations'];
 
@@ -17,9 +17,13 @@ test('disabled module direct routes never mount business pages', async ({ page }
   expect(requests).toEqual([]);
 });
 
-test('menus follow deployment capabilities and discovery failure keeps entries', async ({ page }) => {
+test('menus follow deployment capabilities and discovery failure keeps entries', async ({ page }, info) => {
+  await schoolSession(page, 'school', false);
+  await page.route('**/api/v1/session/admin/navigation', route => route.fulfill({ json: {
+    all: false, paths: ['/system/roles', '/qq/groups', '/qq-binding', '/open-platform'],
+  } }));
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ json: { api_version: 1, capabilities: [] } }));
-  await page.goto(`${base}/system/roles`);
+  await page.goto(`${base}/system/roles?lang=${info.project.metadata.locale}`);
   await expect(page.locator('a[href="/system/roles"]').first()).toBeAttached();
   for (const path of paths) await expect(page.locator(`a[href="${path}"]`)).toHaveCount(0);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ json: { api_version: 1, capabilities } }));
@@ -27,9 +31,11 @@ test('menus follow deployment capabilities and discovery failure keeps entries',
   await expect(page.locator('a[href="/qq/groups"]').first()).toBeAttached();
   await expect(page.locator('a[href="/qq-binding"]').first()).toBeAttached();
   await expect(page.locator('a[href="/open-platform"]').first()).toBeAttached();
+  await expect(page.locator('a[href="/billing/config"]')).toHaveCount(0);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ status: 503, json: { code: 'unavailable' } }));
   await page.reload();
   await expect(page.locator('a[href="/qq/groups"]').first()).toBeAttached();
+  await expect(page.locator('a[href="/billing/config"]')).toHaveCount(0);
 });
 
 test('the feedback inbox is unavailable when only moderation tasks are enabled', async ({ page }, info) => {
