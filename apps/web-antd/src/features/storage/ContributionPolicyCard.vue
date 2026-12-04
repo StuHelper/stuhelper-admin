@@ -157,17 +157,17 @@ onMounted(refresh);
       </FormItem>
       <div class="grid gap-x-4 md:grid-cols-2">
         <FormItem v-for="field in byteFields" :key="field" :label="t(`contributionPolicy.${field}`)" :html-for="`contribution-policy-${field}`">
-          <div class="flex min-w-0 gap-2">
+          <div class="amount-field">
             <Input :id="`contribution-policy-${field}`" v-model:value="draft[field].amount" inputmode="decimal" :disabled="locked" />
-            <Select v-model:value="draft[field].unit" class="w-24 shrink-0" :aria-label="t('contributionPolicy.sizeUnit')"
+            <Select v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.sizeUnit')"
               :options="quotaOptions" :disabled="locked" />
           </div>
         </FormItem>
         <FormItem v-for="field in termFields" :key="field" :label="t(`contributionPolicy.${field}`)" :html-for="`contribution-policy-${field}`">
-          <div class="flex min-w-0 gap-2">
-            <InputNumber :id="`contribution-policy-${field}`" v-model:value="draft[field].amount" class="flex-1 min-w-0"
+          <div class="amount-field">
+            <InputNumber :id="`contribution-policy-${field}`" v-model:value="draft[field].amount"
               :min="1" :precision="0" :disabled="locked" />
-            <Select v-model:value="draft[field].unit" class="w-28 shrink-0" :aria-label="t('contributionPolicy.timeUnit')"
+            <Select v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.timeUnit')"
               :options="termOptions" :disabled="locked" />
           </div>
         </FormItem>
@@ -185,3 +185,18 @@ onMounted(refresh);
     </Form>
   </Card>
 </template>
+
+<style scoped>
+.amount-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 34%, 8rem);
+  gap: 0.5rem;
+}
+
+.amount-field > :deep(.ant-input),
+.amount-field > :deep(.ant-input-number),
+.amount-field > :deep(.ant-select) {
+  width: 100%;
+  min-width: 0;
+}
+</style>

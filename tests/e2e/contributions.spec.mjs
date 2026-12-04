@@ -110,6 +110,11 @@ test('an operator publishes the live contribution policy without a manual reason
   await expect(card).toBeVisible();
   await expect(card).toContainText(labels.title);
   await expect(card.locator('#contribution-policy-owner-limit')).toHaveValue('4');
+  for (const field of ['minBytes', 'maxBytes', 'minTerm', 'maxTerm', 'exitTarget']) {
+    const amount = card.locator(`#contribution-policy-${field}`);
+    await expect(amount).toBeVisible();
+    expect((await amount.boundingBox())?.width).toBeGreaterThan(72);
+  }
   await card.locator('#contribution-policy-owner-limit').fill('3');
   await card.getByRole('button', { name: common.save, exact: true }).click();
   await expect(card.getByRole('status')).toContainText(common.saved);
