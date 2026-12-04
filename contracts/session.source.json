@@ -1,6 +1,6 @@
 {
   "repository": "StuHelper/stuhelper-backend",
-  "revision": "95d52490614c8de38566dcfe07209c1fce33a8ce",
+  "revision": "4bbb2681b1bafab932616dd004e977892b384b61",
   "version": "0.12.0",
   "files": {
     "contracts/session.openapi.json": "contracts/session.openapi.json",
