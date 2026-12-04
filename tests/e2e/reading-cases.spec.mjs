@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
     status: 403, json: { code: 'forbidden' },
   }));
   await page.route('**/api/v1/system/capabilities', (route) => route.fulfill({
-    json: { api_version: 1, capabilities: ['guard.reading-cases'] },
+    json: { api_version: 1, capabilities: ['guard.evidence.read', 'guard.cases.decide'] },
   }));
 });
 

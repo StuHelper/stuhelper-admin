@@ -55,7 +55,7 @@ test.beforeEach(async ({ page }) => {
   await schoolSession(page);
   await page.route('**/api/v1/admin/legal/documents?*', (route) => route.fulfill(forbidden));
   await page.route('**/api/v1/system/capabilities', (route) => route.fulfill({
-    json: { api_version: 1, capabilities: ['guard.policy'] },
+    json: { api_version: 1, capabilities: ['guard.view', 'guard.rules.manage', 'guard.captcha.manage'] },
   }));
 });
 

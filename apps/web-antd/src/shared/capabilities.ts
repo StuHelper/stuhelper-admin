@@ -34,8 +34,8 @@ export function routeCapability(path: string): string | undefined {
   if (path === '/qq/groups' || path.startsWith('/qq/groups/')) return 'groups.manage';
   if (path === '/moderation/feedback') return 'moderation.feedback';
   if (path === '/moderation/queue') return 'moderation.tasks';
-  if (path === '/moderation/reading-cases') return 'guard.reading-cases';
-  if (path === '/system/access-guard') return 'guard.policy';
+  if (path === '/moderation/reading-cases') return 'guard.evidence.read';
+  if (path === '/system/access-guard') return 'guard.view';
   if (path === '/qq-binding') return 'qq-binding.manage';
   if (path === '/open-platform' || path === '/open-platform/overdue') return 'open-platform.manage';
   if (path === '/storage/custody') return 'storage.custody.operations';
