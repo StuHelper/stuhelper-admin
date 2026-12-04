@@ -114,6 +114,8 @@ function readDenied(cause: ApiError) {
 function clearRestrictedData(code: string) {
   denial.value = code;
   savedStatus.value = undefined;
+  teacherFilter.value = undefined;
+  filters.value = { status: statusFilter.value };
   requests.clear();
   clearSelection();
   deciding.value = useMutation();
@@ -258,7 +260,7 @@ const columns = computed(() => [
         :message="t(`page.teacherHomepage.requests.states.${savedStatus}`)"
         @close="savedStatus = undefined"
       />
-      <Card :bordered="false">
+      <Card v-if="!denial" :bordered="false">
         <Form layout="inline" class="flex flex-wrap gap-y-3" @submit.prevent="applyFilters">
           <FormItem :label="t('page.common.status')" html-for="homepage-request-status">
             <Select
