@@ -5,7 +5,7 @@ import { computed, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, FormItem, InputNumber, Select } from 'ant-design-vue';
+import { Alert, Button, Card, InputNumber, Select } from 'ant-design-vue';
 
 import { isDeniedCode } from '#/shared/api/errors';
 import { schemaOf } from '#/shared/api/schema';
@@ -75,6 +75,10 @@ useLeaveGuard(() => {
   if (write.uncertain.value) return t('page.common.leaveUncertain');
   return dirty.value || write.busy.value ? t('page.common.leaveUnsaved') : '';
 });
+
+function numberValue(value: unknown) {
+  return typeof value === 'number' ? value : undefined;
+}
 
 function clearValues() {
   current.value = undefined;
@@ -159,37 +163,62 @@ async function retry() {
         {{ t('page.sessionLifetime.retry') }}
       </Button>
       <Alert v-if="saved && !dirty" type="success" role="status" :message="t('page.sessionLifetime.saved')" />
-      <form v-if="current" class="ant-form ant-form-vertical" @submit.prevent="publish">
-        <FormItem :label="t('page.sessionLifetime.idle')" html-for="session-idle-duration">
-          <div class="grid grid-cols-[minmax(5rem,1fr)_minmax(6rem,1fr)] gap-2">
+      <form v-if="current" class="flex flex-col items-start gap-4" @submit.prevent="publish">
+        <div class="flex w-full max-w-sm flex-col gap-1">
+          <label for="session-idle-duration">{{ t('page.sessionLifetime.idle') }}</label>
+          <div class="grid grid-cols-2 gap-2">
             <InputNumber
-id="session-idle-duration" :value="idleAmount" @update:value="(value) => (idleAmount = typeof value === 'number' ? value : undefined)" class="w-full"
-              :min="1" :max="Math.floor(year / units[idleUnit])" :precision="0" :disabled="locked"
-/>
+              id="session-idle-duration"
+              :value="idleAmount"
+              :min="1"
+              :max="Math.floor(year / units[idleUnit])"
+              :precision="0"
+              :disabled="locked"
+              style="width: 100%"
+              @update:value="(value) => (idleAmount = numberValue(value))"
+            />
             <Select
-v-model:value="idleUnit" :aria-label="t('page.sessionLifetime.idleUnit')"
-              :options="options" :disabled="locked"
-/>
+              v-model:value="idleUnit"
+              :aria-label="t('page.sessionLifetime.idleUnit')"
+              :options="options"
+              :disabled="locked"
+            />
           </div>
-        </FormItem>
-        <FormItem :label="t('page.sessionLifetime.absolute')" html-for="session-absolute-duration">
-          <div class="grid grid-cols-[minmax(5rem,1fr)_minmax(6rem,1fr)] gap-2">
+        </div>
+        <div class="flex w-full max-w-sm flex-col gap-1">
+          <label for="session-absolute-duration">{{ t('page.sessionLifetime.absolute') }}</label>
+          <div class="grid grid-cols-2 gap-2">
             <InputNumber
-id="session-absolute-duration" :value="absoluteAmount" @update:value="(value) => (absoluteAmount = typeof value === 'number' ? value : undefined)" class="w-full"
-              :min="1" :max="Math.floor(year / units[absoluteUnit])" :precision="0" :disabled="locked"
-/>
+              id="session-absolute-duration"
+              :value="absoluteAmount"
+              :min="1"
+              :max="Math.floor(year / units[absoluteUnit])"
+              :precision="0"
+              :disabled="locked"
+              style="width: 100%"
+              @update:value="(value) => (absoluteAmount = numberValue(value))"
+            />
             <Select
-v-model:value="absoluteUnit" :aria-label="t('page.sessionLifetime.absoluteUnit')"
-              :options="options" :disabled="locked"
-/>
+              v-model:value="absoluteUnit"
+              :aria-label="t('page.sessionLifetime.absoluteUnit')"
+              :options="options"
+              :disabled="locked"
+            />
           </div>
-        </FormItem>
-        <FormItem :label="t('page.sessionLifetime.retention')" html-for="session-audit-retention">
+        </div>
+        <div class="flex w-full max-w-sm flex-col gap-1">
+          <label for="session-audit-retention">{{ t('page.sessionLifetime.retention') }}</label>
           <InputNumber
-id="session-audit-retention" :value="retention" @update:value="(value) => (retention = typeof value === 'number' ? value : undefined)" class="w-full"
-            :min="1" :max="120" :precision="0" :disabled="locked"
-/>
-        </FormItem>
+            id="session-audit-retention"
+            :value="retention"
+            :min="1"
+            :max="120"
+            :precision="0"
+            :disabled="locked"
+            style="width: 100%"
+            @update:value="(value) => (retention = numberValue(value))"
+          />
+        </div>
         <Alert v-if="dirty && !valid" class="mb-3" type="warning" :message="t('page.sessionLifetime.bounds')" />
         <Alert
 v-else-if="dirty && (idle < current.idle_seconds || absolute < current.absolute_seconds || (retention ?? 0) < current.audit_retention_months)"
