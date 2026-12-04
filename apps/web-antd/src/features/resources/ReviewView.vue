@@ -4,6 +4,7 @@ import type { Resource, ResourceFile } from './api';
 
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
 
+import { X as CloseIcon } from '@vben/icons';
 import { useI18n } from '@vben/locales';
 
 import { Alert, Button, Card, Checkbox, Descriptions, DescriptionsItem, Drawer, Form, FormItem, Select, Space, Table, Tag } from 'ant-design-vue';
@@ -51,6 +52,7 @@ const download = useTask({ onDenied: denySelection });
 const previewLoad = useTask({ onDenied: denySelection });
 const school = useCampusId();
 const categoryCounts = useTemplateRef('categoryCounts');
+const statusFilter = useTemplateRef<{ focus: () => void }>('statusFilter');
 const taskState = ref('waiting');
 const categoryFilter = ref('');
 // The moderator's category is recorded with the decision; it starts from the reporter's choice.
@@ -59,6 +61,7 @@ const categoryOptions = computed(() => violationCategories.map((value) => ({ val
 const selected = shallowRef<Task>();
 const entry = shallowRef<Resource>();
 const superseded = ref(false);
+const drawerOpen = computed(() => !!selected.value && (superseded.value || !!entry.value));
 const openError = ref('');
 const action = ref<Decision['action']>();
 const actions: Record<Task['submission']['kind'], Decision['action'][]> = {
@@ -78,6 +81,8 @@ const previewFileID = ref('');
 const imageUrl = ref('');
 const selectionRequest = useLatestRequest();
 let selection: ReturnType<typeof selectionRequest.start> | undefined;
+let reviewTrigger: HTMLButtonElement | undefined;
+let closingTrigger: HTMLButtonElement | undefined;
 
 function taskCategory(task: Task) {
   return task.decision?.category ?? task.submission.category;
@@ -157,13 +162,13 @@ function clearSelection() {
 }
 
 function denySelection(error?: unknown) {
-  clearSelection();
+  dismissReview();
   lastResult.value = '';
   openError.value = error ? errorCode(error) : 'forbidden';
 }
 
 watch(school, () => {
-  clearSelection();
+  dismissReview();
   lastResult.value = '';
   openError.value = '';
   tasks.clear();
@@ -188,6 +193,12 @@ async function reloadVersion(active: NonNullable<typeof selection>) {
   }
 }
 
+function openFromRow(task: Task, event: MouseEvent) {
+  reviewTrigger = event.currentTarget as HTMLButtonElement;
+  closingTrigger = undefined;
+  void open(task);
+}
+
 async function open(task: Task) {
   if (busy.value) return;
   clearSelection();
@@ -210,9 +221,23 @@ async function open(task: Task) {
     else openError.value = errorCode(error);
   }
 }
+function dismissReview() {
+  if (drawerOpen.value) closingTrigger = reviewTrigger;
+  reviewTrigger = undefined;
+  clearSelection();
+}
+
 function close() {
   if (busy.value || (hasDraft.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
-  clearSelection();
+  dismissReview();
+}
+
+function restoreReviewFocus(open: boolean) {
+  if (open || !closingTrigger) return;
+  const trigger = closingTrigger;
+  closingTrigger = undefined;
+  if (trigger.isConnected && !trigger.disabled) trigger.focus();
+  else statusFilter.value?.focus();
 }
 
 async function fileInSelection<T>(load: (signal: AbortSignal) => Promise<T>) {
@@ -227,6 +252,7 @@ async function fileInSelection<T>(load: (signal: AbortSignal) => Promise<T>) {
 }
 
 async function togglePreview(file: ResourceFile) {
+  if (previewLoad.busy.value) return;
   if (preview.value && previewFileID.value === file.version_id) {
     clearPreview();
     return;
@@ -321,7 +347,7 @@ const columns = computed(() => [
       <Card :bordered="false">
         <Form layout="inline" class="flex flex-wrap gap-y-3" @submit.prevent="tasks.search()">
           <FormItem :label="t('page.common.status')" html-for="reviewview-field-1">
-            <Select id="reviewview-field-1" v-model:value="taskState" class="w-40" :options="['waiting', 'decided', 'applied', 'failed', 'cancelled'].map((value) => ({ value, label: label(`page.moderation.taskState.${value}`) }))" />
+            <Select id="reviewview-field-1" ref="statusFilter" v-model:value="taskState" class="w-40" :options="['waiting', 'decided', 'applied', 'failed', 'cancelled'].map((value) => ({ value, label: label(`page.moderation.taskState.${value}`) }))" />
           </FormItem>
           <FormItem :label="t('page.moderation.category')" html-for="reviewview-field-category">
             <Select
@@ -357,7 +383,7 @@ const columns = computed(() => [
               <template v-else-if="column.key === 'reason'">{{ record.submission.reason === 'content_review' ? t('page.moderation.ruleReview') : record.submission.reason }}</template>
               <template v-else-if="column.key === 'state'"><Tag :color="stateColor(record.state)">{{ label(`page.moderation.taskState.${record.state}`) }}</Tag></template>
               <template v-else-if="column.key === 'updated'">{{ format.dateTime(record.updated_at) }}</template>
-              <template v-else-if="column.key === 'action'"><Button type="link" size="small" :disabled="busy" @click="open(record as Task)">{{ t('page.common.open') }}</Button></template>
+              <template v-else-if="column.key === 'action'"><Button type="link" size="small" :disabled="busy" @click="openFromRow(record as Task, $event)">{{ t('page.common.open') }}</Button></template>
             </template>
           </Table>
         </template>
@@ -368,7 +394,21 @@ const columns = computed(() => [
       </Card>
     </div>
 
-    <Drawer :open="!!selected && (superseded || !!entry)" :width="720" :title="t('page.resources.reviewDetail')" :mask-closable="false" destroy-on-close @close="close">
+    <Drawer
+      :open="drawerOpen"
+      :width="720"
+      :title="t('page.resources.reviewDetail')"
+      :closable="false"
+      :mask-closable="false"
+      destroy-on-close
+      @after-open-change="restoreReviewFocus"
+      @close="close"
+    >
+      <template #extra>
+        <Button type="text" :aria-label="t('page.common.close')" @click="close">
+          <template #icon><CloseIcon :size="16" aria-hidden="true" /></template>
+        </Button>
+      </template>
       <div v-if="selected && superseded" class="flex flex-col gap-3">
         <Alert type="info" show-icon :message="t('page.resources.reviewVersionSuperseded')" />
         <Space wrap>
@@ -399,7 +439,7 @@ const columns = computed(() => [
                 size="small"
                 :aria-expanded="!!preview && previewFileID === file.version_id"
                 :loading="previewLoad.busy.value && previewFileID === file.version_id"
-                :disabled="previewLoad.busy.value"
+                :aria-disabled="previewLoad.busy.value"
                 @click="togglePreview(file)"
               >
                 {{ t(preview && previewFileID === file.version_id ? 'page.resources.hidePreview' : 'page.resources.previewFile') }}

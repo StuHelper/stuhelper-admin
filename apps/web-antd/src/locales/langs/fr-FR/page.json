@@ -45,6 +45,7 @@
     "invalidWallTime": "Choisissez une heure qui existe dans le fuseau {zone}.",
     "all": "Tous",
     "cancel": "Annuler",
+    "close": "Fermer",
     "choose": "Choisir",
     "school": "Établissement",
     "compareNotice": "Dernière version chargée ; vos modifications sont conservées. Comparez avant de renvoyer.",

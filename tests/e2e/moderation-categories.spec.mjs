@@ -217,7 +217,7 @@ test('resource review confirms before discarding a category-only edit', async ({
     confirmations.push(dialog.message());
     await dialog.dismiss();
   });
-  await drawer.locator('.ant-drawer-close').click();
+  await drawer.getByRole('button', { name: common.close, exact: true }).click();
   expect(confirmations).toEqual([common.leaveUnsaved]);
   await expect(decisionCategory).toContainText(
     moderation.categories.academic_integrity,
