@@ -1,6 +1,6 @@
 {
   "repository": "StuHelper/stuhelper-storage-contribution",
-  "revision": "10c07af4b25973fc44111011ecc9d127aa14e840",
+  "revision": "dd52e2b9f1008baefa2d9c5d5ccda795134db5ca",
   "version": "0.2.1",
   "files": {
     "contracts/contribution.openapi.json": "contracts/contribution.openapi.json",
