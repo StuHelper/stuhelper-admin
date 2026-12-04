@@ -110,6 +110,10 @@ test('unmatched teacher homepage jumps to catalog teacher search in page state w
   await schoolSession(page);
   const all = catalogue(info);
   const catalogQueries = [];
+  const scheduleLabels = JSON.parse(fs.readFileSync(
+    `apps/web-antd/src/locales/langs/${info.project.metadata.locale}/teacherRefreshSchedule.json`,
+    'utf8',
+  ));
   await page.route('**/api/v1/catalog/**', async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/teacher-sites/refresh')) {
@@ -117,6 +121,16 @@ test('unmatched teacher homepage jumps to catalog teacher search in page state w
         json: {
           latest: null,
           counts: { teaching: 10, official: 5, both: 4, eligible: 11 },
+        },
+      });
+    }
+    if (url.pathname.endsWith('/teacher-sites/refresh-schedule')) {
+      return route.fulfill({
+        json: {
+          revision: 0,
+          time_zone: 'Asia/Shanghai',
+          updated_at: null,
+          policy: { enabled: false, days: [1], start_minute: 690, window_minutes: 15 },
         },
       });
     }
@@ -186,16 +200,15 @@ test('unmatched teacher homepage jumps to catalog teacher search in page state w
   await page.goto(
     `${base}/catalog/teacher-sites?lang=${info.project.metadata.locale}`,
   );
-  await expect(page.getByRole('link', { name: all.teacherHomepage.nav.matching, exact: true }))
+  await expect(page.locator('main nav').getByRole('link', { name: all.teacherHomepage.nav.matching, exact: true }))
     .toHaveAttribute('href', '/catalog/teacher-sites/matching');
   await expect(page.getByText(all.teacherSites.unmatched, { exact: true })).toBeVisible();
-  await expect(page.getByText(all.teacherSites.schedule, { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: scheduleLabels.title, exact: true })).toBeVisible();
   await page
     .getByRole('button', { name: all.teacherSites.checkCatalog, exact: true })
     .click();
   await expect(page).toHaveURL(`${base}/catalog`);
-  expect(new URL(page.url()).searchParams.get('state')).toBeNull();
-  expect(new URL(page.url()).hash).toBe('');
+  expect(new URL(page.url()).search).toBe('');
   expect(new URL(page.url()).hash).toBe('');
   await expect(page.locator('#catalogview-field-1')).toHaveValue('Zhang Wei');
   await expect
