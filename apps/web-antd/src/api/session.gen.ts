@@ -172,6 +172,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/session-lifetime-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 读取生效的空闲时限、最长会话时限和审计保留期。版本 0 使用当前部署值。 */
+        get: operations["getSessionLifetimePolicy"];
+        /** @description 校验平台管理员、来源、CSRF 与当前修订。提交时自动记录前后值与操作者。比较两个时限时，空闲时限不能超过最长时限。 */
+        put: operations["updateSessionLifetimePolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sessions/revoke": {
         parameters: {
             query?: never;
@@ -621,6 +639,26 @@ export interface components {
         SessionPolicyUpdate: {
             interval_minutes: number;
             grace_minutes: number;
+            /** Format: int64 */
+            expected_version: number;
+        };
+        SessionLifetimePolicy: {
+            /** @description 空闲至过期的秒数。 */
+            idle_seconds: number;
+            /** @description 从登录成功起最长会话秒数。 */
+            absolute_seconds: number;
+            /** @description 身份会话审计保留的自然月数。 */
+            audit_retention_months: number;
+            /** Format: int64 */
+            version: number;
+        };
+        SessionLifetimePolicyUpdate: {
+            /** @description 空闲至过期的秒数。 */
+            idle_seconds: number;
+            /** @description 从登录成功起最长会话秒数。 */
+            absolute_seconds: number;
+            /** @description 身份会话审计保留的自然月数。 */
+            audit_retention_months: number;
             /** Format: int64 */
             expected_version: number;
         };
@@ -1666,6 +1704,144 @@ export interface operations {
                 };
             };
             /** @description Version conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getSessionLifetimePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionLifetimePolicy"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateSessionLifetimePolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                Origin: string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionLifetimePolicyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionLifetimePolicy"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version or idempotency conflict */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3121,7 +3297,7 @@ export interface operations {
     listAdminSchoolOptions: {
         parameters: {
             query: {
-                capability: "catalog.maintain" | "catalog.import" | "catalog.teacher-sites.read" | "catalog.teacher-sites.refresh" | "moderation.review" | "moderation.configure" | "reviews.configure" | "resources.manage" | "resources.directories.manage" | "resources.taxonomy.manage" | "verification.console" | "platform.authorization.manage" | "platform.eligibility.manage" | "billing.manage";
+                capability: "catalog.maintain" | "catalog.import" | "catalog.teacher-sites.read" | "catalog.teacher-sites.refresh" | "moderation.review" | "moderation.manage" | "moderation.configure" | "reviews.configure" | "resources.manage" | "resources.directories.manage" | "resources.taxonomy.manage" | "verification.console" | "platform.authorization.manage" | "platform.eligibility.manage" | "billing.manage";
             };
             header?: never;
             path?: never;
