@@ -174,12 +174,13 @@ export class AcademicAdminApi {
   async lookup(
     ids: (string | undefined)[],
     signal?: AbortSignal,
+    admin = false,
   ): Promise<Map<string, CatalogObject>> {
     const unique = [...new Set(ids.filter((id): id is string => !!id))];
     const names = new Map<string, CatalogObject>();
     for (let start = 0; start < unique.length; start += 100) {
       const result = await this.http.json(
-        '/api/v1/catalog/objects/lookup',
+        admin ? '/api/v1/catalog/admin/objects/lookup' : '/api/v1/catalog/objects/lookup',
         parse.lookup,
         { query: { ids: unique.slice(start, start + 100).join(',') }, signal },
       );

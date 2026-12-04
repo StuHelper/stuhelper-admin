@@ -7,7 +7,6 @@ import { Mutation } from '#/shared/api/mutation';
 
 import {
   buildRequestDecision,
-  decisionNoteLimit,
   TeacherHomepageRequestsApi,
 } from './requestApi';
 
@@ -25,27 +24,21 @@ const pending: HomepageRequest = {
 
 describe('teacher homepage request decisions', () => {
   it('requires both revisions for approval and accepts a first homepage revision of zero', () => {
-    expect(buildRequestDecision(pending, 'approve', 'Approve.')).toBeUndefined();
-    expect(buildRequestDecision(pending, 'approve', '  Approve.  ', 0)).toEqual({
+    expect(buildRequestDecision(pending, 'approve')).toBeUndefined();
+    expect(buildRequestDecision(pending, 'approve', 0)).toEqual({
       action: 'approve',
       expected_revision: pending.revision,
       expected_homepage_revision: 0,
-      note: 'Approve.',
     });
-    expect(buildRequestDecision(pending, 'reject', 'Reject.', 6)).toEqual({
+    expect(buildRequestDecision(pending, 'reject', 6)).toEqual({
       action: 'reject',
       expected_revision: pending.revision,
-      note: 'Reject.',
     });
   });
 
-  it('does not build decisions for resolved requests or invalid decision notes', () => {
-    expect(buildRequestDecision(pending, undefined, 'Note')).toBeUndefined();
-    expect(buildRequestDecision(pending, 'reject', '  ')).toBeUndefined();
-    expect(buildRequestDecision(pending, 'reject', 'note\0')).toBeUndefined();
-    expect(buildRequestDecision(pending, 'reject', 'a'.repeat(decisionNoteLimit + 1))).toBeUndefined();
-    expect(buildRequestDecision(pending, 'reject', '😀'.repeat(decisionNoteLimit))).toBeDefined();
-    expect(buildRequestDecision({ ...pending, status: 'approved' }, 'reject', 'Note')).toBeUndefined();
+  it('does not build decisions for resolved requests or unselected actions', () => {
+    expect(buildRequestDecision(pending, undefined)).toBeUndefined();
+    expect(buildRequestDecision({ ...pending, status: 'approved' }, 'reject')).toBeUndefined();
   });
 
   it('keeps the same key and request body when retrying an approval after a lost response', async () => {
@@ -54,7 +47,6 @@ describe('teacher homepage request decisions', () => {
       ...pending,
       status: 'approved',
       revision: 3,
-      resolution_note: 'Approved.',
       resolved_at: '2026-11-21T10:05:00Z',
     };
     const api = new TeacherHomepageRequestsApi(new Http(async (path, options) => {
@@ -65,7 +57,7 @@ describe('teacher homepage request decisions', () => {
       if (sent.length === 1) throw new TypeError('connection lost');
       return Response.json(approved);
     }));
-    const body = buildRequestDecision(pending, 'approve', 'Approved.', 4);
+    const body = buildRequestDecision(pending, 'approve', 4);
     expect(body).toBeDefined();
     if (!body) throw new Error('Approval must have a decision body');
 
@@ -73,7 +65,7 @@ describe('teacher homepage request decisions', () => {
     await expect(
       mutation.run(pending.id, body, (value, key) => api.decide('buaa', pending.id, value, key)),
     ).rejects.toMatchObject({ code: 'network', uncertain: true });
-    body.note = 'Edited after connection loss.';
+    body.expected_homepage_revision = 5;
     await expect(mutation.retry()).resolves.toEqual(approved);
 
     expect(sent[0]?.key).toBeTruthy();
@@ -82,7 +74,6 @@ describe('teacher homepage request decisions', () => {
       action: 'approve',
       expected_revision: 2,
       expected_homepage_revision: 4,
-      note: 'Approved.',
     });
   });
 
@@ -96,7 +87,7 @@ describe('teacher homepage request decisions', () => {
       if (!response) throw new Error('Unexpected request');
       return response;
     }));
-    const body = { action: 'approve', expected_revision: 2, expected_homepage_revision: 4, note: 'Approved.' } as const;
+    const body = { action: 'approve', expected_revision: 2, expected_homepage_revision: 4 } as const;
     await expect(api.decide('buaa', pending.id, body, 'key-1')).rejects.toMatchObject({
       code: 'teacher_homepage_capacity_exceeded',
       uncertain: false,
@@ -156,7 +147,7 @@ describe('teacher homepage request reads', () => {
       api.decide(
         'buaa',
         pending.id,
-        { action: 'reject', expected_revision: pending.revision, note: 'Rejected.' },
+        { action: 'reject', expected_revision: pending.revision },
         'key-1',
       ),
     ).rejects.toMatchObject({ code: 'incompatible', uncertain: true });

@@ -316,20 +316,21 @@ test('teacher homepage requests preview private photos and submit decisions usin
   const all = labels(info);
   const requests = all.teacherHomepage.requests;
   await open(page, info, `${pages}/requests`);
-  await expect(page.getByRole('cell', { name: photoRequest.teacher_id, exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: teacher.name, exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: photoRequest.teacher_id, exact: true })).toHaveCount(0);
   await button(page, all.common.loadMore).click();
-  await expect(page.getByRole('cell', { name: textRequest.teacher_id, exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: secondTeacher.name, exact: true })).toBeVisible();
   expect(calls.some(({ path, query }) => path === '/requests' && query.after === 'request-cursor-2')).toBe(true);
 
   const drawer = page.locator('.ant-drawer-content:visible');
-  const openRequest = async (request) => {
+  const openRequest = async (request, teacherName) => {
     const row = page.getByRole('row').filter({
-      has: page.getByRole('cell', { name: request.teacher_id, exact: true }),
+      has: page.getByRole('cell', { name: teacherName, exact: true }),
     });
     await button(row, all.common.open).click();
     await expect(drawer.getByText(request.message, { exact: true })).toBeVisible();
   };
-  await openRequest(photoRequest);
+  await openRequest(photoRequest, teacher.name);
   await button(drawer, requests.previewPhoto).click();
   await expect(drawer.getByText(all.errors.unavailable, { exact: true })).toBeVisible();
   await button(drawer, all.common.retry).click();
@@ -340,34 +341,27 @@ test('teacher homepage requests preview private photos and submit decisions usin
   expect(mediaReads.map(request => new URL(request.url).pathname)).toEqual(['/request-portrait']);
   await screenshot(page, info, 'requests');
 
-  const note = 'Portrait and identity checked.';
-  const submit = button(drawer, requests.submit);
-  const noteInput = drawer.getByLabel(requests.note, { exact: true });
-  await drawer.getByRole('radio', { name: requests.actions.approve, exact: true }).check();
-  await noteInput.fill(note);
-  await submit.click();
+  const approve = button(drawer, requests.actions.approve);
+  await expect(drawer.locator('#homepage-request-note')).toHaveCount(0);
+  await approve.click();
   await expect(drawer.getByText(requests.conflict, { exact: true })).toBeVisible();
-  await expect(noteInput).toHaveValue(note);
-  await submit.click();
+  await approve.click();
   const writes = () => calls.filter(({ method }) => method === 'PUT');
   await expect.poll(() => writes().length).toBe(2);
   expect(writes().map(({ body }) => body)).toEqual([
-    { action: 'approve', expected_revision: 3, expected_homepage_revision: 13, note },
-    { action: 'approve', expected_revision: 4, expected_homepage_revision: 14, note },
+    { action: 'approve', expected_revision: 3, expected_homepage_revision: 13 },
+    { action: 'approve', expected_revision: 4, expected_homepage_revision: 14 },
   ]);
   expect(writes()[1].key).toBeTruthy();
   expect(writes()[1].key).not.toBe(writes()[0].key);
 
   await expect(drawer.getByText(requests.states.approved, { exact: true })).toBeVisible();
   await page.locator('.ant-drawer-close:visible').click();
-  await openRequest(textRequest);
-  await drawer.getByRole('radio', { name: requests.actions.reject, exact: true }).check();
-  const rejection = 'Please include a verifiable source.';
-  await noteInput.fill(rejection);
-  await submit.click();
+  await openRequest(textRequest, secondTeacher.name);
+  await button(drawer, requests.actions.reject).click();
   await expect.poll(() => writes().length).toBe(3);
   expect(writes()[2].body).toEqual({
-    action: 'reject', expected_revision: 7, note: rejection,
+    action: 'reject', expected_revision: 7,
   });
 });
 
