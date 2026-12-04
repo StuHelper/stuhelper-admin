@@ -1084,7 +1084,6 @@
     "review": "Examiner",
     "purpose": "Usage",
     "redirects": "URI de redirection",
-    "lastNote": "Note de l’examen précédent",
     "decision": "Décision",
     "decisions": {
       "approve": "Approuver",
@@ -1093,7 +1092,7 @@
     },
     "decisionHint": {
       "approve": "L’application peut demander aux utilisateurs les informations sélectionnées. Réapprouver une application suspendue ne rétablit pas les anciennes autorisations.",
-      "changes_requested": "Le développeur voit la note et soumet à nouveau après modification.",
+      "changes_requested": "Le développeur voit que des modifications sont nécessaires et peut renvoyer la demande mise à jour.",
       "suspend": "Suspend immédiatement l’application et retire toutes les autorisations ; les anciens jetons cessent de fonctionner."
     },
     "approvedScopes": "Informations approuvées",
@@ -1108,8 +1107,6 @@
       "empty": "Aucune déclaration en retard."
     },
     "dailyQuota": "Quota quotidien de requêtes",
-    "noteRequired": "Note d’examen (obligatoire, visible par le développeur)",
-    "noteOptional": "Note d’examen (facultative, visible par le développeur)",
     "submit": {
       "approve": "Approuver l’application",
       "changes_requested": "Demander des modifications",

@@ -16,7 +16,7 @@ async function server(page, apps, { loseFirst = true } = {}) {
       const { pathname, searchParams } = new URL(request.url());
       const filter = searchParams.get('state');
       state.queries.push({ pathname, filter });
-      const adminApp = (app) => ({ ...app, owner: 'synthetic-owner', active_grants: 0, updated_at: app.created_at });
+      const adminApp = ({ note: _note, ...application }) => ({ ...application, owner: 'synthetic-owner', active_grants: 0, updated_at: application.created_at });
       if (pathname.endsWith('/apps')) {
         return route.fulfill({ json: { items: state.apps.filter((app) => !filter || app.state === filter).map(item => adminApp(item)) } });
       }
@@ -30,7 +30,7 @@ async function server(page, apps, { loseFirst = true } = {}) {
     if (loseFirst && state.reviews.length === 1) return route.abort();
     if (body.revision !== state.apps[0].revision) return route.fulfill({ status: 409, json: { code: 'conflict' } });
     const next = { approve: 'active', changes_requested: 'changes_requested', suspend: 'suspended' }[body.decision];
-    state.apps = [{ ...state.apps[0], state: next, approved_scopes: body.approved_scopes, policy: body.policy ?? state.apps[0].policy, note: body.note, revision: state.apps[0].revision + 1 }];
+    state.apps = [{ ...state.apps[0], state: next, approved_scopes: body.approved_scopes, policy: body.policy ?? state.apps[0].policy, note: '', revision: state.apps[0].revision + 1 }];
     return route.fulfill({ json: state.apps[0] });
   });
   return state;
@@ -49,10 +49,10 @@ test('approval sends the chosen scopes and limits and retries a lost result with
   await expect(drawer.getByText(o.reviewed.active, { exact: true })).toBeVisible();
   expect(state.reviews).toHaveLength(2);
   expect(state.reviews[1]).toEqual(state.reviews[0]);
-  expect(state.reviews[0].body).toEqual({ revision: 3, decision: 'approve', approved_scopes: ['profile', 'schedule'], policy: { grant_seconds: 90 * 86_400, token_seconds: 3600, daily_quota: 1000 }, note: '' });
+  expect(state.reviews[0].body).toEqual({ revision: 3, decision: 'approve', approved_scopes: ['profile', 'schedule'], policy: { grant_seconds: 90 * 86_400, token_seconds: 3600, daily_quota: 1000 } });
 });
 
-test('requesting changes and suspending require a note visible to the developer', async ({ page }, info) => {
+test('suspending saves the selected decision without requiring an explanation', async ({ page }, info) => {
   const all = catalogue(info); const o = all.openPlatform; const state = await server(page, [app({ state: 'active', approved_scopes: ['profile'] })], { loseFirst: false });
   await page.goto(`${base}/open-platform?lang=${info.project.metadata.locale}`);
   await page.getByText(o.state.active, { exact: true }).first().click();
@@ -61,11 +61,24 @@ test('requesting changes and suspending require a note visible to the developer'
   await expect(drawer.getByRole('radio', { name: o.decisions.changes_requested, exact: true })).toHaveCount(0);
   await drawer.getByRole('radio', { name: o.decisions.suspend, exact: true }).check();
   const submit = drawer.getByRole('button', { name: o.submit.suspend, exact: true });
-  await expect(submit).toBeDisabled();
-  await drawer.getByLabel(o.noteRequired).fill('Misused timetable data.');
+  await expect(drawer.locator('textarea')).toHaveCount(0);
+  await expect(submit).toBeEnabled();
   await submit.click();
   await expect(drawer.getByText(o.reviewed.suspended, { exact: true })).toBeVisible();
-  expect(state.reviews.at(-1).body).toEqual({ revision: 3, decision: 'suspend', approved_scopes: [], note: 'Misused timetable data.' });
+  expect(state.reviews.at(-1).body).toEqual({ revision: 3, decision: 'suspend', approved_scopes: [] });
+});
+
+test('requesting changes submits the decision directly and retains the application purpose', async ({ page }, info) => {
+  const o = catalogue(info).openPlatform;
+  const state = await server(page, [app({})], { loseFirst: false });
+  await page.goto(`${base}/open-platform?lang=${info.project.metadata.locale}`);
+  await page.getByRole('button', { name: o.review, exact: true }).click();
+  const drawer = page.locator('.ant-drawer-content');
+  await expect(drawer.getByText('Shows the timetable.', { exact: true })).toBeVisible();
+  await drawer.getByRole('radio', { name: o.decisions.changes_requested, exact: true }).check();
+  await drawer.getByRole('button', { name: o.submit.changes_requested, exact: true }).click();
+  await expect(drawer.getByText(o.reviewed.changes_requested, { exact: true })).toBeVisible();
+  expect(state.reviews[0].body).toEqual({ revision: 3, decision: 'changes_requested', approved_scopes: [] });
 });
 
 test('reviewing an active application preserves precise grant and token lifetimes', async ({ page }, info) => {
@@ -76,7 +89,6 @@ test('reviewing an active application preserves precise grant and token lifetime
   await page.getByText(o.state.active, { exact: true }).first().click();
   await page.getByRole('button', { name: o.review, exact: true }).click();
   const drawer = page.locator('.ant-drawer-content');
-  await drawer.getByLabel(o.noteOptional).fill('Confirm the existing limits.');
   await drawer.getByRole('button', { name: o.submit.approve, exact: true }).click();
   await expect.poll(() => state.reviews[0]?.body.policy).toEqual(prior);
 });

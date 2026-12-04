@@ -1084,7 +1084,6 @@
     "review": "審査",
     "purpose": "用途",
     "redirects": "リダイレクト URI",
-    "lastNote": "前回の審査コメント",
     "decision": "審査結果",
     "decisions": {
       "approve": "承認",
@@ -1093,7 +1092,7 @@
     },
     "decisionHint": {
       "approve": "選択した情報についてユーザーに許可を求められます。停止中のアプリを再承認しても以前のユーザー許可は戻りません。",
-      "changes_requested": "開発者はコメントを確認し、修正後に再申請します。",
+      "changes_requested": "開発者に修正が必要と表示され、申請内容を更新して再提出できます。",
       "suspend": "アプリをすぐに停止し、すべてのユーザー許可を取り消します。古いトークンは無効になります。"
     },
     "approvedScopes": "承認する情報",
@@ -1108,8 +1107,6 @@
       "empty": "報告期限を過ぎた通知はありません。"
     },
     "dailyQuota": "1 日の照会上限",
-    "noteRequired": "審査コメント（必須、開発者に表示）",
-    "noteOptional": "審査コメント（任意、開発者に表示）",
     "submit": {
       "approve": "アプリを承認",
       "changes_requested": "修正を依頼",

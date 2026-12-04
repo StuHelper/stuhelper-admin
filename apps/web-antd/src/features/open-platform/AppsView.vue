@@ -6,7 +6,7 @@ import { RouterLink } from 'vue-router';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Checkbox, CheckboxGroup, Descriptions, DescriptionsItem, Drawer, Form, FormItem, InputNumber, Radio, RadioGroup, Segmented, Table, Tag, Textarea } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, CheckboxGroup, Descriptions, DescriptionsItem, Drawer, Form, FormItem, InputNumber, Radio, RadioGroup, Segmented, Table, Tag } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
 import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
@@ -48,7 +48,6 @@ const form = reactive({
   grantSeconds: undefined as number | undefined,
   tokenSeconds: undefined as number | undefined,
   dailyQuota: undefined as number | undefined,
-  note: '',
 });
 const baseline = ref('');
 const comparing = ref(false);
@@ -80,7 +79,6 @@ watch(apps.error, (code) => {
 });
 
 const dirty = computed(() => !!selected.value && JSON.stringify(form) !== baseline.value);
-const noteRequired = computed(() => form.decision !== 'approve');
 const inRange = (value: number | undefined, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 const policy = computed<Policy | undefined>(() => {
@@ -96,7 +94,7 @@ const decisions = computed<ReviewInput['decision'][]>(() => {
   return ['approve', 'changes_requested', 'suspend'];
 });
 const valid = computed(() => decisions.value.includes(form.decision) &&
-  (form.decision === 'approve' ? form.scopes.length > 0 && !!policy.value : !!form.note.trim()));
+  (form.decision !== 'approve' || (form.scopes.length > 0 && !!policy.value)));
 useLeaveGuard(() => {
   if (review.uncertain.value) return t('page.common.leaveUncertain');
   return dirty.value || review.busy.value ? t('page.common.leaveUnsaved') : '';
@@ -111,7 +109,6 @@ function appFormState(app: Application) {
     grantSeconds: currentPolicy.grant_seconds,
     tokenSeconds: currentPolicy.token_seconds,
     dailyQuota: currentPolicy.daily_quota,
-    note: '',
   };
 }
 
@@ -140,7 +137,6 @@ async function submit() {
     decision: form.decision,
     approved_scopes: form.decision === 'approve' ? scopes.filter((scope) => form.scopes.includes(scope)) : [],
     ...(form.decision === 'approve' ? { policy: policy.value } : {}),
-    note: form.note.trim(),
   };
   const result = await review.run(`review:${app.id}:${app.revision}`, body, (value, key) => api.review(app.id, value, key));
   if (result && selected.value === app) reviewed(result);
@@ -174,7 +170,6 @@ const savedAppSummary = computed(() => {
     `${t('page.openPlatform.grantSeconds')} ${format.value.number(app.policy.grant_seconds)}`,
     `${t('page.openPlatform.tokenSeconds')} ${format.value.number(app.policy.token_seconds)}`,
     `${t('page.openPlatform.dailyQuota')} ${format.value.number(app.policy.daily_quota)}`,
-    app.note,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -215,7 +210,6 @@ const columns = computed(() => [
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'name'">
               <div class="font-medium">{{ record.name }}</div>
-              <code class="text-muted-foreground text-xs">{{ record.id }}</code>
             </template>
             <template v-else-if="column.key === 'type'">{{ t(`page.openPlatform.clientTypes.${record.client_type}`) }}</template>
             <template v-else-if="column.key === 'scopes'">
@@ -245,8 +239,6 @@ const columns = computed(() => [
           <DescriptionsItem :label="t('page.openPlatform.redirects')">
             <code v-for="uri in selected.redirect_uris" :key="uri" class="block break-all">{{ uri }}</code>
           </DescriptionsItem>
-          <DescriptionsItem :label="t('page.common.revision')">{{ format.number(selected.revision) }}</DescriptionsItem>
-          <DescriptionsItem v-if="selected.note" :label="t('page.openPlatform.lastNote')">{{ selected.note }}</DescriptionsItem>
         </Descriptions>
 
         <Form layout="vertical" @submit.prevent="submit">
@@ -275,9 +267,6 @@ const columns = computed(() => [
             </div>
             <Alert v-if="!policy" type="warning" show-icon :message="t('page.openPlatform.invalidPolicy', { grantMax: format.number(policyLimits.grantSeconds), tokenMax: format.number(policyLimits.tokenSeconds), quotaMax: format.number(policyLimits.dailyQuota) })" />
           </template>
-          <FormItem :label="t(noteRequired ? 'page.openPlatform.noteRequired' : 'page.openPlatform.noteOptional')" :required="noteRequired" html-for="open-platform-note">
-            <Textarea id="open-platform-note" v-model:value="form.note" :rows="3" :maxlength="1000" :disabled="review.busy.value || review.uncertain.value" />
-          </FormItem>
           <Alert v-if="review.error.value === 'conflict' && comparison.error.value" type="error" role="alert" :message="errorText(comparison.error.value)" />
           <MutationAlert :busy="review.busy.value" :error="review.error.value" :uncertain="review.uncertain.value" :success="success" @retry="retry" />
           <div class="mt-4 flex flex-wrap gap-2">

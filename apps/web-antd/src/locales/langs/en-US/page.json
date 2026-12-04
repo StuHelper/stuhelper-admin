@@ -1084,7 +1084,6 @@
     "review": "Review",
     "purpose": "Purpose",
     "redirects": "Redirect URIs",
-    "lastNote": "Previous review note",
     "decision": "Decision",
     "decisions": {
       "approve": "Approve",
@@ -1093,7 +1092,7 @@
     },
     "decisionHint": {
       "approve": "The app can ask users for the selected scopes. Approving a suspended app again does not restore earlier user grants.",
-      "changes_requested": "The developer sees the note and resubmits after changes.",
+      "changes_requested": "The developer sees that changes are required and can resubmit the updated application.",
       "suspend": "Suspends the app at once and revokes every user grant; old tokens stop working."
     },
     "approvedScopes": "Approved scopes",
@@ -1108,8 +1107,6 @@
       "empty": "No overdue acknowledgements."
     },
     "dailyQuota": "Daily query quota",
-    "noteRequired": "Review note (required, visible to the developer)",
-    "noteOptional": "Review note (optional, visible to the developer)",
     "submit": {
       "approve": "Approve app",
       "changes_requested": "Request changes",

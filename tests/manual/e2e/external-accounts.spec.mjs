@@ -68,14 +68,13 @@ test('open platform changes requested, resubmission, approval and suspension per
       const drawer = page.locator('.ant-drawer-content:visible');
       await drawer.getByRole('radio',{name:o.decisions[choice],exact:true}).check();
       const submit = button(drawer,o.submit[choice]);
-      if(choice!=='approve') {
-        await expect(submit).toBeDisabled();
-        await drawer.getByLabel(o.noteRequired).fill('合成数据验收');
-      }
+      await expect(drawer.locator('textarea')).toHaveCount(0);
+      await expect(submit).toBeEnabled();
       const wait = page.waitForResponse(r=>r.request().method()==='POST' && new URL(r.url()).pathname.endsWith('/review'));
       await submit.click();
       const response = await wait;
       expect(response.status()).toBe(200);
+      expect(response.request().postDataJSON()).not.toHaveProperty('note');
       const record = await response.json();
       expect(record.state).toBe(state);
       expect(await fixture('manual-app-state')).toMatchObject({state,revision:record.revision});

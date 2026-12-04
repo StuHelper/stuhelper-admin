@@ -1084,7 +1084,6 @@
     "review": "审核",
     "purpose": "用途说明",
     "redirects": "回调地址",
-    "lastNote": "上次审核说明",
     "decision": "审核结果",
     "decisions": {
       "approve": "批准",
@@ -1093,7 +1092,7 @@
     },
     "decisionHint": {
       "approve": "应用可以按所选范围请求用户授权。重新批准停用的应用不会恢复原有用户授权。",
-      "changes_requested": "开发者会看到说明，修改后重新提交审核。",
+      "changes_requested": "开发者会看到「需要修改」状态，更新申请后可重新提交。",
       "suspend": "立即停用应用并撤销全部用户授权，旧令牌失效。"
     },
     "approvedScopes": "批准的信息范围",
@@ -1108,8 +1107,6 @@
       "empty": "没有逾期回执。"
     },
     "dailyQuota": "每日查询配额",
-    "noteRequired": "审核说明（必填，开发者可见）",
-    "noteOptional": "审核说明（可选，开发者可见）",
     "submit": {
       "approve": "批准应用",
       "changes_requested": "要求修改",

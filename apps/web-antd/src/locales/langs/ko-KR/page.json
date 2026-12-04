@@ -1084,7 +1084,6 @@
     "review": "심사",
     "purpose": "용도",
     "redirects": "리디렉션 URI",
-    "lastNote": "이전 심사 의견",
     "decision": "심사 결과",
     "decisions": {
       "approve": "승인",
@@ -1093,7 +1092,7 @@
     },
     "decisionHint": {
       "approve": "선택한 정보에 대해 사용자에게 권한을 요청할 수 있습니다. 중지된 앱을 다시 승인해도 기존 사용자 권한은 복구되지 않습니다.",
-      "changes_requested": "개발자가 의견을 보고 수정한 뒤 다시 제출합니다.",
+      "changes_requested": "개발자는 수정 요청 상태를 확인하고 신청 내용을 갱신해 다시 제출할 수 있습니다.",
       "suspend": "앱을 즉시 중지하고 모든 사용자 권한을 철회합니다. 기존 토큰은 무효가 됩니다."
     },
     "approvedScopes": "승인할 정보",
@@ -1108,8 +1107,6 @@
       "empty": "기한이 지난 확인 항목이 없습니다."
     },
     "dailyQuota": "하루 조회 한도",
-    "noteRequired": "심사 의견(필수, 개발자에게 표시)",
-    "noteOptional": "심사 의견(선택, 개발자에게 표시)",
     "submit": {
       "approve": "앱 승인",
       "changes_requested": "수정 요청",

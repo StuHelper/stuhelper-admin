@@ -1084,7 +1084,6 @@
     "review": "Revisar",
     "purpose": "Finalidad",
     "redirects": "URI de redirección",
-    "lastNote": "Nota de la revisión anterior",
     "decision": "Decisión",
     "decisions": {
       "approve": "Aprobar",
@@ -1093,7 +1092,7 @@
     },
     "decisionHint": {
       "approve": "La aplicación puede pedir a los usuarios la información seleccionada. Volver a aprobar una aplicación suspendida no restaura las autorizaciones anteriores.",
-      "changes_requested": "El desarrollador ve la nota y vuelve a enviar tras los cambios.",
+      "changes_requested": "El desarrollador verá que se requieren cambios y podrá volver a enviar la solicitud actualizada.",
       "suspend": "Suspende la aplicación al instante y retira todas las autorizaciones; los tokens antiguos dejan de funcionar."
     },
     "approvedScopes": "Información aprobada",
@@ -1108,8 +1107,6 @@
       "empty": "No hay confirmaciones vencidas."
     },
     "dailyQuota": "Cuota diaria de consultas",
-    "noteRequired": "Nota de revisión (obligatoria, visible para el desarrollador)",
-    "noteOptional": "Nota de revisión (opcional, visible para el desarrollador)",
     "submit": {
       "approve": "Aprobar aplicación",
       "changes_requested": "Pedir cambios",
