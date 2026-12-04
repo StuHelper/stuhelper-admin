@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 
+import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = info => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
@@ -19,6 +20,7 @@ async function fits(page, info) {
 }
 
 async function directory(page) {
+  await schoolSession(page);
   await page.route('**/api/v1/information-query/users/search', route =>
     route.fulfill({ json: { items: [user], has_more: false } }),
   );

@@ -12,6 +12,7 @@ import {
   useAccountJump,
 } from '#/shared/account-jump';
 import { useCapabilities } from '#/shared/capabilities';
+import { useNavigation } from '#/shared/navigation';
 
 const props = withDefaults(
   defineProps<{
@@ -35,6 +36,7 @@ const props = withDefaults(
 const { t } = useI18n();
 const router = useRouter();
 const capabilities = useCapabilities();
+const navigation = useNavigation();
 const accountJump = useAccountJump();
 
 const target = computed(() =>
@@ -78,7 +80,7 @@ const destinations = computed(() => {
     label: t('page.accountJump.toSessions'),
     path: '/system/sessions',
   });
-  return list;
+  return list.filter(item => navigation.canShow(item.path));
 });
 
 async function go(destination: AccountJumpDestination, path: string) {
@@ -97,7 +99,7 @@ async function go(destination: AccountJumpDestination, path: string) {
 
 <template>
   <span
-    v-if="target.principalKey"
+    v-if="target.principalKey && destinations.length > 0"
     class="inline-flex max-w-full flex-wrap items-center gap-1"
   >
     <button

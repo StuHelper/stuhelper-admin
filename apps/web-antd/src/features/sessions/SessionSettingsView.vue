@@ -29,6 +29,7 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
 import contract from '../../../../../contracts/session.openapi.json';
+import SessionLifetimePolicy from './SessionLifetimePolicy.vue';
 
 const { t } = useI18n();
 const format = useFormat();
@@ -284,6 +285,7 @@ onMounted(() => {
           </Button>
         </Form>
       </Card>
+      <SessionLifetimePolicy />
       <Card :bordered="false" :title="t('page.sessionPolicy.forceTitle')">
         <Form layout="vertical" @submit.prevent="revoke">
           <FormItem :label="t('page.userSearch.query')" required html-for="session-subject">

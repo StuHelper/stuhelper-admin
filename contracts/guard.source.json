@@ -1,6 +1,6 @@
 {
   "repository": "StuHelper/stuhelper-guard",
-  "revision": "41840f897100c6bf5fe30acf3a9b74f1b28f757e",
+  "revision": "9b40e2a69fdd8fea9979e91161c931134d3dbb96",
   "version": "0.2.0",
   "files": {
     "contracts/guard.openapi.json": "contracts/guard.openapi.json",

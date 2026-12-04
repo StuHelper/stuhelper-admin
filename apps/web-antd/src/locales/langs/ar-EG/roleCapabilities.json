@@ -73,6 +73,7 @@
   "storage_operations_manage": "إدارة عمليات صيانة التخزين",
   "storage_operations_read": "عرض حالة عمليات صيانة التخزين",
   "storage_operations_retry": "إعادة محاولة مهام صيانة التخزين",
+  "contributions_policy_manage": "ضبط قواعد مساهمات التخزين",
   "unknown": "صلاحية غير مدرجة",
   "verification_configure": "ضبط قواعد التحقق للمؤسسات التعليمية",
   "verification_console": "دخول لوحة إدارة التحقق",

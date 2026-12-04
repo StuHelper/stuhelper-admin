@@ -14,7 +14,7 @@
   "timeUnit": "Unité de durée",
   "days": "Jours",
   "hours": "Heures",
-  "minutes": "Minutes",
+  "minutes": "En minutes",
   "seconds": "Secondes",
   "reload": "Charger les paramètres actuels",
   "conflict": "Un autre administrateur a enregistré ces paramètres. Chargez la version actuelle avant de la modifier.",

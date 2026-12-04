@@ -11,6 +11,8 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push, currentRoute: { value: 
 vi.mock('@vben/locales', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock('#/shared/capabilities', () => ({ useCapabilities: () => ({ has: () => true }) }));
 
+vi.mock('#/shared/navigation', () => ({ useNavigation: () => ({ canShow: () => true }) }));
+
 describe('account navigation', () => {
   it('removes a cancelled prefill without dropping a newer navigation', async () => {
     const store = createAccountJumpStore();

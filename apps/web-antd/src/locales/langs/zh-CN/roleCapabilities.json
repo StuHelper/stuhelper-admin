@@ -73,6 +73,7 @@
   "storage_operations_manage": "管理存储运维",
   "storage_operations_read": "查看存储运维状态",
   "storage_operations_retry": "重试存储运维任务",
+  "contributions_policy_manage": "配置存储贡献规则",
   "unknown": "未列出的权限",
   "verification_configure": "配置学校认证规则",
   "verification_console": "打开认证管理后台",

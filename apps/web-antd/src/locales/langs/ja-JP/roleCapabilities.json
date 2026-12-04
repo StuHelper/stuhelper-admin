@@ -73,6 +73,7 @@
   "storage_operations_manage": "ストレージ運用を管理",
   "storage_operations_read": "ストレージの運用状況を表示",
   "storage_operations_retry": "ストレージ運用タスクを再試行",
+  "contributions_policy_manage": "ストレージ提供のルールを設定",
   "unknown": "一覧にない権限",
   "verification_configure": "学校の認証ルールを設定",
   "verification_console": "認証管理画面を開く",

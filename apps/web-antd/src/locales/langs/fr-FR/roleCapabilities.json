@@ -73,6 +73,7 @@
   "storage_operations_manage": "Gérer les opérations de stockage",
   "storage_operations_read": "Consulter l’état des opérations de stockage",
   "storage_operations_retry": "Relancer les tâches de stockage",
+  "contributions_policy_manage": "Configurer les règles de contribution au stockage",
   "unknown": "Autorisation non répertoriée",
   "verification_configure": "Configurer les règles de vérification des établissements",
   "verification_console": "Accéder à la console de vérification",

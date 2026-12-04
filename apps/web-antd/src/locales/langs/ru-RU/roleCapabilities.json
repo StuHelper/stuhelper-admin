@@ -73,6 +73,7 @@
   "storage_operations_manage": "Управление операциями хранилища",
   "storage_operations_read": "Просмотр состояния операций хранилища",
   "storage_operations_retry": "Повтор задач обслуживания хранилища",
+  "contributions_policy_manage": "Настройка правил предоставления хранилища",
   "unknown": "Разрешение вне списка",
   "verification_configure": "Настройка правил проверки учебных заведений",
   "verification_console": "Доступ к консоли проверки",

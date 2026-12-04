@@ -73,6 +73,7 @@
   "storage_operations_manage": "Manage storage operations",
   "storage_operations_read": "View storage operation status",
   "storage_operations_retry": "Retry storage operations",
+  "contributions_policy_manage": "Configure storage contribution rules",
   "unknown": "Unlisted permission",
   "verification_configure": "Configure school verification rules",
   "verification_console": "Access the verification console",

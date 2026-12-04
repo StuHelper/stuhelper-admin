@@ -73,6 +73,7 @@
   "storage_operations_manage": "저장공간 운영 관리",
   "storage_operations_read": "저장공간 운영 상태 보기",
   "storage_operations_retry": "저장공간 운영 작업 재시도",
+  "contributions_policy_manage": "저장공간 기여 규칙 설정",
   "unknown": "목록에 없는 권한",
   "verification_configure": "학교 인증 규칙 설정",
   "verification_console": "인증 관리 콘솔 열기",

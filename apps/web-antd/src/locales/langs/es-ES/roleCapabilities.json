@@ -73,6 +73,7 @@
   "storage_operations_manage": "Gestionar operaciones de almacenamiento",
   "storage_operations_read": "Ver el estado de las operaciones de almacenamiento",
   "storage_operations_retry": "Reintentar tareas de almacenamiento",
+  "contributions_policy_manage": "Configurar reglas de contribución de almacenamiento",
   "unknown": "Permiso no listado",
   "verification_configure": "Configurar reglas de verificación por institución",
   "verification_console": "Acceder a la consola de verificación",

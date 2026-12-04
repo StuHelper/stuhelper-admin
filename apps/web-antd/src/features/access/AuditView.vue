@@ -34,7 +34,7 @@ const { invalid, toInstant, zone } = useDateTimeInput();
 const session = inject(sessionKey, undefined);
 const api = useAccessAdmin();
 const errorText = useErrorText();
-const sources = ['platform', 'catalog', 'reviews', 'moderation', 'resources', 'verification', 'billing', 'qq-binding', 'open-platform', 'storage', 'storage-contribution'];
+const sources = ['platform', 'catalog', 'reviews', 'moderation', 'resources', 'verification', 'billing', 'qq-binding', 'open-platform', 'notifications', 'storage', 'storage-contribution'];
 
 const filter = reactive({ sources: [] as string[], actor: undefined as undefined | UserMatch, target: undefined as undefined | UserMatch, action: undefined as string | undefined, from: undefined as string | undefined, until: undefined as string | undefined });
 const latestPage = shallowRef<AuditPage>();
@@ -83,9 +83,11 @@ onMounted(search);
 
 const resultColor: Record<string, string> = { success: 'green', denied: 'orange', failed: 'red', unknown: 'default' };
 const label = (key: string, fallback: string) => (te(key) ? t(key) : fallback);
-const sourceLabel = (source: string) => source === 'storage-contribution'
+const sourceLabel = (source: string) => source === 'notifications'
+  ? t('notificationSettings.title')
+  : (source === 'storage-contribution'
   ? t('page.contribution.title')
-  : label(`page.audit.sources.${source}`, source);
+  : label(`page.audit.sources.${source}`, source));
 function displayPerson(person: undefined | UserMatch) {
   return person?.nickname || person?.short_id || t('page.common.notProvided');
 }
