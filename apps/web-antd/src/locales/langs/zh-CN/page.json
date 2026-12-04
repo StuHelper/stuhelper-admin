@@ -45,6 +45,7 @@
     "invalidWallTime": "此时间在 {zone} 不存在，请换一个时间。",
     "all": "全部",
     "cancel": "取消",
+    "close": "关闭",
     "choose": "请选择",
     "school": "学校",
     "compareNotice": "已加载最新版本，表单中的修改仍保留。请核对后再次提交。",

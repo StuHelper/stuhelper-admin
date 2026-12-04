@@ -69,6 +69,9 @@
       "tests/e2e/resources.spec.mjs#review downloads the selected attachment and can reject the submitted version",
       "tests/e2e/resources.spec.mjs#an older resource review opens its withdrawn receipt after replacement",
       "apps/web-antd/src/features/academic/ViewsReliability.test.ts#auto-advances past filtered resource tasks in ModerationView, renders null published_at & versionless drafts safely, recovers TimetableView empty/503 terms, surfaces OverviewView campus outage, polls decided ReviewView tasks, and validates CategoriesView fields",
+      "tests/e2e/review-workbench.spec.mjs#the dark resource review action has readable default, focus and hover text",
+      "tests/e2e/review-workbench.spec.mjs#the light pending tag meets contrast in the resource and moderation queues",
+      "tests/e2e/review-workbench.spec.mjs#the resource review drawer close button uses the interface language",
       "tests/e2e/review-workbench.spec.mjs#resource review renders a PDF page, warns above 15 MiB, applies reason presets and advances across tasks"
     ],
     "CM-01": [

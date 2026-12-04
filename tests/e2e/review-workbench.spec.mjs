@@ -54,6 +54,106 @@ function samplePdf() {
   return Buffer.from(`${body}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
 }
 
+const closeLabels = {
+  'ar-EG': 'إغلاق',
+  'en-US': 'Close',
+  'es-ES': 'Cerrar',
+  'fr-FR': 'Fermer',
+  'ja-JP': '閉じる',
+  'ko-KR': '닫기',
+  'ru-RU': 'Закрыть',
+  'zh-CN': '关闭',
+};
+
+function contrast(locator) {
+  return locator.evaluate(async (element) => {
+    const ancestors = [];
+    for (let node = element; node; node = node.parentElement) ancestors.unshift(node);
+    // Wait for the link and its surrounding table colors to settle.
+    await Promise.allSettled(ancestors.flatMap((node) =>
+      node.getAnimations().map((animation) => animation.finished),
+    ));
+    const rgba = (color) => color.match(/[\d.]+/g).map(Number);
+    const over = ([r, g, b, alpha = 1], background) =>
+      [r, g, b].map((channel, i) => channel * alpha + background[i] * (1 - alpha));
+    let background = [255, 255, 255];
+    for (const node of ancestors) {
+      background = over(rgba(getComputedStyle(node).backgroundColor), background);
+    }
+    const foreground = over(rgba(getComputedStyle(element).color), background);
+    function luminance(rgb) {
+      const [r, g, b] = rgb.map((value) => {
+        const channel = value / 255;
+        return channel <= 0.040_45
+          ? channel / 12.92
+          : ((channel + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+    const levels = [luminance(foreground), luminance(background)];
+    return (Math.max(...levels) + 0.05) / (Math.min(...levels) + 0.05);
+  });
+}
+
+test('the dark resource review action has readable default, focus and hover text', async ({ page }, info) => {
+  await schoolSession(page);
+  await routes(page, fixture());
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(base + '/resources/reviews?lang=' + info.project.metadata.locale);
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+  const handle = page.getByRole('button', { name: catalogue(info).common.open, exact: true });
+  const normal = await contrast(handle);
+  expect(normal).toBeGreaterThanOrEqual(4.5);
+  await handle.focus();
+  await expect(handle).toBeFocused();
+  const focused = await contrast(handle);
+  expect(focused).toBeGreaterThanOrEqual(4.5);
+  await handle.hover();
+  const hovered = await contrast(handle);
+  expect(hovered).toBeGreaterThanOrEqual(4.5);
+  await info.attach('dark link contrast', {
+    body: JSON.stringify({ normal, focused, hovered }),
+    contentType: 'application/json',
+  });
+});
+
+test('the light pending tag meets contrast in the resource and moderation queues', async ({ page }, info) => {
+  await schoolSession(page);
+  const s = fixture();
+  await routes(page, s);
+  await page.emulateMedia({ colorScheme: 'light' });
+  const lang = info.project.metadata.locale;
+  const pending = page.getByRole('table').getByText(catalogue(info).moderation.taskState.waiting, { exact: true });
+  await page.goto(base + '/resources/reviews?lang=' + lang);
+  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  const resources = await contrast(pending);
+  expect(resources).toBeGreaterThanOrEqual(4.5);
+
+  s.task = { ...s.task, content_kind: 'course' };
+  await page.goto(base + '/moderation/queue?lang=' + lang);
+  const moderation = await contrast(pending);
+  expect(moderation).toBeGreaterThanOrEqual(4.5);
+  await info.attach('light tag contrast', {
+    body: JSON.stringify({ resources, moderation }),
+    contentType: 'application/json',
+  });
+});
+
+test('the resource review drawer close button uses the interface language', async ({ page }, info) => {
+  await schoolSession(page);
+  await routes(page, fixture());
+  const lang = info.project.metadata.locale;
+  await page.goto(base + '/resources/reviews?lang=' + lang);
+  const handle = page.getByRole('button', { name: catalogue(info).common.open, exact: true });
+  await handle.click();
+  const drawer = page.locator('.ant-drawer-content');
+  const close = drawer.getByRole('button', { name: closeLabels[lang], exact: true });
+  await expect(close).toBeVisible();
+  await close.click();
+  await expect(drawer).toBeHidden();
+  await expect(handle).toBeFocused();
+});
+
 test('resource review renders a PDF page, warns above 15 MiB, applies reason presets and advances across tasks', async ({
   page,
 }, info) => {
@@ -71,7 +171,7 @@ test('resource review renders a PDF page, warns above 15 MiB, applies reason pre
   let decidedFirst = false;
   let deliverFile;
   const delayedFile = new Promise(resolve => { deliverFile = resolve; });
-  let waitingForFile = false;
+  let previewRequests = 0;
   await routes(page, s);
   await page.route('**/api/v1/moderation/**', async (route) => {
     const req = route.request();
@@ -102,7 +202,7 @@ test('resource review renders a PDF page, warns above 15 MiB, applies reason pre
   await page.route('**/api/v1/resources/review/**', async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/file')) {
-      waitingForFile = true;
+      previewRequests += 1;
       await delayedFile;
       const preview = url.searchParams.get('preview') === '1';
       return route.fulfill({ body: samplePdf(), headers: {
@@ -138,29 +238,50 @@ test('resource review renders a PDF page, warns above 15 MiB, applies reason pre
   });
 
   await page.goto(`${base}/resources/reviews?lang=${info.project.metadata.locale}`);
-  await page.getByRole('button', { name: all.common.open, exact: true }).click();
+  const handle = page.getByRole('button', { name: all.common.open, exact: true });
+  await handle.focus();
+  await page.keyboard.press('Enter');
   const drawer = page.locator('.ant-drawer-content');
   await expect(drawer.getByText('Sandboxed PDF', { exact: true })).toBeVisible();
 
-  await drawer
-    .getByRole('button', { name: all.resources.previewFile, exact: true })
-    .click();
-  await expect.poll(() => waitingForFile).toBe(true);
-  await drawer.locator('.ant-drawer-close').click();
-  await page.getByRole('button', { name: all.common.open, exact: true }).click();
+  const showPreview = drawer.getByRole('button', { name: all.resources.previewFile, exact: true });
+  const pendingPreviewNode = await showPreview.elementHandle();
+  await showPreview.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => previewRequests).toBe(1);
+  await expect.poll(() => pendingPreviewNode.evaluate((node) => ({
+    focused: document.activeElement === node,
+    nativeDisabled: node.disabled,
+    ariaDisabled: node.getAttribute('aria-disabled'),
+  }))).toEqual({ focused: true, nativeDisabled: false, ariaDisabled: 'true' });
+  await page.keyboard.press('Enter');
+  expect(previewRequests).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(handle).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(drawer.getByText('Sandboxed PDF', { exact: true })).toBeVisible();
   deliverFile();
   await expect(drawer.getByRole('button', { name: all.resources.previewFile, exact: true })).not.toHaveClass(/ant-btn-loading/);
   await expect(drawer.locator('canvas')).toHaveCount(0);
-  await drawer.getByRole('button', { name: all.resources.previewFile, exact: true }).click();
+  const previewNode = await showPreview.elementHandle();
+  await showPreview.focus();
+  await page.keyboard.press('Enter');
   const canvas = drawer.getByRole('img', { name: 'lecture-notes.pdf', exact: true });
   await expect(canvas).toBeVisible();
+  const hidePreview = drawer.getByRole('button', { name: all.resources.hidePreview, exact: true });
+  await expect(hidePreview).toBeFocused();
+  expect(await previewNode.evaluate((node) => document.activeElement === node)).toBe(true);
   await expect.poll(() => canvas.evaluate((surface) => {
     const context = surface.getContext('2d');
     const inside = context.getImageData(surface.width * 0.4, surface.height * 0.6, 1, 1).data;
     const outside = context.getImageData(surface.width * 0.9, surface.height * 0.1, 1, 1).data;
     return { inside: [...inside], outside: [...outside] };
   })).toEqual({ inside: [0, 0, 0, 255], outside: [255, 255, 255, 255] });
+  await page.keyboard.press('Enter');
+  await expect(canvas).toHaveCount(0);
+  await expect(showPreview).toBeFocused();
+  expect(await previewNode.evaluate((node) => document.activeElement === node)).toBe(true);
 
   await drawer
     .getByRole('button', { name: all.resources.presets.approved, exact: true })
@@ -177,6 +298,10 @@ test('resource review renders a PDF page, warns above 15 MiB, applies reason pre
     drawer.getByText(all.resources.previewTooLarge, { exact: true }),
   ).toBeVisible();
   await fits(page, info);
+  await drawer.getByRole('button', { name: closeLabels[info.project.metadata.locale], exact: true }).focus();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(page.locator('#reviewview-field-1')).toBeFocused();
 });
 
 test('moderation decision panel shows target course and term, highlights proposed edits and appends older versions', async ({
