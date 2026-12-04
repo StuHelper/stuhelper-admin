@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { ConnectSettings, NumberSettings, Part, Status } from './api';
+import type { NumberSettings, Part, Status } from './api';
 
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Form, FormItem, Input, List, ListItem, Modal, Radio, RadioGroup, Switch, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Form, FormItem, Input, List, ListItem, Modal, Radio, RadioGroup, Tag } from 'ant-design-vue';
 
 import { userFromJump, type UserMatch } from '#/features/information-query/api';
 import UserSearch from '#/features/information-query/UserSearch.vue';
@@ -44,7 +44,6 @@ const lookupConflict = () => {
 onMounted(() => {
   const jumped = accountJump.consume('qqBinding');
   void loadSettings();
-  void loadConnectSettings();
   if (jumped) selectUser(userFromJump(jumped));
 });
 
@@ -54,36 +53,6 @@ const settingsLoading = ref(false);
 const settingsError = ref('');
 const settingsSaved = ref(false);
 const writeSettings = useMutation();
-const canEditConnectSettings = ref(true);
-const connectRead = useAsync(signal => api.connectSettings(signal), { onDenied: () => { canEditConnectSettings.value = false; } });
-const connectSettings = connectRead.data;
-const connectEnabled = ref(false);
-const connectSaved = ref(false);
-const writeConnect = useMutation({ onDenied: connectRead.clear });
-const connectChanged = computed(() => connectSettings.value && connectEnabled.value !== connectSettings.value.enabled);
-
-async function loadConnectSettings() {
-  await connectRead.reload();
-  if (connectSettings.value) connectEnabled.value = connectSettings.value.enabled;
-}
-
-async function saveConnectSettings() {
-  const current = connectSettings.value;
-  if (!current) return;
-  connectSaved.value = false;
-  const value = { enabled: connectEnabled.value, revision: current.revision };
-  if (!connectChanged.value && !writeConnect.uncertain.value) return;
-  const saved = writeConnect.uncertain.value
-    ? await writeConnect.retry()
-    : await writeConnect.run('qq-connect-settings', value, (submitted, key) => api.setConnectSettings(submitted, key));
-  if (saved) {
-    connectSettings.value = saved as ConnectSettings;
-    connectEnabled.value = connectSettings.value.enabled;
-    connectSaved.value = true;
-  } else if (writeConnect.error.value === 'qq_binding_revision_conflict') {
-    await loadConnectSettings();
-  }
-}
 async function loadSettings() {
   settingsLoading.value = true;
   settingsError.value = '';
@@ -201,12 +170,11 @@ watch(session.state, (state, prev) => {
   if (prev === 'member' && state === 'guest') {
     clearInspection();
     conflict.clear();
-    connectRead.clear();
   }
 });
 useLeaveGuard(() => {
-  if (writeSettings.uncertain.value || release.uncertain.value || writeConnect.uncertain.value) return t('page.common.leaveUncertain');
-  if (writeSettings.busy.value || release.busy.value || writeConnect.busy.value || connectChanged.value || (settings.value && selectedMode.value !== settings.value.number_mode)) return t('page.common.leaveUnsaved');
+  if (writeSettings.uncertain.value || release.uncertain.value) return t('page.common.leaveUncertain');
+  if (writeSettings.busy.value || release.busy.value || (settings.value && selectedMode.value !== settings.value.number_mode)) return t('page.common.leaveUnsaved');
   return '';
 });
 function startRelease(part: Part) {
@@ -283,24 +251,6 @@ function cancelRelease() {
           <MutationAlert :busy="writeSettings.busy.value" :error="writeSettings.error.value" :uncertain="writeSettings.uncertain.value" @retry="saveSettings" />
           <Button type="primary" html-type="submit" :loading="writeSettings.busy.value" :disabled="selectedMode === settings.number_mode || writeSettings.uncertain.value">{{ t('page.qqBinding.saveMode') }}</Button>
           <Alert v-if="settingsSaved" class="mt-4" type="success" show-icon role="status" :message="t('page.qqBinding.modeSaved')" />
-        </Form>
-      </Card>
-      <Card v-if="canEditConnectSettings" :bordered="false" :title="t('qqConnectSettings.title')" :loading="connectRead.status.value === 'loading'">
-        <Alert v-if="connectRead.error.value" type="error" show-icon role="alert" :message="errorText(connectRead.error.value)" />
-        <Form v-if="connectSettings" layout="vertical" @submit.prevent="saveConnectSettings">
-          <p class="text-muted-foreground mb-3 text-sm">{{ t('qqConnectSettings.description') }}</p>
-          <Alert v-if="!connectSettings.available" type="warning" show-icon :message="t('qqConnectSettings.unavailable')" />
-          <FormItem :label="t('qqConnectSettings.enabled')" html-for="qq-connect-enabled">
-            <Switch
-              id="qq-connect-enabled"
-              v-model:checked="connectEnabled"
-              :aria-label="t('qqConnectSettings.enabled')"
-              :disabled="writeConnect.busy.value || writeConnect.uncertain.value || (!connectSettings.available && !connectSettings.enabled)"
-            />
-          </FormItem>
-          <MutationAlert :busy="writeConnect.busy.value" :error="writeConnect.error.value" :uncertain="writeConnect.uncertain.value" @retry="saveConnectSettings" />
-          <Button type="primary" html-type="submit" :loading="writeConnect.busy.value" :disabled="!connectChanged || writeConnect.uncertain.value">{{ t('page.common.save') }}</Button>
-          <Alert v-if="connectSaved" class="mt-4" type="success" show-icon role="status" :message="t('qqConnectSettings.saved')" />
         </Form>
       </Card>
       <Card :bordered="false">

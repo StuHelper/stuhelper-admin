@@ -98,7 +98,7 @@ const resultText = (value: string) => label(`page.audit.results.${value}`, value
           </li>
         </ul>
         <Alert v-if="audit.error.value" class="mt-3" type="error" show-icon :message="errorText(audit.error.value)" />
-        <Button v-if="audit.next.value" class="mt-4" :loading="audit.appending.value" :disabled="audit.appending.value" @click="audit.loadMore">{{ t('page.common.loadMore') }}</Button>
+        <Button v-if="audit.next.value" class="mt-4" :aria-label="t('page.common.loadMore')" :aria-busy="audit.appending.value" :loading="audit.appending.value" :disabled="audit.appending.value" @click="audit.loadMore">{{ t('page.common.loadMore') }}</Button>
       </template>
     </Card>
   </div>

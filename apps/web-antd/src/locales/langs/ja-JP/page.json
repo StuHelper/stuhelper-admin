@@ -1601,6 +1601,8 @@
       "batch_preview": "一括プレビュー"
     },
     "auditActions": {
+      "users_search": "ユーザー検索",
+      "settings_update": "情報照会の設定を更新",
       "query": "情報検索",
       "query_rejected": "検索を拒否",
       "audit_query": "監査ログの閲覧",

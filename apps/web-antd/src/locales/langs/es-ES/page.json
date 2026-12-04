@@ -1601,6 +1601,8 @@
       "batch_preview": "Vista previa por lotes"
     },
     "auditActions": {
+      "users_search": "Búsqueda de usuarios",
+      "settings_update": "Actualizar ajustes de consulta de información",
       "query": "Consulta",
       "query_rejected": "Consulta denegada",
       "audit_query": "Lectura de auditoría",

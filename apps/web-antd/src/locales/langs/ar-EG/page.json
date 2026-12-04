@@ -1601,6 +1601,8 @@
       "batch_preview": "معاينة الدفعة"
     },
     "auditActions": {
+      "users_search": "البحث عن مستخدمين",
+      "settings_update": "تحديث إعدادات استعلام المعلومات",
       "query": "استعلام",
       "query_rejected": "رفض الاستعلام",
       "audit_query": "قراءة سجل التدقيق",

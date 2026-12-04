@@ -1,7 +1,0 @@
-{
-  "title": "Vinculación con QQ Connect",
-  "enabled": "Permitir nuevas vinculaciones con QQ Connect",
-  "description": "Al pausar se invalidan las autorizaciones pendientes. Las vinculaciones y los accesos existentes siguen funcionando.",
-  "unavailable": "QQ Connect no está configurado en esta instalación.",
-  "saved": "Configuración de QQ Connect guardada."
-}

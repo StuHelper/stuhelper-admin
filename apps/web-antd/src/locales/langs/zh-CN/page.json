@@ -1601,6 +1601,8 @@
       "batch_preview": "批量预览"
     },
     "auditActions": {
+      "users_search": "查找用户",
+      "settings_update": "更新信息查询设置",
       "query": "执行查询",
       "query_rejected": "拒绝查询",
       "audit_query": "读取审计",

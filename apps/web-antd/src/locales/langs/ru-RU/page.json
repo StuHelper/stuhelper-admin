@@ -1601,6 +1601,8 @@
       "batch_preview": "Предпросмотр списка"
     },
     "auditActions": {
+      "users_search": "Поиск пользователей",
+      "settings_update": "Изменение настроек поиска информации",
       "query": "Поиск",
       "query_rejected": "Отказ в поиске",
       "audit_query": "Чтение журнала аудита",

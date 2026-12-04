@@ -1601,6 +1601,8 @@
       "batch_preview": "일괄 미리 보기"
     },
     "auditActions": {
+      "users_search": "사용자 검색",
+      "settings_update": "정보 조회 설정 업데이트",
       "query": "조회",
       "query_rejected": "조회 거부",
       "audit_query": "감사 로그 조회",

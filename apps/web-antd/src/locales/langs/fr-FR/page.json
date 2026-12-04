@@ -1601,6 +1601,8 @@
       "batch_preview": "Aperçu par lot"
     },
     "auditActions": {
+      "users_search": "Recherche d’utilisateurs",
+      "settings_update": "Mettre à jour les paramètres de recherche",
       "query": "Recherche",
       "query_rejected": "Recherche refusée",
       "audit_query": "Lecture du journal",

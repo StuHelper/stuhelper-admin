@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
-const connectCatalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/qqConnectSettings.json`, 'utf8'));
 const auditCatalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/qqBindingAudit.json`, 'utf8'));
 function fill(text, values) {
   let out = text;
@@ -24,17 +23,6 @@ async function server(page) {
       has_more: false,
       items: query === 'Alice' ? [{ account: owner, nickname: 'Alice', short_id: 'a1' }] : [],
     } });
-  });
-  state.connectSettings = { enabled: true, available: true, revision: 1 };
-  state.connectWrites = [];
-  await page.route('**/api/v1/qq-binding/admin/connect-settings', (route) => {
-    const request = route.request();
-    if (request.method() === 'GET') return route.fulfill({ json: state.connectSettings });
-    const body = request.postDataJSON();
-    state.connectWrites.push({ body, key: request.headers()['idempotency-key'] });
-    if (body.revision !== state.connectSettings.revision) return route.fulfill({ status: 409, json: { code: 'qq_binding_revision_conflict' } });
-    state.connectSettings = { ...state.connectSettings, ...body, revision: body.revision + 1 };
-    return route.fulfill({ json: state.connectSettings });
   });
   await page.route('**/api/v1/qq-binding/admin/settings', (route) => {
     const request = route.request();
@@ -166,21 +154,4 @@ test('an administrator can switch the QQ number linking method', async ({ page }
   expect(state.writes).toEqual([{ body: { number_mode: 'manual', revision: 1 }, key: expect.any(String) }]);
   await page.reload();
   await expect(page.getByRole('radio', { name: q.modeManual })).toBeChecked();
-});
-
-
-test('the administrator pauses new QQ Connect authorizations without changing bindings', async ({ page }, info) => {
-  const translations = catalogue(info);
-  const connect = connectCatalogue(info);
-  const state = await server(page);
-  await page.goto(`${base}/qq-binding?lang=${info.project.metadata.locale}`);
-  const setting = page.getByRole('switch', { name: connect.enabled });
-  await expect(setting).toBeChecked();
-  await setting.click();
-  await page.getByRole('button', { name: translations.common.save, exact: true }).click();
-  await expect(page.getByText(connect.saved, { exact: true })).toBeVisible();
-  expect(state.connectWrites).toEqual([{ body: { enabled: false, revision: 1 }, key: expect.any(String) }]);
-  expect(state.status.connect.bound).toBe(true);
-  await page.reload();
-  await expect(setting).not.toBeChecked();
 });

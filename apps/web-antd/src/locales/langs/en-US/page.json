@@ -1601,6 +1601,8 @@
       "batch_preview": "Batch preview"
     },
     "auditActions": {
+      "users_search": "User search",
+      "settings_update": "Update information query settings",
       "query": "Lookup",
       "query_rejected": "Lookup denied",
       "audit_query": "Audit read",
