@@ -15,8 +15,8 @@
   "states": {
     "unreported": "서비스 연결 대기 중",
     "awaiting_policy": "서비스 연결됨, 첫 저장 대기 중",
-    "behind": "서비스 설정 적용 대기 중",
-    "applied": "서비스에 설정이 적용됨",
+    "behind": "서비스 확인 대기 중",
+    "applied": "서비스가 설정 버전을 확인함",
     "stale": "서비스 확인 정보가 없음"
   }
 }

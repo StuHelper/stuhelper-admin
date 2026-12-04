@@ -15,8 +15,8 @@
   "states": {
     "unreported": "Esperando al servicio",
     "awaiting_policy": "Servicio conectado, pendiente del primer guardado",
-    "behind": "Pendiente de aplicar los ajustes",
-    "applied": "El servicio ha aplicado los ajustes",
+    "behind": "Pendiente de confirmación del servicio",
+    "applied": "El servicio ha confirmado la versión de los ajustes",
     "stale": "Confirmación del servicio no disponible"
   }
 }

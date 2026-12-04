@@ -15,8 +15,8 @@
   "states": {
     "unreported": "等待工作进程连接",
     "awaiting_policy": "工作进程在线，等待首次保存",
-    "behind": "等待工作进程应用",
-    "applied": "工作进程已应用",
+    "behind": "等待工作进程确认",
+    "applied": "工作进程已确认版本",
     "stale": "工作进程确认暂不可用"
   }
 }

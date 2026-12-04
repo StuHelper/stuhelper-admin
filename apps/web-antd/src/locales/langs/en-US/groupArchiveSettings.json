@@ -15,8 +15,8 @@
   "states": {
     "unreported": "Waiting for the worker",
     "awaiting_policy": "Worker online, waiting for the first save",
-    "behind": "Waiting for the worker to apply settings",
-    "applied": "Worker has applied the settings",
+    "behind": "Waiting for worker confirmation",
+    "applied": "Worker confirmed the settings version",
     "stale": "Worker confirmation unavailable"
   }
 }

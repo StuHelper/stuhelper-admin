@@ -15,8 +15,8 @@
   "states": {
     "unreported": "En attente du service",
     "awaiting_policy": "Service en ligne, en attente du premier enregistrement",
-    "behind": "En attente de l’application des paramètres",
-    "applied": "Paramètres appliqués par le service",
+    "behind": "En attente de confirmation par le service",
+    "applied": "Le service a confirmé la version des paramètres",
     "stale": "Confirmation du service indisponible"
   }
 }
