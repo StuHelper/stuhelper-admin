@@ -115,6 +115,8 @@ test('the approval form rejects zero daily quota and token life beyond the grant
 
 test('the pending queue uses the server filter and opens overdue acknowledgements', async ({ page }, info) => {
   const o = catalogue(info).openPlatform;
+  const locale = info.project.metadata.locale;
+  const navigation = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/navigation.json`, 'utf8'));
   const state = await server(page, [
     app({ id: 'active', name: 'Older active app', state: 'active' }),
     app({ id: 'pending', name: 'Pending synthetic app' }),
@@ -128,6 +130,7 @@ test('the pending queue uses the server filter and opens overdue acknowledgement
   expect(state.queries).toEqual([{ pathname: '/api/v1/open-platform/admin/apps', filter: 'pending' }]);
   await page.getByRole('main').getByRole('link', { name: o.overdue.title, exact: true }).click();
   await expect(page).toHaveURL(/\/open-platform\/overdue(?:\?|$)/);
-  await expect(page.getByRole('heading', { name: o.overdue.title, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: navigation.overdueNotices, exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar-EG' ? 'rtl' : 'ltr');
   await expect(page.getByRole('row').filter({ hasText: 'Older active app' })).toHaveCount(1);
 });
