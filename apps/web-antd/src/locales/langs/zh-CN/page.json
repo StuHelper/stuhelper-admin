@@ -1281,6 +1281,8 @@
       "payeeAccount": "账号"
     },
     "accounts": {
+      "refundType": "退款类型",
+      "rewardToRevoke": "奖励",
       "title": "账号账务",
       "intro": "按账号查询余额、订单和明细，并处理积分购买退款、资料与会员退款、奖励发放与撤销以及会员授予。每次查询都会记录审计。",
       "subjectHint": "签发方和用户标识可从账号相关记录中复制。",
@@ -2098,7 +2100,7 @@
     "memberships": "角色与分组成员",
     "subject": "匹配主体",
     "subjectId": "贡献者、角色或分组 ID",
-    "instance": "实例 ID（可选）",
+    "instance": "存储实例（可选）",
     "levels": "允许级别",
     "contributor": "贡献者",
     "role": "存储准入角色",

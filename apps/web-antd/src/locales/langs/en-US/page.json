@@ -1281,6 +1281,8 @@
       "payeeAccount": "Account number"
     },
     "accounts": {
+      "refundType": "Refund type",
+      "rewardToRevoke": "Reward",
       "title": "Account billing",
       "intro": "Look up an account's balance, orders and ledger; refund points purchases, resource unlocks and memberships; grant and revoke rewards; and grant memberships. Every lookup is audited.",
       "subjectHint": "Copy the issuer and user ID from the account’s records.",
@@ -2098,7 +2100,7 @@
     "memberships": "Role and group membership",
     "subject": "Applies to",
     "subjectId": "Contributor, role, or group ID",
-    "instance": "Instance ID (optional)",
+    "instance": "Storage instance (optional)",
     "levels": "Allowed levels",
     "contributor": "Contributor",
     "role": "Storage admission role",

@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 
 import { schoolSession } from '../school-session-fixture.mjs';
@@ -8,12 +9,36 @@ const owner = 'owner:' + 'a'.repeat(64);
 const target = '**/api/v1/storage/contribution-admission-policy';
 const text = ({ project }) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${project.metadata.locale}/page.json`, 'utf8'));
 
+const principal = { issuer: 'https://id.example.invalid', subject: 'contributor-user' };
+const encoded = `${Buffer.from(principal.issuer).toString('base64url')}:${Buffer.from(principal.subject).toString('base64url')}`;
+const chosenOwner = 'owner:' + 'b'.repeat(64);
+async function mockInstances(page) {
+  await page.route(`${target}/instances**`, route => route.fulfill({ json: {
+    items: ['instance-one', 'instance-two', 'draft-instance'].map(id => ({ id, adapter: 'fixture', state: 'active' })),
+    next_cursor: '',
+  } }));
+}
+async function chooseInstance(page, key) {
+  await page.locator('#admission-instance-0').press('ArrowDown');
+  await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').getByTitle(new RegExp(`^${key} ·`)).click();
+}
+
 test('edits account and group admissions and retries the original revision', async ({ page }, info) => {
   const labels = text(info);
   await schoolSession(page);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({
     json: { api_version: 1, capabilities: ['storage.admissions'] },
   }));
+  await mockInstances(page);
+  const selections = [];
+  await page.route('**/api/v1/information-query/users/search', route => {
+    expect(route.request().postDataJSON()).toEqual({ mode: 'selector', query: 'person-from-fixture' });
+    return route.fulfill({ json: { items: [{ account: encoded, nickname: 'Selected contributor', short_id: '0912' }], has_more: false } });
+  });
+  await page.route(`${target}/owner-domain`, route => {
+    selections.push(route.request().postDataJSON());
+    return route.fulfill({ json: { owner_domain: chosenOwner } });
+  });
   const saves = [];
   let policy = {
     revision: 1,
@@ -35,7 +60,14 @@ test('edits account and group admissions and retries the original revision', asy
   await page.goto(`${origin}/storage/admissions?lang=${info.project.metadata.locale}`);
   await expect(page.getByRole('heading', { name: labels.admissions.title })).toBeVisible();
   await expect(page.getByText(labels.admissions.quarantine, { exact: true })).toBeVisible();
-  await page.getByLabel(labels.admissions.instance, { exact: true }).fill('instance-two');
+  await expect(page.getByText(owner, { exact: true })).toHaveCount(0);
+  await chooseInstance(page, 'instance-two');
+  await page.getByRole('button', { name: labels.admissions.addMember, exact: true }).click();
+  await page.locator('#admission-member-1').fill('person-from-fixture');
+  await page.getByRole('button', { name: labels.userSearch.submit, exact: true }).click();
+  await page.getByRole('button', { name: labels.userSearch.select, exact: true }).click();
+  expect(selections).toEqual([principal]);
+  await expect(page.getByText('Selected contributor', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: labels.common.save, exact: true }).click();
   await expect(page.getByRole('button', { name: labels.common.retryOriginal, exact: true })).toBeVisible();
   await page.getByRole('button', { name: labels.common.retryOriginal, exact: true }).click();
@@ -44,6 +76,7 @@ test('edits account and group admissions and retries the original revision', asy
   expect(saves[1]).toEqual(saves[0]);
   expect(saves[0].body).toMatchObject({
     revision: 1,
+    memberships: [{ owner_domain: owner }, { owner_domain: chosenOwner }],
     rules: [{ subject_kind: 'group', subject_id: 'campus-storage', instance_id: 'instance-two', levels: ['public', 'quarantine'] }],
   });
   expect(saves[0].key).toBeTruthy();
@@ -56,6 +89,7 @@ test('admission rule conflicts preserve the draft and require comparing the curr
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({
     json: { api_version: 1, capabilities: ['storage.admissions'] },
   }));
+  await mockInstances(page);
   const requests = [];
   let policy = {
     revision: 1,
@@ -75,16 +109,15 @@ test('admission rule conflicts preserve the draft and require comparing the curr
     return route.fulfill({ json: policy });
   });
   await page.goto(`${origin}/storage/admissions?lang=${info.project.metadata.locale}`);
-  const instance = page.getByLabel(admissions.instance, { exact: true });
   const save = page.getByRole('button', { name: common.save, exact: true });
-  await instance.fill('draft-instance');
+  await chooseInstance(page, 'draft-instance');
   await save.click();
   await page.getByRole('button', { name: common.refresh, exact: true }).click();
-  await expect(instance).toHaveValue('draft-instance');
+  await expect(page.locator('.ant-select-selection-item').filter({ hasText: /^draft-instance ·/u })).toBeVisible();
   await expect(page.getByText('current-group', { exact: true })).toBeVisible();
   await expect(save).toBeDisabled();
   await page.getByRole('button', { name: admissions.keepDraftRevision, exact: true }).click();
-  await page.getByLabel(admissions.subjectId, { exact: true }).fill('current-group');
+  await page.locator('#admission-subject-id-0').fill('current-group');
   await save.click();
   await expect(page.getByRole('status')).toContainText(common.saved);
   expect(requests[0].input.revision).toBe(1);

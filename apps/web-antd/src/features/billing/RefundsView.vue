@@ -6,7 +6,7 @@ import { computed, getCurrentInstance, inject, onMounted, reactive, ref, shallow
 import { useI18n } from '@vben/locales';
 
 import { useMediaQuery } from '@vueuse/core';
-import { Alert, Button, Card, Checkbox, Descriptions, DescriptionsItem, Drawer, Form, FormItem, Input, Radio, RadioGroup, Segmented, Select, Table, Tag, Textarea } from 'ant-design-vue';
+import { Alert, AutoComplete, Button, Card, Checkbox, Descriptions, DescriptionsItem, Drawer, Form, FormItem, Input, Radio, RadioGroup, Segmented, Select, Table, Tag } from 'ant-design-vue';
 
 import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
 import { useMutation, usePaged } from '#/shared/composables/async';
@@ -56,21 +56,38 @@ watch(filter, () => { revokedError.value = ''; void refunds.reload(); });
 const selected = shallowRef<AdminOrder>();
 const paymentReview = useTemplateRef('paymentReview');
 const drawerTitle = computed(() => t(selected.value?.late_payment ? 'page.billing.review.late.title' : 'page.billing.refunds.drawer'));
-const reviewForm = reactive({ approve: true, manual: false, reason: '' });
-const manualForm = reactive({ succeeded: true, channel: '', reference: '', reason: '' });
+const reviewForm = reactive({ approve: true, manual: false });
+const manualForm = reactive({ succeeded: true, channel: '', reference: '' });
 const write = useMutation({ onDenied: clearDenied });
 const success = ref('');
-const dirty = computed(() => !!selected.value && (!!reviewForm.reason.trim() || !!manualForm.channel.trim() || !!manualForm.reference.trim() || !!manualForm.reason.trim()));
+const dirty = computed(() => !!selected.value && (!reviewForm.approve || reviewForm.manual || !manualForm.succeeded || !!manualForm.channel.trim() || !!manualForm.reference.trim()));
 useLeaveGuard(() => (write.uncertain.value ? t('page.common.leaveUncertain') : (dirty.value || write.busy.value ? t('page.common.leaveUnsaved') : '')));
 const locked = computed(() => write.busy.value || write.uncertain.value);
+
+const payoutChannels = shallowRef<{ label: string; value: string }[]>([]);
+let loadingPayoutChannels = false;
+async function loadPayoutChannels() {
+  if (payoutChannels.value.length > 0 || loadingPayoutChannels) return;
+  loadingPayoutChannels = true;
+  try {
+    const channels = await api.channels();
+    payoutChannels.value = channels.map(({ id }) => ({ label: id, value: id }));
+  } catch {
+    // Operators can enter the actual payout channel when a configured option isn't available.
+  } finally {
+    loadingPayoutChannels = false;
+  }
+}
+const visiblePayoutChannels = computed(() => payoutChannels.value.filter(({ value }) => value.toLowerCase().includes(manualForm.channel.toLowerCase())));
 
 function open(order: AdminOrder) {
   selected.value = order;
   hidePayee();
   success.value = '';
   write.dismiss();
-  Object.assign(reviewForm, { approve: true, manual: false, reason: '' });
-  Object.assign(manualForm, { succeeded: true, channel: '', reference: '', reason: '' });
+  Object.assign(reviewForm, { approve: true, manual: false });
+  Object.assign(manualForm, { succeeded: true, channel: '', reference: '' });
+  if (order.state === 'awaiting_manual') void loadPayoutChannels();
 }
 function close() {
   if (locked.value || paymentReview.value?.locked) return;
@@ -126,15 +143,14 @@ watch(refunds.error, (code) => {
   }
 });
 
-const reviewReady = computed(() => validBillingText(reviewForm.reason, 1000));
-const manualReady = computed(() => /^[A-Za-z0-9._:-]{1,128}$/.test(manualForm.channel.trim()) && validBillingText(manualForm.reason, 1000)
+const manualReady = computed(() => /^[A-Za-z0-9._:-]{1,128}$/.test(manualForm.channel.trim())
   && (!manualForm.succeeded && !manualForm.reference.trim() || validBillingText(manualForm.reference, 256)));
 
 async function submitReview() {
   const order = selected.value;
-  if (!order || !reviewReady.value) return;
+  if (!order) return;
   revokedError.value = '';
-  const body: ReviewInput = { target: order.target, approve: reviewForm.approve, manual: reviewForm.approve && reviewForm.manual, reason: reviewForm.reason.trim() };
+  const body: ReviewInput = { target: order.target, approve: reviewForm.approve, manual: reviewForm.approve && reviewForm.manual };
   const result = await write.run(`review:${order.id}`, body, (value, key) => api.review(order.id, value, key));
   if (result) done(order, result, reviewForm.approve ? 'approved' : 'rejected');
   else if (isDeniedCode(write.error.value)) revokeAccess(write.error.value);
@@ -143,7 +159,7 @@ async function submitManual() {
   const order = selected.value;
   if (!order || !manualReady.value) return;
   revokedError.value = '';
-  const body: ManualInput = { target: order.target, succeeded: manualForm.succeeded, payment_channel: manualForm.channel.trim(), payment_reference: manualForm.reference.trim(), reason: manualForm.reason.trim() };
+  const body: ManualInput = { target: order.target, succeeded: manualForm.succeeded, payment_channel: manualForm.channel.trim(), payment_reference: manualForm.reference.trim() };
   const result = await write.run(`manual:${order.id}`, body, (value, key) => api.manualResult(order.id, value, key));
   if (result) done(order, result, manualForm.succeeded ? 'paid' : 'payoutFailed');
   else if (isDeniedCode(write.error.value)) revokeAccess(write.error.value);
@@ -177,7 +193,6 @@ const stateColor: Record<string, string> = { needs_review: 'red', review_query_p
 const columns = computed(() => [
   { key: 'created', title: t('page.common.createdAt') },
   { key: 'amount', title: t('page.billing.amount') },
-  { key: 'account', title: t('page.billing.account') },
   { key: 'state', title: t('page.common.status') },
   { key: 'action', title: t('page.common.operation') },
 ]);
@@ -207,7 +222,6 @@ const columns = computed(() => [
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'created'">{{ format.dateTime(record.late_payment?.created_at ?? record.created_at) }}</template>
             <template v-else-if="column.key === 'amount'">{{ record.late_payment ? money.cny(record.late_payment.amount_minor) : money.order(record as AdminOrder) }}</template>
-            <template v-else-if="column.key === 'account'"><code class="break-all text-xs">{{ record.target.subject }}</code></template>
             <template v-else-if="column.key === 'state'"><Tag :color="stateColor[record.late_payment?.state === 'needs_review' ? 'needs_review' : record.state]">{{ t(`page.billing.orderState.${record.late_payment?.state === 'needs_review' ? 'needs_review' : record.state}`) }}</Tag></template>
             <template v-else-if="column.key === 'action'"><Button type="link" size="small" @click="open(record as AdminOrder)">{{ t('page.billing.refunds.handle') }}</Button></template>
           </template>
@@ -230,12 +244,8 @@ const columns = computed(() => [
             <DescriptionsItem :label="t('page.billing.review.late.reportedAt')">{{ format.dateTime(selected.late_payment.created_at) }}</DescriptionsItem>
           </template>
           <DescriptionsItem v-else :label="t('page.billing.amount')">{{ money.order(selected) }}</DescriptionsItem>
-          <DescriptionsItem :label="t('page.billing.issuer')"><code class="break-all">{{ selected.target.issuer }}</code></DescriptionsItem>
-          <DescriptionsItem :label="t('page.billing.subject')">
-            <div class="flex flex-col gap-1.5">
-              <code class="break-all">{{ selected.target.subject }}</code>
-              <AccountJumpBar :issuer="selected.target.issuer" :subject="selected.target.subject" />
-            </div>
+          <DescriptionsItem :label="t('page.billing.account')">
+            <AccountJumpBar :issuer="selected.target.issuer" :subject="selected.target.subject" />
           </DescriptionsItem>
           <DescriptionsItem :label="t('page.billing.reference')"><code class="break-all">{{ selected.reference || t('page.common.notProvided') }}</code></DescriptionsItem>
           <DescriptionsItem :label="t('page.billing.channel')">{{ selected.channel || t('page.common.notProvided') }}</DescriptionsItem>
@@ -267,10 +277,7 @@ const columns = computed(() => [
           <FormItem v-if="reviewForm.approve" :extra="t('page.billing.refunds.manualHint')">
             <Checkbox v-model:checked="reviewForm.manual" :disabled="locked">{{ t('page.billing.refunds.manual') }}</Checkbox>
           </FormItem>
-          <FormItem :label="t('page.common.reason')" required :extra="t('page.billing.refunds.reasonHint')" html-for="refund-review-reason">
-            <Textarea id="refund-review-reason" v-model:value="reviewForm.reason" :rows="3" :maxlength="1000" :disabled="locked" />
-          </FormItem>
-          <Button type="primary" html-type="submit" :danger="!reviewForm.approve" :loading="write.busy.value" :disabled="!reviewReady || write.uncertain.value">{{ t(reviewForm.approve ? 'page.billing.refunds.confirmApprove' : 'page.billing.refunds.confirmReject') }}</Button>
+          <Button type="primary" html-type="submit" :danger="!reviewForm.approve" :loading="write.busy.value" :disabled="write.uncertain.value">{{ t(reviewForm.approve ? 'page.billing.refunds.confirmApprove' : 'page.billing.refunds.confirmReject') }}</Button>
         </Form>
 
         <Form v-else-if="selected.state === 'awaiting_manual' && !success" layout="vertical" @submit.prevent="submitManual">
@@ -282,13 +289,16 @@ const columns = computed(() => [
             </RadioGroup>
           </FormItem>
           <FormItem :label="t('page.billing.refunds.paymentChannel')" required :extra="t('page.billing.refunds.paymentChannelHint')" html-for="refund-payment-channel">
-            <Input id="refund-payment-channel" v-model:value="manualForm.channel" :maxlength="128" :disabled="locked" autocomplete="off" />
+            <AutoComplete
+              id="refund-payment-channel"
+              v-model:value="manualForm.channel"
+              :options="visiblePayoutChannels"
+              :disabled="locked"
+              autocomplete="off"
+            />
           </FormItem>
           <FormItem :label="t('page.billing.refunds.paymentReference')" :required="manualForm.succeeded" html-for="refund-payment-reference">
             <Input id="refund-payment-reference" v-model:value="manualForm.reference" :maxlength="256" :disabled="locked" autocomplete="off" />
-          </FormItem>
-          <FormItem :label="t('page.common.reason')" required html-for="refund-manual-reason">
-            <Textarea id="refund-manual-reason" v-model:value="manualForm.reason" :rows="2" :maxlength="1000" :disabled="locked" />
           </FormItem>
           <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="!manualReady || write.uncertain.value">{{ t('page.billing.refunds.record') }}</Button>
         </Form>

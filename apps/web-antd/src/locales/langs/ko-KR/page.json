@@ -1281,6 +1281,8 @@
       "payeeAccount": "계좌 번호"
     },
     "accounts": {
+      "refundType": "환불 유형",
+      "rewardToRevoke": "보상",
       "title": "계정별 정산",
       "intro": "계정의 잔액, 주문, 내역을 조회하고 포인트 구매·자료·멤버십 환불, 보상 지급과 취소, 멤버십 부여를 처리합니다. 모든 조회는 감사 기록됩니다.",
       "subjectHint": "발급자와 사용자 ID는 계정 기록에서 복사하세요.",
@@ -2098,7 +2100,7 @@
     "memberships": "역할과 그룹 소속",
     "subject": "적용 대상",
     "subjectId": "기여자, 역할 또는 그룹 ID",
-    "instance": "인스턴스 ID(선택)",
+    "instance": "스토리지 인스턴스(선택)",
     "levels": "허용 등급",
     "contributor": "기여자",
     "role": "저장 허용 역할",

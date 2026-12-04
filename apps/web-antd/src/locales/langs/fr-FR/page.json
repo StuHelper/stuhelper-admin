@@ -1281,6 +1281,8 @@
       "payeeAccount": "Numéro de compte"
     },
     "accounts": {
+      "refundType": "Type de remboursement",
+      "rewardToRevoke": "Récompense",
       "title": "Facturation par compte",
       "intro": "Consultez le solde, les commandes et l'historique d'un compte ; remboursez les achats de points, les déblocages et les abonnements ; attribuez et retirez des récompenses ; attribuez des abonnements. Chaque consultation est auditée.",
       "subjectHint": "Copiez l’émetteur et l’identifiant utilisateur depuis les enregistrements du compte.",
@@ -2098,7 +2100,7 @@
     "memberships": "Appartenance aux rôles et groupes",
     "subject": "Type de cible",
     "subjectId": "Identifiant du contributeur, du rôle ou du groupe",
-    "instance": "Identifiant de l’instance (facultatif)",
+    "instance": "Instance de stockage (facultatif)",
     "levels": "Niveaux autorisés",
     "contributor": "Contributeur",
     "role": "Rôle d’admission au stockage",

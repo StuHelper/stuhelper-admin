@@ -1281,6 +1281,8 @@
       "payeeAccount": "Número de cuenta"
     },
     "accounts": {
+      "refundType": "Tipo de reembolso",
+      "rewardToRevoke": "Recompensa",
       "title": "Facturación por cuenta",
       "intro": "Consulta el saldo, los pedidos y los movimientos de una cuenta; reembolsa compras de puntos, desbloqueos y membresías; otorga y revoca recompensas; y otorga membresías. Cada consulta se audita.",
       "subjectHint": "Copia el emisor y el ID de usuario de los registros de la cuenta.",
@@ -2098,7 +2100,7 @@
     "memberships": "Pertenencia a roles y grupos",
     "subject": "Se aplica a",
     "subjectId": "ID del colaborador, rol o grupo",
-    "instance": "ID de instancia (opcional)",
+    "instance": "Instancia de almacenamiento (opcional)",
     "levels": "Niveles permitidos",
     "contributor": "Colaborador",
     "role": "Rol de admisión de almacenamiento",
