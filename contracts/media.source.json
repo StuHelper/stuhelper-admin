@@ -1,13 +1,13 @@
 {
   "repository": "StuHelper/stuhelper-media",
-  "revision": "94f8cd3f492d83c0a9d42998421fbf8a25d478a0",
+  "revision": "9db15259108c9695552927266119ff41bab3a9a6",
   "version": "1.1.0",
   "files": {
     "contracts/media.openapi.json": "contracts/media.openapi.json",
     "sdk/media.gen.ts": "apps/web-antd/src/api/media.gen.ts"
   },
   "sha256": {
-    "contracts/media.openapi.json": "4b37d2ce209aa425742df44d5126d82cbdb762a160f2c1ffde85fbeb77572eb1",
-    "apps/web-antd/src/api/media.gen.ts": "d2e03a7dade56ba2e8244d359e6857cb309eb42d33491c7d50a7c3f04de2a1e8"
+    "contracts/media.openapi.json": "24a6c96473799c0c6d46443a73559273dbf4059e47d55a4dc702b187663d90ab",
+    "apps/web-antd/src/api/media.gen.ts": "a8ee4d8b5fdddc2efc382809509fb6d1973b7dce148088cd86bffc0b4f93967d"
   }
 }

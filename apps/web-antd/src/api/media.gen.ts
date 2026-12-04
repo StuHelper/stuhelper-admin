@@ -11,6 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Lists authorized purposes and their effective upload limits. Current business upload rules may narrow the server-managed purpose profile. */
         get: operations["ListProfiles"];
         put?: never;
         post?: never;
@@ -29,6 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description A new upload reservation must meet the current purpose and business limits for content type and size. An authorized replay keeps its original request. Creating a session from a prior reservation still requires the current deployment limits. */
         post: operations["CreateUpload"];
         delete?: never;
         options?: never;
@@ -229,6 +231,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/review/profile-avatars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lists verified profile avatars that are awaiting approval in the currently configured avatar protection scope. Requires current media.versions.review authorization for the collection and each returned version. Ordered oldest first by file creation time and then by version identifier. IDs, byte sizes and media types identify versions for existing review operations. */
+        get: operations["ListPendingProfileAvatarReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/archives/manifest": {
         parameters: {
             query?: never;
@@ -333,7 +352,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Check the requested size against current quarantine and publication placement for the authenticated purpose. */
+        /** @description Checks the proposed size against current upload limits and consults storage placement when the size is allowed. */
         get: operations["GetUploadIntake"];
         put?: never;
         post?: never;
@@ -598,6 +617,23 @@ export interface components {
             mode: "bhpan" | "mixed" | "cos_only" | "paused";
             /** @enum {string} */
             reason?: "storage_replica_shortage" | "storage_replica_space" | "file_too_large" | "storage_restricted_encryption_unavailable";
+        };
+        PendingProfileAvatarReview: {
+            /** @description Media version identifier used by review-content and the existing decision operations. */
+            id: string;
+            content_type: string;
+            /** Format: int64 */
+            size: number;
+            /**
+             * Format: date-time
+             * @description Time when the logical file was created, in UTC.
+             */
+            created_at: string;
+        };
+        PendingProfileAvatarReviewPage: {
+            items: components["schemas"]["PendingProfileAvatarReview"][];
+            /** @description Continuation cursor. Omitted when there is no next page. */
+            next_cursor?: string;
         };
     };
     responses: {
@@ -1635,6 +1671,34 @@ export interface operations {
             503: components["responses"]["RetryableFailure"];
         };
     };
+    ListPendingProfileAvatarReviews: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Continuation cursor returned by this operation. Omit on the first page. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current authorized pending avatar page. An authorized empty queue returns an empty items array. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingProfileAvatarReviewPage"];
+                };
+            };
+            400: components["responses"]["SanitizedFailure"];
+            401: components["responses"]["SanitizedFailure"];
+            403: components["responses"]["SanitizedFailure"];
+            503: components["responses"]["RetryableFailure"];
+        };
+    };
     ArchiveManifest: {
         parameters: {
             query?: never;
@@ -2097,7 +2161,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Authorized upload purposes and package limits for the current user without internal storage classifications. */
+            /** @description Whether an upload of the proposed size can be accepted for the authorized purpose. */
             200: {
                 headers: {
                     [name: string]: unknown;

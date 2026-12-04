@@ -20,6 +20,14 @@
     "README.md"
   ],
   "scenario_tests": {
+    "MEDIA-19": [
+      "tests/e2e/avatar-review.spec.mjs#avatar review is a workbench category and applies scoped review decisions",
+      "tests/e2e/avatar-review.spec.mjs#avatar review category is hidden without permission and makes no reads without capability",
+      "tests/e2e/avatar-review.spec.mjs#specialist reviewers use the same workbench without requesting academic moderation"
+    ],
+    "PC-16": [
+      "tests/e2e/avatar-review.spec.mjs#workbench separates screening settings and sent-for-review nicknames by permission"
+    ],
     "QQB-01": [
       "tests/e2e/qq-binding.spec.mjs#an administrator can switch the QQ number linking method"
     ],

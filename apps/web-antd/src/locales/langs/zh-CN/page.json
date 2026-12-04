@@ -1,4 +1,46 @@
 {
+  "profileScreening": {
+    "title": "资料筛查设置",
+    "nickname": "昵称",
+    "avatar": "头像",
+    "enable": "启用筛查",
+    "rule": "本地规则",
+    "rules": {
+      "pass": "通过",
+      "reject": "拒绝",
+      "refer": "转人工"
+    },
+    "saved": "设置已保存。",
+    "stale": "设置已变化，已载入最新版本。"
+  },
+  "nicknameReview": {
+    "title": "昵称审核",
+    "empty": "暂无待审昵称",
+    "approve": "批准",
+    "reject": "驳回",
+    "approved": "昵称已批准。",
+    "rejected": "昵称已驳回。",
+    "stale": "这项昵称选择已变更，已刷新审核队列。"
+  },
+  "avatarReview": {
+    "title": "头像审核",
+    "contentCategory": "内容审核",
+    "inspect": "查看头像",
+    "preview": "送审头像",
+    "receivedAt": "提交时间",
+    "approve": "批准",
+    "reject": "驳回",
+    "reason": "驳回原因",
+    "empty": "暂无待审头像",
+    "imageUnreadable": "图片无法显示。",
+    "approved": "头像已批准。",
+    "rejected": "头像已驳回。",
+    "reasons": {
+      "copyright_violation": "侵犯版权",
+      "unreadable_content": "图片无法辨认",
+      "policy_violation": "违反规则"
+    }
+  },
   "menu": {
     "overview": "概览",
     "moderation": "内容运营",

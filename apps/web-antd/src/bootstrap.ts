@@ -32,7 +32,7 @@ import { hostFetchKey, imageFetchKey, sessionFetch } from './shared/api/transpor
 import {
   capabilitiesKey,
   createCapabilities,
-  routeCapability,
+  routeCapabilityAvailable,
 } from './shared/capabilities';
 import { createNavigation, navigationKey } from './shared/navigation';
 import { createSessionStore, sessionKey } from './shared/session';
@@ -139,7 +139,14 @@ async function bootstrap(namespace: string, fetcher: typeof fetch = sessionFetch
   );
   watch(
     [
-      () => router.currentRoute.value.matched.length > 0 ? router.currentRoute.value.path : '',
+      () => {
+        const { matched, path } = router.currentRoute.value;
+        if (path === '/moderation/queue' &&
+          (capabilities.status.value !== 'ready' || !capabilities.has('moderation.tasks'))) {
+          return '';
+        }
+        return matched.length > 0 ? path : '';
+      },
       teacherHomepageAccess.owner,
       teacherHomepageAccess.school,
       teacherHomepageAccess.platformAdmin,
@@ -159,11 +166,8 @@ async function bootstrap(namespace: string, fetcher: typeof fetch = sessionFetch
   watchEffect(() => {
     if (preferences.app.dynamicTitle) {
       const current = router.currentRoute.value;
-      const required = routeCapability(current.path);
-      const disabled =
-        !!required &&
-        capabilities.status.value !== 'loading' &&
-        !capabilities.has(required);
+      const disabled = capabilities.status.value !== 'loading' &&
+        !routeCapabilityAvailable(current.path, capabilities.has);
       const routeTitle = disabled
         ? 'page.errors.disabled'
         : current.meta?.title;

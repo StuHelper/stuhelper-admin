@@ -1,4 +1,46 @@
 {
+  "profileScreening": {
+    "title": "Configuración del filtrado de perfiles",
+    "nickname": "Alias",
+    "avatar": "Imagen de perfil",
+    "enable": "Activar filtrado",
+    "rule": "Regla local",
+    "rules": {
+      "pass": "Aceptar",
+      "reject": "Rechazar",
+      "refer": "Enviar a revisión manual"
+    },
+    "saved": "Configuración guardada.",
+    "stale": "La configuración cambió. Se ha cargado la última versión."
+  },
+  "nicknameReview": {
+    "title": "Revisión de alias",
+    "empty": "No hay alias pendientes de revisión",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "approved": "Alias aprobado.",
+    "rejected": "Alias rechazado.",
+    "stale": "La selección de alias ha cambiado. Se actualizó la cola."
+  },
+  "avatarReview": {
+    "title": "Revisión de avatares",
+    "contentCategory": "Revisión de contenido",
+    "inspect": "Revisar avatar",
+    "preview": "Avatar enviado",
+    "receivedAt": "Fecha de envío",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "reason": "Motivo del rechazo",
+    "empty": "No hay avatares pendientes de revisión",
+    "imageUnreadable": "No se pudo mostrar la imagen.",
+    "approved": "Avatar aprobado.",
+    "rejected": "Avatar rechazado.",
+    "reasons": {
+      "copyright_violation": "Infracción de derechos de autor",
+      "unreadable_content": "Imagen ilegible",
+      "policy_violation": "Incumplimiento de las normas"
+    }
+  },
   "menu": {
     "overview": "Resumen",
     "moderation": "Gestión de contenidos",
