@@ -41,10 +41,12 @@ const current = shallowRef<Policy>();
 const draft = ref<Partial<Settings>>({});
 const saved = ref(false);
 const stale = ref(false);
+const comparing = ref(false);
 
 function clearPolicy() {
   current.value = undefined;
   draft.value = {};
+  comparing.value = false;
   saved.value = false;
   stale.value = false;
 }
@@ -62,10 +64,11 @@ const error = computed(() => {
   if (code === 'phone_policy_boundary') return t('page.phoneAdmission.boundary');
   return code ? errorText(code) : '';
 });
-const dirty = computed(() => {
+const changedFields = computed(() => {
   const effective = current.value?.effective;
-  return effective !== undefined && fields.some(({ key }) => draft.value[key] !== effective[key]);
+  return effective ? fields.filter(({ key }) => draft.value[key] !== effective[key]) : [];
 });
+const dirty = computed(() => changedFields.value.length > 0);
 
 function minValue(key: Field, limits: Settings) {
   return key === 'number_interval_seconds' ? limits[key] : 1;
@@ -99,18 +102,22 @@ useLeaveGuard(() => {
   return dirty.value || write.busy.value ? t('page.common.leaveUnsaved') : '';
 });
 
-function apply(policy: Policy) {
+function apply(policy: Policy, editorFields: Field[] = []) {
+  const refreshed: Partial<Settings> = { ...policy.effective };
+  for (const key of editorFields) refreshed[key] = draft.value[key];
   current.value = policy;
-  draft.value = { ...policy.effective };
+  draft.value = refreshed;
   stale.value = false;
+  comparing.value = editorFields.length > 0;
 }
 
 async function load() {
+  const editorFields = stale.value ? changedFields.value.map(({ key }) => key) : [];
   expanded.value = true;
   saved.value = false;
   write.dismiss();
   await read.reload();
-  if (read.data.value) apply(read.data.value);
+  if (read.data.value) apply(read.data.value, editorFields);
 }
 
 function finish(policy: unknown) {
@@ -156,6 +163,16 @@ function setField(key: Field, value: unknown) {
         {{ t('page.phoneAdmission.retry') }}
       </Button>
       <Alert v-if="saved && !dirty" type="success" role="status" :message="t('page.phoneAdmission.saved')" />
+      <Alert v-if="current && comparing && dirty" type="info" role="status" :message="t('page.sessionPolicy.currentPolicy')">
+        <template #description>
+          <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
+            <template v-for="field in changedFields" :key="field.key">
+              <dt>{{ t(`page.phoneAdmission.${field.label}`) }}</dt>
+              <dd>{{ format.number(current.effective[field.key]) }}</dd>
+            </template>
+          </dl>
+        </template>
+      </Alert>
       <form v-if="current" class="flex flex-col items-start gap-4" @submit.prevent="publish">
         <p>{{ t('page.phoneAdmission.settingsHelp') }}</p>
         <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">

@@ -103,3 +103,61 @@ test('session settings show a retryable outage without losing input', async ({ p
   await expect(page.getByRole('alert').first()).toBeVisible();
   await expect(page.locator('#session-review')).toHaveValue('20');
 });
+
+test('phone policy preserves edits and honors the current deployment limits', async ({ page }, info) => {
+  const locale = info.project.metadata.locale;
+  const labels = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/page.json`, 'utf8')).phoneAdmission;
+  const csrf = randomUUID();
+  await page.context().addCookies([{ url: base, name: 'stuhelper_csrf', value: csrf }]);
+  const limits = { reauthenticate_seconds: 600, number_interval_seconds: 60, number_hourly: 5, account_hourly: 10, global_hourly: 100 };
+  const writes = [];
+  let effective = { ...limits };
+  let version = 0;
+  await page.route('**/api/v1/admin/session-policy', route => route.fulfill({
+    json: { interval_minutes: 30, grace_minutes: 30, version: 1 },
+  }));
+  await page.route('**/api/v1/admin/phone-admission-policy', async route => {
+    const request = route.request();
+    if (request.method() === 'PUT') {
+      const headers = await request.allHeaders();
+      expect(headers.origin).toBe(base);
+      expect(headers['x-csrf-token']).toBe(csrf);
+      expect(headers['idempotency-key']).toBeTruthy();
+      const body = request.postDataJSON();
+      writes.push(body);
+      if (writes.length === 1) {
+        effective = { ...effective, account_hourly: 9, global_hourly: 90 };
+        version++;
+        return route.fulfill({ status: 409, json: { code: 'session_policy_conflict' } });
+      }
+      expect(body.expected_version).toBe(version);
+      effective = body.settings;
+      version++;
+    }
+    return route.fulfill({ json: { effective, deployment_limits: limits, version } });
+  });
+  await page.goto(`${base}/system/sessions?lang=${locale}`);
+  await page.getByRole('button', { name: labels.open, exact: true }).click();
+  const form = page.locator('#phone-admission-form');
+  const accountLimit = form.getByLabel(labels.account, { exact: true });
+  const save = form.getByRole('button', { name: labels.save, exact: true });
+  await expect(accountLimit).toHaveValue('10');
+  await expect(accountLimit).toHaveAttribute('aria-valuemax', '10');
+  await expect(form.getByLabel(labels.cooldown, { exact: true })).toHaveAttribute('aria-valuemin', '60');
+  await expect(save).toBeDisabled();
+  await accountLimit.fill('8');
+  await save.click();
+  await expect(form.getByRole('alert')).toBeVisible();
+  await form.getByRole('alert').getByRole('button').click();
+  await expect(accountLimit).toHaveValue('8');
+  await expect(form.getByLabel(labels.site, { exact: true })).toHaveValue('90');
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(form.getByText(labels.saved, { exact: true })).toBeVisible();
+  expect(writes).toEqual([
+    { settings: { ...limits, account_hourly: 8 }, expected_version: 0 },
+    { settings: { ...limits, account_hourly: 8, global_hourly: 90 }, expected_version: 1 },
+  ]);
+  if (locale === 'ar-EG') await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
