@@ -33,8 +33,8 @@ type Draft = {
   maxTerm: Duration;
   minBytes: Quota;
   minTerm: Duration;
-  renewalNotice: Duration;
   ownerLimit?: number;
+  renewalNotice: Duration;
 };
 
 const endpoint = '/api/v1/storage-contributions/admin/policy';
