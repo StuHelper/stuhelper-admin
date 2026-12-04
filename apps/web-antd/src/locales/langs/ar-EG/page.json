@@ -1330,7 +1330,7 @@
       "refundPoints": "النقاط المستردة",
       "refundIvory": "Ivory المسترد",
       "membership": "منح عضوية",
-      "membershipHint": "منح عضوية لهذا الحساب دون دفع. يُسجل السبب في الطلب وسجل التدقيق.",
+      "membershipHint": "منح عضوية لهذا الحساب دون دفع.",
       "plan": "خطة العضوية",
       "membershipReasonHint": "اذكر السبب، مثل مكافأة فعالية أو تعويض.",
       "membershipSubmit": "منح العضوية",

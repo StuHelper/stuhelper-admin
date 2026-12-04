@@ -1330,7 +1330,7 @@
       "refundPoints": "返金するポイント",
       "refundIvory": "返金する Ivory",
       "membership": "会員を付与",
-      "membershipHint": "このアカウントに無料で会員を付与します。理由は注文と監査ログに記録されます。",
+      "membershipHint": "このアカウントに無料で会員を付与します。",
       "plan": "会員プラン",
       "membershipReasonHint": "付与の理由を入力してください（例：イベント特典、補償）。",
       "membershipSubmit": "会員を付与",

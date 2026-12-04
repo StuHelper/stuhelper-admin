@@ -1330,7 +1330,7 @@
       "refundPoints": "환불할 포인트",
       "refundIvory": "환불할 Ivory",
       "membership": "멤버십 부여",
-      "membershipHint": "이 계정에 비용 없이 멤버십을 부여합니다. 사유는 주문과 감사 기록에 남습니다.",
+      "membershipHint": "이 계정에 비용 없이 멤버십을 부여합니다.",
       "plan": "멤버십 플랜",
       "membershipReasonHint": "부여 사유를 입력하세요. 예: 이벤트 보상, 보상 처리.",
       "membershipSubmit": "멤버십 부여",

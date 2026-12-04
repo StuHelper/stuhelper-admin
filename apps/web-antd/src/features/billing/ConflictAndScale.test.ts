@@ -363,7 +363,8 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
 
     // 1. A-15: ConfigView preserves draft and shows compareNotice on 409 billing_conflict
     await vi.waitFor(() => {
-      expect(root.textContent).toContain('offer-1');
+      expect(root.textContent).toContain('page.billing.pointsAmount:{"amount":"100"}');
+      expect(root.textContent).not.toContain('offer-1');
     });
     const editOfferBtn = [
       ...root.querySelectorAll<HTMLButtonElement>('button'),
