@@ -80,3 +80,43 @@ test('operator login boundary recovers to an empty page', async ({ page }, info)
   await expect(page.getByText(c.empty, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: c.next, exact: true })).toHaveCount(0);
 });
+
+test('an operator publishes the live contribution policy without a manual reason', async ({ page }, info) => {
+  const locale = info.project.metadata.locale;
+  const labels = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/contributionPolicy.json`, 'utf8'));
+  const common = catalogue(info).common;
+  const errors = watch(page);
+  const requests = [];
+  await page.route('**/api/v1/system/capabilities', (route) => route.fulfill({
+    json: { api_version: 1, capabilities: ['contributions.policy.manage'] },
+  }));
+  await page.route('**/api/v1/storage-contributions/operations?*', (route) => route.fulfill({
+    json: { items: [], next_cursor: '' },
+  }));
+  const settings = {
+    adapters: ['bhpan'], min_bytes: 1_073_741_824, max_bytes: 1_099_511_627_776,
+    min_term_seconds: 3600, max_term_seconds: 86400, exit_target_seconds: 7200,
+    max_per_owner: 4,
+  };
+  await page.route('**/api/v1/storage-contributions/admin/policy', async (route) => {
+    if (route.request().method() === 'GET') {
+      return route.fulfill({ json: { current: { revision: 0, settings }, registered_adapters: ['bhpan'], max_per_owner_ceiling: 10 } });
+    }
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { revision: 1, settings: requests.at(-1).settings } });
+  });
+  await page.goto(`${process.env.STUHELPER_CONTRIB_PREVIEW ?? base}/storage/contributions?lang=${locale}`);
+  const card = page.locator('#policy');
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(labels.title);
+  await expect(card.locator('#contribution-policy-owner-limit')).toHaveValue('4');
+  await card.locator('#contribution-policy-owner-limit').fill('3');
+  await card.getByRole('button', { name: common.save, exact: true }).click();
+  await expect(card.getByRole('status')).toContainText(common.saved);
+  expect(requests).toEqual([{ expected_revision: 0, settings: { ...settings, max_per_owner: 3 } }]);
+  await fits(page, info);
+  expect(errors).toEqual([]);
+  if (process.env.STUHELPER_CONTRIB_SCREENSHOTS && ['zh-CN', 'ar-EG'].includes(locale)) {
+    await card.screenshot({ path: `${process.env.STUHELPER_CONTRIB_SCREENSHOTS}/${info.project.name}.png` });
+  }
+});

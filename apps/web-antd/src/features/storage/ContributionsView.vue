@@ -7,11 +7,13 @@ import { useI18n } from '@vben/locales';
 
 import { Alert, Button, Card, Descriptions, DescriptionsItem, Modal, Space, Tag } from 'ant-design-vue';
 
+import { useCapabilities } from '#/shared/capabilities';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
+import ContributionPolicyCard from './ContributionPolicyCard.vue';
 import { adapterName } from './quota';
 import { useContributions } from './useContributions';
 
@@ -22,8 +24,10 @@ type Contribution = DeepReadonly<ContributionData>;
 
 const { t, te } = useI18n();
 const format = useFormat();
+const capabilities = useCapabilities();
 const errorText = useErrorText();
 const { data, loading, sending, error, pending, uncertain, completed, reload, prepare, cancel, submit, next, first } = useContributions();
+const pendingItem = computed(() => data.value?.items.find(item => item.id === pending.value?.id));
 const label = (key: string) => (te(key) ? t(key) : t('page.contribution.unknown'));
 const desired: Record<Contribution['desired_state'], string> = { active: 'resume', paused: 'pause', exiting: 'exit', revoked: 'revoke' };
 const locked = computed(() => loading.value || sending.value || !!pending.value);
@@ -42,6 +46,7 @@ function retry(item: Contribution) {
       </Space>
     </template>
     <div class="flex flex-col gap-4">
+      <ContributionPolicyCard v-if="capabilities.has('contributions.policy.manage')" />
       <div aria-live="polite">
         <Alert v-if="error && !pending" type="error" show-icon role="alert" :message="errorText(error)" />
         <Alert v-else-if="completed" type="success" show-icon role="status" :message="t('page.contribution.accepted')" />
@@ -55,7 +60,7 @@ function retry(item: Contribution) {
             <template #title><bdi>{{ adapterName(item.adapter) }}</bdi></template>
             <template #extra><Tag :color="item.state === 'active' ? 'green' : item.state === 'blocked' ? 'red' : 'orange'">{{ label(`page.contribution.states.${item.state}`) }}</Tag></template>
             <article>
-              <p class="text-muted-foreground mb-3 break-all font-mono text-xs"><bdi>{{ item.id }}</bdi></p>
+              <p v-if="item.account_hint" class="text-muted-foreground mb-3 text-sm"><bdi>{{ item.account_hint }}</bdi></p>
               <Descriptions :column="{ xs: 1, sm: 2 }" size="small" bordered>
                 <DescriptionsItem :label="t('page.contribution.requested')">{{ t(`page.contribution.actions.${desired[item.desired_state]}`) }}</DescriptionsItem>
                 <DescriptionsItem :label="t('page.contribution.untilLabel')">{{ format.dateTime(item.conditions.until) }}</DescriptionsItem>
@@ -79,7 +84,7 @@ function retry(item: Contribution) {
     </div>
     <Modal :open="!!pending" :title="t('page.contribution.confirmRetry')" :closable="!sending && !uncertain" :keyboard="!sending && !uncertain" :mask-closable="false" @cancel="cancel">
       <template v-if="pending">
-        <p class="break-all font-mono text-xs"><bdi>{{ pending.id }}</bdi></p>
+        <p v-if="pendingItem"><bdi>{{ adapterName(pendingItem.adapter) }}</bdi> · {{ format.dateTime(pendingItem.conditions.until) }}</p>
         <p>{{ t('page.contribution.adminHint') }}</p>
         <Alert v-if="error" class="mt-2" type="error" show-icon :message="errorText(error)" />
         <Alert v-if="uncertain" class="mt-2" type="warning" show-icon :message="t('page.common.uncertain')" />

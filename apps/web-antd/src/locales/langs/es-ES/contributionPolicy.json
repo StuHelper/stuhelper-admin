@@ -1,0 +1,22 @@
+{
+  "title": "Configuración de aportaciones de almacenamiento",
+  "help": "Estos ajustes se aplican a futuras solicitudes y a las nuevas retiradas. Elimina todos los proveedores para pausar las nuevas solicitudes.",
+  "adapters": "Proveedores que aceptan solicitudes",
+  "cloudStorage": "Almacenamiento de objetos en la nube",
+  "adapterNumber": "Proveedor {position}",
+  "minBytes": "Capacidad mínima",
+  "maxBytes": "Capacidad máxima",
+  "minTerm": "Periodo mínimo de aportación",
+  "maxTerm": "Periodo máximo de aportación",
+  "exitTarget": "Plazo objetivo de retirada",
+  "ownerLimit": "Aportaciones por persona",
+  "sizeUnit": "Unidad de capacidad",
+  "timeUnit": "Unidad de duración",
+  "days": "Días",
+  "hours": "Horas",
+  "minutes": "Minutos",
+  "seconds": "Segundos",
+  "reload": "Cargar la configuración actual",
+  "conflict": "Otro administrador guardó estos ajustes. Carga la versión actual antes de modificarla.",
+  "invalid": "Comprueba los mínimos, los máximos y el límite por persona. Los valores deben estar dentro del intervalo permitido."
+}
