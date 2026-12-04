@@ -126,7 +126,8 @@ test('the pending queue uses the server filter and opens overdue acknowledgement
   await expect(page.getByText('Pending synthetic app', { exact: true })).toBeVisible();
   await expect(page.getByText('Older active app', { exact: true })).toHaveCount(0);
   expect(state.queries).toEqual([{ pathname: '/api/v1/open-platform/admin/apps', filter: 'pending' }]);
-  await page.getByRole('link', { name: o.overdue.title, exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: o.overdue.title, exact: true }).click();
+  await expect(page).toHaveURL(/\/open-platform\/overdue(?:\?|$)/);
   await expect(page.getByRole('heading', { name: o.overdue.title, exact: true })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Older active app' })).toHaveCount(1);
 });
