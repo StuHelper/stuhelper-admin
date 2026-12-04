@@ -113,10 +113,15 @@ test('phone policy preserves edits and honors the current deployment limits', as
   const writes = [];
   let effective = { ...limits };
   let version = 0;
+  let authorized = true;
+  await page.route('**/api/v1/admin/legal/documents?**', route => route.fulfill({
+    status: 403, json: { code: 'forbidden' },
+  }));
   await page.route('**/api/v1/admin/session-policy', route => route.fulfill({
     json: { interval_minutes: 30, grace_minutes: 30, version: 1 },
   }));
   await page.route('**/api/v1/admin/phone-admission-policy', async route => {
+    if (!authorized) return route.fulfill({ status: 403, json: { code: 'forbidden' } });
     const request = route.request();
     if (request.method() === 'PUT') {
       const headers = await request.allHeaders();
@@ -160,4 +165,9 @@ test('phone policy preserves edits and honors the current deployment limits', as
   ]);
   if (locale === 'ar-EG') await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  authorized = false;
+  await accountLimit.fill('7');
+  await save.click();
+  await expect(form.getByRole('alert')).toBeVisible();
+  await expect(accountLimit).toHaveCount(0);
 });
