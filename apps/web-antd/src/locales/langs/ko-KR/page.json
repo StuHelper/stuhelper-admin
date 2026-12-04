@@ -1917,12 +1917,15 @@
     "currentPolicy": "서버에 저장된 현재 정책"
   },
   "feedback": {
-    "assigneeId": "담당자 ID",
+    "assigned": "배정됨",
     "suspiciousFilter": "의심 여부",
     "notSuspicious": "의심 없음",
     "claim": "이 문의 맡기",
     "unassign": "담당 해제",
-    "relatedTaskId": "연결할 검토 작업 ID",
+    "relatedTask": "관련 검토 작업",
+    "chooseRelatedTask": "검토 작업 선택",
+    "linkedTask": "검토 작업 연결됨",
+    "unlinkTask": "검토 작업 연결 해제",
     "title": "피드백",
     "description": "{address}으로 온 메일을 관리합니다. 종결 자료는 12개월 보관합니다.",
     "loading": "불러오는 중…",

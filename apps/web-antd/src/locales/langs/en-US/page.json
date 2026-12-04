@@ -1917,12 +1917,15 @@
     "currentPolicy": "Policy currently saved on the server"
   },
   "feedback": {
-    "assigneeId": "Assignee ID",
+    "assigned": "Assigned",
     "suspiciousFilter": "Suspicion status",
     "notSuspicious": "Not suspicious",
     "claim": "Claim this ticket",
     "unassign": "Unassign",
-    "relatedTaskId": "Related review task ID",
+    "relatedTask": "Related review task",
+    "chooseRelatedTask": "Choose a review task",
+    "linkedTask": "Review task linked",
+    "unlinkTask": "Unlink review task",
     "title": "Feedback",
     "description": "Manage mail sent to {address}. Closed case materials are retained for 12 months.",
     "loading": "Loading…",

@@ -1917,12 +1917,15 @@
     "currentPolicy": "السياسة الحالية على الخادم"
   },
   "feedback": {
-    "assigneeId": "معرّف المسؤول",
+    "assigned": "تم الإسناد",
     "suspiciousFilter": "تصنيف الاشتباه",
     "notSuspicious": "غير مشتبه به",
     "claim": "تولّي المعالجة",
     "unassign": "إلغاء التعيين",
-    "relatedTaskId": "معرّف مهمة المراجعة المرتبطة",
+    "relatedTask": "مهمة المراجعة المرتبطة",
+    "chooseRelatedTask": "اختيار مهمة مراجعة",
+    "linkedTask": "تم ربط مهمة مراجعة",
+    "unlinkTask": "إزالة ارتباط المهمة",
     "title": "الملاحظات",
     "description": "إدارة الرسائل الواردة إلى {address}. تُحفظ مواد الحالات المغلقة لمدة 12 شهرًا.",
     "loading": "جارٍ التحميل…",

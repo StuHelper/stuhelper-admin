@@ -1917,12 +1917,15 @@
     "currentPolicy": "Política guardada actualmente en el servidor"
   },
   "feedback": {
-    "assigneeId": "ID de la persona asignada",
+    "assigned": "Asignado",
     "suspiciousFilter": "Estado de sospecha",
     "notSuspicious": "No sospechoso",
     "claim": "Asignarme esta solicitud",
     "unassign": "Quitar asignación",
-    "relatedTaskId": "ID de la tarea de revisión vinculada",
+    "relatedTask": "Tarea de revisión relacionada",
+    "chooseRelatedTask": "Elegir una tarea de revisión",
+    "linkedTask": "Tarea de revisión vinculada",
+    "unlinkTask": "Desvincular la tarea de revisión",
     "title": "Comentarios",
     "description": "Gestiona los mensajes enviados a {address}. Los expedientes cerrados se conservan 12 meses.",
     "loading": "Cargando…",

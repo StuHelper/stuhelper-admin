@@ -1917,12 +1917,15 @@
     "currentPolicy": "服务端当前策略"
   },
   "feedback": {
-    "assigneeId": "处理人账号标识",
+    "assigned": "已分配",
     "suspiciousFilter": "可疑状态",
     "notSuspicious": "非可疑",
     "claim": "认领工单",
     "unassign": "取消认领",
-    "relatedTaskId": "关联审核任务编号",
+    "relatedTask": "关联审核任务",
+    "chooseRelatedTask": "选择审核任务",
+    "linkedTask": "已关联审核任务",
+    "unlinkTask": "解除关联",
     "title": "反馈",
     "description": "统一处理发送到 {address} 的来信。结案材料保存 12 个月。",
     "loading": "加载中…",

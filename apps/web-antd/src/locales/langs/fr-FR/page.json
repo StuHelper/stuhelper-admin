@@ -1917,12 +1917,15 @@
     "currentPolicy": "Politique actuellement enregistrée sur le serveur"
   },
   "feedback": {
-    "assigneeId": "Identifiant du responsable",
+    "assigned": "Attribué",
     "suspiciousFilter": "Niveau de suspicion",
     "notSuspicious": "Non suspect",
     "claim": "Prendre en charge ce ticket",
     "unassign": "Annuler l’affectation",
-    "relatedTaskId": "Identifiant de la tâche de modération associée",
+    "relatedTask": "Tâche de modération liée",
+    "chooseRelatedTask": "Choisir une tâche de modération",
+    "linkedTask": "Tâche de modération associée",
+    "unlinkTask": "Dissocier la tâche de modération",
     "title": "Retours",
     "description": "Gérez les messages reçus à {address}. Les dossiers clos sont conservés 12 mois.",
     "loading": "Chargement…",

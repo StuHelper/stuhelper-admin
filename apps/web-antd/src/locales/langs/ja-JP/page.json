@@ -1917,12 +1917,15 @@
     "currentPolicy": "サーバーに保存されている現在のポリシー"
   },
   "feedback": {
-    "assigneeId": "担当者ID",
+    "assigned": "割り当て済み",
     "suspiciousFilter": "不審判定",
     "notSuspicious": "不審ではない",
     "claim": "このチケットを担当する",
     "unassign": "担当を解除",
-    "relatedTaskId": "関連する審査タスクID",
+    "relatedTask": "関連する審査タスク",
+    "chooseRelatedTask": "審査タスクを選択",
+    "linkedTask": "審査タスクを関連付け済み",
+    "unlinkTask": "審査タスクの関連付けを解除",
     "title": "フィードバック",
     "description": "{address} 宛てのメールを管理します。対応完了後の資料は12か月保存します。",
     "loading": "読み込み中…",
