@@ -295,6 +295,7 @@
       "apps/web-antd/src/features/academic/TeacherHomepageComplaintPanel.test.ts#offers only dismissal for a missing target and uses the complaint revision"
     ],
     "AO-05": [
+      "tests/e2e/access.spec.mjs#filters operation logs by an action absent from the first page",
       "tests/e2e/access.spec.mjs#a platform administrator is shown as holding every capability",
       "tests/e2e/legal.spec.mjs#legal menu follows platform permission for a consent-pending session and revokes displayed data"
     ],

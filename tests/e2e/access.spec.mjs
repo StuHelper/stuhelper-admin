@@ -141,6 +141,16 @@ test('the operation log merges modules and names the modules that could not answ
   await expect(page.getByText(account, { exact: true })).toHaveCount(0);
 });
 
+test('filters operation logs by an action absent from the first page', async ({ page }, info) => {
+  const { audit } = catalogue(info);
+  const state = await server(page);
+  await page.goto(`${base}/system/audit?lang=${info.project.metadata.locale}`);
+  await expect(page.getByText(audit.empty, { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: audit.action, exact: true }).fill('historical.action');
+  await page.getByRole('button', { name: audit.applyFilters, exact: true }).click();
+  await expect.poll(() => new URL(state.reads.at(-1), base).searchParams.get('action')).toBe('historical.action');
+});
+
 test.describe('operation log time zone', () => {
   test.use({ timezoneId: 'UTC' });
 

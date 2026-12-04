@@ -8,7 +8,7 @@ import { RouterLink } from 'vue-router';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, DatePicker, Form, FormItem, Select, Table, Tag } from 'ant-design-vue';
+import { Alert, AutoComplete, Button, Card, DatePicker, Form, FormItem, Select, Table, Tag } from 'ant-design-vue';
 
 import UserSearch from '#/features/information-query/UserSearch.vue';
 import { parseAccountIdentifier } from '#/shared/account-jump';
@@ -44,7 +44,7 @@ let applied: AuditQuery = {};
 const invalidWindow = computed(() => invalid(filter.from, filter.until));
 
 function query(): AuditQuery {
-  return { sources: filter.sources.length > 0 ? [...filter.sources] : undefined, actor: filter.actor?.account, target: filter.target?.account, action: filter.action, from: toInstant(filter.from), until: toInstant(filter.until) };
+  return { sources: filter.sources.length > 0 ? [...filter.sources] : undefined, actor: filter.actor?.account, target: filter.target?.account, action: filter.action?.trim() || undefined, from: toInstant(filter.from), until: toInstant(filter.until) };
 }
 
 const records = usePaged<Audit>(
@@ -59,11 +59,15 @@ const records = usePaged<Audit>(
     return { items: page.items, next: page.next_cursor };
   },
   {
-    onDenied: () => {
-      latestPage.value = undefined;
-    },
+    onDenied: clearActions,
   },
 );
+
+function clearActions() {
+  latestPage.value = undefined;
+  actions.clear();
+  actionOptions.value = [];
+}
 
 function search() {
   if (invalidWindow.value) return;
@@ -74,9 +78,7 @@ function search() {
 watch(() => session?.state.value, (state) => {
   if (state === 'guest') {
     records.clear();
-    latestPage.value = undefined;
-    actions.clear();
-    actionOptions.value = [];
+    clearActions();
   }
 });
 onMounted(search);
@@ -115,7 +117,9 @@ const columns = computed(() => [
             </FormItem>
             <FormItem :label="t('page.audit.actor')" html-for="audit-actor"><UserSearch v-model="filter.actor" selector input-id="audit-actor" :label="t('page.audit.actor')" /></FormItem>
             <FormItem :label="t('page.audit.target')" html-for="audit-target"><UserSearch v-model="filter.target" selector input-id="audit-target" :label="t('page.audit.target')" /></FormItem>
-            <FormItem :label="t('page.audit.action')" html-for="audit-action"><Select id="audit-action" v-model:value="filter.action" :options="actionOptions" show-search allow-clear /></FormItem>
+            <FormItem :label="t('page.audit.action')" html-for="audit-action">
+              <AutoComplete id="audit-action" v-model:value="filter.action" :options="actionOptions" :maxlength="128" allow-clear />
+            </FormItem>
             <FormItem :label="t('page.audit.from')" :extra="t('page.common.timeZoneInput', { zone })" html-for="audit-from"><DatePicker id="audit-from" v-model:value="filter.from" show-time :value-format="wallTimeFormat" class="w-full" /></FormItem>
             <FormItem :label="t('page.audit.until')" :extra="t('page.common.timeZoneInput', { zone })" html-for="audit-until"><DatePicker id="audit-until" v-model:value="filter.until" show-time :value-format="wallTimeFormat" class="w-full" /></FormItem>
           </div>
