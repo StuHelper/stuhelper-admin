@@ -11,7 +11,7 @@ const catalogue = (info) =>
       'utf8',
     ),
   );
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const entryId = 'EnTrY0000001';
 
 const makeEntry = (id, overrides = {}) => ({
@@ -115,7 +115,7 @@ test('moderation previews and applies multiple teachers from the review term', a
     if (path.endsWith('/summary')) return route.fulfill({ json: queueSummary({ waiting: 1 }) });
     if (path.endsWith('/decisions')) {
       decisionBody = req.postDataJSON();
-      return route.fulfill({ json: { ...task, state: 'applied', revision: 4, decision: decisionBody.decision } });
+      return route.fulfill({ json: { ...task, state: 'applied', revision: 4, decision: { ...decisionBody.decision, id: 'decision-reassign', reason: decisionBody.decision.action } } });
     }
     if (path.endsWith('/tasks/page')) return route.fulfill({ json: { items: [task], next_cursor: '' } });
     return route.fulfill({ json: path.endsWith('/tasks') ? [task] : task });
@@ -134,11 +134,13 @@ test('moderation previews and applies multiple teachers from the review term', a
   const attribution = all.moderation.attributionResult.replace('{teachers}', 'Professor 1, Professor 2');
   await expect(drawer.getByText(attribution, { exact: true })).toBeVisible();
   expect(previewBody).toEqual({ teacher_ids: ['teacher-1', 'teacher-2'] });
-  await drawer.getByLabel(all.moderation.reason, { exact: true }).fill('Confirmed both teachers');
+  await expect(drawer.locator('#decisionpanel-field-4')).toHaveCount(0);
   await drawer.getByRole('button', { name: all.moderation.applyDecision, exact: true }).click();
   await expect.poll(() => decisionBody).toMatchObject({ decision: {
     action: 'reassign', object_id: entryId, evidence_revision: 'reviewux-evidence', teacher_ids: ['teacher-1', 'teacher-2'],
   } });
+  expect(decisionBody.decision).not.toHaveProperty('reason');
+  expect(decisionBody.decision).not.toHaveProperty('id');
 });
 
 test('queue batch preview applies decisions per item and content view handles unpublished entries', async ({
@@ -205,9 +207,15 @@ test('queue batch preview applies decisions per item and content view handles un
           ...makeTask('task-direct', entryId),
           state: 'applied',
           revision: 4,
-          decision: body.decision,
+          decision: { ...body.decision, id: 'decision-direct', reason: body.decision.action },
         },
       });
+    }
+    if (req.method() === 'POST' && u.pathname.endsWith('/tasks')) {
+      const body = req.postDataJSON();
+      writes.push({ kind: 'open', body, key: req.headers()['idempotency-key'] });
+      const task = makeTask('task-direct', entryId);
+      return route.fulfill({ json: { ...task, submission: { ...task.submission, kind: 'review', reason: 'content_review' } } });
     }
     if (u.searchParams.get('object_id')) {
       return route.fulfill({ json: [] });
@@ -239,26 +247,19 @@ test('queue batch preview applies decisions per item and content view handles un
     .filter({ hasText: 'Spam link in body' })
     .getByRole('checkbox')
     .check();
-  const reason = page.locator('#moderationview-field-6');
-  const previewButton = page.getByRole('button', {
-    name: m.previewBatch,
-    exact: true,
-  });
-  const acceptedReason = '😀'.repeat(2000);
-  const rejectedReason = `${acceptedReason}😀`;
-  await reason.fill(rejectedReason);
-  await expect(reason).toHaveValue(rejectedReason);
-  await expect(previewButton).toBeDisabled();
-  expect(writes).toEqual([]);
-  await reason.fill(acceptedReason);
+  await expect(page.locator('#moderationview-field-6')).toHaveCount(0);
+  const previewButton = page.getByRole('button', { name: m.previewBatch, exact: true });
+  await expect(previewButton).toBeEnabled();
   await previewButton.click();
   await expect(page.getByText('t-1', { exact: true })).toBeVisible();
-  expect(writes.find((w) => w.kind === 'preview')?.body.items[0].decision.reason)
-    .toBe(acceptedReason);
+  const preview = writes.find((write) => write.kind === 'preview')?.body;
+  expect(preview).toEqual({
+    items: [{ id: 't-1', revision: 3, decision: { object_id: entryId, revision: 2, action: 'hide' } }],
+  });
   await page.getByRole('button', { name: m.applyBatch, exact: true }).click();
-  expect(writes.find((w) => w.kind === 'apply')?.body).toMatchObject({
+  expect(writes.find((write) => write.kind === 'apply')?.body).toEqual({
+    ...preview,
     preview_token: 'tok-batch-1',
-    items: [{ decision: { reason: acceptedReason } }],
   });
 
   // Content view renders unpublished entry (published_at: null) as notProvided, never 1970.
@@ -270,6 +271,15 @@ test('queue batch preview applies decisions per item and content view handles un
     row.getByText(all.common.notProvided, { exact: true }),
   ).toBeVisible();
   await expect(row).not.toContainText('1970');
+  await row.getByRole('button', { name: all.common.open, exact: true }).click();
+  const drawer = page.locator('.ant-drawer-content:visible');
+  await drawer.locator('#decisionpanel-field-1').click();
+  await page.locator('.ant-select-dropdown:visible').getByText(m.actions.publish, { exact: true }).click();
+  await drawer.getByRole('button', { name: m.applyDecision, exact: true }).click();
+  await expect.poll(() => writes.filter((write) => ['decision', 'open'].includes(write.kind))).toEqual([
+    { kind: 'open', key: expect.any(String), body: { object_id: entryId, kind: 'review' } },
+    { kind: 'decision', key: expect.any(String), body: { revision: 3, decision: { action: 'publish', object_id: entryId, revision: 2 } } },
+  ]);
 });
 
 test('editing the batch action invalidates a pending preview and confirms only the new snapshot', async ({
@@ -316,7 +326,6 @@ test('editing the batch action invalidates a pending preview and confirms only t
   const rows = page.getByRole('row').filter({ hasText: 'Spam link in body' });
   await rows.nth(0).getByRole('checkbox').check();
   await rows.nth(1).getByRole('checkbox').check();
-  await page.locator('#moderationview-field-6').fill('Please review this decision.');
   const preview = page.getByRole('button', { name: labels.previewBatch, exact: true });
   const apply = page.getByRole('button', { name: labels.applyBatch, exact: true });
 
@@ -494,7 +503,7 @@ test('a moderator rejects the selected follow-up without deciding its sibling or
       const { decision } = request.postDataJSON();
       decisions.push(decision);
       task.state = 'applied';
-      return route.fulfill({ json: { ...task, decision } });
+      return route.fulfill({ json: { ...task, decision: { ...decision, id: 'decision-append', reason: decision.action } } });
     }
     if (path.endsWith('/tasks/page')) return route.fulfill({ json: { items: tasks, next_cursor: '' } });
     return route.fulfill({ json: task ?? tasks });
@@ -522,16 +531,9 @@ test('a moderator rejects the selected follow-up without deciding its sibling or
   await category.getByRole('combobox').fill(messages.moderation.categories.other);
   await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
     .getByTitle(messages.moderation.categories.other, { exact: true }).click();
-  const reason = drawer.locator('#decisionpanel-field-4');
+  await expect(drawer.locator('#decisionpanel-field-4')).toHaveCount(0);
   const submit = drawer.locator('button[type="submit"]');
-  const acceptedReason = '😀'.repeat(2000);
-  const rejectedReason = `${acceptedReason}😀`;
-  await reason.fill(rejectedReason);
-  await expect(reason).toHaveValue(rejectedReason);
-  await expect(submit).toBeDisabled();
-  await reason.evaluate((field) => field.closest('form').requestSubmit());
-  expect(decisions).toEqual([]);
-  await reason.fill(acceptedReason);
+  await expect(submit).toBeEnabled();
   await submit.click();
   await expect.poll(() => decisions.length).toBe(1);
   expect(decisions[0]).toMatchObject({
@@ -539,8 +541,9 @@ test('a moderator rejects the selected follow-up without deciding its sibling or
     append_id: 'second',
     action: 'reject_append',
     category: 'other',
-    reason: acceptedReason,
   });
+  expect(decisions[0]).not.toHaveProperty('reason');
+  expect(decisions[0]).not.toHaveProperty('id');
   expect(tasks[0].state).toBe('waiting');
 });
 

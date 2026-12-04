@@ -20,7 +20,7 @@ import {
   textRequest,
 } from './teacher-homepage-fixture.mjs';
 
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const pages = '/catalog/teacher-sites';
 
 test.beforeEach(async ({ page }) => {
@@ -480,7 +480,7 @@ test('teacher homepage complaints use a server-filtered queue and hide or dismis
       const body = req.postDataJSON();
       writes.push({ task: task.id, body, key: req.headers()['idempotency-key'] });
       task.state = 'applied';
-      return route.fulfill({ json: { ...task, revision: task.revision + 1, decision: body.decision } });
+      return route.fulfill({ json: { ...task, revision: task.revision + 1, decision: { ...body.decision, id: 'homepage-decision', reason: body.decision.action } } });
     }
     if (task) return route.fulfill({ json: task });
     return route.fallback();
@@ -502,10 +502,9 @@ test('teacher homepage complaints use a server-filtered queue and hide or dismis
   const actionInput = 'teacher-homepage-complaint-action';
   for (const [index, action] of ['hide', 'dismiss'].entries()) {
     const complaint = complaints[index];
-    const note = `Reviewed homepage complaint ${index + 1}.`;
     await expect(drawer.getByText(targets[index].object_id.split(':').at(-1), { exact: true })).toBeVisible();
     await chooseAntOption(page, antSelect(page, actionInput), moderation[action]);
-    await drawer.locator('#teacher-homepage-complaint-reason').fill(note);
+    await expect(drawer.locator('#teacher-homepage-complaint-reason')).toHaveCount(0);
     await button(drawer, all.moderation.applyDecision).click();
     await expect.poll(() => writes.length).toBe(index + 1);
     expect(writes[index]).toMatchObject({
@@ -516,10 +515,11 @@ test('teacher homepage complaints use a server-filtered queue and hide or dismis
           object_id: complaint.submission.object_id,
           revision: complaint.object_revision,
           action,
-          reason: note,
         },
       },
     });
+    expect(writes[index].body.decision).not.toHaveProperty('reason');
+    expect(writes[index].body.decision).not.toHaveProperty('id');
     expect(writes[index].key).toBeTruthy();
   }
   await expect(page.getByText(complaints[0].submission.reason, { exact: true })).toHaveCount(0);

@@ -4,7 +4,6 @@ import example from '../../../../contracts/contribution.example.json';
 import moderationContract from '../../../../contracts/moderation.openapi.json';
 import operations from '../../../../contracts/storage-operations.example.json';
 import { schemaOf } from '../shared/api/schema';
-import { isValidModerationReason } from '../shared/ui/moderation-reason';
 import * as d from './data';
 import { createDemoLegalHandler } from './legal';
 import {
@@ -67,6 +66,7 @@ type DemoTask = TaskView & {
 type DemoTaskDecision = Moderation['schemas']['Decide'];
 const moderationSchemas = moderationContract.components.schemas;
 const parseDecide = schemaOf<DemoTaskDecision>(moderationSchemas, 'Decide');
+const parseReviewSubmission = schemaOf<Moderation['schemas']['ReviewSubmission']>(moderationSchemas, 'ReviewSubmission');
 const taskCategory = (row: TaskView) => row.decision?.category ?? row.submission.category;
 
 const task = (
@@ -101,6 +101,7 @@ const tasks = [
   task('m8', 'teacher-homepage:p3', 'report', '主页展示了不应公开的联系方式。', 'teacher_homepage', 'waiting', 1, 'privacy_leak'),
 ];
 const complaintReplays = new Map<string, { body: string; result: DemoTask }>();
+const reviewSubmissionReplays = new Map<string, { body: string; result: DemoTask }>();
 const policies: Record<string, any> = {};
 const application = (id: string, state: string, stage: string, days: number) => ({
   ...d.verification.application,
@@ -223,7 +224,7 @@ function decideDemoTeacherComplaint(row: DemoTask, request: DemoTaskDecision, in
   }
   row.state = 'applied';
   row.revision++;
-  row.decision = { ...decision, id: `demo-decision:${row.id}` };
+  row.decision = { ...decision, id: `demo-decision:${row.id}`, reason: decision.action };
   row.updated_at = d.ago(0);
   const result = structuredClone(row);
   complaintReplays.set(replayKey, { body: serialized, result });
@@ -414,6 +415,27 @@ export async function handleDemoRequest(
     }
     return json(items);
   }
+  if (p === '/moderation/tasks' && method === 'POST') {
+    const key = new Headers(init?.headers).get('Idempotency-Key');
+    if (!key) return nope('invalid_input', 400);
+    let input: Moderation['schemas']['ReviewSubmission'];
+    try {
+      input = parseReviewSubmission(await body(init));
+    } catch {
+      return nope('invalid_input', 400);
+    }
+    const serialized = JSON.stringify(input);
+    const replay = reviewSubmissionReplays.get(key);
+    if (replay) return replay.body === serialized ? json(replay.result) : nope('conflict', 409);
+    const entry = entries.find((item) => item.id === input.object_id);
+    if (!entry) return nope('not_found', 404);
+    const row = task(crypto.randomUUID(), input.object_id, 'review', 'content_review', entry.input.kind, 'waiting', 0, input.category);
+    row.object_revision = entry.revision;
+    row.submission.evidence = input.evidence ?? [];
+    tasks.unshift(row);
+    reviewSubmissionReplays.set(key, { body: serialized, result: structuredClone(row) });
+    return json(row);
+  }
   const complaintTarget = /^\/moderation\/teacher-homepage-complaints\/([^/]+)\/target$/.exec(p);
   if (complaintTarget?.[1] && method === 'GET') {
     const teacherId = decodeURIComponent(complaintTarget[1]);
@@ -434,7 +456,6 @@ export async function handleDemoRequest(
       } catch {
         return nope('invalid_input', 400);
       }
-      if (!isValidModerationReason(input.decision.reason)) return nope('invalid_input', 400);
       if (row.content_kind === 'teacher_homepage') return decideDemoTeacherComplaint(row, input, init);
       if (input.revision !== row.revision) return nope('conflict', 409);
       if (input.decision.object_id !== row.submission.object_id) return nope('invalid_input', 400);
@@ -450,7 +471,7 @@ export async function handleDemoRequest(
       }
       row.state = 'decided';
       row.revision++;
-      row.decision = { ...input.decision, id: `demo-decision-${row.id}-${row.revision}` };
+      row.decision = { ...input.decision, id: `demo-decision-${row.id}-${row.revision}`, reason: input.decision.action };
       row.updated_at = d.ago(0);
       return json(row);
     }
