@@ -56,6 +56,7 @@ test('creating categories and folders needs a name but no internal identifier', 
   await expect(drawer).toBeVisible();
   const evidence = process.env.STUHELPER_CATEGORY_SCREENSHOTS;
   if (evidence) await page.screenshot({
+    animations: 'disabled',
     path: path.join(evidence, info.project.name + '-' + (process.env.STUHELPER_CATEGORY_PHASE ?? 'category-details') + '.png'),
   });
   await expect(drawer.getByLabel(m.identifier, { exact: true })).toHaveCount(0);

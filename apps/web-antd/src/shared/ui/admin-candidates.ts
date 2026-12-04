@@ -63,7 +63,7 @@ export async function loadCandidates(
     const modules = await getModules(http, signal);
     const items = modules.flatMap(({ health, id, state }) => {
       const label = moduleLabel(id);
-      return state === 'ready' && health !== 'unavailable' && !!label &&
+      return state === 'ready' && (!health || health === 'available') && !!label &&
         (!allowedValues || allowedValues.includes(id)) && matchesLabel(label, term)
         ? [{ value: id, label }]
         : [];
@@ -97,4 +97,26 @@ export function matchesLabel(label: string, term: string) {
   return label.normalize('NFKC').toLocaleLowerCase().includes(
     term.trim().normalize('NFKC').toLocaleLowerCase(),
   );
+}
+
+/** Keep identifiers out of Ant Select's hidden option text and its rendered values. */
+export function createCandidateControl() {
+  const keys = new Map<string, string>();
+  let sequence = 0;
+  return {
+    options(items: Candidate[]): Candidate[] {
+      return items.map(({ label, value }) => {
+        let key = keys.get(value);
+        if (!key) {
+          key = String(++sequence);
+          keys.set(value, key);
+        }
+        return { label, value: key };
+      });
+    },
+    identify(key: string, current: Candidate[]) {
+      return current.find(({ value }) => keys.get(value) === key)?.value;
+    },
+    clear: () => keys.clear(),
+  };
 }

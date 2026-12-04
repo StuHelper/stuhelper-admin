@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Http } from '#/shared/api/http';
 
-import { loadCandidates, loadSchoolCandidates } from './admin-candidates';
+import { createCandidateControl, loadCandidates, loadSchoolCandidates } from './admin-candidates';
 
 function client(handler: (url: URL) => Response) {
   return new Http(async (input) => handler(new URL(String(input), 'http://example.test')));
@@ -11,6 +11,22 @@ function client(handler: (url: URL) => Response) {
 const signal = new AbortController().signal;
 
 describe('administrative candidates', () => {
+  it('keeps identifiers out of rendered option text and gives stale choices no alternate target', () => {
+    const control = createCandidateControl();
+    const university = { value: 'private-school-id', label: 'Demo University' };
+    const other = { value: 'another-private-id', label: 'Demo University' };
+    const [first] = control.options([university]);
+    const [second, same] = control.options([other, university]);
+
+    expect(first?.value).not.toBe(university.value);
+    expect(first).toEqual(same);
+    expect(first?.value).not.toEqual(second?.value);
+    expect(control.identify(first?.value ?? '', [other, university])).toBe(university.value);
+    expect(control.identify(first?.value ?? '', [other])).toBeUndefined();
+    control.clear();
+    expect(control.options([university])[0]?.value).not.toBe(first?.value);
+  });
+
   it('uses the authorized school directory and does not fabricate a school identity', async () => {
     const http = client((url) => {
       expect(url.pathname).toBe('/api/v1/admin/school-options');

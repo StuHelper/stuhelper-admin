@@ -13,7 +13,7 @@ import { ApiError } from '#/shared/api/errors';
 import { usePaged } from '#/shared/composables/async';
 import { sessionKey, useHttp } from '#/shared/session';
 
-import { loadCandidates, loadSchoolCandidates, matchesLabel } from './admin-candidates';
+import { createCandidateControl, loadCandidates, loadSchoolCandidates, matchesLabel } from './admin-candidates';
 import { useErrorText } from './messages';
 
 const props = defineProps<{
@@ -38,6 +38,7 @@ const session = inject(sessionKey, undefined);
 const term = shallowRef('');
 const opened = shallowRef(false);
 const selectedLabels = shallowRef<Candidate[]>([]);
+const control = createCandidateControl();
 let typing: ReturnType<typeof setTimeout> | undefined;
 
 const namedModules: Record<string, string> = {
@@ -66,7 +67,11 @@ const candidates = usePaged<Candidate>(async (cursor, signal) => {
     return { items, next: '' };
   }
   return loadCandidates(http, props.kind, term.value, cursor, signal, moduleLabel, props.allowedValues);
-}, { onDenied: () => { selectedLabels.value = []; } });
+}, { onDenied: () => {
+  selectedLabels.value = [];
+  control.clear();
+  emit('update:modelValue', props.multiple ? [] : '');
+} });
 
 const isLocal = computed(() => props.kind === 'module' || props.kind === 'school');
 const options = computed(() => {
@@ -84,19 +89,23 @@ const selected = computed(() => selectedValues.value.map((value) => {
     selectedLabels.value.find((item) => item.value === value);
   return option ?? { value, label: t('page.candidates.unavailable') };
 }));
-const selectValue = computed<SelectValue | undefined>(() =>
-  props.multiple ? selected.value : selected.value[0],
-);
+const displayOptions = computed(() => control.options(options.value));
+const selectValue = computed<SelectValue | undefined>(() => {
+  const values = control.options(selected.value);
+  return props.multiple ? values : values[0];
+});
 
 function choose(value: SelectValue) {
   const entries = Array.isArray(value) ? value : (value === undefined ? [] : [value]);
   const values: string[] = [];
+  const current = [...options.value, ...selected.value];
   for (const entry of entries) {
-    if (typeof entry === 'object' && typeof entry.value === 'string') {
-      values.push(entry.value);
+    if (entry && typeof entry === 'object' && typeof entry.value === 'string') {
+      const target = control.identify(entry.value, current);
+      if (target) values.push(target);
     }
   }
-  selectedLabels.value = [...options.value, ...selected.value]
+  selectedLabels.value = current
     .filter(({ value: key }) => values.includes(key));
   emit('update:modelValue', props.multiple ? values : (values[0] ?? ''));
 }
@@ -135,6 +144,7 @@ watch(
     clearTimeout(typing);
     term.value = '';
     selectedLabels.value = [];
+    control.clear();
     candidates.clear();
   },
   { flush: 'sync' },
@@ -147,7 +157,7 @@ onScopeDispose(() => clearTimeout(typing));
     <Select
       :id="inputId"
       :value="selectValue"
-      :options="options"
+      :options="displayOptions"
       :mode="multiple ? 'multiple' : undefined"
       :aria-label="placeholder"
       :placeholder="placeholder"

@@ -33,7 +33,7 @@ test('school scope starts at the server default and switches only to a named aut
   await page.goto(`${base}/catalog/timetable?lang=${locale}`);
   await expect(page.getByRole('heading', { name: copy(locale).timetable.title, exact: true })).toBeVisible({ timeout: 25_000 });
   const screenshot = async (dir, suffix) => {
-    if (dir) await page.screenshot({ path: path.join(dir, info.project.name + '-' + suffix + '.png') });
+    if (dir) await page.screenshot({ animations: 'disabled', path: path.join(dir, info.project.name + '-' + suffix + '.png') });
   };
   await screenshot(process.env.STUHELPER_CANDIDATES_BEFORE, 'school-before');
   const picker = page.getByRole('combobox', { name: copy(locale).common.school, exact: true });

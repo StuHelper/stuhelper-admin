@@ -12,7 +12,7 @@ import { Select } from 'ant-design-vue';
 import { useAsync } from '#/shared/composables/async';
 import { scopeLeaveChecks } from '#/shared/composables/leave';
 import { useHttp, useSession } from '#/shared/session';
-import { loadSchoolCandidates } from '#/shared/ui/admin-candidates';
+import { createCandidateControl, loadSchoolCandidates } from '#/shared/ui/admin-candidates';
 import LoadState from '#/shared/ui/LoadState.vue';
 
 import ScopedCampusContext from './ScopedCampusContext.vue';
@@ -22,11 +22,14 @@ const { t } = useI18n();
 const http = useHttp();
 const session = useSession();
 const school = ref('');
+const control = createCandidateControl();
 const checks = new Set<() => boolean>();
 provide(scopeLeaveChecks, checks);
 
 const candidates = useAsync((signal) => loadSchoolCandidates(http, props.capability, signal));
 const schools = computed(() => candidates.data.value?.items ?? []);
+const displayOptions = computed(() => control.options(schools.value));
+const selected = computed(() => displayOptions.value[schools.value.findIndex(({ value }) => value === school.value)]?.value);
 const ready = computed(() => school.value !== '' && candidates.status.value === 'ready');
 
 watch(candidates.data, (result) => {
@@ -35,20 +38,17 @@ watch(candidates.data, (result) => {
 
 watch(
   [() => props.capability, () => session.session.value?.profile.id],
-  candidates.reload,
+  () => {
+    control.clear();
+    void candidates.reload();
+  },
   { immediate: true },
 );
 
 function select(value: SelectValue) {
-  if (
-    typeof value !== 'string' ||
-    value === school.value ||
-    !schools.value.some((candidate) => candidate.value === value) ||
-    ![...checks].every((allows) => allows())
-  ) {
-    return;
-  }
-  school.value = value;
+  const target = typeof value === 'string' ? control.identify(value, schools.value) : undefined;
+  if (!target || target === school.value || ![...checks].every((allows) => allows())) return;
+  school.value = target;
 }
 </script>
 
@@ -61,8 +61,8 @@ function select(value: SelectValue) {
       <label class="font-medium" for="admin-work-school">{{ t('page.common.school') }}</label>
       <Select
         id="admin-work-school"
-        :value="school"
-        :options="schools"
+        :value="selected"
+        :options="displayOptions"
         :aria-label="t('page.common.school')"
         class="w-64 max-w-full"
         option-filter-prop="label"
