@@ -2668,5 +2668,18 @@
       "expired": "期限切れ",
       "revoked": "取り消し済み"
     }
+  },
+  "candidates": {
+    "unavailable": "項目を利用できません",
+    "modules": {
+      "campus-adapters": "大学連携",
+      "favorites": "お気に入り",
+      "identity": "ユーザー認証とセッション",
+      "media": "ファイル管理",
+      "notifications": "お知らせ",
+      "profiles": "ユーザープロフィール",
+      "search": "サイト内検索",
+      "storage-bhpan": "BHpan ストレージ"
+    }
   }
 }

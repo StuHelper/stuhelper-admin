@@ -2668,5 +2668,18 @@
       "expired": "Caducada",
       "revoked": "Revocada"
     }
+  },
+  "candidates": {
+    "unavailable": "Opción no disponible",
+    "modules": {
+      "campus-adapters": "Integraciones universitarias",
+      "favorites": "Favoritos",
+      "identity": "Identidad y sesiones",
+      "media": "Gestión de archivos",
+      "notifications": "Notificaciones",
+      "profiles": "Perfiles de usuarios",
+      "search": "Búsqueda del sitio",
+      "storage-bhpan": "Almacenamiento de BHpan"
+    }
   }
 }

@@ -2668,5 +2668,18 @@
       "expired": "만료됨",
       "revoked": "취소됨"
     }
+  },
+  "candidates": {
+    "unavailable": "선택 항목을 사용할 수 없음",
+    "modules": {
+      "campus-adapters": "대학 서비스 연동",
+      "favorites": "즐겨찾기",
+      "identity": "사용자 인증 및 세션",
+      "media": "파일 관리",
+      "notifications": "알림",
+      "profiles": "사용자 프로필",
+      "search": "사이트 검색",
+      "storage-bhpan": "BHpan 스토리지"
+    }
   }
 }

@@ -2668,5 +2668,18 @@
       "expired": "منتهي الصلاحية",
       "revoked": "ملغى"
     }
+  },
+  "candidates": {
+    "unavailable": "الخيار غير متاح",
+    "modules": {
+      "campus-adapters": "موصلات خدمات الجامعات",
+      "favorites": "المفضلة",
+      "identity": "الهوية والجلسات",
+      "media": "إدارة الملفات",
+      "notifications": "الإشعارات",
+      "profiles": "ملفات المستخدمين",
+      "search": "بحث الموقع",
+      "storage-bhpan": "تخزين BHpan"
+    }
   }
 }

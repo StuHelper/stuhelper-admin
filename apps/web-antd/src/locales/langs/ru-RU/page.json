@@ -2668,5 +2668,18 @@
       "expired": "Истекло",
       "revoked": "Отозвано"
     }
+  },
+  "candidates": {
+    "unavailable": "Вариант недоступен",
+    "modules": {
+      "campus-adapters": "Интеграции с вузами",
+      "favorites": "Избранное",
+      "identity": "Идентификация и сеансы",
+      "media": "Управление файлами",
+      "notifications": "Уведомления",
+      "profiles": "Профили пользователей",
+      "search": "Поиск по сайту",
+      "storage-bhpan": "Хранилище BHpan"
+    }
   }
 }

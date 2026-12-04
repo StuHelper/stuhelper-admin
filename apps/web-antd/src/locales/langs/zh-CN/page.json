@@ -2668,5 +2668,18 @@
       "expired": "已过期",
       "revoked": "已撤销"
     }
+  },
+  "candidates": {
+    "unavailable": "选项暂不可用",
+    "modules": {
+      "campus-adapters": "校园服务接入",
+      "favorites": "收藏",
+      "identity": "身份与会话",
+      "media": "文件管理",
+      "notifications": "通知",
+      "profiles": "用户资料",
+      "search": "站内搜索",
+      "storage-bhpan": "BHpan 存储"
+    }
   }
 }
