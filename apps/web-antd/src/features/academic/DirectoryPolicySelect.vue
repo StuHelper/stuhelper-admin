@@ -136,7 +136,7 @@ onScopeDispose(() => clearTimeout(timer));
       @update:value="select"
     />
     <Button
-      v-if="choices.next.value && options.length < 6"
+      v-if="choices.next.value"
       type="link"
       :disabled="disabled || choices.status.value === 'loading'"
       @click="choices.loadMore"

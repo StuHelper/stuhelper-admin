@@ -9,6 +9,7 @@ test('directory display rules publish the current school policy', async ({ page 
   const labels = JSON.parse(readFileSync(
     `apps/web-antd/src/locales/langs/${locale}/directoryProjection.json`, 'utf8',
   ));
+  const { common } = JSON.parse(readFileSync(`apps/web-antd/src/locales/langs/${locale}/page.json`, 'utf8'));
   const time = '2026-12-04T16:00:00Z';
   const numbers = [
     'objects', 'courses', 'teachers', 'variants', 'relations', 'teaching_history', 'summaries',
@@ -41,19 +42,24 @@ test('directory display rules publish the current school policy', async ({ page 
   await page.route('**/api/v1/catalog/admin/objects?**', async (route) => {
     const params = new URL(route.request().url()).searchParams;
     expect(params.get('school_id')).toBe('school');
-    catalogChoices.push([params.get('kind'), params.get('q')]);
+    const after = params.get('after') ?? '';
+    catalogChoices.push([params.get('kind'), params.get('q'), after]);
+    const sports = Array.from({ length: 7 }, (_, index) => ({
+      id: `synthetic-swimming-${index}`, kind: 'class', name: `Swimming ${index + 1}`, sports_project_code: `athletics-${index + 1}`,
+    }));
     const items = {
       Astro: [
         { id: 'synthetic-astronomy', kind: 'category', name: 'Astronomy' },
         { id: 'synthetic-other', kind: 'category', name: 'Astronomy Abroad', school_id: 'other' },
       ],
       Phys: [{ id: 'synthetic-physics', kind: 'category', name: 'Physics' }],
-      Swim: [{ id: 'synthetic-swimming', kind: 'class', name: 'Swimming I', sports_project_code: 'athletics-1' }],
+      Swim: after ? [{ id: 'synthetic-swimming-next', kind: 'class', name: 'Swimming next', sports_project_code: 'athletics-next' }]
+        : [...sports, { ...sports[0], id: 'synthetic-swimming-duplicate' }],
     };
     const matches = (items[params.get('q')] ?? []).map((item) => ({
       school_id: 'school', credits: null, aliases: [], revision: 1, updated_at: time, ...item,
     }));
-    return route.fulfill({ json: { items: matches, next: '' } });
+    return route.fulfill({ json: { items: matches, next: params.get('q') === 'Swim' && !after ? 'sports-next' : '' } });
   });
 
   const base = process.env.STUHELPER_TEST_PREVIEW_URL ?? 'http://127.0.0.1:18786';
@@ -88,8 +94,13 @@ test('directory display rules publish the current school policy', async ({ page 
   const codes = page.getByRole('combobox', { name: labels.sportsCodes, exact: true });
   await codes.click();
   await codes.fill('Swim');
-  await page.getByText('Swimming I · athletics-1', { exact: true }).filter({ visible: true }).click();
-  expect(catalogChoices).toEqual(expect.arrayContaining([['category', 'Astro'], ['category', 'Phys'], ['class', 'Swim']]));
+  await expect(page.getByText('Swimming 1 · athletics-1', { exact: true }).filter({ visible: true })).toBeVisible();
+  await codes.press('Escape');
+  await page.getByRole('button', { name: common.loadMore, exact: true }).click();
+  await expect.poll(() => catalogChoices.at(-1)).toEqual(['class', 'Swim', 'sports-next']);
+  await codes.click();
+  await page.getByText('Swimming next · athletics-next', { exact: true }).filter({ visible: true }).click();
+  expect(catalogChoices).toEqual(expect.arrayContaining([['category', 'Astro', ''], ['category', 'Phys', ''], ['class', 'Swim', '']]));
 
   await year.fill('2024');
   await publish.click();
@@ -102,7 +113,7 @@ test('directory display rules publish the current school policy', async ({ page 
       category_aliases: [{ from: 'Physics', to: 'Physical Sciences' }],
       sports: {
         category_name: 'Athletics',
-        projects: [{ key: expect.any(String), name: 'Swimming', source_codes: ['athletics-1'] }],
+        projects: [{ key: expect.any(String), name: 'Swimming', source_codes: ['athletics-next'] }],
       },
     } },
     key: expect.any(String),
