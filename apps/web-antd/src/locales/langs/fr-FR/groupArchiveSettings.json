@@ -1,0 +1,22 @@
+{
+  "title": "Paramètres d’archivage des groupes",
+  "worker": "Service d’archivage",
+  "reportedAt": "Version {revision} confirmée à {time}",
+  "enrollment": "Inscription automatique à l’archivage",
+  "enableEnrollment": "Archiver automatiquement les nouveaux groupes rejoints",
+  "platforms": "Canaux",
+  "platformQQ": "Robot QQ officiel",
+  "platformOneBot": "Canal OneBot",
+  "deadline": "Fin de l’inscription automatique",
+  "futureDeadline": "Choisissez une date future.",
+  "retention": "Conservation des archives",
+  "enableCleanup": "Supprimer automatiquement les éléments expirés",
+  "retentionDays": "Durée de conservation (jours)",
+  "states": {
+    "unreported": "En attente du service",
+    "awaiting_policy": "Service en ligne, en attente du premier enregistrement",
+    "behind": "En attente de confirmation par le service",
+    "applied": "Le service a confirmé la version des paramètres",
+    "stale": "Confirmation du service indisponible"
+  }
+}

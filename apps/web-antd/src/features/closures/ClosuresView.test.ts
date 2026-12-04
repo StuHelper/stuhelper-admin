@@ -212,7 +212,8 @@ describe('Account closures administration', () => {
     expect(document.body.textContent).toContain(
       'page.closures.completedNotice',
     );
-    expect(root.textContent).toContain('00000000-0000-4000-8000-000000000099');
+    expect(root.textContent).toContain(blockedClosure().id.slice(-8));
+    expect(root.textContent).not.toContain(blockedClosure().profile_id);
   });
 
   it('discards delayed detail after a list refresh loses access', async () => {
@@ -252,7 +253,8 @@ describe('Account closures administration', () => {
     });
 
     const { root } = await mountView();
-    expect(root.textContent).toContain('00000000-0000-4000-8000-000000000099');
+    expect(root.textContent).toContain(blockedClosure().id.slice(-8));
+    expect(root.textContent).not.toContain(blockedClosure().profile_id);
 
     const openBtn = [...document.querySelectorAll('button')].find((btn) =>
       btn.textContent?.includes('page.common.open'),
@@ -262,6 +264,7 @@ describe('Account closures administration', () => {
     expect(document.body.textContent).toContain(
       'page.closures.blockers.content_unavailable',
     );
+    expect(document.body.textContent).not.toContain(blockedClosure().profile_id);
 
     denied = true;
     const refreshButtons = [...document.querySelectorAll('button')].filter(

@@ -2101,7 +2101,15 @@
     }
   },
   "closureAudit": {
-    "title": "注销审计"
+    "title": "注销审计",
+    "requestFilter": "注销申请",
+    "actions": {
+      "request": "提交申请",
+      "cancel": "撤销申请",
+      "approve": "批准申请",
+      "retry": "重试处理",
+      "other": "其他操作"
+    }
   },
   "accountJump": {
     "copyAccount": "复制账号标识",

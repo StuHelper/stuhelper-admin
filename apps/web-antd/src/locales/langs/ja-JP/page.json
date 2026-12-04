@@ -2101,7 +2101,15 @@
     }
   },
   "closureAudit": {
-    "title": "アカウント削除の監査"
+    "title": "アカウント削除の監査",
+    "requestFilter": "アカウント削除申請",
+    "actions": {
+      "request": "申請を受け付けました",
+      "cancel": "申請を取り消しました",
+      "approve": "申請を承認しました",
+      "retry": "処理を再試行しました",
+      "other": "その他の操作"
+    }
   },
   "accountJump": {
     "copyAccount": "アカウント識別子をコピー",

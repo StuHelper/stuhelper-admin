@@ -2101,7 +2101,15 @@
     }
   },
   "closureAudit": {
-    "title": "Audit de fermeture des comptes"
+    "title": "Audit de fermeture des comptes",
+    "requestFilter": "Demande de fermeture",
+    "actions": {
+      "request": "Demande déposée",
+      "cancel": "Demande annulée",
+      "approve": "Demande approuvée",
+      "retry": "Nouvel essai de traitement",
+      "other": "Autre action"
+    }
   },
   "accountJump": {
     "copyAccount": "Copier l’identifiant du compte",

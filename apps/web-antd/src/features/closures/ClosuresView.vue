@@ -38,6 +38,7 @@ import {
   closureSteps,
   useClosuresAdmin,
 } from './api';
+import { closureReference } from './closure-reference';
 
 /**
  * Account closure administration. Applicants may cancel during the 7-day
@@ -228,7 +229,7 @@ const stateColor: Record<ClosureState, string> = {
 const label = (key: string, fallback: string) => (te(key) ? t(key) : fallback);
 
 const columns = computed(() => [
-  { key: 'profile', title: t('page.closures.profileId') },
+  { key: 'closure', title: t('page.closures.closureId') },
   { key: 'state', title: t('page.common.status') },
   { key: 'blocker', title: t('page.closures.blocker') },
   { key: 'requested', title: t('page.closures.requestedAt') },
@@ -313,8 +314,8 @@ const columns = computed(() => [
           :scroll="{ x: 760 }"
         >
           <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'profile'">
-              <bdi class="font-mono break-all text-xs">{{ record.profile_id }}</bdi>
+            <template v-if="column.key === 'closure'">
+              <bdi class="font-mono break-all text-xs">{{ closureReference(record.id) }}</bdi>
             </template>
             <template v-else-if="column.key === 'state'">
               <Tag :color="stateColor[record.state as ClosureState]">
@@ -395,10 +396,7 @@ const columns = computed(() => [
 
         <Descriptions :column="1" size="small" bordered>
           <DescriptionsItem :label="t('page.closures.closureId')">
-            <bdi class="font-mono break-all text-xs">{{ selected.id }}</bdi>
-          </DescriptionsItem>
-          <DescriptionsItem :label="t('page.closures.profileId')">
-            <bdi class="font-mono break-all text-xs">{{ selected.profile_id }}</bdi>
+            <bdi class="font-mono break-all text-xs">{{ closureReference(selected.id) }}</bdi>
           </DescriptionsItem>
           <DescriptionsItem :label="t('page.common.status')">
             <Tag :color="stateColor[selected.state]">
