@@ -17,6 +17,7 @@ import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { useCampusId } from './campus';
 import CampusPending from './CampusPending.vue';
+import DirectoryPolicySelect from './DirectoryPolicySelect.vue';
 import { buildDirectoryPolicy, directoryPolicyDraft, useDirectoryProjection } from './directoryProjectionApi';
 
 const { t } = useI18n();
@@ -57,6 +58,11 @@ function setDraft(value: ReturnType<typeof directoryPolicyDraft>) {
 function clearDraft() {
   receipt.value = undefined;
   setDraft(directoryPolicyDraft());
+}
+
+function reloadAfterDenial() {
+  clearDraft();
+  void status.reload();
 }
 
 watch([school, account], ([target, actor]) => {
@@ -139,7 +145,7 @@ async function apply(retry = false) {
               show-icon
             />
           </Card>
-          <Form layout="vertical" @submit.prevent="apply()">
+          <Form :key="`${account}:${school}`" layout="vertical" @submit.prevent="apply()">
             <Card :title="t('directoryProjection.visibility')" :bordered="false" size="small">
               <div class="grid gap-x-4 sm:grid-cols-2">
                 <FormItem :label="t('directoryProjection.cutoffYear')" html-for="directory-cutoff-year">
@@ -163,16 +169,41 @@ async function apply(retry = false) {
                 </FormItem>
               </div>
               <FormItem v-for="field in listFields" :key="field" :label="t(`directoryProjection.${field}`)" :html-for="`directory-${field}`">
-                <Select :id="`directory-${field}`" v-model:value="draft[field]" mode="tags" :disabled="locked" />
+                <DirectoryPolicySelect
+                  v-model:values="draft[field]"
+                  :input-id="`directory-${field}`"
+                  :label="t(`directoryProjection.${field}`)"
+                  :kind="field === 'excluded_course_names' ? 'course' : 'category'"
+                  :school="school"
+                  :disabled="locked"
+                  @denied="reloadAfterDenial"
+                />
               </FormItem>
             </Card>
             <Card class="mt-3" :title="t('directoryProjection.aliases')" :bordered="false" size="small">
               <div v-for="(alias, index) in draft.category_aliases" :key="index" class="grid gap-x-3 sm:grid-cols-2">
                 <FormItem :label="t('directoryProjection.aliasFrom')" :html-for="`directory-alias-from-${index}`">
-                  <Input :id="`directory-alias-from-${index}`" v-model:value="alias.from" :maxlength="256" :disabled="locked" />
+                  <DirectoryPolicySelect
+                    v-model:value="alias.from"
+                    :input-id="`directory-alias-from-${index}`"
+                    :label="t('directoryProjection.aliasFrom')"
+                    kind="category"
+                    :school="school"
+                    :disabled="locked"
+                    @denied="reloadAfterDenial"
+                  />
                 </FormItem>
                 <FormItem :label="t('directoryProjection.aliasTo')" :html-for="`directory-alias-to-${index}`">
-                  <Input :id="`directory-alias-to-${index}`" v-model:value="alias.to" :maxlength="256" :disabled="locked" />
+                  <DirectoryPolicySelect
+                    v-model:value="alias.to"
+                    :input-id="`directory-alias-to-${index}`"
+                    :label="t('directoryProjection.aliasTo')"
+                    kind="category"
+                    :school="school"
+                    :disabled="locked"
+                    editable
+                    @denied="reloadAfterDenial"
+                  />
                 </FormItem>
                 <div class="mb-4 flex flex-wrap items-center gap-2 sm:col-span-2">
                   <Checkbox v-model:checked="alias.retire_source" :disabled="locked">{{ t('directoryProjection.retireSource') }}</Checkbox>
@@ -189,17 +220,42 @@ async function apply(retry = false) {
               </Checkbox>
               <div v-if="draft.sports" class="mt-4">
                 <FormItem :label="t('directoryProjection.sportsCategory')" html-for="directory-sports-category">
-                  <Input id="directory-sports-category" v-model:value="draft.sports.category_name" :maxlength="256" :disabled="locked" />
+                  <DirectoryPolicySelect
+                    v-model:value="draft.sports.category_name"
+                    input-id="directory-sports-category"
+                    :label="t('directoryProjection.sportsCategory')"
+                    kind="category"
+                    :school="school"
+                    :disabled="locked"
+                    editable
+                    @denied="reloadAfterDenial"
+                  />
                 </FormItem>
                 <FormItem :label="t('directoryProjection.sportsCourses')" html-for="directory-sports-courses">
-                  <Select id="directory-sports-courses" v-model:value="draft.sports.course_names" mode="tags" :disabled="locked" />
+                  <DirectoryPolicySelect
+                    v-model:values="draft.sports.course_names"
+                    input-id="directory-sports-courses"
+                    :label="t('directoryProjection.sportsCourses')"
+                    kind="course"
+                    :school="school"
+                    :disabled="locked"
+                    @denied="reloadAfterDenial"
+                  />
                 </FormItem>
                 <div v-for="(project, index) in draft.sports.projects" :key="project.key" class="grid gap-x-3 sm:grid-cols-2">
                   <FormItem :label="t('directoryProjection.sportsProject')" :html-for="`directory-project-${index}`">
                     <Input :id="`directory-project-${index}`" v-model:value="project.name" :maxlength="256" :disabled="locked" />
                   </FormItem>
                   <FormItem :label="t('directoryProjection.sportsCodes')" :html-for="`directory-codes-${index}`">
-                    <Select :id="`directory-codes-${index}`" v-model:value="project.source_codes" mode="tags" :disabled="locked" />
+                    <DirectoryPolicySelect
+                      v-model:values="project.source_codes"
+                      :input-id="`directory-codes-${index}`"
+                      :label="t('directoryProjection.sportsCodes')"
+                      kind="class"
+                      :school="school"
+                      :disabled="locked"
+                      @denied="reloadAfterDenial"
+                    />
                   </FormItem>
                   <div class="mb-4 sm:col-span-2">
                     <Button size="small" :disabled="locked" @click="draft.sports.projects.splice(index, 1)">{{ t('directoryProjection.remove') }}</Button>
