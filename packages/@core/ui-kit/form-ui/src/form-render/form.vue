@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { GenericObject } from 'vee-validate';
-import type { ZodTypeAny } from 'zod';
 
 import type {
   FormCommonConfig,
@@ -9,7 +8,7 @@ import type {
   FormShape,
 } from '../types';
 
-import { computed } from 'vue';
+import { computed, toRaw } from 'vue';
 
 import { Form } from '@vben-core/shadcn-ui';
 import {
@@ -19,10 +18,12 @@ import {
   mergeWithArrayOverride,
 } from '@vben-core/shared/utils';
 
+import { ZodNullable, ZodOptional } from 'zod';
+
 import { provideFormRenderProps } from './context';
 import { useExpandable } from './expandable';
 import FormField from './form-field.vue';
-import { getBaseRules, getDefaultValueInZodStack } from './helper';
+import { getBaseRules, getRuleDefault } from './helper';
 
 interface Props extends FormRenderProps {}
 
@@ -59,21 +60,15 @@ const { isCalculated, keepFormItemIndex, wrapperRef } = useExpandable(props);
 const shapes = computed(() => {
   const resultShapes: FormShape[] = [];
   props.schema?.forEach((schema) => {
-    const { fieldName } = schema;
-    const rules = schema.rules as ZodTypeAny;
-
-    let typeName = '';
-    if (rules && !isString(rules)) {
-      typeName = rules._def.typeName;
-    }
-
-    const baseRules = getBaseRules(rules) as ZodTypeAny;
+    const { fieldName, rules: schemaRules } = schema;
+    const rules =
+      schemaRules && !isString(schemaRules) ? toRaw(schemaRules) : undefined;
 
     resultShapes.push({
-      default: getDefaultValueInZodStack(rules),
+      default: rules && getRuleDefault(rules),
       fieldName,
-      required: !['ZodNullable', 'ZodOptional'].includes(typeName),
-      rules: baseRules,
+      required: !(rules instanceof ZodNullable || rules instanceof ZodOptional),
+      rules: rules && getBaseRules(rules),
     });
   });
   return resultShapes;

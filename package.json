@@ -52,7 +52,7 @@
     "cspell": "catalog:",
     "happy-dom": "catalog:",
     "is-ci": "catalog:",
-    "lefthook": "2.2.2",
+    "lefthook": "2.2.4",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",

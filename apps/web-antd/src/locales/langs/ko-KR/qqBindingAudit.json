@@ -1,0 +1,17 @@
+{
+  "conflictTitle": "소유권 확인",
+  "reference": "조회 번호",
+  "inspectConflict": "번호로 조회",
+  "referenceHint": "사용자가 제공한 QQC 조회 번호를 입력하세요.",
+  "requester": "신청 계정",
+  "holder": "보유 계정",
+  "binding": "사용 중인 연결",
+  "revision": "충돌 당시 연결 리비전",
+  "holderChanged": "사용 중이던 연결이 변경되었습니다.",
+  "loginPresent": "Casdoor에 QQ 로그인 연결이 있습니다.",
+  "loginUnbound": "Casdoor에 QQ 로그인 연결이 없습니다.",
+  "loginUnavailable": "현재 Casdoor의 QQ 로그인 상태를 확인할 수 없습니다.",
+  "connectReleaseHint": "QQ Connect 연결을 해제하면 Casdoor의 QQ 로그인 연결도 해제됩니다.",
+  "reasonHint": "해제 사유는 한 줄로 {limit}자 이내로 입력하세요.",
+  "loginMismatch": "QQ Connect 연결과 Casdoor의 QQ 로그인 상태가 일치하지 않습니다."
+}

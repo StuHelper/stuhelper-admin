@@ -24,7 +24,7 @@
     "verificationGroup": "認証管理",
     "teacherVerification": "教員認証",
     "billingGroup": "会計",
-    "billingRefunds": "返金処理",
+    "billingRefunds": "返金と決済の照合",
     "billingAccounts": "アカウントの会計",
     "billingMemberships": "会員プラン",
     "billingConfig": "会計設定",
@@ -41,8 +41,11 @@
     "legalVariables": "法的文書の変数"
   },
   "common": {
+    "timeZoneInput": "{zone}の時刻で入力してください。",
+    "invalidWallTime": "{zone}に存在する時刻を選んでください。",
     "all": "すべて",
     "cancel": "キャンセル",
+    "close": "閉じる",
     "choose": "選択してください",
     "school": "学校",
     "compareNotice": "最新版を読み込みました。入力中の変更は保持されています。確認して再送信してください。",
@@ -202,6 +205,8 @@
     "home": "管理画面へ戻る"
   },
   "moderation": {
+    "policyPreview": "審査ルールを試す",
+    "policyPreviewBlocked": "このサンプルはルールでブロックされます。",
     "queueTitle": "審査キュー",
     "queueIntro": "許可された学校のレビュー、通報、投稿者の申請を処理します。",
     "contentTitle": "投稿管理",
@@ -239,6 +244,7 @@
     "decisionApplied": "決定を実行しました。",
     "decisionNote": "処理の説明：{reason}",
     "retryDelivery": "実行を再試行",
+    "deliveryStatusPending": "実行結果は確認待ちです。更新して再確認してください。",
     "objectHistory": "この投稿の処理履歴",
     "versions": "過去の版",
     "olderVersions": "さらに前の版を表示",
@@ -283,6 +289,7 @@
     "dimensionName": "項目名",
     "levelLabel": "レベル {level}",
     "kind": {
+      "resource": "学習資料",
       "course": "授業レビュー",
       "mentor": "指導教員へのコメント",
       "reply": "スレッドの返信"
@@ -302,6 +309,7 @@
       "appeal": "判断の再審査"
     },
     "taskState": {
+      "cancelled": "取り下げ済み",
       "waiting": "対応待ち",
       "decided": "決定の適用待ち",
       "applied": "対応済み",
@@ -539,6 +547,7 @@
     "reviewIntro": "初回アップロード、情報修正、新しいファイル版を審査します。審査中も公開版は利用できます。",
     "reviewDetail": "審査の詳細",
     "reviewActions": {
+      "reject": "公開を却下",
       "publish": "承認して公開",
       "hide": "安全のため非表示",
       "restore": "公開を再開",
@@ -595,6 +604,7 @@
     "revoke": "許可を取り消す",
     "revokeConfirm": "この許可を取り消しますか？他のアクセス根拠は影響を受けません。",
     "revoked": "取り消し済み",
+    "grantExpired": "有効期限切れ",
     "active": "有効",
     "categoriesTitle": "分類設定",
     "categoriesIntro": "分類とその項目が絞り込みとグループ化を決めます。安定IDは名称変更後も変わりません。",
@@ -661,6 +671,9 @@
     "hidePreview": "プレビューを閉じる",
     "previewTooLarge": "15 MB のプレビュー上限を超えているため、ダウンロードして確認してください。",
     "previewUnsupported": "この形式は埋め込みプレビュー非対応です。ダウンロードして確認してください。",
+    "previewFailed": "PDFをプレビューできませんでした。ダウンロードして確認してください。",
+    "previewPage": "全{total}ページ中{page}ページ",
+    "reviewVersionSuperseded": "審査した版は更新されました。審査結果を確認できます。",
     "rotateLeft": "左に回転",
     "rotateRight": "右に回転",
     "zoomIn": "拡大",
@@ -739,12 +752,10 @@
     "jobStates": {
       "pending": "処理待ち",
       "running": "処理中",
-      "manual": "管理者の対応待ち",
-      "done": "完了"
+      "failed": "失敗"
     },
     "attempts": "試行回数",
     "resultCode": "結果コード",
-    "retryJob": "元のタスクを再試行",
     "methods": {
       "real_name_identity_check": "学校の本人情報と照合",
       "school_sso": "学校アカウント認証",
@@ -1086,8 +1097,16 @@
       "suspend": "アプリをすぐに停止し、すべてのユーザー許可を取り消します。古いトークンは無効になります。"
     },
     "approvedScopes": "承認する情報",
-    "grantDays": "ユーザー許可の期間（日）",
-    "tokenMinutes": "アクセストークンの有効期間（分）",
+    "grantSeconds": "ユーザー許可の期間（秒）",
+    "tokenSeconds": "アクセストークンの有効期間（秒）",
+    "invalidPolicy": "許可期間は60〜{grantMax}秒、トークンの有効期間は許可期間内の60〜{tokenMax}秒、日次上限は1〜{quotaMax}に設定してください。",
+    "overdue": {
+      "title": "期限を過ぎた報告",
+      "intro": "削除または法令に基づく保持の報告期限を過ぎたアプリを確認します。",
+      "count": "期限を過ぎた通知数",
+      "oldest": "最も古い通知",
+      "empty": "報告期限を過ぎた通知はありません。"
+    },
     "dailyQuota": "1 日の照会上限",
     "noteRequired": "審査コメント（必須、開発者に表示）",
     "noteOptional": "審査コメント（任意、開発者に表示）",
@@ -1121,27 +1140,31 @@
   },
   "qqBinding": {
     "title": "QQ 連携の管理",
-    "intro": "アカウントごとに 3 項目の QQ 連携状態を確認し、必要に応じて 1 項目を解除します。照会は監査記録に残ります。",
+    "intro": "QQ 互聯と QQ 番号の連携を確認し、申請を審査した管理者が解除できます。",
     "owner": "アカウントキー",
     "ownerHint": "サーバーのアカウントキー（発行者とユーザー ID を符号化したもの）を入力します。",
     "lookup": "照会",
     "result": "連携状態",
-    "complete": "3 項目すべて連携済みです。",
+    "complete": "両方の連携が完了しています。",
     "incomplete": "QQ 連携は未完了です。",
     "number": "連携済み QQ 番号（マスク）：{number}",
     "bound": "連携済み",
     "unbound": "未連携",
     "release": "解除",
-    "releaseTitle": "{part}を解除",
-    "releaseHint": "解除するとこのアカウントの QQ 連携はすぐに未完了になり、他の 2 項目は残ります。ユーザーは再度連携できます。",
-    "reason": "解除の理由",
+    "releaseTitle": "{part}の連携を解除",
+    "releaseHint": "QQ 互聯を解除すると、このアカウントへの QQ ログインも解除されます。",
+    "reason": "解除理由",
     "confirmRelease": "解除を確定",
-    "released": "{part}を解除しました。",
+    "released": "{part}の連携を解除しました。",
     "parts": {
-      "onebot": "OneBot ボット",
-      "connect": "QQ ログイン連携",
-      "official": "QQ 公式ボット"
-    }
+      "onebot": "QQ 番号",
+      "connect": "QQ ログイン連携"
+    },
+    "numberMode": "QQ 番号の連携方法",
+    "modeCode": "個別メッセージの確認コード",
+    "modeManual": "QQ 番号を手入力",
+    "saveMode": "連携方法を保存",
+    "modeSaved": "連携方法を保存しました。"
   },
   "teacherVerification": {
     "title": "教員認証",
@@ -1215,7 +1238,7 @@
       "refunded": "返金済み"
     },
     "refunds": {
-      "title": "返金処理",
+      "title": "返金と決済の照合",
       "intro": "チャージの返金申請を審査します。承認すると元の支払い方法で返金するか、手動送金に回します。手動送金後は実際の結果を記録してください。",
       "empty": "この状態の返金はありません。",
       "handle": "処理",
@@ -1299,6 +1322,10 @@
       },
       "refundCommerce": "返金",
       "commerceRefunded": "返金が完了しました。この注文で得たアクセス権または会員期間は取り消されました。",
+      "revokeMembershipGrant": "無料付与を取り消す",
+      "membershipGrantRevocationSummary": "この注文の残りの会員期間が終了します。以降の期間は長さを変えずに前倒しされます。",
+      "confirmGrantRevocation": "付与の取り消しを確定",
+      "membershipGrantRevoked": "会員資格の無料付与を取り消しました。",
       "unlockRefundSummary": "資料のロック解除は全額返金します：{amount}。返金後、利用者はこの購入で得たアクセス権を失います。",
       "membershipRefundSummary": "元の価格 {amount}。返金するとこの注文の残りの会員期間が終了し、以降の期間が前倒しされます。",
       "refundPoints": "返金するポイント",
@@ -1362,7 +1389,22 @@
       "evidenceHint": "問い合わせ番号や明細番号など追跡できる番号を入力します。決済データは貼り付けないでください。",
       "submit": "送信",
       "open": "確認処理",
-      "title": "支払い結果の確認"
+      "title": "支払い結果の確認",
+        "late": {
+          "queue": "遅延した決済通知",
+          "title": "遅延した決済通知の照合",
+          "intro": "決済事業者の取引記録を確認してください。決済を確定すると帳簿に反映されます。決済事業者による資金移動の取り消しが完了した場合は、その結果を記録できます。",
+          "empty": "照合待ちの決済通知はありません。",
+          "originalState": "元の注文ステータス",
+          "reportedAt": "決済事業者の成功通知の受信日時",
+          "reportedAmount": "決済事業者が確認した金額",
+          "channelReference": "決済事業者の取引番号",
+          "confirm_late_settled": "決済結果を確定して帳簿に反映する",
+          "confirm_late_returned": "決済事業者による取り消しの完了を記録する",
+          "submit": "照合結果を送信",
+          "settled": "確認済みの結果を帳簿に反映しました。",
+          "returned": "決済事業者による取り消しを記録しました。"
+        }
     },
     "memberships": {
       "title": "会員プラン",
@@ -1411,8 +1453,8 @@
     "title": "ロールと権限",
     "intro": "管理者に学校・グループ・業務範囲付きのロールを付与します。プラットフォーム管理者はすべての権限を自動的に持ち、ほかの管理者は付与された権限だけを持ちます。付与と取り消しには理由が必要で、記録に残ります。",
     "administrator": "管理者の権限",
-    "subject": "管理者 ID",
-    "subjectHint": "ID サービスでの管理者のユーザー ID（subject）を入力します。",
+    "subject": "アカウントキー",
+    "subjectHint": "完全なアカウントキー、または発行者とアカウント ID を {separator} で区切って入力します。",
     "platformAdmin": "このアカウントはプラットフォーム管理者で、すべての権限と範囲を持っています。ロールの付与は不要です。",
     "noGrants": "この管理者に付与されたロールはありません。",
     "role": "ロール",
@@ -1440,7 +1482,15 @@
     "capabilities": "権限",
     "capabilitiesHint": "権限 ID を入力して Enter を押します（例：billing.manage）。",
     "createRole": "ロールを作成する",
-    "created": "ロールを作成しました。"
+    "created": "ロールを作成しました。",
+    "roleTemplate": {
+      "platform": "プラットフォーム管理",
+      "school": "教育機関の管理",
+      "moderation": "コンテンツの審査",
+      "resources": "資料管理",
+      "groups": "グループ管理",
+      "finance": "会計管理"
+    }
   },
   "audit": {
     "title": "操作記録",
@@ -1472,7 +1522,10 @@
       "success": "成功",
       "denied": "拒否",
       "failed": "失敗",
-      "unknown": "不明"
+      "unknown": "不明",
+      "invalid_request": "無効なリクエスト",
+      "unauthenticated": "ログインが必要",
+      "unavailable": "利用不可"
     }
   },
   "lookup": {
@@ -1510,7 +1563,6 @@
       "refund_payee": "返金受取人"
     },
     "purpose": "照会目的",
-    "purposeHint": "チケットや申し立ての番号など、情報が必要な理由を記入してください。目的は照会記録に保存されます。",
     "submit": "照会",
     "incomplete": "次の業務はまだ照会に接続されていないため、結果は不完全です：{domains}",
     "empty": "閲覧可能な該当記録はありません。",
@@ -1520,7 +1572,6 @@
     "changedAt": "{time} に変更",
     "masked": "マスク済み",
     "any": "すべて",
-    "auditPurposeHint": "照会記録を確認する理由を記入してください。確認操作も記録されます。",
     "auditEmpty": "該当する照会記録はありません。",
     "auditActor": "操作者",
     "auditCount": "{count} 件を返却",
@@ -1538,7 +1589,33 @@
     "batch": "一括プレビュー",
     "leads": "1 行に 1 件、最大 20 件、各 256 文字まで",
     "partialBatch": "表示上限に達しました。検索範囲を絞ってください。",
-    "atLeast": "{count} 以上"
+    "atLeast": "{count} 以上",
+    "kindUnavailable": "この環境または範囲では一部の検索キーを使用できません。",
+    "ticket": "案件番号",
+    "ticketHint": "割り当てられた案件番号を使います。例 OPS-1234。",
+    "channel": "通信経路",
+    "purposes": {
+      "support": "利用者サポート",
+      "moderation": "コンテンツの審査",
+      "investigation": "調査対応",
+      "compliance": "コンプライアンス",
+      "batch_preview": "一括プレビュー"
+    },
+    "auditActions": {
+      "query": "情報検索",
+      "query_rejected": "検索を拒否",
+      "audit_query": "監査ログの閲覧",
+      "audit_rejected": "監査ログの閲覧を拒否",
+      "provider_query": "提供元の検索",
+      "batch_preview": "一括で下見",
+      "unknown": "不明な操作"
+    },
+    "auditChannels": {
+      "admin": "管理画面",
+      "bot_private": "ボットの個別チャット",
+      "bot_group": "ボットのグループチャット",
+      "unknown": "不明な通信経路"
+    }
   },
   "timetable": {
     "title": "時限設定",
@@ -1649,6 +1726,9 @@
       "ai_execute": "提案を実行"
     },
     "commandHints": {
+      "unexempt": "免除を取り消し、現在の要件に照らして参加資格を再確認します。",
+      "cancel_action": "実行待ちの操作を取り消します。",
+      "retry_action": "失敗が確定した操作を再実行するよう予約します。",
       "recheck": "現在の認証と連携状態で参加資格を再判定します。",
       "extend": "現在の期限を延長します。理由が必要です。",
       "exempt": "このメンバーに資格要件を求めなくなります。理由が必要です。",
@@ -1755,7 +1835,8 @@
         "name": "グループ名を入力してください。",
         "grace": "猶予期間は 1 時間以上にしてください。",
         "password": "パスワード参加にはパスワードが必要です。"
-      }
+      },
+      "requireQqConnect": "QQ Connect の連携を必須にする"
     },
     "backToGroup": "グループ詳細へ戻る"
   },
@@ -1812,9 +1893,16 @@
     "subject": "ユーザー subject（固定アカウント ID）",
     "confirm": "対象アカウントを確認しました。このユーザーのローカルセッションをすべて取り消します。",
     "force": "ユーザーをログアウト",
-    "revoked": "このユーザーのローカルセッションをすべて取り消しました。"
+    "revoked": "このユーザーのローカルセッションをすべて取り消しました。",
+    "currentPolicy": "サーバーに保存されている現在のポリシー"
   },
   "feedback": {
+    "assigneeId": "担当者ID",
+    "suspiciousFilter": "不審判定",
+    "notSuspicious": "不審ではない",
+    "claim": "このチケットを担当する",
+    "unassign": "担当を解除",
+    "relatedTaskId": "関連する審査タスクID",
     "title": "フィードバック",
     "description": "{address} 宛てのメールを管理します。対応完了後の資料は12か月保存します。",
     "loading": "読み込み中…",
@@ -1855,7 +1943,7 @@
   },
   "teacherSites": {
     "title": "教員ページの更新",
-    "intro": "北航の教員個人ページから教員名簿を読み取り、授業記録とあわせて教員一覧に表示する教員を決めます。増分更新は毎月自動で行われ、全件更新はここからのみ開始できます。",
+    "intro": "教員の公式ページと授業記録を、教員一覧の表示情報や手動照合に使用します。",
     "marks": "教員マーク",
     "eligible": "表示する教員",
     "teaching": "授業記録あり",
@@ -1866,7 +1954,7 @@
     "runFull": "全件更新",
     "fullConfirm": "全件更新はすべての個人ページを取り直すため時間がかかります。開始しますか？",
     "alreadyRunning": "更新が実行中です。終了までお待ちください。",
-    "schedule": "自動更新：毎月 1 回の増分更新。名簿全体を読み、変更されたページだけを取り直します。",
+    "schedule": "月次の差分更新を予定しています。有効化は運用担当が管理します。",
     "mode": "種類",
     "requestedAt": "開始",
     "finishedAt": "終了",
@@ -1876,7 +1964,7 @@
     "sites": "個人ページ数",
     "failure": "失敗の理由",
     "noRun": "まだ更新は実行されていません。",
-    "unmatched": "一致しなかった個人ページ",
+    "unmatched": "今回の収集で自動照合できなかったページ",
     "name": "ページ上の氏名",
     "unit": "ページ上の所属",
     "reason": "理由",
@@ -1952,14 +2040,14 @@
       "assets": "資産確認とポイント消去",
       "sessions": "ローカルセッション失効",
       "authorizations": "認可および連携の解除",
-      "content": "公開コンテンツの非関連化とブックマーク削除"
+      "content": "コンテンツとの関連付けを解除し、個人データを削除"
     },
     "blockers": {
       "assets_unavailable": "会計資産サービスが利用不可",
       "assets_pending": "残高・返金・未確定決済が未完了",
       "sessions_unavailable": "セッションサービスが利用不可",
       "authorizations_unavailable": "認可または連携サービスが利用不可",
-      "content_unavailable": "コンテンツまたはお気に入りサービスが利用不可",
+      "content_unavailable": "アカウント削除時のデータ処理サービスを利用できません",
       "storage_draining": "ストレージの複製を移行しています。",
       "background_processing": "バックグラウンド処理中です。"
     },
@@ -1972,7 +2060,9 @@
       "reviews": "講義評価",
       "resources": "学習資料",
       "favorites": "お気に入り",
-      "qq-binding": "QQ連携"
+      "qq-binding": "QQ連携",
+      "legal": "法的文書",
+      "notifications": "通知"
     },
     "pointsPolicies": {
       "forfeit_all_points_and_pending_deductions": "最終閉鎖時にすべてのポイントと未精算控除を消去し、現金やIvoryへの換算は行いません"
@@ -1983,6 +2073,9 @@
       "refund_in_progress": "返金処理中",
       "payment_pending_reconciliation": "決済結果の照合待ち"
     }
+  },
+  "closureAudit": {
+    "title": "アカウント削除の監査"
   },
   "accountJump": {
     "copyAccount": "アカウント識別子をコピー",
@@ -1995,6 +2088,10 @@
     "recentIssuerHint": "このセッションで直近に照会した発行者を自動入力しています。"
   },
   "admissions": {
+    "currentRevision": "現在のリビジョン {value}",
+    "compareDraft": "下書きは保持されています。保存する前に、現在のルールと比較してください。",
+    "keepDraftRevision": "下書きを保持して確認",
+    "replaceDraft": "下書きを現在の版で置き換える",
     "title": "提供ストレージの保存許可",
     "help": "通常の提供先には公開資料を保存できます。インスタンスを指定したルールが優先され、許可を絞ると対象外の複製が修復されます。",
     "rules": "保存許可ルール",
@@ -2252,7 +2349,7 @@
       "changedVariablesHint": "公開済みの本文には、公開時に保存した変数の値が使われます。",
       "publish": "公開",
       "publishTitle": "版 {version} を公開しますか？",
-      "publishHint": "発効日は北京時間の {date} です。公開すると、この版の本文と変数の値が保存されます。",
+      "publishHint": "発効日は {date}（北京時間）です。公開すると、プレビューに表示される8言語の本文と変数の値が保存されます。",
       "confirmPublish": "公開を確定",
       "publishedNotice": "公開しました。",
       "archive": "アーカイブ",

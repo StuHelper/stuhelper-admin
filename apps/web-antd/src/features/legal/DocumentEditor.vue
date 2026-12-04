@@ -58,8 +58,8 @@ const conflictPending = ref(false);
 const compared = ref(false);
 const missing = ref(false);
 const invalidFields = ref(false);
-const checkingPublication = ref(false);
 const publicationChanged = ref(false);
+const publicationLocale = ref<DocumentLocale>(defaultDocumentLocale);
 const writeIssues = shallowRef<ValidationIssue[]>([]);
 const previewIssues = shallowRef<ValidationIssue[]>([]);
 const success = ref('');
@@ -82,8 +82,18 @@ const preview = useAsync(async (signal) => {
   const server = stored.value;
   if (!server) throw new ApiError('invalid_input');
   try {
-    const body = dialog.value === 'preview' && canEdit.value ? content() : undefined;
+    const body = canEdit.value ? content() : undefined;
     return await api.previewVersion(server.slug, server.version, body, signal, server.locale);
+  } catch (error) {
+    if (!signal.aborted) previewIssues.value = validationIssues(error);
+    throw error;
+  }
+}, { onDenied: deny });
+const publication = useAsync(async (signal) => {
+  const server = stored.value;
+  if (!server) throw new ApiError('invalid_input');
+  try {
+    return await api.previewPublication(server.slug, server.version, signal);
   } catch (error) {
     if (!signal.aborted) previewIssues.value = validationIssues(error);
     throw error;
@@ -104,7 +114,10 @@ const dirty = computed(() => {
   );
 });
 const locked = computed(() => write.busy.value || write.uncertain.value);
-const busy = computed(() => locked.value || checkingPublication.value || detail.status.value === 'loading');
+const busy = computed(() => locked.value || detail.status.value === 'loading');
+const previewLoad = computed(() => dialog.value === 'publish' ? publication : preview);
+const localizedPublication = computed(() => publication.data.value?.locales.find(item => item.locale === publicationLocale.value));
+const dialogPreview = computed(() => dialog.value === 'publish' ? localizedPublication.value : preview.data.value);
 const languageNames = computed(() => new Intl.DisplayNames([interfaceLocale.value], { type: 'language' }));
 const missingLanguages = computed(() => documentLocales.filter(locale => !stored.value?.available_locales.includes(locale)));
 const canonicalLanguage = computed(() => language.value === defaultDocumentLocale);
@@ -277,6 +290,13 @@ async function applyOutcome(result: undefined | WriteResult) {
         : t('page.common.saved'));
     return;
   }
+  if (write.error.value === 'publication_preview_changed' && stored.value?.status === 'draft') {
+    write.dismiss();
+    dialog.value = 'publish';
+    publicationChanged.value = true;
+    await loadPreview();
+    return;
+  }
   if (target.value && ['conflict', 'invalid_status', 'not_found'].includes(write.error.value)) {
     conflictPending.value = true;
     await loadVersion(true);
@@ -326,12 +346,13 @@ function showDialog(kind: Dialog) {
   }
   dialog.value = kind;
   requireReread.value = false;
+  publicationLocale.value = language.value;
   if (kind === 'preview' || kind === 'publish') void loadPreview();
 }
 
 function loadPreview() {
   previewIssues.value = [];
-  return preview.reload();
+  return previewLoad.value.reload();
 }
 
 function cancelDialog() {
@@ -339,46 +360,35 @@ function cancelDialog() {
   dialog.value = undefined;
   previewIssues.value = [];
   preview.clear();
-}
-
-function dismissDialog() {
-  if (!checkingPublication.value) cancelDialog();
-}
-
-async function verifyPublicationPreview() {
-  const digest = preview.data.value?.digest;
-  if (!digest) return false;
-  checkingPublication.value = true;
-  try {
-    await loadPreview();
-    const renewed = preview.data.value;
-    if (!active || !renewed || dialog.value !== 'publish') return false;
-    publicationChanged.value = renewed.digest !== digest;
-    return !publicationChanged.value;
-  } finally {
-    checkingPublication.value = false;
-  }
+  publication.clear();
 }
 
 async function confirmWrite() {
   const server = stored.value;
   const kind = dialog.value;
   if (busy.value || conflictPending.value || !server || !kind || kind === 'preview') return;
-  if (kind === 'publish' && (dirty.value || preview.status.value !== 'ready' || !(await verifyPublicationPreview()))) return;
-  const reread = requireReread.value;
+  const snapshot = publication.data.value;
+  if (kind === 'publish' && (dirty.value || !snapshot || !localizedPublication.value)) return;
   cancelDialog();
   success.value = '';
   writeIssues.value = [];
+  const { slug: keySlug, version: keyVersion } = server;
+  if (kind === 'publish' && snapshot) {
+    const body = { publication_digest: snapshot.publication_digest, require_reread: requireReread.value };
+    const result = await write.run(kind, body, (value, key) =>
+      observeWrite(api.publishVersion(keySlug, keyVersion, snapshot.revision, value, key)
+        .then((document) => ({ kind, document }))),
+    );
+    await applyOutcome(result);
+    return;
+  }
   const result = await write.run(kind, server.revision, async (revision, key) => {
-    const { slug: keySlug, version: keyVersion } = server;
     if (kind === 'delete') {
       return observeWrite(api.deleteDraft(keySlug, keyVersion, revision, key)
         .then(() => ({ kind })));
     }
-    const request = kind === 'publish'
-      ? api.publishVersion(keySlug, keyVersion, revision, key, reread)
-      : api.archiveVersion(keySlug, keyVersion, revision, key);
-    return observeWrite(request.then((document) => ({ kind, document })));
+    return observeWrite(api.archiveVersion(keySlug, keyVersion, revision, key)
+      .then((document) => ({ kind: 'archive' as const, document })));
   });
   await applyOutcome(result);
 }
@@ -572,19 +582,16 @@ const writeError = computed(() => {
       :open="!!dialog"
       :title="dialogTitle"
       :width="800"
-      :closable="!checkingPublication"
-      :keyboard="!checkingPublication"
       :mask-closable="false"
-      @cancel="dismissDialog"
+      @cancel="cancelDialog"
     >
       <template v-if="dialog === 'preview' || dialog === 'publish'">
-        <p v-if="dialog === 'publish' && stored?.effective_date" class="mb-4">
-          {{ caption('publishHint', { date: format.calendarDate(stored.effective_date) }) }}
+        <p v-if="dialog === 'publish' && publication.data.value" class="mb-4">
+          {{ caption('publishHint', { date: format.calendarDate(publication.data.value.effective_date) }) }}
         </p>
         <Checkbox
           v-if="dialog === 'publish' && stored?.kind === 'help'"
           v-model:checked="requireReread"
-          :disabled="checkingPublication"
           class="mb-4"
         >
           {{ t('siteDocuments.requireReread') }}
@@ -598,24 +605,31 @@ const writeError = computed(() => {
           :message="caption('publicationChanged')"
         />
         <DocumentValidation v-if="previewIssues.length > 0" :issues="previewIssues" />
-        <LoadState v-else :status="preview.status.value" :error="preview.error.value" @retry="loadPreview">
-          <DocumentPreview v-if="preview.data.value" :html="preview.data.value.html" :digest="preview.data.value.digest" :locale="preview.data.value.locale" />
+        <LoadState v-else :status="previewLoad.status.value" :error="previewLoad.error.value" @retry="loadPreview">
+          <div v-if="dialog === 'publish' && publication.data.value" class="mb-3 flex flex-wrap items-center gap-2">
+            <label for="legal-publication-locale">{{ t('siteDocuments.language') }}</label>
+            <select id="legal-publication-locale" v-model="publicationLocale" class="ant-input max-w-full sm:w-72">
+              <option v-for="locale in documentLocales" :key="locale" :value="locale">
+                {{ languageNames.of(locale) }}
+              </option>
+            </select>
+          </div>
+          <DocumentPreview v-if="dialogPreview" :html="dialogPreview.html" :digest="dialogPreview.digest" :locale="dialogPreview.locale" />
         </LoadState>
       </template>
       <p v-else-if="dialog">{{ caption(`${dialog}Hint`) }}</p>
       <template #footer>
         <div class="flex flex-wrap justify-end gap-2">
-          <Button :disabled="checkingPublication" @click="dismissDialog">{{ t('page.common.cancel') }}</Button>
+          <Button @click="cancelDialog">{{ t('page.common.cancel') }}</Button>
           <Button
             v-if="dialog && dialog !== 'preview'"
             type="primary"
             :danger="dialog === 'archive' || dialog === 'delete'"
-            :disabled="dialog === 'publish' && preview.status.value !== 'ready'"
-            :loading="checkingPublication"
+            :disabled="dialog === 'publish' && !localizedPublication"
             @click="confirmWrite"
           >
-{{ dialog === 'publish' ? caption('confirmPublish') : t('page.common.confirm') }}
-</Button>
+            {{ dialog === 'publish' ? caption('confirmPublish') : t('page.common.confirm') }}
+          </Button>
         </div>
       </template>
     </Modal>

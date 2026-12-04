@@ -32,8 +32,19 @@ test('lookup jumps to billing in memory without URL query params and remembers t
 }, info) => {
   const all = catalogue(info);
   const accountReads = [];
-  await page.route('**/api/v1/information-query/**', (route) =>
-    route.fulfill({
+  await page.route('**/api/v1/information-query/**', (route) => {
+    if (new URL(route.request().url()).pathname.endsWith('/capabilities')) {
+      return route.fulfill({ json: {
+        scope: route.request().postDataJSON().scope,
+        allowed_domains: ['profiles'],
+        available_domains: ['profiles'],
+        allowed_fields_by_domain: { profiles: ['identity'] },
+        available_kinds: ['name'],
+        audit_readable: false,
+        bot_enabled: false,
+      } });
+    }
+    return route.fulfill({
       json: {
         groups: [
           {
@@ -59,8 +70,8 @@ test('lookup jumps to billing in memory without URL query params and remembers t
         next_cursor: '',
         unavailable_domains: [],
       },
-    }),
-  );
+    });
+  });
   await page.route('**/api/v1/billing/admin/accounts**', (route) => {
     accountReads.push(new URL(route.request().url()).search);
     return route.fulfill({
@@ -85,7 +96,9 @@ test('lookup jumps to billing in memory without URL query params and remembers t
 
   await page.goto(`${base}/system/lookup?lang=${info.project.metadata.locale}`);
   await page.getByLabel(all.lookup.value, { exact: true }).fill('张三');
-  await page.getByLabel(all.lookup.purpose, { exact: true }).fill('Ticket 301');
+  await page.locator('.ant-form-item').filter({ has: page.locator('#lookup-purpose') }).locator('.ant-select-selector').click();
+  await page.locator('.ant-select-dropdown:visible').getByTitle(all.lookup.purposes.support, { exact: true }).click();
+  await page.locator('#lookup-ticket').fill('OPS-301');
   await page.getByRole('button', { name: all.lookup.submit, exact: true }).click();
 
   await page

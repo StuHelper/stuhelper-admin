@@ -26,7 +26,8 @@ const { t } = useI18n();
 const format = useFormat();
 const http = useHttp();
 const session = useSession();
-const allowed = computed(() => session.session.value?.event_retry_operator === true);
+const allowed = computed(() => session.session.value?.event_retry_reader === true);
+const canRetry = computed(() => session.session.value?.event_retry_operator === true);
 const validate = schemaOf<Page>(contract.components.schemas, 'ManualDeliveryPage');
 const sources = contract.components.schemas.ManualRetryRequest.properties.source.enum;
 const source = ref<Retry['source']>('reviews');
@@ -37,9 +38,9 @@ const deliveries = usePaged<Delivery>(async (cursor, signal) => {
     query: { source: source.value, after: cursor || undefined }, signal,
   });
   return { items: result.items, next: result.next_cursor ?? '' };
-});
+}, { onDenied: () => void session.reload() });
 const write = useMutation();
-const locked = computed(() => write.busy.value || write.uncertain.value);
+const locked = computed(() => canRetry.value && (write.busy.value || write.uncertain.value));
 useLeaveGuard(() => locked.value ? t('page.common.leaveUncertain') : '');
 
 watch([allowed, source], ([access]) => {
@@ -47,21 +48,26 @@ watch([allowed, source], ([access]) => {
   write.dismiss();
   if (access) void deliveries.reload();
   else deliveries.clear();
-}, { immediate: true });
+}, { immediate: true, flush: 'sync' });
+watch(canRetry, (access) => {
+  if (!access) queued.value = false;
+}, { flush: 'sync' });
 
 async function settled(result: unknown) {
-  if (result === true) {
-    queued.value = true;
+  if (result === true && allowed.value) {
+    queued.value = canRetry.value;
     await deliveries.reload();
   } else if (write.error.value === 'forbidden' || write.error.value === 'unauthenticated') {
-    deliveries.clear();
     await session.reload();
   }
+}
+async function retryOriginal() {
+  if (canRetry.value) await settled(await write.retry());
 }
 
 async function retry(id: string) {
   const item = deliveries.items.value.find((delivery) => delivery.id === id);
-  if (!item || locked.value || !allowed.value) return;
+  if (!item || locked.value || !allowed.value || !canRetry.value) return;
   queued.value = false;
   const request: Retry = { source: source.value, id: item.id, first_failure: item.first_failure };
   const result = await write.run(JSON.stringify(request), request, async (body, key) => {
@@ -76,7 +82,7 @@ const columns = computed(() => [
   { key: 'first', title: t('page.eventRetries.firstFailure') },
   { key: 'attempts', title: t('page.eventRetries.attempts') },
   { key: 'code', dataIndex: 'last_error_code', title: t('page.eventRetries.code') },
-  { key: 'action', title: t('page.common.operation') },
+  ...(canRetry.value ? [{ key: 'action', title: t('page.common.operation') }] : []),
 ]);
 </script>
 
@@ -96,9 +102,10 @@ const columns = computed(() => [
       </Space>
       <MutationAlert
         :busy="write.busy.value"
+        v-if="canRetry"
         :uncertain="write.uncertain.value"
         :error="write.error.value"
-        :success="queued ? t('page.eventRetries.queued') : ''" @retry="async () => settled(await write.retry())"
+        :success="queued ? t('page.eventRetries.queued') : ''" @retry="retryOriginal"
       />
       <LoadState
         :status="deliveries.status.value"
@@ -110,7 +117,7 @@ const columns = computed(() => [
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'first'">{{ format.dateTime(record.first_failure) }}</template>
             <template v-else-if="column.key === 'attempts'">{{ format.number(record.attempts) }}</template>
-            <Button v-else-if="column.key === 'action'" :disabled="locked" @click="retry(record.id)">
+            <Button v-else-if="column.key === 'action' && canRetry" :disabled="locked" @click="retry(record.id)">
               {{ t('page.common.retry') }}
             </Button>
           </template>

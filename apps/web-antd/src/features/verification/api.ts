@@ -1,8 +1,8 @@
 import type { components } from '#/api/verification.gen'
 
 import verificationSchemas from '#/api/verification.schemas.json'
-import { ApiError, isUncertain } from '#/shared/api/errors'
-import { type Http, readLimited, saveBlob, segment } from '#/shared/api/http'
+import { ApiError, errorCode, isUncertain } from '#/shared/api/errors'
+import { type Http, saveBlob, segment } from '#/shared/api/http'
 import { validates } from '#/shared/api/schema'
 import { useHttp } from '#/shared/session'
 
@@ -90,7 +90,7 @@ const checks: Record<Entity, (v: Record<string, unknown>) => boolean> = {
     && (v.history_consent_required === undefined || typeof v.history_consent_required === 'boolean'),
   SchoolDataRecheckReceipt: (v) => count(v.scheduled),
   Operation: (v) => text(v.id) && oneOf(v.state, ['processing', 'completed', 'failed']) && text(v.code) && instant(v.expires_at),
-  Job: (v) => text(v.id) && text(v.school_id) && oneOf(v.kind, ['mail', 'event']) && oneOf(v.state, ['pending', 'running', 'manual', 'done']) && count(v.attempts) && text(v.code),
+  Job: (v) => text(v.id) && text(v.school_id) && oneOf(v.kind, ['mail', 'event']) && oneOf(v.state, ['pending', 'running', 'failed']) && count(v.attempts) && text(v.code),
   TeacherForm: (v) => sized(v.name, 0, 100) && sized(v.organization, 0, 100) && (v.gender === undefined || sized(v.gender, 0, 32)) && sized(v.email, 0, 254) && sized(v.material_type, 0, 64) && strings(v.material_ids) && v.material_ids.length <= 5 && disclosures(v.disclosures) && count(v.revision),
   TeacherCredential: (v) => text(v.id) && text(v.school_id) && strings(v.teacher_ids) && oneOf(v.state, ['active', 'revoked', 'expired']) && count(v.revision) && instant(v.verified_at) && optionalInstant(v.expires_at) && text(v.source) && text(v.note) && disclosures(v.disclosures),
   ManualInput: (v) => text(v.student_id) && text(v.name) && text(v.department) && text(v.email) && text(v.material_type) && strings(v.material_ids) && count(v.revision),
@@ -131,16 +131,16 @@ export class VerificationApi {
     return true
   }
 
-  async downloadMaterial(applicationId: string, id: string, size?: number) {
+  async downloadMaterial(applicationId: string, id: string, size?: number, signal?: AbortSignal) {
     if (size === undefined) {
-      const page = await this.list('Material', `/api/v1/verification/applications/${segment(applicationId)}/materials`, { limit: 100 })
+      const page = await this.list('Material', `/api/v1/verification/applications/${segment(applicationId)}/materials`, { limit: 100, signal })
       const material = page.items.find((item) => item.id === id && item.application_id === applicationId)
       if (!material) throw new ApiError('not_found')
       size = material.size
     }
-    const blob = await this.material(id, undefined, size)
+    const blob = await this.material(id, signal, size)
     const extension = blob.type === 'application/pdf' ? 'pdf' : (blob.type === 'image/png' ? 'png' : 'jpg')
-    saveBlob(blob, `${id}.${extension}`)
+    if (!signal?.aborted) saveBlob(blob, `${id}.${extension}`)
   }
 
   async get<K extends Entity>(kind: K, path: string, signal?: AbortSignal): Promise<Schemas[K]> {
@@ -182,17 +182,24 @@ export class VerificationApi {
     }
     try {
       for (let attempt = 0; attempt < 12; attempt++) {
-        const response = await this.http.send(path, { method, body: input, key, signal, timeout: 25_000 })
-        const value = await this.body(response)
-        if (response.status !== 202) {
-          const result = parseEntity(kind, value)
+        const receipt = await this.http.json(path, (value, _headers, status) => {
+          if (status !== 202) return { state: 'complete', value: parseEntity(kind, value) } as const
+          if (!object(value) || !text(value.operation_id) || !operationId.test(value.operation_id)) throw new ApiError('incompatible')
+          return { state: 'pending', id: value.operation_id } as const
+        }, { method, body: input, key, signal, timeout: 25_000, maxJsonBytes: 1 << 20 })
+        if (receipt.state === 'complete') {
           this.keys.delete(print)
-          return result
+          return receipt.value
         }
-        // 202: the provider is still working; ask for the operation and send the same request again.
-        if (!object(value) || !text(value.operation_id) || !operationId.test(value.operation_id)) throw new ApiError('incompatible', true)
+        // After acceptance, a failed read leaves the original write's outcome unknown.
         await new Promise((resolve) => setTimeout(resolve, 250))
-        const operation = await this.get('Operation', `/api/v1/verification/operations/${value.operation_id}`, signal)
+        const operation = await this.get('Operation', `/api/v1/verification/operations/${receipt.id}`, signal)
+          .catch((error: unknown) => {
+            if (error instanceof ApiError) {
+              throw new ApiError(error.code, true, error.status, receipt.id, error.detail, error.retryAfter)
+            }
+            throw new ApiError(errorCode(error), true, undefined, receipt.id)
+          })
         if (operation.state === 'failed') throw new ApiError(operation.code || 'unavailable')
         if (signal?.aborted) throw new ApiError('cancelled', true)
       }
@@ -200,14 +207,6 @@ export class VerificationApi {
     } catch (error) {
       if (!isUncertain(error)) this.keys.delete(print)
       throw error
-    }
-  }
-
-  private async body(response: Response) {
-    try {
-      return JSON.parse(new TextDecoder().decode(await readLimited(response, 1 << 20))) as unknown
-    } catch {
-      throw new ApiError('incompatible', true, response.status)
     }
   }
 }

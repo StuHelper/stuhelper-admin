@@ -24,7 +24,7 @@
     "verificationGroup": "Verificaciones",
     "teacherVerification": "Verificación docente",
     "billingGroup": "Facturación",
-    "billingRefunds": "Reembolsos",
+    "billingRefunds": "Reembolsos y revisión de pagos",
     "billingAccounts": "Facturación por cuenta",
     "billingMemberships": "Planes de membresía",
     "billingConfig": "Ajustes de facturación",
@@ -41,8 +41,11 @@
     "legalVariables": "Variables de documentos legales"
   },
   "common": {
+    "timeZoneInput": "Introduce la hora de {zone}.",
+    "invalidWallTime": "Elige una hora que exista en {zone}.",
     "all": "Todos",
     "cancel": "Cancelar",
+    "close": "Cerrar",
     "choose": "Elegir",
     "school": "Universidad",
     "compareNotice": "Se cargó la última versión y se conservaron tus cambios. Compara antes de volver a enviar.",
@@ -202,6 +205,8 @@
     "home": "Volver al panel"
   },
   "moderation": {
+    "policyPreview": "Probar regla de moderación",
+    "policyPreviewBlocked": "La regla bloquea este contenido de prueba.",
     "queueTitle": "Cola de moderación",
     "queueIntro": "Gestiona reseñas, denuncias y solicitudes en tus centros autorizados.",
     "contentTitle": "Gestión de contenido",
@@ -239,6 +244,7 @@
     "decisionApplied": "Decisión aplicada.",
     "decisionNote": "Nota de la decisión: {reason}",
     "retryDelivery": "Reintentar ejecución",
+    "deliveryStatusPending": "El resultado de la ejecución está pendiente. Actualiza para volver a comprobarlo.",
     "objectHistory": "Historial de este contenido",
     "versions": "Versiones anteriores",
     "olderVersions": "Ver versiones más antiguas",
@@ -283,6 +289,7 @@
     "dimensionName": "Nombre del aspecto",
     "levelLabel": "Nivel {level}",
     "kind": {
+      "resource": "Recursos de estudio",
       "course": "Reseña de curso",
       "mentor": "Comentario sobre tutor",
       "reply": "Respuesta en la conversación"
@@ -302,6 +309,7 @@
       "appeal": "Revisión de decisión"
     },
     "taskState": {
+      "cancelled": "Retirada",
       "waiting": "Pendiente",
       "decided": "Decisión pendiente de aplicar",
       "applied": "Completado",
@@ -539,6 +547,7 @@
     "reviewIntro": "Revisa primeras subidas, correcciones y nuevas versiones. Las publicadas siguen disponibles.",
     "reviewDetail": "Detalle de la revisión",
     "reviewActions": {
+      "reject": "Rechazar la publicación",
       "publish": "Aprobar y publicar",
       "hide": "Bloquear por seguridad",
       "restore": "Restaurar publicación",
@@ -595,6 +604,7 @@
     "revoke": "Revocar acceso",
     "revokeConfirm": "¿Revocar este acceso? Otras fuentes no se ven afectadas.",
     "revoked": "Revocado",
+    "grantExpired": "Autorización caducada",
     "active": "Activo",
     "categoriesTitle": "Configuración de categorías",
     "categoriesIntro": "Las categorías y sus campos definen filtros y agrupación. Los identificadores se mantienen.",
@@ -661,6 +671,9 @@
     "hidePreview": "Ocultar vista previa",
     "previewTooLarge": "El archivo supera el límite de 15 MB para vista previa; descárguelo para revisarlo.",
     "previewUnsupported": "Este formato no admite vista previa integrada; descargue el archivo.",
+    "previewFailed": "No se pudo previsualizar el PDF. Descarga el archivo para revisarlo.",
+    "previewPage": "Página {page} de {total}",
+    "reviewVersionSuperseded": "La versión revisada fue reemplazada. El resultado de la revisión está disponible.",
     "rotateLeft": "Girar a la izquierda",
     "rotateRight": "Girar a la derecha",
     "zoomIn": "Acercar",
@@ -739,12 +752,10 @@
     "jobStates": {
       "pending": "Pendiente",
       "running": "Procesando",
-      "manual": "Requiere un administrador",
-      "done": "Completado"
+      "failed": "Fallido"
     },
     "attempts": "Intentos",
     "resultCode": "Código de resultado",
-    "retryJob": "Reintentar tarea original",
     "methods": {
       "real_name_identity_check": "Cotejo de identidad académica",
       "school_sso": "Verificación de cuenta académica",
@@ -1086,8 +1097,16 @@
       "suspend": "Suspende la aplicación al instante y retira todas las autorizaciones; los tokens antiguos dejan de funcionar."
     },
     "approvedScopes": "Información aprobada",
-    "grantDays": "Duración de la autorización (días)",
-    "tokenMinutes": "Duración del token de acceso (minutos)",
+    "grantSeconds": "Duración de la autorización (segundos)",
+    "tokenSeconds": "Duración del token de acceso (segundos)",
+    "invalidPolicy": "Indica de 60 a {grantMax} segundos para la autorización, de 60 a {tokenMax} para el token sin superar la autorización y de 1 a {quotaMax} para la cuota diaria.",
+    "overdue": {
+      "title": "Confirmaciones vencidas",
+      "intro": "Consulta las aplicaciones que aún deben confirmar la eliminación o la conservación legal.",
+      "count": "Avisos vencidos",
+      "oldest": "Aviso más antiguo",
+      "empty": "No hay confirmaciones vencidas."
+    },
     "dailyQuota": "Cuota diaria de consultas",
     "noteRequired": "Nota de revisión (obligatoria, visible para el desarrollador)",
     "noteOptional": "Nota de revisión (opcional, visible para el desarrollador)",
@@ -1121,27 +1140,31 @@
   },
   "qqBinding": {
     "title": "Vinculación con QQ",
-    "intro": "Consulta las tres partes de la vinculación con QQ de una cuenta y libera una si hace falta. Cada consulta queda auditada.",
+    "intro": "Consulta las vinculaciones de QQ Connect y del número QQ. El administrador puede desvincularlas tras revisar una solicitud.",
     "owner": "Clave de cuenta",
     "ownerHint": "Introduce la clave de cuenta del servidor (emisor e ID de usuario codificados), copiada de los registros de la cuenta.",
     "lookup": "Consultar",
     "result": "Estado de la vinculación",
-    "complete": "Las tres partes están vinculadas.",
+    "complete": "Ambas vinculaciones están completas.",
     "incomplete": "La vinculación con QQ está incompleta.",
     "number": "Número de QQ vinculado (oculto): {number}",
     "bound": "Vinculado",
     "unbound": "No vinculado",
-    "release": "Liberar",
-    "releaseTitle": "Liberar {part}",
-    "releaseHint": "La vinculación con QQ de la cuenta queda incompleta al instante; las otras dos partes se mantienen. El usuario puede volver a vincular.",
-    "reason": "Motivo",
-    "confirmRelease": "Confirmar liberación",
-    "released": "Se liberó {part}.",
+    "release": "Desvincular",
+    "releaseTitle": "Desvincular {part}",
+    "releaseHint": "Al desvincular QQ Connect se elimina también el inicio de sesión con QQ.",
+    "reason": "Motivo de la desvinculación",
+    "confirmRelease": "Confirmar desvinculación",
+    "released": "Se ha desvinculado {part}.",
     "parts": {
-      "onebot": "Bot OneBot",
-      "connect": "Conexión QQ",
-      "official": "Bot oficial de QQ"
-    }
+      "onebot": "Número QQ",
+      "connect": "Conexión QQ"
+    },
+    "numberMode": "Método para vincular el número QQ",
+    "modeCode": "Código por mensaje privado",
+    "modeManual": "Introducción manual del número QQ",
+    "saveMode": "Guardar método",
+    "modeSaved": "Método guardado."
   },
   "teacherVerification": {
     "title": "Verificación docente",
@@ -1215,7 +1238,7 @@
       "refunded": "Reembolsado"
     },
     "refunds": {
-      "title": "Reembolsos",
+      "title": "Reembolsos y revisión de pagos",
       "intro": "Revisa las solicitudes de reembolso de recargas. Un reembolso aprobado vuelve por el medio de pago original o pasa a pago manual; registra después el resultado real del pago.",
       "empty": "No hay reembolsos en este estado.",
       "handle": "Gestionar",
@@ -1299,6 +1322,10 @@
       },
       "refundCommerce": "Reembolsar",
       "commerceRefunded": "Reembolso completado. Se retiró el acceso o el periodo de membresía obtenido con este pedido.",
+      "revokeMembershipGrant": "Revocar concesión gratuita",
+      "membershipGrantRevocationSummary": "Se termina el periodo restante de esta membresía. Los periodos posteriores se adelantan y conservan su duración.",
+      "confirmGrantRevocation": "Confirmar revocación",
+      "membershipGrantRevoked": "Se ha revocado la concesión gratuita de la membresía.",
       "unlockRefundSummary": "Un desbloqueo de recurso se reembolsa por completo: {amount}. El usuario pierde el acceso obtenido con esta compra.",
       "membershipRefundSummary": "Precio original {amount}. El reembolso termina el periodo restante de este pedido y adelanta los periodos posteriores.",
       "refundPoints": "Puntos a reembolsar",
@@ -1362,7 +1389,22 @@
       "evidenceHint": "Indica una referencia rastreable, como un número de incidencia o de extracto. No pegues datos del pago.",
       "submit": "Enviar",
       "open": "Revisar",
-      "title": "Revisar resultado del pago"
+      "title": "Revisar resultado del pago",
+        "late": {
+          "queue": "Pagos tardíos",
+          "title": "Revisar el pago tardío",
+          "intro": "Verifica el resultado con el proveedor de pagos. Confirmar la liquidación actualiza el registro contable. Puedes registrar una reversión después de que el proveedor la complete.",
+          "empty": "No hay pagos tardíos pendientes de revisión.",
+          "originalState": "Estado original del pedido",
+          "reportedAt": "Recepción de la confirmación del proveedor",
+          "reportedAmount": "Importe confirmado por el proveedor",
+          "channelReference": "Referencia de la transacción del proveedor",
+          "confirm_late_settled": "Confirmar el resultado y contabilizarlo",
+          "confirm_late_returned": "Registrar la reversión realizada por el proveedor",
+          "submit": "Enviar el resultado de la revisión",
+          "settled": "El resultado verificado se ha contabilizado.",
+          "returned": "Se ha registrado la reversión realizada por el proveedor."
+        }
     },
     "memberships": {
       "title": "Planes de membresía",
@@ -1411,8 +1453,8 @@
     "title": "Roles y accesos",
     "intro": "Concede a los administradores roles limitados a un centro, grupo y módulo. Los administradores de la plataforma tienen todas las capacidades; los demás solo las concedidas. Cada concesión o revocación necesita un motivo y queda registrada.",
     "administrator": "Acceso de un administrador",
-    "subject": "ID del administrador",
-    "subjectHint": "Introduce el ID de usuario (subject) del administrador en el servicio de identidad.",
+    "subject": "Clave de cuenta",
+    "subjectHint": "Introduce la clave completa de la cuenta o el emisor y el identificador separados por {separator}.",
     "platformAdmin": "Esta cuenta es administradora de la plataforma y tiene todas las capacidades en todo el ámbito; no necesita roles.",
     "noGrants": "Este administrador no tiene roles concedidos.",
     "role": "Rol",
@@ -1440,7 +1482,15 @@
     "capabilities": "Capacidades",
     "capabilitiesHint": "Escribe una capacidad y pulsa Intro, por ejemplo billing.manage.",
     "createRole": "Crear rol",
-    "created": "Se creó el rol."
+    "created": "Se creó el rol.",
+    "roleTemplate": {
+      "platform": "Administración de la plataforma",
+      "school": "Administración del centro",
+      "moderation": "Moderación de contenido",
+      "resources": "Gestión de recursos",
+      "groups": "Gestión de grupos",
+      "finance": "Gestión financiera"
+    }
   },
   "audit": {
     "title": "Registro de operaciones",
@@ -1472,7 +1522,10 @@
       "success": "Correcto",
       "denied": "Denegado",
       "failed": "Fallido",
-      "unknown": "Desconocido"
+      "unknown": "Desconocido",
+      "invalid_request": "Solicitud no válida",
+      "unauthenticated": "Debes iniciar sesión",
+      "unavailable": "Sin servicio"
     }
   },
   "lookup": {
@@ -1510,7 +1563,6 @@
       "refund_payee": "Beneficiario del reembolso"
     },
     "purpose": "Finalidad",
-    "purposeHint": "Explica por qué necesitas la información, por ejemplo el número de ticket o de reclamación. La finalidad se guarda con la consulta.",
     "submit": "Consultar",
     "incomplete": "Estos dominios aún no están conectados y los resultados están incompletos: {domains}",
     "empty": "No hay registros visibles que coincidan.",
@@ -1520,7 +1572,6 @@
     "changedAt": "Modificado el {time}",
     "masked": "Enmascarado",
     "any": "Todos",
-    "auditPurposeHint": "Explica por qué necesitas ver el registro. Verlo también queda registrado.",
     "auditEmpty": "No hay consultas que coincidan.",
     "auditActor": "Operador",
     "auditCount": "{count} registros devueltos",
@@ -1538,7 +1589,33 @@
     "batch": "Vista previa por lotes",
     "leads": "Un valor por línea, hasta 20 valores de 256 caracteres cada uno",
     "partialBatch": "Se alcanzó el límite. Reduzca el ámbito de búsqueda.",
-    "atLeast": "al menos {count}"
+    "atLeast": "al menos {count}",
+    "kindUnavailable": "Algunos tipos de pista no están disponibles en esta instalación o ámbito.",
+    "ticket": "Referencia del caso",
+    "ticketHint": "Usa el identificador asignado, por ejemplo, OPS-1234.",
+    "channel": "Canal",
+    "purposes": {
+      "support": "Atención al usuario",
+      "moderation": "Moderación de contenido",
+      "investigation": "Investigación",
+      "compliance": "Cumplimiento",
+      "batch_preview": "Vista previa por lotes"
+    },
+    "auditActions": {
+      "query": "Consulta",
+      "query_rejected": "Consulta denegada",
+      "audit_query": "Lectura de auditoría",
+      "audit_rejected": "Lectura de auditoría denegada",
+      "provider_query": "Consulta al proveedor",
+      "batch_preview": "Vista previa del lote",
+      "unknown": "Acción desconocida"
+    },
+    "auditChannels": {
+      "admin": "Consola de administración",
+      "bot_private": "Chat privado con el bot",
+      "bot_group": "Chat de grupo con el bot",
+      "unknown": "Canal desconocido"
+    }
   },
   "timetable": {
     "title": "Horario de franjas",
@@ -1649,6 +1726,9 @@
       "ai_execute": "Ejecutar sugerencia"
     },
     "commandHints": {
+      "unexempt": "Retirar la exención y comprobar los requisitos actuales del miembro.",
+      "cancel_action": "Cancelar esta acción pendiente.",
+      "retry_action": "Programar otro intento para este fallo confirmado.",
       "recheck": "Vuelve a evaluar los requisitos según la verificación y vinculación actuales.",
       "extend": "Amplía el plazo actual; se requiere un motivo.",
       "exempt": "Deja de exigir los requisitos a este miembro; se requiere un motivo.",
@@ -1755,7 +1835,8 @@
         "name": "Escribe un nombre de grupo.",
         "grace": "El periodo de gracia debe ser de al menos 1 hora.",
         "password": "Un grupo con contraseña necesita una contraseña."
-      }
+      },
+      "requireQqConnect": "Exigir vinculación con QQ Connect"
     },
     "backToGroup": "Volver al grupo"
   },
@@ -1812,9 +1893,16 @@
     "subject": "Subject del usuario (identificador permanente)",
     "confirm": "He comprobado la cuenta y revocaré todas las sesiones locales de este usuario.",
     "force": "Cerrar las sesiones del usuario",
-    "revoked": "Se han revocado todas las sesiones locales de este usuario."
+    "revoked": "Se han revocado todas las sesiones locales de este usuario.",
+    "currentPolicy": "Política guardada actualmente en el servidor"
   },
   "feedback": {
+    "assigneeId": "ID de la persona asignada",
+    "suspiciousFilter": "Estado de sospecha",
+    "notSuspicious": "No sospechoso",
+    "claim": "Asignarme esta solicitud",
+    "unassign": "Quitar asignación",
+    "relatedTaskId": "ID de la tarea de revisión vinculada",
     "title": "Comentarios",
     "description": "Gestiona los mensajes enviados a {address}. Los expedientes cerrados se conservan 12 meses.",
     "loading": "Cargando…",
@@ -1855,7 +1943,7 @@
   },
   "teacherSites": {
     "title": "Actualización de páginas del profesorado",
-    "intro": "Lee la lista de profesores del sitio de páginas personales de BUAA. Junto con los registros de docencia decide qué profesores se muestran. Cada mes se ejecuta una actualización incremental; la completa solo se inicia aquí.",
+    "intro": "La recopilación de páginas docentes usa los registros de docencia para etiquetar el directorio y facilitar la asignación manual.",
     "marks": "Marcas de profesores",
     "eligible": "Profesores mostrados",
     "teaching": "Con docencia registrada",
@@ -1866,7 +1954,7 @@
     "runFull": "Actualización completa",
     "fullConfirm": "La actualización completa vuelve a descargar todas las páginas y tarda más. ¿Iniciarla?",
     "alreadyRunning": "Ya hay una actualización en curso. Espera a que termine.",
-    "schedule": "Programada: una actualización incremental al mes. Lee la lista completa y solo descarga las páginas que cambiaron.",
+    "schedule": "Está prevista una actualización incremental mensual. El equipo de operaciones gestiona su activación.",
     "mode": "Tipo",
     "requestedAt": "Inicio",
     "finishedAt": "Fin",
@@ -1876,7 +1964,7 @@
     "sites": "Páginas",
     "failure": "Motivo del fallo",
     "noRun": "Aún no se ha ejecutado ninguna actualización.",
-    "unmatched": "Páginas sin coincidencia",
+    "unmatched": "Sin coincidencia automática en esta recopilación",
     "name": "Nombre en la página",
     "unit": "Unidad en la página",
     "reason": "Motivo",
@@ -1952,14 +2040,14 @@
       "assets": "Verificación de saldo y limpieza de puntos",
       "sessions": "Revocación de sesiones locales",
       "authorizations": "Retirada de autorizaciones y vinculaciones",
-      "content": "Desvinculación de contenido y borrado de favoritos"
+      "content": "Desvincular el contenido y borrar los datos personales"
     },
     "blockers": {
       "assets_unavailable": "Servicio de facturación no disponible",
       "assets_pending": "Saldo restante, reembolso o pago pendiente",
       "sessions_unavailable": "Servicio de sesiones no disponible",
       "authorizations_unavailable": "Servicio de autorizaciones o vinculaciones no disponible",
-      "content_unavailable": "Servicio de contenidos o favoritos no disponible",
+      "content_unavailable": "El servicio de tratamiento de datos del cierre no está disponible",
       "storage_draining": "Se están migrando las réplicas de almacenamiento.",
       "background_processing": "El procesamiento continúa en segundo plano."
     },
@@ -1972,7 +2060,9 @@
       "reviews": "Reseñas",
       "resources": "Materiales de estudio",
       "favorites": "Favoritos",
-      "qq-binding": "Vinculación QQ"
+      "qq-binding": "Vinculación QQ",
+      "legal": "Documentos legales",
+      "notifications": "Notificaciones"
     },
     "pointsPolicies": {
       "forfeit_all_points_and_pending_deductions": "Anular todos los puntos y deducciones pendientes al cerrar definitivamente sin conversión a efectivo ni Ivory"
@@ -1983,6 +2073,9 @@
       "refund_in_progress": "Reembolso en curso",
       "payment_pending_reconciliation": "Pago pendiente de conciliación"
     }
+  },
+  "closureAudit": {
+    "title": "Auditoría del cierre de cuentas"
   },
   "accountJump": {
     "copyAccount": "Copiar identificador de cuenta",
@@ -1995,6 +2088,10 @@
     "recentIssuerHint": "Se completó con el emisor consultado más recientemente en esta sesión."
   },
   "admissions": {
+    "currentRevision": "Revisión actual {value}",
+    "compareDraft": "Tu borrador se ha conservado. Compáralo con las reglas actuales antes de guardarlo.",
+    "keepDraftRevision": "Conservar el borrador para revisarlo",
+    "replaceDraft": "Sustituir el borrador por la versión actual",
     "title": "Admisión de almacenamiento aportado",
     "help": "Los materiales públicos se admiten por defecto. Las reglas de instancia tienen prioridad. Al reducir el permiso se reparan las copias que dejan de cumplirlo.",
     "rules": "Reglas de admisión",
@@ -2252,7 +2349,7 @@
       "changedVariablesHint": "El texto publicado conserva los valores de las variables guardados al publicarse.",
       "publish": "Publicar",
       "publishTitle": "¿Publicar la versión {version}?",
-      "publishHint": "La fecha de entrada en vigor es el {date}, hora de Pekín. Al publicar se guardan el texto de esta versión y los valores de sus variables.",
+      "publishHint": "Fecha de entrada en vigor: {date} (hora de Pekín). La publicación guarda el texto y los valores de las variables de las vistas previas en los ocho idiomas.",
       "confirmPublish": "Confirmar publicación",
       "publishedNotice": "Se ha publicado la versión.",
       "archive": "Archivar",

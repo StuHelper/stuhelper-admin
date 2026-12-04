@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends object">
+import type { ApiError } from '#/shared/api/errors';
 import type { PageResult } from '#/shared/composables/async';
 
 import { onMounted } from 'vue';
@@ -20,9 +21,10 @@ const props = defineProps<{
   loader: (cursor: string, signal: AbortSignal) => Promise<PageResult<T>>;
   rowKey: (row: T) => string;
 }>();
+const emit = defineEmits<{ denied: [cause: ApiError] }>();
 const { t } = useI18n();
 const errorText = useErrorText();
-const rows = usePaged<T>((cursor, signal) => props.loader(cursor, signal));
+const rows = usePaged<T>((cursor, signal) => props.loader(cursor, signal), { onDenied: (cause) => emit('denied', cause) });
 onMounted(rows.reload);
 defineExpose({ reload: rows.reload });
 </script>

@@ -10,8 +10,8 @@ type Schemas = components['schemas'];
 export type Role = Schemas['AdminRole'];
 export type RoleInput = Schemas['AdminRoleInput'];
 export type Scope = Schemas['AdminScope'];
-export type Grant = Schemas['AdminGrant'];
 export type Effective = Schemas['AdminEffective'];
+export type Grant = Effective['grants'][number];
 export type Mutation = Schemas['AdminMutation'];
 export type Audit = Schemas['AdminAudit'];
 export type AuditPage = Schemas['AdminAuditPage'];
@@ -68,10 +68,6 @@ export class AccessAdmin {
 
   revoke(subject: string, body: Mutation, key: string) {
     return this.http.json(`/api/v1/platform/admin/administrators/${segment(subject)}/grants`, parse.revision, { method: 'DELETE', body, key });
-  }
-
-  role(id: string, signal?: AbortSignal) {
-    return this.http.json(`/api/v1/platform/admin/roles/${segment(id)}`, parse.role, { signal });
   }
 
   templates(signal?: AbortSignal) {

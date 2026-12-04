@@ -48,7 +48,7 @@ it('protects route changes and refresh while drafts or unknown replies exist', a
   expect(confirm).toHaveBeenLastCalledWith('page.common.leaveUnsaved');
   await input(note!, '');
   await input(reply!, 'Reply retained');
-  await submit(root.querySelectorAll<HTMLFormElement>('form')[1]!);
+  await submit(reply!.closest('form')!);
   await router.push('/');
   expect(router.currentRoute.value.path).toBe('/feedback');
   expect(confirm).toHaveBeenLastCalledWith('page.common.leaveUncertain');
@@ -72,9 +72,9 @@ it('retains the edit revision when replies refresh a concurrent operator change'
   const { root } = await mount();
   const [note, reply] = root.querySelectorAll<HTMLTextAreaElement>('textarea');
   await input(note!, 'My draft'); await input(reply!, 'Response');
-  await submit(root.querySelectorAll<HTMLFormElement>('form')[1]!);
+  await submit(reply!.closest('form')!);
   expect(note!.value).toBe('My draft');
-  await submit(root.querySelectorAll<HTMLFormElement>('form')[0]!);
+  await submit(note!.closest('form')!);
   expect(updates).toEqual([{ revision: 1, state: 'new', note: 'My draft' }]);
   expect(current.note).toBe('Other operator');
 });
@@ -88,10 +88,10 @@ it('unlocks a known rejected reply and retains its draft with a new request key'
   const { root } = await mount();
   const reply = root.querySelectorAll<HTMLTextAreaElement>('textarea')[1]!;
   await input(reply, 'Original draft');
-  await submit(root.querySelectorAll<HTMLFormElement>('form')[1]!);
+  await submit(reply.closest('form')!);
   expect(reply.disabled).toBe(false); expect(reply.value).toBe('Original draft');
   await input(reply, 'Corrected draft');
-  await submit(root.querySelectorAll<HTMLFormElement>('form')[1]!);
+  await submit(reply.closest('form')!);
   expect(keys).toHaveLength(2); expect(keys[1]).not.toBe(keys[0]);
 });
 

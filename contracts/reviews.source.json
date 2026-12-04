@@ -1,13 +1,13 @@
 {
   "repository": "StuHelper/stuhelper-reviews",
-  "revision": "441cc2294ed74e5e29d1788fffa0f4353c07eec4",
-  "version": "0.14.0",
+  "revision": "31feff7cdc628ba5e1ded8b4d02198ae807777a9",
+  "version": "0.17.0",
   "files": {
     "contracts/reviews.openapi.json": "contracts/reviews.openapi.json",
     "sdk/reviews.gen.ts": "apps/web-antd/src/api/reviews.gen.ts"
   },
   "sha256": {
-    "contracts/reviews.openapi.json": "61f3ad04c7e367747bc3261fa41981aa3a940f35a8434c9549d651670d0669a3",
-    "apps/web-antd/src/api/reviews.gen.ts": "e7f6291b06f4758e62cd83f38b0a6c2af66845257beb66b0c670fe67dca9c9e5"
+    "contracts/reviews.openapi.json": "8d5eae590192b37f4b4cbfe9c972b043ca20bd4b9511a14c8f3efd9eb26e331f",
+    "apps/web-antd/src/api/reviews.gen.ts": "4b1cab45ac29eba9fb4ec735379f9902cfd8ecc7a1ab159d40bbbe16b69e99b4"
   }
 }

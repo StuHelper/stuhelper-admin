@@ -113,6 +113,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
     let termOutage = true;
     let termsEmpty = true;
     let reviewTaskState: 'applied' | 'decided' | 'waiting' = 'waiting';
+    const reviewId = 'EnTrY0000001';
 
     const makeTask = (id: string, contentKind: string, state = 'waiting') => ({
       content_kind: contentKind,
@@ -125,7 +126,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
       submission: {
         evidence: [],
         kind: 'review',
-        object_id: contentKind === 'resource' ? 'resource:ver-1' : `rev-${id}`,
+        object_id: contentKind === 'resource' ? 'resource:ver-1' : reviewId,
         reason: 'content_review',
       },
       updated_at: '2026-11-18T00:00:00Z',
@@ -161,19 +162,17 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
           if (termOutage) return Response.json({ code: 'unavailable' }, { status: 503 });
           return Response.json({ items: termsEmpty ? [] : [], next: '' });
         }
-      if (path === '/api/v1/moderation/tasks') {
+      if (path === '/api/v1/moderation/tasks/page') {
         const contentKind = url.searchParams.get('content_kind') ?? '';
         const after = url.searchParams.get('after') ?? '';
         if (contentKind === 'resource') {
-          return Response.json([makeTask('rt-1', 'resource', reviewTaskState)]);
+          return Response.json({ items: [makeTask('rt-1', 'resource', reviewTaskState)], next_cursor: '' });
         }
-        // First page: 20 resource tasks; second page: 1 review task!
         if (!after) {
-          return Response.json(
-            Array.from({ length: 20 }, (_, i) => makeTask(`t-${i + 1}`, 'resource')),
-          );
+          return Response.json({ items: Array.from({ length: 20 }, (_, i) => makeTask(`t-${i + 1}`, 'resource')), next_cursor: 'opaque-cursor' });
         }
-        return Response.json([makeTask('t-21', 'review')]);
+        expect(after).toBe('opaque-cursor');
+        return Response.json({ items: [makeTask('t-21', 'review')], next_cursor: '' });
       }
       if (path === '/api/v1/moderation/tasks/rt-1') {
         return Response.json(makeTask('rt-1', 'resource', reviewTaskState));
@@ -190,7 +189,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
               author_handle: 'stu-1',
               created_at: '2026-11-18T00:00:00Z',
               featured: false,
-              id: 'entry-1',
+              id: reviewId,
               input: {
                 body: 'Pending review text',
                 kind: 'course',
@@ -201,7 +200,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
               },
               published_at: null,
               revision: 1,
-              root_id: 'entry-1',
+              root_id: reviewId,
               school_id: 'buaa',
               state: 'pending',
             },
@@ -322,7 +321,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
       root.remove();
     });
 
-    // A-09: ModerationView queue auto-advances past 20 filtered resource tasks to reach t-21
+    // A-09: ModerationView follows the server cursor after a filtered page.
     await vi.waitFor(() => {
       expect(root.textContent).toContain('page.moderation.ruleReview');
     });

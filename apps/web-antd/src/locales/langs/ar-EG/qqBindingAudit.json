@@ -1,0 +1,17 @@
+{
+  "conflictTitle": "التحقق من الملكية",
+  "reference": "الرقم المرجعي",
+  "inspectConflict": "البحث بالرقم المرجعي",
+  "referenceHint": "أدخل الرقم المرجعي QQC الذي قدّمه المستخدم.",
+  "requester": "الحساب مقدّم الطلب",
+  "holder": "الحساب المالك",
+  "binding": "الربط المشغول",
+  "revision": "إصدار الربط عند حدوث التعارض",
+  "holderChanged": "تغيّر الربط الذي كان مشغولًا.",
+  "loginPresent": "يوجد ربط لتسجيل الدخول عبر QQ في Casdoor.",
+  "loginUnbound": "لا يوجد ربط لتسجيل الدخول عبر QQ في Casdoor.",
+  "loginUnavailable": "يتعذر حاليًا التحقق من حالة تسجيل الدخول عبر QQ في Casdoor.",
+  "connectReleaseHint": "يؤدي فك ربط QQ Connect إلى إزالة ارتباط تسجيل الدخول عبر QQ في Casdoor أيضًا.",
+  "reasonHint": "أدخل سببًا في سطر واحد بحد أقصى {limit} حرف.",
+  "loginMismatch": "ربط QQ Connect وحالة تسجيل الدخول عبر QQ في Casdoor غير متطابقين."
+}

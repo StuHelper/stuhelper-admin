@@ -14,6 +14,7 @@ import ConfigView from './ConfigView.vue';
 import MembershipsView from './MembershipsView.vue';
 
 vi.mock('vue-router', () => ({
+  RouterLink: { template: '<a><slot /></a>' },
   onBeforeRouteLeave: () => {},
   onBeforeRouteUpdate: () => {},
 }));
@@ -82,7 +83,7 @@ const sessionPayload = {
 };
 
 describe('Conflict comparison, directory tree pagination, AppsView filter advance, and i18n polish (A-09, A-15, A-18, A-20)', () => {
-  it('preserves drafts and shows server comparison on 409 conflict, paginates >100 folders in MembershipsView, auto-advances AppsView past filtered pages, localizes EligibilityView action names, and omits empty Card in PresentationView', async () => {
+  it('preserves drafts and shows server comparison on 409 conflict, paginates >100 folders in MembershipsView, filters pending applications on the server and loads the conflicting application directly, localizes EligibilityView action names, and omits empty Card in PresentationView', async () => {
     const view = ref<
       'apps' | 'binding' | 'config' | 'eligibility' | 'memberships' | 'presentation'
     >('config');
@@ -235,7 +236,7 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
         return Response.json({
           complete: true,
           connect: { bound: true, revision: bindingRev },
-          official: { bound: true, revision: 1 },
+          qq_number_verified: true, number_mode: 'code',
           onebot: { bound: true, revision: 1 },
           qq_number: '28******56',
         });
@@ -253,8 +254,7 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
         appReviews.push(JSON.parse(String(init?.body)).revision);
         return Response.json({ code: 'conflict' }, { status: 409 });
       }
-      if (path === '/api/v1/open-platform/admin/apps') {
-        const after = url.searchParams.get('after') ?? '';
+      if (path.startsWith('/api/v1/open-platform/admin/apps')) {
         const makeApp = (id: string, name: string, state: string) => ({
           active_grants: 0,
           owner: 'synthetic-owner',
@@ -273,17 +273,14 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
           revision: 1,
           state,
         });
-        if (!after) {
-          return Response.json({
-            items: [makeApp('a1', 'Active One', 'active')],
-            next: 'c1',
-          });
-        }
+        const pending = { ...makeApp('a2', 'Pending Two', 'pending'),
+          revision: appReviews.length > 0 ? 3 : 1,
+          policy: { grant_seconds: 172_800, token_seconds: 1800, daily_quota: 777 },
+        };
+        if (path.endsWith('/apps/a2')) return Response.json(pending);
+        const state = url.searchParams.get('state');
         return Response.json({
-          items: [{ ...makeApp('a2', 'Pending Two', 'pending'),
-            revision: appReviews.length > 0 ? 3 : 1,
-            policy: { grant_seconds: 172_800, token_seconds: 1800, daily_quota: 777 },
-          }],
+          items: state === 'pending' ? [pending] : [makeApp('a1', 'Active One', 'active'), pending],
         });
       }
 
@@ -434,7 +431,7 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
       );
     });
 
-    // 4. A-09: AppsView auto-advances past page of active apps when filter === 'pending'
+    // 4. A-09: The server returns the pending application for the selected state.
     view.value = 'apps';
     await vi.waitFor(() => {
       expect(root.textContent).toContain('Pending Two');
@@ -449,8 +446,8 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
     button(document.body, 'page.common.reloadCompare')!.click();
     await vi.waitFor(() => {
       const summary = document.querySelector('.ant-drawer .ant-alert-description');
-      expect(summary?.textContent).toContain('page.openPlatform.grantDays');
-      expect(summary?.textContent).toContain('page.openPlatform.tokenMinutes');
+      expect(summary?.textContent).toContain('page.openPlatform.grantSeconds');
+      expect(summary?.textContent).toContain('page.openPlatform.tokenSeconds');
       expect(summary?.textContent).toContain('777');
     });
     button(document.body, 'page.openPlatform.submit.approve')!.click();

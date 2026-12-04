@@ -381,6 +381,30 @@ export function createDemoLegalHandler({
     return json({ title, digest, html, locale });
   }
 
+  async function publicationPreview(record: StoredVersion) {
+    if (record.status !== 'draft') return problem('invalid_status', 409);
+    const date = record.effective_date;
+    if (!date) return json({ code: 'validation_failed', issues: [{ code: 'required', key: 'effective_date' }] }, 422);
+    const missingLocales = locales.filter(locale => !available(record).includes(locale));
+    if (missingLocales.length > 0) return json({ code: 'validation_failed',
+      issues: missingLocales.map(key => ({ code: 'missing_translation', key })),
+    }, 422);
+    const snapshot = new Map(variables);
+    const versions = [];
+    for (const locale of locales) {
+      const content = locale === 'zh-CN' ? record : record.translations?.[locale];
+      if (!content) return invalid();
+      const rendered = await renderLegalDemo(content, record.version, date, snapshot);
+      if ('issues' in rendered) return json({ code: 'validation_failed', issues: rendered.issues.map(issue => ({ ...issue, locale })) }, 422);
+      versions.push({ content, locale, rendered });
+    }
+    const previews = versions.map(({ locale, rendered: { title, html, digest } }) => ({ locale, title, html, digest }));
+    const encoded = textEncoder.encode(JSON.stringify([record.revision, date, previews]));
+    const hash = await crypto.subtle.digest('SHA-256', encoded);
+    const digest = [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    return { date, digest, previews, versions };
+  }
+
   function documentsRoute(
     u: URL,
     records: Map<string, StoredVersion>,
@@ -428,6 +452,17 @@ export function createDemoLegalHandler({
       const record = records.get(key);
       return record ? preview(record, locale, headers, raw) : missing();
     }
+    if (method === 'POST' && command === 'publication-preview') {
+      if (raw !== '') return invalid();
+      const record = records.get(key);
+      if (!record) return missing();
+      return publicationPreview(record).then(result => result instanceof Response ? result : json({
+        revision: record.revision,
+        effective_date: result.date,
+        publication_digest: result.digest,
+        locales: result.previews,
+      }));
+    }
     const editing = method === 'PUT' && !command;
     const deleting = method === 'DELETE' && !command;
     const publishing = method === 'POST' && command === 'publish';
@@ -460,33 +495,21 @@ export function createDemoLegalHandler({
       } else if (publishing) {
         const form = formObject(raw, headers);
         if (form instanceof Response) return form;
-        if (typeof form.require_reread !== 'boolean' || Object.keys(form).length !== 1 ||
+        if (typeof form.require_reread !== 'boolean' || Object.keys(form).length !== 2 ||
+          typeof form.publication_digest !== 'string' || !/^[a-f0-9]{64}$/u.test(form.publication_digest) ||
           (form.require_reread && documentKind(slug) !== 'help')) return invalid();
-        if (!next.effective_date) {
-          return json({ code: 'validation_failed', issues: [{ code: 'required', key: 'effective_date' }] }, 422);
-        }
-        const rendered = await renderLegalDemo(next, version, next.effective_date, variables);
-        if ('issues' in rendered) return json({ code: 'validation_failed', issues: rendered.issues }, 422);
-        const missingLocales = locales.filter(locale => !available(next).includes(locale));
-        if (missingLocales.length > 0) return json({ code: 'validation_failed',
-          issues: missingLocales.map(key => ({ code: 'missing_translation', key })),
-        }, 422);
+        const published = await publicationPreview(next);
+        if (published instanceof Response) return published;
+        if (form.publication_digest !== published.digest) return problem('publication_preview_changed', 409);
         const publishedAt = clock().toISOString();
         next.translations = { ...next.translations };
-        for (const locale of locales.slice(1)) {
-          const content = next.translations[locale];
-          if (!content) return invalid();
-          const localized = await renderLegalDemo(content, version, next.effective_date, variables);
-          if ('issues' in localized) return json({ code: 'validation_failed',
-            issues: localized.issues.map(issue => ({ ...issue, locale })),
-          }, 422);
-          next.translations[locale] = { ...content, publication: {
-            ...localized, effective_date: next.effective_date, published_at: publishedAt,
-          } };
+        for (const { locale, content, rendered } of published.versions) {
+          const publication = { ...rendered, effective_date: published.date, published_at: publishedAt };
+          if (locale === 'zh-CN') next.publication = publication;
+          else next.translations[locale] = { ...content, publication };
         }
         next.status = 'published';
         next.reread = form.require_reread;
-        next.publication = { ...rendered, effective_date: next.effective_date, published_at: publishedAt };
       } else {
         next.status = 'archived';
       }

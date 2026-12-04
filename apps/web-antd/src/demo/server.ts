@@ -23,6 +23,7 @@ const handleLegalRequest = createDemoLegalHandler({ csrfToken: DEMO_CSRF_TOKEN }
 
 const demoCapabilities = [
   'platform.status',
+  'moderation.feedback',
   'billing.manage', 'billing.commerce', 'billing.resource-price',
   'groups.read',
   'groups.manage',
@@ -90,13 +91,13 @@ const task = (
   can_appeal: false,
 });
 const tasks = [
-  task('m1', 'r13', 'report', '评价内容涉及人身攻击', 'course', 'waiting', 0, 'personal_attack'),
-  task('m2', 'r7', 'review', 'content_review', 'course', 'waiting', 0),
-  task('m3', 'r5', 'edit_request', '想修改评价中的错别字', 'course', 'waiting', 1),
-  task('m4', 'r11', 'appeal', '我认为隐藏决定有误，内容属实', 'course', 'waiting', 2),
+  task('m1', 'Rv0000000013', 'report', '评价内容涉及人身攻击', 'course', 'waiting', 0, 'personal_attack'),
+  task('m2', 'Rv0000000007', 'review', 'content_review', 'course', 'waiting', 0),
+  task('m3', 'Rv0000000005', 'edit_request', '想修改评价中的错别字', 'course', 'waiting', 1),
+  task('m4', 'Rv0000000011', 'appeal', '我认为隐藏决定有误，内容属实', 'course', 'waiting', 2),
   task('m5', 'resource:x8-v1', 'review', 'content_review', 'resource', 'waiting', 0),
   task('m6', 'resource:x4-v1', 'report', '疑似未经授权转载', 'resource', 'waiting', 1, 'copyright'),
-  task('m7', 'r2', 'report', '广告内容', 'course', 'failed', 3, 'spam'),
+  task('m7', 'Rv0000000002', 'report', '广告内容', 'course', 'failed', 3, 'spam'),
   task('m8', 'teacher-homepage:p3', 'report', '主页展示了不应公开的联系方式。', 'teacher_homepage', 'waiting', 1, 'privacy_leak'),
 ];
 const complaintReplays = new Map<string, { body: string; result: DemoTask }>();
@@ -575,7 +576,7 @@ export async function handleDemoRequest(
         id: 'job1',
         school_id: d.SCHOOL,
         kind: 'mail',
-        state: 'manual',
+        state: 'failed',
         attempts: 3,
         code: 'mail_rejected',
       },
@@ -586,8 +587,20 @@ export async function handleDemoRequest(
     return json(d.verification.credential('active'));
   }
 
-  if (p === '/open-platform/admin/apps' && method === 'GET') {
+  if ((p === '/open-platform/admin/apps' || p === '/open-platform/admin/notices/overdue') && method === 'GET') {
     return json({ items: [] });
+  }
+  if (p === '/information-query/capabilities' && method === 'POST') {
+    const { scope } = await body(init);
+    const domains = ['profiles', 'reviews', 'resources'];
+    return json({
+      scope, allowed_domains: domains, available_domains: domains,
+      allowed_fields_by_domain: Object.fromEntries(domains.map(domain => [domain, []])),
+      available_kinds: ['name', 'account'], audit_readable: true, bot_enabled: false,
+    });
+  }
+  if (p === '/information-query/query' && method === 'POST') {
+    return json({ groups: [], unavailable_domains: [], next_cursor: '' });
   }
   if (p === '/information-query/audit/query' && method === 'POST') {
     return json({ items: [], next_cursor: '' });
@@ -625,7 +638,7 @@ const groupConfig = (id: string, name: string, number: string) => ({
   revision: 3,
   password_set: false,
   mode: 'before',
-  require_student: true,
+  require_student: true, require_qq_connect: false,
   accept_alumni: false,
   accept_temporary: true,
   discoverable: true, category: 'course', description: 'Algorithms', password_hint: '',

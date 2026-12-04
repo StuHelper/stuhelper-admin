@@ -145,7 +145,7 @@ describe('teacher homepage complaint triage', () => {
       Response.json({ items: [report], next_cursor: 't1.following' }),
     );
     const api = new AcademicAdminApi(new Http(fetcher));
-    const result = await api.teacherComplaints({ after: 't1.previous', school_id: 'buaa' });
+    const result = await api.taskPage({ after: 't1.previous', content_kind: 'teacher_homepage', school_id: 'buaa' });
     expect(result).toEqual({ items: [report], next_cursor: 't1.following' });
     const url = new URL(String(fetcher.mock.calls[0]?.[0]), 'http://localhost');
     expect(url.pathname).toBe('/api/v1/moderation/tasks/page');

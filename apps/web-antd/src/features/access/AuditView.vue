@@ -9,6 +9,7 @@ import { Alert, Button, Card, DatePicker, Form, FormItem, Input, Select, Table, 
 
 import { parseAccountIdentifier } from '#/shared/account-jump';
 import { usePaged } from '#/shared/composables/async';
+import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
 import { useFormat } from '#/shared/format';
 import { sessionKey } from '#/shared/session';
 import AccountJumpBar from '#/shared/ui/AccountJumpBar.vue';
@@ -25,18 +26,20 @@ import { useAccessAdmin } from './api';
  */
 const { t, te } = useI18n();
 const format = useFormat();
+const { invalid, toInstant, zone } = useDateTimeInput();
 const session = inject(sessionKey, undefined);
 const api = useAccessAdmin();
 const errorText = useErrorText();
-const sources = ['platform', 'catalog', 'reviews', 'moderation', 'resources', 'verification', 'billing', 'qq-binding', 'open-platform', 'storage'];
+const sources = ['platform', 'catalog', 'reviews', 'moderation', 'resources', 'verification', 'billing', 'qq-binding', 'open-platform', 'storage', 'storage-contribution'];
 
 const filter = reactive({ sources: [] as string[], actor: '', target: '', action: '', from: undefined as string | undefined, until: undefined as string | undefined });
 const latestPage = shallowRef<AuditPage>();
 let applied: AuditQuery = {};
+const invalidWindow = computed(() => invalid(filter.from, filter.until));
 
 function query(): AuditQuery {
   const text = (value: string) => value.trim() || undefined;
-  return { sources: filter.sources.length > 0 ? [...filter.sources] : undefined, actor: text(filter.actor), target: text(filter.target), action: text(filter.action), from: filter.from, until: filter.until };
+  return { sources: filter.sources.length > 0 ? [...filter.sources] : undefined, actor: text(filter.actor), target: text(filter.target), action: text(filter.action), from: toInstant(filter.from), until: toInstant(filter.until) };
 }
 
 const records = usePaged<Audit>(
@@ -54,6 +57,7 @@ const records = usePaged<Audit>(
 );
 
 function search() {
+  if (invalidWindow.value) return;
   applied = query();
   latestPage.value = undefined;
   void records.reload();
@@ -68,6 +72,9 @@ onMounted(search);
 
 const resultColor: Record<string, string> = { success: 'green', denied: 'orange', failed: 'red', unknown: 'default' };
 const label = (key: string, fallback: string) => (te(key) ? t(key) : fallback);
+const sourceLabel = (source: string) => source === 'storage-contribution'
+  ? t('page.contribution.title')
+  : label(`page.audit.sources.${source}`, source);
 const columns = computed(() => [
   { key: 'time', title: t('page.audit.time') },
   { key: 'source', title: t('page.audit.source') },
@@ -85,25 +92,26 @@ const columns = computed(() => [
         <Form layout="vertical" @submit.prevent="search">
           <div class="grid gap-3 md:grid-cols-3">
             <FormItem :label="t('page.audit.source')" html-for="audit-sources">
-              <Select id="audit-sources" v-model:value="filter.sources" mode="multiple" allow-clear :placeholder="t('page.audit.allSources')" :options="sources.map((value) => ({ value, label: label(`page.audit.sources.${value}`, value) }))" />
+              <Select id="audit-sources" v-model:value="filter.sources" mode="multiple" allow-clear :placeholder="t('page.audit.allSources')" :options="sources.map((value) => ({ value, label: sourceLabel(value) }))" />
             </FormItem>
             <FormItem :label="t('page.audit.actor')" html-for="audit-actor"><Input id="audit-actor" v-model:value="filter.actor" :maxlength="2048" allow-clear /></FormItem>
             <FormItem :label="t('page.audit.target')" html-for="audit-target"><Input id="audit-target" v-model:value="filter.target" :maxlength="2048" allow-clear /></FormItem>
             <FormItem :label="t('page.audit.action')" html-for="audit-action"><Input id="audit-action" v-model:value="filter.action" :maxlength="128" allow-clear /></FormItem>
-            <FormItem :label="t('page.audit.from')" html-for="audit-from"><DatePicker id="audit-from" v-model:value="filter.from" show-time value-format="YYYY-MM-DDTHH:mm:ssZ" class="w-full" /></FormItem>
-            <FormItem :label="t('page.audit.until')" html-for="audit-until"><DatePicker id="audit-until" v-model:value="filter.until" show-time value-format="YYYY-MM-DDTHH:mm:ssZ" class="w-full" /></FormItem>
+            <FormItem :label="t('page.audit.from')" :extra="t('page.common.timeZoneInput', { zone })" html-for="audit-from"><DatePicker id="audit-from" v-model:value="filter.from" show-time :value-format="wallTimeFormat" class="w-full" /></FormItem>
+            <FormItem :label="t('page.audit.until')" :extra="t('page.common.timeZoneInput', { zone })" html-for="audit-until"><DatePicker id="audit-until" v-model:value="filter.until" show-time :value-format="wallTimeFormat" class="w-full" /></FormItem>
           </div>
-          <Button type="primary" html-type="submit" :loading="records.status.value === 'loading' && !records.appending.value">{{ t('page.common.search') }}</Button>
+          <Alert v-if="invalidWindow" class="mb-3" type="warning" show-icon :message="t('page.common.invalidWallTime', { zone })" />
+          <Button type="primary" html-type="submit" :disabled="invalidWindow" :loading="records.status.value === 'loading' && !records.appending.value">{{ t('page.common.search') }}</Button>
         </Form>
       </Card>
-      <Alert v-if="latestPage?.partial" type="warning" show-icon role="alert" :message="t('page.audit.partial', { modules: format.list(latestPage.missing_modules.map((value) => label(`page.audit.sources.${value}`, value))) })" />
+      <Alert v-if="latestPage?.partial" type="warning" show-icon role="alert" :message="t('page.audit.partial', { modules: format.list(latestPage.missing_modules.map((value) => sourceLabel(value))) })" />
       <Card :bordered="false">
         <LoadState v-if="records.items.value.length === 0" :status="records.status.value === 'idle' ? 'loading' : records.status.value" :error="records.error.value" :empty="true" :empty-text="t('page.audit.empty')" @retry="records.reload" />
         <template v-else>
           <Table :columns="columns" :data-source="records.items.value" :pagination="false" :row-key="(row: Audit) => `${row.source}:${row.id}`" size="small" :scroll="{ x: 900 }">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'time'">{{ format.dateTime(record.created_at) }}</template>
-              <template v-else-if="column.key === 'source'">{{ label(`page.audit.sources.${record.source}`, record.source) }}</template>
+              <template v-else-if="column.key === 'source'">{{ sourceLabel(record.source) }}</template>
               <template v-else-if="column.key === 'action'"><code class="text-xs">{{ record.action }}</code><div v-if="record.reason" class="text-muted-foreground text-xs">{{ record.reason }}</div></template>
               <template v-else-if="column.key === 'actor'">
                 <div class="flex flex-col gap-1">

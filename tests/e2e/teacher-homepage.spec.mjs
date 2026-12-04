@@ -282,6 +282,33 @@ test('teacher homepage profile keeps edits after capacity rejection, validates a
   });
 });
 
+test('changing the teacher query confirms draft disposal and loads the selected teacher', async ({ page }, info) => {
+  await schoolSession(page);
+  const calls = await teacherHomepageFixture(page);
+  await open(page, info, pages + '/profile', { teacher_id: teacher.teacher_id });
+  const visibility = page.locator('#teacher-homepage-visibility');
+  const selector = antSelect(page, 'teacher-homepage-teacher');
+  const selectSecond = () => chooseAntOption(page, selector, secondTeacher.name);
+  const secondProfile = '/teachers/' + secondTeacher.teacher_id + '/homepage';
+
+  await expect(page.getByText('Head of systems research', { exact: true })).toBeVisible();
+  await visibility.selectOption('stopped');
+
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await selectSecond();
+  await expect(page).toHaveURL((url) => url.searchParams.get('teacher_id') === teacher.teacher_id);
+  await expect(visibility).toHaveValue('stopped');
+  expect(calls.some(({ path }) => path === secondProfile)).toBe(false);
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await selectSecond();
+  await expect(page).toHaveURL((url) => url.searchParams.get('teacher_id') === secondTeacher.teacher_id);
+  await expect.poll(() => calls.some(({ method, path }) => method === 'GET' && path === secondProfile)).toBe(true);
+  await expect(visibility).toHaveValue('visible');
+  await expect(page.getByText('Head of systems research', { exact: true })).toHaveCount(0);
+  expect(calls.some(({ method }) => method !== 'GET')).toBe(false);
+});
+
 test('teacher homepage requests preview private photos and submit decisions using the current revisions', async ({ page }, info) => {
   await schoolSession(page);
   const calls = await teacherHomepageFixture(page, { photoOnce: true, requestConflict: true });
@@ -439,7 +466,7 @@ test('teacher homepage complaints use a server-filtered queue and hide or dismis
     if (path === '/api/v1/moderation/tasks/page') {
       filtered.push(Object.fromEntries(url.searchParams));
       return route.fulfill({
-        json: { items: complaints.filter(({ state }) => state === 'waiting'), next_cursor: '' },
+        json: { items: url.searchParams.get('content_kind') === 'teacher_homepage' ? complaints.filter(({ state }) => state === 'waiting') : [], next_cursor: '' },
       });
     }
     if (path === '/api/v1/moderation/tasks') return route.fulfill({ json: [] });
@@ -463,7 +490,7 @@ test('teacher homepage complaints use a server-filtered queue and hide or dismis
   await chooseAntOption(page, antSelect(page, 'moderationview-field-2'), moderation.kind);
   await button(page, all.common.search).click();
   await expect(page.getByText(complaints[0].submission.reason, { exact: true })).toBeVisible();
-  expect(filtered[0]).toMatchObject({ school_id: 'school', content_kind: 'teacher_homepage' });
+  expect(filtered).toContainEqual(expect.objectContaining({ school_id: 'school', content_kind: 'teacher_homepage' }));
 
   const drawer = page.locator('.ant-drawer-content:visible');
   const firstRow = page.getByRole('row').filter({ hasText: complaints[0].submission.reason });

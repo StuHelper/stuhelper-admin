@@ -186,6 +186,10 @@ test('unmatched teacher homepage jumps to catalog teacher search in page state w
   await page.goto(
     `${base}/catalog/teacher-sites?lang=${info.project.metadata.locale}`,
   );
+  await expect(page.getByRole('link', { name: all.teacherHomepage.nav.matching, exact: true }))
+    .toHaveAttribute('href', '/catalog/teacher-sites/matching');
+  await expect(page.getByText(all.teacherSites.unmatched, { exact: true })).toBeVisible();
+  await expect(page.getByText(all.teacherSites.schedule, { exact: true })).toBeVisible();
   await page
     .getByRole('button', { name: all.teacherSites.checkCatalog, exact: true })
     .click();

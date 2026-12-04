@@ -1,7 +1,6 @@
 import type { PluginOption } from 'vite';
 
 import {
-  dateUtil,
   findMonorepoRoot,
   getPackages,
   readPackageJSON,
@@ -74,7 +73,11 @@ async function viteMetadataPlugin(
     await readPackageJSON(root);
   const resolvedVersion = process.env.VITE_APP_VERSION?.trim() || version;
 
-  const buildTime = dateUtil().format('YYYY-MM-DD HH:mm:ss');
+  const sourceEpoch = process.env.SOURCE_DATE_EPOCH;
+  if (sourceEpoch !== undefined && !/^\d+$/.test(sourceEpoch)) {
+    throw new Error('SOURCE_DATE_EPOCH must be a non-negative integer of UTC seconds');
+  }
+  const buildTime = (sourceEpoch === undefined ? new Date() : new Date(Number(sourceEpoch) * 1_000)).toISOString();
 
   return {
     async config() {

@@ -8,11 +8,12 @@ import type {
   SupportedLanguagesType,
 } from './typing';
 
-import policy from '../../../locale-policy.json';
-import { pluralIndex } from './formatting';
 import { createI18n } from 'vue-i18n';
 
 import { useSimpleLocale } from '@vben-core/composables';
+
+import policy from '../../../locale-policy.json';
+import { pluralIndex } from './formatting';
 
 const i18n = createI18n({
   globalInjection: true,

@@ -39,7 +39,7 @@ test('switching language preserves pending writes, original idempotency key, RTL
 }, info) => {
   await schoolSession(page);
   await page.route('**/api/v1/system/capabilities', (route) =>
-    route.fulfill({ json: { api_version: 1, capabilities: ['moderation.tasks'] } }),
+    route.fulfill({ json: { api_version: 1, capabilities: ['moderation.tasks', 'moderation.feedback'] } }),
   );
 
   const iconifyRequests = [];
@@ -91,6 +91,7 @@ test('switching language preserves pending writes, original idempotency key, RTL
   );
   const sidebarToggle = page.locator('header button[aria-label]').first();
   await expect(sidebarToggle).toBeVisible();
+  await expect(page.locator('header .bell-button')).toHaveCount(0);
 
   await page.getByRole('button').filter({ hasText: 'Shell language switch check' }).click();
   await page.getByLabel(startText.note, { exact: true }).fill('Unsaved operator note');
@@ -138,4 +139,22 @@ test('disabled module routes set the unavailable document title instead of expos
   await page.goto(`${base}/billing/refunds?lang=${locale}`);
   await expect(page.locator('.ant-result-info')).toBeVisible();
   await expect(page).toHaveTitle(`${unavailableTitle} - stuhelper-admin`);
+});
+
+test('choosing a language keeps the deep link and writing direction after refresh', async ({ page }, info) => {
+  await schoolSession(page);
+  const start = info.project.metadata.locale;
+  const next = start === 'ar-EG' ? 'zh-CN' : 'ar-EG';
+  const langControl = (locale) => page.getByRole('button', { name: prefsCatalogue(locale).language, exact: true });
+  await page.goto(`${base}/?from=deep-link&lang=${start}#details`);
+  await langControl(start).click();
+  await page.getByRole('menuitem', { name: policy.languages[next].name, exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', next);
+  await expect(page).toHaveURL((url) => url.searchParams.get('lang') === next);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', next);
+  await expect(page.locator('html')).toHaveAttribute('dir', next === 'ar-EG' ? 'rtl' : 'ltr');
+  const url = new URL(page.url());
+  expect(url.searchParams.get('from')).toBe('deep-link');
+  expect(url.hash).toBe('#details');
 });

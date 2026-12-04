@@ -9,7 +9,7 @@ import EventRetriesView from './EventRetriesView.vue';
 
 const mock = vi.hoisted(() => ({
   json: vi.fn(), send: vi.fn(), reload: vi.fn(),
-  session: undefined as Ref<{ event_retry_operator?: boolean }> | undefined,
+  session: undefined as Ref<{ event_retry_operator?: boolean; event_retry_reader?: boolean }> | undefined,
 }));
 vi.mock('#/shared/session', async () => {
   const { ref } = await import('vue');
@@ -34,7 +34,7 @@ async function settle() {
 }
 
 describe('Manual event delivery', () => {
-  it('requires an explicit grant and submits the observed generation once', async () => {
+  it('separates read and execution grants and submits the observed generation once', async () => {
     const root = document.createElement('div');
     document.body.append(root);
     const router = createRouter({
@@ -51,9 +51,13 @@ describe('Manual event delivery', () => {
       app.mount(root);
       await settle();
       expect(mock.json).not.toHaveBeenCalled();
-      mock.session!.value = { event_retry_operator: true };
+      mock.session!.value = { event_retry_reader: true };
       await settle();
       expect(root.textContent).toContain(item.id);
+      expect([...root.querySelectorAll('button')].some(button => button.textContent?.trim() === 'page.common.retry')).toBe(false);
+      expect(mock.send).not.toHaveBeenCalled();
+      mock.session!.value = { event_retry_reader: true, event_retry_operator: true };
+      await settle();
       const retry = [...root.querySelectorAll('button')].find(button => button.textContent?.trim() === 'page.common.retry');
       expect(retry).toBeDefined();
       retry!.click();

@@ -18,6 +18,14 @@
     "README.md"
   ],
   "scenario_tests": {
+    "QQB-01": [
+      "tests/e2e/qq-binding.spec.mjs#an administrator can switch the QQ number linking method"
+    ],
+    "QQB-03": [
+      "tests/e2e/qq-binding.spec.mjs#checks ownership by reference and clears both account keys when permission is lost",
+      "tests/e2e/qq-binding.spec.mjs#an administrator can release a Casdoor-only QQ sign-in link"
+    ],
+    "QQ-08": ["apps/web-antd/src/features/groups/GroupView.test.ts#targets an exempt member, a pending action, or a failed action with the correct command", "apps/web-antd/src/features/groups/GroupView.test.ts#clears the entire group workspace after any collection loses read access"],
     "REVREAD-06": [
       "tests/e2e/reading-cases.spec.mjs#confirms permanent restriction and reuses the original key after uncertainty",
       "tests/e2e/reading-cases.spec.mjs#clears private details when case access is revoked"
@@ -36,11 +44,11 @@
       "tests/e2e/storage-catalog-ux.spec.mjs#administrator trust requires current owner consent and a confirmed command"
     ],
     "ST-12": [
+      "tests/e2e/storage-admissions.spec.mjs#admission rule conflicts preserve the draft and require comparing the current revision",
       "tests/e2e/storage-admissions.spec.mjs#edits account and group admissions and retries the original revision"
     ],
     "RES-CLIENT-01": [
-      "apps/web-antd/src/features/resources/api.test.ts#retries unknown writes with the frozen nested payload and original key",
-      "apps/web-antd/src/features/resources/api.test.ts#resolves a lost upload response by querying state without sending bytes again"
+      "apps/web-antd/src/features/resources/api.test.ts#retries unknown writes with the frozen nested payload and original key"
     ],
     "RES-CLIENT-02": [
       "apps/web-antd/src/features/resources/api.test.ts#passes current host credentials and cancellation on every request",
@@ -51,14 +59,28 @@
       "apps/web-antd/src/features/academic/ViewsReliability.test.ts#auto-advances past filtered resource tasks in ModerationView, renders null published_at & versionless drafts safely, recovers TimetableView empty/503 terms, surfaces OverviewView campus outage, polls decided ReviewView tasks, and validates CategoriesView fields"
     ],
     "RES-ADMIN-02": [
+      "tests/e2e/resources.spec.mjs#a superseded resource review shows the recorded outcome and hides file actions",
+      "tests/e2e/resources.spec.mjs#resource delivery recovery applies the result of retrying the original request",
+      "tests/e2e/resources.spec.mjs#resource review pagination uses the submitted state until the next search",
+      "tests/e2e/resources.spec.mjs#resource review removes the opened material and draft after an explicit download denial",
+      "apps/web-antd/src/features/academic/useTaskPoll.test.ts#retries one temporary read failure and renders the actual delivery state",
+      "apps/web-antd/src/features/academic/useTaskPoll.test.ts#stops at the read budget and lets the operator check the result again",
       "tests/e2e/resources.spec.mjs#review reads the pending file and retries an unknown decision without duplication",
+      "tests/e2e/resources.spec.mjs#review downloads the selected attachment and can reject the submitted version",
+      "tests/e2e/resources.spec.mjs#an older resource review opens its withdrawn receipt after replacement",
       "apps/web-antd/src/features/academic/ViewsReliability.test.ts#auto-advances past filtered resource tasks in ModerationView, renders null published_at & versionless drafts safely, recovers TimetableView empty/503 terms, surfaces OverviewView campus outage, polls decided ReviewView tasks, and validates CategoriesView fields",
-      "tests/e2e/review-workbench.spec.mjs#resource review previews sandboxed PDFs, warns above 15 MiB, applies reason presets and advances across pages"
+      "tests/e2e/review-workbench.spec.mjs#the dark resource review action has readable default, focus and hover text",
+      "tests/e2e/review-workbench.spec.mjs#the light pending tag meets contrast in the resource and moderation queues",
+      "tests/e2e/review-workbench.spec.mjs#the resource review drawer close button uses the interface language",
+      "tests/e2e/review-workbench.spec.mjs#resource review renders a PDF page, warns above 15 MiB, applies reason presets and advances across tasks"
     ],
     "CM-01": [
       "tests/e2e/review-workbench.spec.mjs#moderation decision panel shows target course and term, highlights proposed edits and appends older versions",
       "tests/e2e/moderation.spec.mjs#a moderator rejects the selected follow-up without deciding its sibling or the original review",
       "tests/manual/e2e/admin-sweep.spec.mjs#seven published course reviews open with their catalog teacher and a decision changes the stored task and review"
+    ],
+    "ACAD-48": [
+      "tests/e2e/moderation.spec.mjs#moderation previews and applies multiple teachers from the review term"
     ],
     "RES-ADMIN-03": [
       "tests/e2e/resources.spec.mjs#grant creation and revocation retain the subject and respect current permissions"
@@ -66,9 +88,6 @@
     "RES-ADMIN-04": [
       "tests/e2e/resources.spec.mjs#directory editing saves revision and configured names",
       "apps/web-antd/src/features/academic/CatalogScale.test.ts#resolves directory course names via batch lookup and searches >1000 merge targets without 10-page options() failure"
-    ],
-    "RES-CLIENT-07": [
-      "apps/web-antd/src/features/resources/api.test.ts#requests safe reuse and never sends bytes for reused or still pending content"
     ],
     "RES-ADMIN-05": [
       "tests/e2e/commerce.spec.mjs#an unpriced resource is priced from the manage panel"
@@ -80,6 +99,10 @@
       "tests/e2e/billing.spec.mjs#a submitted refund is approved for manual payout and the payout result is recorded",
       "tests/e2e/billing.spec.mjs#a failed manual payout can be recorded without a payment reference"
     ],
+    "WP-29": [
+      "tests/e2e/billing.spec.mjs#late payment review records verified outcomes and retries only the original command",
+      "tests/e2e/billing.spec.mjs#a denied late payment command clears the open case and queue"
+    ],
     "WP-ADMIN-01": [
       "tests/e2e/commerce.spec.mjs#a plan is saved with the version that was read, and a plan without coverage is marked",
       "tests/e2e/commerce.spec.mjs#stopping sales asks for confirmation and keeps the plan listed as not on sale",
@@ -87,9 +110,10 @@
     ],
     "WP-ADMIN-02": [
       "tests/e2e/commerce.spec.mjs#coverage rules are saved with the revision that was read",
-      "apps/web-antd/src/features/billing/ConflictAndScale.test.ts#preserves drafts and shows server comparison on 409 conflict, paginates >100 folders in MembershipsView, auto-advances AppsView past filtered pages, localizes EligibilityView action names, and omits empty Card in PresentationView"
+      "apps/web-antd/src/features/billing/ConflictAndScale.test.ts#preserves drafts and shows server comparison on 409 conflict, paginates >100 folders in MembershipsView, filters pending applications on the server and loads the conflicting application directly, localizes EligibilityView action names, and omits empty Card in PresentationView"
     ],
     "WP-ADMIN-03": [
+      "apps/web-antd/src/features/billing/AccountView.test.ts#shows the points debit and revokes a free membership with a reason and zero amount",
       "tests/e2e/commerce.spec.mjs#an administrator grants a membership and refunds a resource unlock in full",
       "tests/e2e/commerce.spec.mjs#a membership refund may be partial but not above the price paid"
     ],
@@ -112,7 +136,21 @@
     "CAP-01": [
       "tests/e2e/capabilities.spec.mjs#disabled module direct routes never mount business pages",
       "tests/e2e/capabilities.spec.mjs#menus follow deployment capabilities and discovery failure keeps entries",
+      "tests/e2e/capabilities.spec.mjs#the feedback inbox is unavailable when only moderation tasks are enabled",
       "tests/e2e/layout-shell.spec.mjs#disabled module routes set the unavailable document title instead of exposing disabled module names"
+    ],
+    "OP-01": [
+      "tests/e2e/open-platform.spec.mjs#reviewing an active application preserves precise grant and token lifetimes",
+      "tests/e2e/open-platform.spec.mjs#the approval form rejects zero daily quota and token life beyond the grant",
+      "tests/e2e/open-platform.spec.mjs#the pending queue uses the server filter and opens overdue acknowledgements"
+    ],
+    "I18N-04": [
+      "tests/e2e/access.spec.mjs#submits audit dates as instants in the application time zone",
+      "apps/web-antd/src/shared/date-time-input.test.ts#converts the same wall time to different instants in Shanghai and London across calendar days",
+      "apps/web-antd/src/shared/date-time-input.test.ts#rejects nonexistent local times and chooses the earlier instant when a time is repeated"
+    ],
+    "I18N-09": [
+      "tests/e2e/layout-shell.spec.mjs#choosing a language keeps the deep link and writing direction after refresh"
     ],
     "I18N-06": [
       "tests/e2e/layout-shell.spec.mjs#switching language preserves pending writes, original idempotency key, RTL direction and bundled header controls",
@@ -138,10 +176,17 @@
       "apps/web-antd/src/features/sessions/SessionSettingsView.test.ts#sends Idempotency-Key, rejects revoke { success: false }, and retries uncertain writes with the original key",
       "tests/manual/e2e/admin-sweep.spec.mjs#session policy persists the saved values and refuses an ordinary member"
     ],
+    "AO-01": [
+      "tests/e2e/access.spec.mjs#delegated lookup sends the selected scope and independently respects read-only authorization",
+      "tests/e2e/access.spec.mjs#retrying a grant preserves its confirmed account, scope, revision and key",
+      "tests/e2e/access.spec.mjs#granting a role within a school scope and revoking it with a reason"
+    ],
     "AO-04": [
       "tests/e2e/account-navigation.spec.mjs#lookup jumps to billing in memory without URL query params and remembers the recent issuer",
       "tests/e2e/account-navigation.spec.mjs#refund details jump to QQ binding, roles and session logout according to enabled capabilities",
       "tests/e2e/student-verification.spec.mjs#student verification reviews manual materials and clears private materials immediately on permission revocation",
+      "apps/web-antd/src/features/verification/VerificationView.test.ts#a late material response cannot restore a closed verification review after the session ends",
+      "apps/web-antd/src/features/verification/VerificationView.test.ts#a late teacher material response cannot reopen the review or submit a decision after the session ends",
       "tests/e2e/student-verification.spec.mjs#student credential lookup loads profile scopes on demand and revokes with a note"
     ],
     "CM-19": [
@@ -165,15 +210,18 @@
     ],
     "PC-07": [
       "tests/e2e/closures.spec.mjs#administrator inspects blocked and cooling closures and resumes cleanup idempotently",
-      "apps/web-antd/src/features/closures/ClosuresView.test.ts#retries an uncertain closure process request with the original idempotency key and blocks navigation"
+      "apps/web-antd/src/features/closures/ClosuresView.test.ts#retries an uncertain closure process request with the original idempotency key and blocks navigation",
+      "tests/e2e/closure-audit.spec.mjs#closure audit filters and pages records and clears them when read permission is revoked"
     ],
     "CM-09": [
       "tests/e2e/moderation.spec.mjs#moderation policy saves with revision and presentation keeps drafts across rating languages and retries with the original key"
     ],
     "CM-12": [
-      "tests/e2e/moderation.spec.mjs#queue batch preview applies decisions per item and content view handles unpublished entries"
+      "tests/e2e/moderation.spec.mjs#queue batch preview applies decisions per item and content view handles unpublished entries",
+      "tests/e2e/moderation.spec.mjs#editing the batch action invalidates a pending preview and confirms only the new snapshot"
     ],
     "AO-02": [
+      "apps/web-antd/src/features/legal/DocumentEditor.test.ts#requires new confirmation when a different language changes after the eight-language preview",
       "tests/e2e/catalog.spec.mjs#catalog paged search appends courses, preserves edits across conflict reload, and merges duplicates after preview",
       "tests/e2e/legal.spec.mjs#legal draft conflict keeps input and uncertain writes replay only the original request"
     ],
@@ -200,6 +248,7 @@
     ],
     "TEACHER-SITES-04": [
       "tests/e2e/teacher-homepage.spec.mjs#teacher homepage settings show overlapping eligibility counts and save exact labels against the latest allowlist revision",
+      "tests/e2e/teacher-homepage.spec.mjs#changing the teacher query confirms draft disposal and loads the selected teacher",
       "tests/e2e/teacher-homepage.spec.mjs#teacher homepage profile keeps edits after capacity rejection, validates a replacement photo and removes the override on request",
       "tests/e2e/teacher-homepage.spec.mjs#teacher homepage requests preview private photos and submit decisions using the current revisions",
       "tests/e2e/teacher-homepage.spec.mjs#authorized homepage images follow signed redirects and revoked previews disappear",
@@ -212,7 +261,11 @@
       "apps/web-antd/src/features/academic/TeacherHomepageComplaintPanel.test.ts#offers only dismissal for a missing target and uses the complaint revision"
     ],
     "AO-05": [
+      "tests/e2e/access.spec.mjs#a platform administrator is shown as holding every capability",
       "tests/e2e/legal.spec.mjs#legal menu follows platform permission for a consent-pending session and revokes displayed data"
+    ],
+    "LEGAL-05": [
+      "tests/e2e/legal.spec.mjs#legal draft saves, validates and isolates preview, then publishes after confirmation"
     ],
     "REVIEWFAQ-05": [
       "apps/web-antd/src/features/legal/DocumentEditor.test.ts#edits and previews one language with the shared revision, then submits the FAQ reread flag"
@@ -224,7 +277,7 @@
       "apps/web-antd/src/features/closures/ClosuresView.test.ts#sends queue filters and follows the server cursor even on a short page"
     ],
     "MP-08": [
-      "apps/web-antd/src/features/event-retries/EventRetriesView.test.ts#requires an explicit grant and submits the observed generation once",
+      "apps/web-antd/src/features/event-retries/EventRetriesView.test.ts#separates read and execution grants and submits the observed generation once",
       "tests/e2e/event-retries.spec.mjs#only an explicitly authorized session can requeue the observed delivery"
     ],
     "IQ-SD-01": [

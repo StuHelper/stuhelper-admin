@@ -10,6 +10,7 @@ import DocumentEditor from './DocumentEditor.vue';
 
 const api = vi.hoisted(() => ({
   getVersion: vi.fn(),
+  previewPublication: vi.fn(),
   previewVersion: vi.fn(),
   publishVersion: vi.fn(),
   updateDraft: vi.fn(),
@@ -47,6 +48,20 @@ const draft: AdminDocument = {
   version: '3.1',
 };
 const cleanups: Array<() => void> = [];
+
+function publication(revision: number, digest: string, frenchTitle = 'Original French') {
+  return {
+    revision,
+    effective_date: draft.effective_date,
+    publication_digest: digest,
+    locales: draft.available_locales.map((locale) => ({
+      digest,
+      locale,
+      title: locale === 'fr-FR' ? frenchTitle : `Original ${locale}`,
+      html: `<h1>${locale === 'fr-FR' ? frenchTitle : `Original ${locale}`}</h1>`,
+    })),
+  };
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -117,25 +132,34 @@ describe('DocumentEditor', () => {
     expect(api.updateDraft.mock.calls[0]?.[4]).not.toBe(api.updateDraft.mock.calls[1]?.[4]);
   });
 
-  it('requires a new confirmation after the rendered publication digest changes', async () => {
+  it('requires new confirmation when a different language changes after the eight-language preview', async () => {
     const root = await mount();
-    const original = { digest: 'a'.repeat(64), html: '<h1>Original</h1>', title: 'Original', locale: 'zh-CN' };
-    const changed = { digest: 'b'.repeat(64), html: '<h1>Changed</h1>', title: 'Changed', locale: 'zh-CN' };
-    api.previewVersion.mockResolvedValueOnce(original).mockResolvedValue(changed);
-    api.publishVersion.mockResolvedValue({ ...draft, revision: 3, status: 'published' });
+    const original = 'a'.repeat(64);
+    const changed = 'b'.repeat(64);
+    api.previewPublication.mockResolvedValueOnce(publication(2, original)).mockResolvedValue(publication(2, changed, 'Changed French'));
+    api.publishVersion
+      .mockRejectedValueOnce(new ApiError('publication_preview_changed', false, 409))
+      .mockResolvedValue({ ...draft, revision: 3, status: 'published' });
 
     button('page.legal.documents.publish', root).click();
     const confirm = () => button('page.legal.documents.confirmPublish');
     await vi.waitFor(() => expect(confirm().disabled).toBe(false));
+    const language = () => document.querySelector<HTMLSelectElement>('#legal-publication-locale')!;
+    expect(language().options).toHaveLength(8);
     confirm().click();
     await vi.waitFor(() => expect(document.body.textContent).toContain('page.legal.documents.publicationChanged'));
-    expect(api.publishVersion).not.toHaveBeenCalled();
+    expect(api.publishVersion).toHaveBeenCalledExactlyOnceWith('terms', '3.1', 2, { publication_digest: original, require_reread: false }, expect.any(String));
     expect(document.querySelector('iframe')?.getAttribute('sandbox')).toBe('');
 
+    await vi.waitFor(() => expect(language()).not.toBeNull());
+    language().value = 'fr-FR';
+    language().dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(document.querySelector('iframe')?.getAttribute('srcdoc')).toContain('Changed French'));
     confirm().click();
-    await vi.waitFor(() => expect(api.publishVersion).toHaveBeenCalledTimes(1));
-    expect(api.previewVersion).toHaveBeenCalledTimes(3);
-    expect(api.publishVersion).toHaveBeenCalledWith('terms', '3.1', 2, expect.any(String), false);
+    await vi.waitFor(() => expect(api.publishVersion).toHaveBeenCalledTimes(2));
+    expect(api.previewPublication).toHaveBeenCalledTimes(2);
+    expect(api.previewVersion).not.toHaveBeenCalled();
+    expect(api.publishVersion).toHaveBeenLastCalledWith('terms', '3.1', 2, { publication_digest: changed, require_reread: false }, expect.any(String));
   });
 
   it('asks before closing a copy with a new version number', async () => {
@@ -186,7 +210,7 @@ describe('DocumentEditor', () => {
     await vi.waitFor(() => expect(root.textContent).toContain('page.common.saved'));
     expect(api.updateDraft).toHaveBeenCalledWith('review-faq', '3.1', 2, { title: 'عنوان', markdown: 'النص' }, expect.any(String), 'ar-EG');
 
-    api.previewVersion.mockResolvedValue({ locale: 'ar-EG', title: 'عنوان', html: '<h1>عنوان</h1>', digest: 'a'.repeat(64) });
+    api.previewPublication.mockResolvedValue(publication(3, 'a'.repeat(64)));
     api.publishVersion.mockResolvedValue({ ...faq, status: 'published', require_reread: true });
     button('page.legal.documents.publish', root).click();
     const confirm = () => button('page.legal.documents.confirmPublish');
@@ -196,6 +220,6 @@ describe('DocumentEditor', () => {
     await nextTick();
     expect(document.querySelector('iframe')?.getAttribute('srcdoc')).toContain('lang="ar-EG" dir="rtl"');
     confirm().click();
-    await vi.waitFor(() => expect(api.publishVersion).toHaveBeenCalledWith('review-faq', '3.1', 3, expect.any(String), true));
+    await vi.waitFor(() => expect(api.publishVersion).toHaveBeenCalledWith('review-faq', '3.1', 3, { publication_digest: 'a'.repeat(64), require_reread: true }, expect.any(String)));
   });
 });

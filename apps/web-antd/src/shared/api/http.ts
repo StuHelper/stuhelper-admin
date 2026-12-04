@@ -1,5 +1,3 @@
-import type { Validator } from './schema';
-
 import { ApiError, serverCode } from './errors';
 
 export type QueryValue = boolean | null | number | string | undefined;
@@ -7,7 +5,7 @@ export type Query = Record<string, QueryValue>;
 
 export interface RequestOptions {
   method?: string;
-  query?: Query;
+  query?: Query | URLSearchParams;
   /** JSON request body. */
   body?: unknown;
   /** Raw request body, sent as application/octet-stream unless a type is given. */
@@ -35,7 +33,8 @@ const jsonLimit = 4 * 1024 * 1024;
 const errorLimit = 64 * 1024;
 const readMethods = new Set(['GET', 'HEAD']);
 
-export function queryString(values: Query = {}) {
+export function queryString(values: Query | URLSearchParams = {}) {
+  if (values instanceof URLSearchParams) return values.size > 0 ? `?${values.toString()}` : '';
   const entries = Object.entries(values)
     .filter(
       (entry): entry is [string, boolean | number | string] =>
@@ -171,7 +170,7 @@ export class Http {
   /** Send a request and validate the JSON response against the contract. */
   async json<T>(
     path: string,
-    validate: Validator<T>,
+    validate: (value: unknown, headers: Headers, status: number) => T,
     options: RequestOptions = {},
   ): Promise<T> {
     const limit = options.maxJsonBytes ?? jsonLimit;
@@ -196,7 +195,7 @@ export class Http {
           throw new ApiError('incompatible', write, response.status);
         }
         try {
-          return validate(value);
+          return validate(value, response.headers, response.status);
         } catch {
           throw new ApiError('incompatible', write, response.status);
         }
@@ -246,7 +245,9 @@ export class Http {
       try {
         // Call the transport as a plain function: native fetch rejects a foreign `this`.
         const fetcher = this.fetcher;
-        response = await fetcher(path + queryString(options.query), {
+        const query = queryString(options.query);
+        const url = query && path.includes('?') ? `${path}&${query.slice(1)}` : path + query;
+        response = await fetcher(url, {
           method,
           headers,
           body,

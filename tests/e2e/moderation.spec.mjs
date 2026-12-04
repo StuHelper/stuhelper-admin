@@ -12,6 +12,7 @@ const catalogue = (info) =>
     ),
   );
 const base = 'http://127.0.0.1:18786';
+const entryId = 'EnTrY0000001';
 
 const makeEntry = (id, overrides = {}) => ({
   id,
@@ -78,8 +79,8 @@ function mockCatalogSchool(page) {
 test('moderation previews and applies multiple teachers from the review term', async ({ page }, info) => {
   await schoolSession(page);
   const all = catalogue(info);
-  const task = makeTask('reviewux-task', 'entry-1');
-  const entry = makeEntry('entry-1', { state: 'published' });
+  const task = makeTask('reviewux-task', entryId);
+  const entry = makeEntry(entryId, { state: 'published' });
   let previewBody;
   let decisionBody;
   await page.route('**/api/v1/catalog/objects**', (route) => {
@@ -99,6 +100,8 @@ test('moderation previews and applies multiple teachers from the review term', a
   });
   await page.route('**/api/v1/reviews/admin/entries/**', (route) => {
     const request = route.request();
+    const target = new URL(request.url()).pathname.split('/')[6];
+    expect(target).toBe(entryId);
     if (request.url().includes('/attribution')) {
       previewBody = request.postDataJSON();
       return route.fulfill({ json: { revision: 2, evidence_revision: 'reviewux-evidence', teacher_ids: previewBody.teacher_ids, previous_teacher_ids: ['teacher-1'] } });
@@ -114,6 +117,7 @@ test('moderation previews and applies multiple teachers from the review term', a
       decisionBody = req.postDataJSON();
       return route.fulfill({ json: { ...task, state: 'applied', revision: 4, decision: decisionBody.decision } });
     }
+    if (path.endsWith('/tasks/page')) return route.fulfill({ json: { items: [task], next_cursor: '' } });
     return route.fulfill({ json: path.endsWith('/tasks') ? [task] : task });
   });
   await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}`);
@@ -133,7 +137,7 @@ test('moderation previews and applies multiple teachers from the review term', a
   await drawer.getByLabel(all.moderation.reason, { exact: true }).fill('Confirmed both teachers');
   await drawer.getByRole('button', { name: all.moderation.applyDecision, exact: true }).click();
   await expect.poll(() => decisionBody).toMatchObject({ decision: {
-    action: 'reassign', evidence_revision: 'reviewux-evidence', teacher_ids: ['teacher-1', 'teacher-2'],
+    action: 'reassign', object_id: entryId, evidence_revision: 'reviewux-evidence', teacher_ids: ['teacher-1', 'teacher-2'],
   } });
 });
 
@@ -198,7 +202,7 @@ test('queue batch preview applies decisions per item and content view handles un
       });
       return route.fulfill({
         json: {
-          ...makeTask('task-direct', 'entry-1'),
+          ...makeTask('task-direct', entryId),
           state: 'applied',
           revision: 4,
           decision: body.decision,
@@ -209,19 +213,19 @@ test('queue batch preview applies decisions per item and content view handles un
       return route.fulfill({ json: [] });
     }
     return route.fulfill({
-      json: applied ? [] : [makeTask('t-1', 'entry-1')],
+      json: { items: applied ? [] : [makeTask('t-1', entryId)], next_cursor: '' },
     });
   });
   await page.route('**/api/v1/reviews/admin/entries**', (route) => {
     const u = new URL(route.request().url());
     if (u.pathname.endsWith('/history')) {
-      return route.fulfill({ json: [makeEntry('entry-1')] });
+      return route.fulfill({ json: [makeEntry(entryId)] });
     }
-    if (u.pathname.endsWith('/entry-1')) {
-      return route.fulfill({ json: makeEntry('entry-1') });
+    if (u.pathname.endsWith(`/${entryId}`)) {
+      return route.fulfill({ json: makeEntry(entryId) });
     }
     return route.fulfill({
-      json: { items: [makeEntry('entry-1')], next: '' },
+      json: { items: [makeEntry(entryId)], next: '' },
     });
   });
 
@@ -261,11 +265,78 @@ test('queue batch preview applies decisions per item and content view handles un
   await page.goto(
     `${base}/moderation/content?lang=${info.project.metadata.locale}`,
   );
-  const row = page.getByRole('row').filter({ hasText: 'Review entry-1' });
+  const row = page.getByRole('row').filter({ hasText: `Review ${entryId}` });
   await expect(
     row.getByText(all.common.notProvided, { exact: true }),
   ).toBeVisible();
   await expect(row).not.toContainText('1970');
+});
+
+test('editing the batch action invalidates a pending preview and confirms only the new snapshot', async ({
+  page,
+}, info) => {
+  await schoolSession(page);
+  await mockCatalogSchool(page);
+  const { moderation: labels } = catalogue(info);
+  const secondId = 'EnTrY0000002';
+  const tasks = [makeTask('task-first', entryId), makeTask('task-second', secondId)];
+  const previews = [];
+  const decisions = [];
+  let delayEntry = true;
+  let releaseEntry;
+  const delayedEntry = new Promise(resolve => { releaseEntry = resolve; });
+  await page.route('**/api/v1/moderation/tasks**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/summary')) {
+      return route.fulfill({ json: queueSummary({ waiting: tasks.length }) });
+    }
+    if (path.endsWith('/batch-preview') || path.endsWith('/batch')) {
+      const body = route.request().postDataJSON();
+      const applying = path.endsWith('/batch');
+      (applying ? decisions : previews).push(body);
+      return route.fulfill({
+        json: {
+          preview_token: 'confirmed-batch',
+          items: body.items.map(({ id }) => ({ id, state: 'decided', code: '' })),
+        },
+      });
+    }
+    return route.fulfill({ json: { items: tasks, next_cursor: '' } });
+  });
+  await page.route('**/api/v1/reviews/admin/entries/*', async (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-1);
+    if (id === secondId && delayEntry) {
+      delayEntry = false;
+      await delayedEntry;
+    }
+    return route.fulfill({ json: makeEntry(id) });
+  });
+
+  await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}`);
+  const rows = page.getByRole('row').filter({ hasText: 'Spam link in body' });
+  await rows.nth(0).getByRole('checkbox').check();
+  await rows.nth(1).getByRole('checkbox').check();
+  await page.locator('#moderationview-field-6').fill('Please review this decision.');
+  const preview = page.getByRole('button', { name: labels.previewBatch, exact: true });
+  const apply = page.getByRole('button', { name: labels.applyBatch, exact: true });
+
+  const pending = page.waitForRequest(request => new URL(request.url()).pathname.endsWith(`/${secondId}`));
+  await preview.click();
+  await pending;
+  await page.locator('.ant-select-selector').filter({ has: page.locator('#moderationview-field-5') }).click();
+  await page.locator('.ant-select-item-option-content').filter({ hasText: labels.actions.dismiss }).click();
+  releaseEntry();
+  await expect(preview).not.toHaveClass(/ant-btn-loading/);
+  await expect(apply).toHaveCount(0);
+
+  await preview.click();
+  await expect(apply).toBeVisible();
+  await expect(page.getByText(`Review ${entryId}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`Review ${secondId}`, { exact: true })).toBeVisible();
+  expect(previews).toHaveLength(1);
+  expect(previews[0].items.map(item => item.decision.action)).toEqual(['dismiss', 'dismiss']);
+  await apply.click();
+  await expect.poll(() => decisions).toEqual([{ ...previews[0], preview_token: 'confirmed-batch' }]);
 });
 
 test('moderation policy saves with revision and presentation keeps drafts across rating languages and retries with the original key', async ({
@@ -402,7 +473,7 @@ test('a moderator rejects the selected follow-up without deciding its sibling or
   await schoolSession(page);
   await mockCatalogSchool(page);
   const messages = catalogue(info);
-  const entry = makeEntry('post', {
+  const entry = makeEntry('PoSt00000001', {
     state: 'published',
     appends: ['first', 'second'].map(id => ({ id, body: `Follow-up ${id}`, state: 'published', review_requested: true, created_at: '2026-11-19T00:00:00Z' })),
   });
@@ -425,9 +496,10 @@ test('a moderator rejects the selected follow-up without deciding its sibling or
       task.state = 'applied';
       return route.fulfill({ json: { ...task, decision } });
     }
+    if (path.endsWith('/tasks/page')) return route.fulfill({ json: { items: tasks, next_cursor: '' } });
     return route.fulfill({ json: task ?? tasks });
   });
-  await page.route('**/api/v1/reviews/admin/entries/post**', route => {
+  await page.route('**/api/v1/reviews/admin/entries/PoSt00000001**', route => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/history')) return route.fulfill({ json: [] });
     expect(url.searchParams.get('include_appends')).toBe('true');
@@ -482,11 +554,11 @@ test('the queue shows each task category and filters by a chosen category', asyn
     if (u.pathname.endsWith('/summary')) {
       return route.fulfill({ json: queueSummary({ waiting: 2, byCategory: { privacy_leak: 1 } }) });
     }
-    if (u.pathname !== '/api/v1/moderation/tasks') return route.fallback();
+    if (u.pathname !== '/api/v1/moderation/tasks/page') return route.fallback();
     queries.push(u.searchParams.get('category') ?? '');
-    const categorised = { ...makeTask('task-1', 'entry-1'), submission: { ...makeTask('task-1', 'entry-1').submission, category: 'privacy_leak' } };
+    const categorised = { ...makeTask('task-1', entryId), submission: { ...makeTask('task-1', entryId).submission, category: 'privacy_leak' } };
     const plain = makeTask('task-2', 'entry-2');
-    return route.fulfill({ json: u.searchParams.get('category') ? [categorised] : [categorised, plain] });
+    return route.fulfill({ json: { items: u.searchParams.get('category') ? [categorised] : [categorised, plain], next_cursor: '' } });
   });
   await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}`);
   await expect(page.getByRole('cell', { name: m.categories.privacy_leak, exact: true })).toBeVisible();
@@ -496,4 +568,38 @@ test('the queue shows each task category and filters by a chosen category', asyn
   await page.locator('.ant-select-item-option').filter({ hasText: m.categories.privacy_leak }).first().click();
   await page.locator('form button[type="submit"]').first().click();
   await expect.poll(() => queries.at(-1)).toBe('privacy_leak');
+});
+
+test('the resource policy fixes manual review and previews blocked terms before saving', async ({ page }, info) => {
+  await schoolSession(page);
+  await mockCatalogSchool(page);
+  const { common, moderation: labels, resources } = catalogue(info);
+  const writes = [];
+  const samples = [];
+  await page.route('**/api/v1/moderation/policies**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname.endsWith('/preview')) {
+      samples.push(request.postDataJSON());
+      return route.fulfill({ json: { result: 'blocked', source: 'candidate', effective_mode: 'pending', matched_terms: ['sample term'] } });
+    }
+    const kind = url.searchParams.get('kind') ?? 'resource';
+    if (request.method() === 'PUT') writes.push(request.postDataJSON());
+    const policy = writes.at(-1) ?? { kind, school_id: 'school', mode: kind === 'resource' ? 'pending' : 'published', blocked_terms: [], revision: 0 };
+    return route.fulfill({ json: { configured: policy, effective: policy, source: 'school' } });
+  });
+  await page.goto(`${base}/moderation/policies?lang=${info.project.metadata.locale}`);
+  await page.locator('#policyview-field-1').press('ArrowDown');
+  await expect(page.locator('.ant-select-dropdown:visible').getByText(labels.kind.resource, { exact: true })).toBeVisible();
+  await page.locator('.ant-select-dropdown:visible').getByText(labels.kind.resource, { exact: true }).click();
+  await expect(page.getByText(labels.policyModes.pending, { exact: true })).toBeVisible();
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await page.getByLabel(labels.blockedTerms, { exact: true }).fill('sample term');
+  await page.getByLabel(resources.title, { exact: true }).fill('A sample term appears here');
+  await page.getByRole('button', { name: labels.policyPreview, exact: true }).click();
+  await expect(page.getByRole('status')).toContainText(labels.policyPreviewBlocked);
+  expect(samples[0]).toMatchObject({ kind: 'resource', mode: 'pending', title: 'A sample term appears here', blocked_terms: ['sample term'] });
+  expect(writes).toEqual([]);
+  await page.getByRole('button', { name: common.save, exact: true }).click();
+  await expect.poll(() => writes[0]).toMatchObject({ kind: 'resource', mode: 'pending', blocked_terms: ['sample term'] });
 });

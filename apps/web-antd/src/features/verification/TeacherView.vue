@@ -8,6 +8,7 @@ import type {
 } from './api';
 
 import type { CatalogObject } from '#/features/academic/api';
+import type { ReadRequest } from '#/shared/composables/async';
 
 import {
   computed,
@@ -46,7 +47,7 @@ import {
 
 import { useAcademicAdmin } from '#/features/academic/api';
 import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
-import { useMutation, usePaged, useTask } from '#/shared/composables/async';
+import { useLatestRequest, useMutation, usePaged, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { sessionKey } from '#/shared/session';
@@ -58,6 +59,7 @@ import ReasonPresets from '#/shared/ui/ReasonPresets.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
 import { useVerification } from './api';
+import { loadReviewPictures, type Picture, revokeReviewPictures } from './material-preview';
 import SchoolSelect from './SchoolSelect.vue';
 
 /**
@@ -67,16 +69,6 @@ import SchoolSelect from './SchoolSelect.vue';
  * verification; the server rejects self-review and teachers from another school.
  */
 type Tab = 'credentials' | 'reviews';
-interface Picture {
-  id: string;
-  objectUrl?: string;
-  size?: number;
-  tooLarge?: boolean;
-  type: string;
-  url?: string;
-}
-
-const inlinePreviewLimit = 15 * 1024 * 1024;
 const applicationStates: Application['state'][] = ['pending_review', 'supplement_required', 'approved', 'rejected', 'expired', 'deleted'];
 const presetKeys = ['blurry', 'teacherProof', 'mismatch', 'wrongType'] as const;
 
@@ -97,7 +89,7 @@ const schoolId = ref('');
 const tab = ref<Tab>('reviews');
 const stateFilter = ref<'' | Application['state']>('');
 const autoNext = ref(true);
-const readTask = useTask({ onDenied: clearSensitive });
+const readTask = useTask({ onDenied: deniedList });
 const busy = readTask.busy;
 const error = ref('');
 const notice = ref('');
@@ -131,7 +123,7 @@ const expiry = ref<string>();
 const teacherIds = ref<string[]>([]);
 const teacherOptions = ref<CatalogObject[]>([]);
 const searching = ref(false);
-let searchSeq = 0;
+const teacherSearch = useLatestRequest();
 
 // Qualification lookup and revocation.
 const credentialId = ref('');
@@ -151,9 +143,7 @@ const stateOptions = computed(() => [
 ]);
 
 function clearPictures() {
-  for (const picture of pictures.value) {
-    if (picture.objectUrl) URL.revokeObjectURL(picture.objectUrl);
-  }
+  revokeReviewPictures(pictures.value);
   pictures.value = [];
 }
 
@@ -163,8 +153,9 @@ function deniedList(cause: ApiError) {
 }
 
 function clearSensitive() {
+  readTask.clear();
   applications.clear();
-  searchSeq++;
+  teacherSearch.clear();
   searching.value = false;
   teacherIds.value = [];
   teacherOptions.value = [];
@@ -179,19 +170,20 @@ function clearSensitive() {
 }
 
 watch(
-  () => session?.state.value,
-  (state) => {
-    if (state === 'guest') clearSensitive();
+  () => session?.session.value?.profile.id,
+  (id, previous) => {
+    if (previous && id !== previous) clearSensitive();
   },
+  { flush: 'sync' },
 );
 
-async function readAction(work: () => Promise<void>) {
+async function readAction(work: (request: ReadRequest) => Promise<void>) {
   if (locked.value) return;
   error.value = '';
   notice.value = '';
   write.dismiss();
   await readTask.run(work);
-  error.value = readTask.error.value;
+  if (readTask.error.value) error.value = readTask.error.value;
 }
 
 async function runWrite<B, R>(
@@ -249,34 +241,19 @@ async function load(append = false) {
   await (append ? applications.loadMore() : applications.reload());
 }
 
-async function loadReviewTarget(row: Application) {
+async function loadReviewTarget(row: Application, request: ReadRequest) {
   clearPictures();
   const id = encodeURIComponent(row.id);
-  const submitted = await api.get('TeacherForm', `/api/v1/admin/verification/applications/${id}/teacher-form`);
-  const images: Picture[] = [];
-  try {
-    for (const materialId of submitted.material_ids) {
-      try {
-        const blob = await api.material(materialId);
-        if (blob.size > inlinePreviewLimit) {
-          images.push({ id: materialId, size: blob.size, tooLarge: true, type: blob.type });
-        } else {
-          const objectUrl = URL.createObjectURL(blob);
-          images.push({ id: materialId, objectUrl, size: blob.size, type: blob.type, url: objectUrl });
-        }
-      } catch (error_) {
-        if (errorCode(error_) === 'capacity_exceeded') {
-          images.push({ id: materialId, tooLarge: true, type: 'application/pdf' });
-        } else {
-          throw error_;
-        }
-      }
-    }
-  } catch (error_) {
-    for (const image of images) {
-      if (image.objectUrl) URL.revokeObjectURL(image.objectUrl);
-    }
-    throw error_;
+  const submitted = await api.get('TeacherForm', `/api/v1/admin/verification/applications/${id}/teacher-form`, request.signal);
+  const images = await loadReviewPictures(
+    submitted.material_ids.map(id => ({ id, type: 'application/pdf' })),
+    (id, signal) => api.material(id, signal),
+    request,
+  );
+  if (!images) return;
+  if (!request.isCurrent()) {
+    revokeReviewPictures(images);
+    return;
   }
   reviewing.value = row;
   form.value = submitted;
@@ -287,9 +264,10 @@ async function loadReviewTarget(row: Application) {
   teacherOptions.value = [];
   void searchTeachers(submitted.name);
 }
+
 async function downloadMaterial(id: string, size?: number) {
   const application = reviewing.value;
-  if (application) await readAction(() => api.downloadMaterial(application.id, id, size));
+  if (application) await readAction(({ signal }) => api.downloadMaterial(application.id, id, size, signal));
 }
 function neighbour(step: number) {
   const rows = visibleApplications.value;
@@ -303,12 +281,12 @@ async function moveReview(step: number) {
   await openReview(target);
 }
 async function openReview(row: Application) {
-  await readAction(() => loadReviewTarget(row));
+  await readAction(request => loadReviewTarget(row, request));
 }
 async function searchTeachers(query: string) {
   const school = reviewing.value?.school_id;
   if (!school) return;
-  const seq = ++searchSeq;
+  const { isCurrent, signal } = teacherSearch.start();
   searching.value = true;
   try {
     const page = await catalog.objects({
@@ -316,8 +294,8 @@ async function searchTeachers(query: string) {
       school_id: school,
       q: query.trim() || undefined,
       limit: 20,
-    });
-    if (seq !== searchSeq) return;
+    }, signal);
+    if (!isCurrent()) return;
     // Keep chosen profiles visible while the search shows other names.
     const chosen = teacherOptions.value.filter((item) =>
       teacherIds.value.includes(item.id),
@@ -327,9 +305,9 @@ async function searchTeachers(query: string) {
       ...page.items.filter((item) => !teacherIds.value.includes(item.id)),
     ];
   } catch (error_) {
-    if (seq === searchSeq) error.value = errorCode(error_);
+    if (isCurrent()) error.value = errorCode(error_);
   } finally {
-    if (seq === searchSeq) searching.value = false;
+    if (isCurrent()) searching.value = false;
   }
 }
 
@@ -348,6 +326,8 @@ function closeReview() {
   if (locked.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
   write.dismiss();
   reviewing.value = undefined;
+  teacherSearch.clear();
+  searching.value = false;
   clearPictures();
 }
 
@@ -379,11 +359,13 @@ async function review(decision: Schemas['TeacherReviewInput']['decision']) {
         (item) => item.id !== row.id,
       );
       reviewing.value = undefined;
+      teacherSearch.clear();
+      searching.value = false;
       clearPictures();
       notice.value = t(`page.teacherVerification.done.${decision}`);
       note.value = '';
       if (!autoNext.value) return;
-      await readTask.run(async () => {
+      await readTask.run(async (request) => {
         let next = following;
         if (!next && applications.next.value) {
           await applications.loadMore();
@@ -391,7 +373,7 @@ async function review(decision: Schemas['TeacherReviewInput']['decision']) {
           next = visibleApplications.value.find((item) => item.id !== row.id && item.state === 'pending_review')
             ?? visibleApplications.value.find((item) => item.id !== row.id);
         }
-        if (next) await loadReviewTarget(next);
+        if (next && request.isCurrent()) await loadReviewTarget(next, request);
       });
       if (readTask.error.value) error.value = readTask.error.value;
     },
@@ -399,17 +381,18 @@ async function review(decision: Schemas['TeacherReviewInput']['decision']) {
 }
 
 async function lookupCredential() {
-  await readAction(async () => {
+  await readAction(async ({ signal, isCurrent }) => {
     credential.value = undefined;
     revokeNote.value = '';
     const found = await api.get(
       'TeacherCredential',
-      `/api/v1/admin/verification/teacher-credentials/${encodeURIComponent(credentialId.value.trim())}`,
+      `/api/v1/admin/verification/teacher-credentials/${encodeURIComponent(credentialId.value.trim())}`, signal,
     );
-    credentialNames.value = await catalog
-      .lookup(found.teacher_ids)
-      .catch(() => new Map<string, CatalogObject>());
+    if (!isCurrent()) return;
+    credentialNames.value = new Map();
     credential.value = found;
+    const names = await catalog.lookup(found.teacher_ids, signal);
+    if (isCurrent()) credentialNames.value = names;
   });
 }
 
@@ -443,12 +426,13 @@ async function revoke() {
 
 watch(credentialId, () => {
   if (write.uncertain.value) return;
+  readTask.clear();
   credential.value = undefined;
 });
 
 watch(schoolId, () => {
+  clearSensitive();
   if (write.uncertain.value) return;
-  applications.clear();
   void load();
 });
 

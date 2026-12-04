@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Policy } from './api';
+import type { Policy, PolicyPreviewInput } from './api';
 
 import { computed, ref, watch } from 'vue';
 
@@ -11,6 +11,7 @@ import {
   Card,
   Form,
   FormItem,
+  Input,
   Radio,
   RadioGroup,
   Select,
@@ -22,6 +23,7 @@ import { useAsync, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
+import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { useAcademicAdmin } from './api';
@@ -31,11 +33,15 @@ import CampusPending from './CampusPending.vue';
 // Review mode and blocked terms per content kind for the served school.
 const { t } = useI18n();
 const api = useAcademicAdmin();
+const errorText = useErrorText();
 const save = useMutation();
 const school = useCampusId();
-const kind = ref('course');
+const kinds = ['course', 'mentor', 'reply', 'resource'] as const;
+const kind = ref<PolicyPreviewInput['kind']>('course');
 const mode = ref<Policy['mode']>('published');
 const words = ref('');
+const sampleTitle = ref('');
+const sampleBody = ref('');
 const baseline = ref('');
 const comparing = ref(false);
 const success = ref('');
@@ -44,9 +50,21 @@ const dirty = computed(
   () => baseline.value !== '' && baseline.value !== form(),
 );
 const locked = computed(() => save.busy.value || save.uncertain.value);
+const manualReview = computed(() => kind.value === 'resource');
+const effectiveMode = computed(() => manualReview.value ? 'pending' : mode.value);
+const blockedTerms = computed(() => [...new Set(words.value.split('\n').map(word => word.trim()).filter(Boolean))]);
 const policy = useAsync((signal) =>
   api.policy({ school_id: school.value, kind: kind.value }, signal),
 );
+const preview = useAsync((signal) => api.previewPolicy({
+  school_id: school.value,
+  kind: kind.value,
+  title: sampleTitle.value,
+  body: sampleBody.value,
+  mode: effectiveMode.value,
+  blocked_terms: blockedTerms.value,
+}, signal));
+watch([sampleTitle, sampleBody, words, school, kind], preview.clear);
 
 async function load(compare = false) {
   await policy.reload();
@@ -90,15 +108,8 @@ async function submit() {
   const body: Policy = {
     school_id: school.value,
     kind: kind.value,
-    mode: mode.value,
-    blocked_terms: [
-      ...new Set(
-        words.value
-          .split('\n')
-          .map((word) => word.trim())
-          .filter(Boolean),
-      ),
-    ],
+    mode: effectiveMode.value,
+    blocked_terms: blockedTerms.value,
     revision: policy.data.value?.configured?.revision ?? 0,
   };
   if (
@@ -134,7 +145,7 @@ id="policyview-field-1"
               class="w-36"
               :disabled="locked || dirty"
               :options="
-                ['course', 'mentor', 'reply'].map((value) => ({
+                kinds.map((value) => ({
                   value,
                   label: t(`page.moderation.kind.${value}`),
                 }))
@@ -172,7 +183,10 @@ id="policyview-field-1"
                 t(`page.moderation.policySource.${policy.data.value.source}`)
               "
             />
-            <FormItem :label="t('page.moderation.policyMode')">
+            <FormItem v-if="manualReview" :label="t('page.moderation.policyMode')">
+              {{ t('page.moderation.policyModes.pending') }}
+            </FormItem>
+            <FormItem v-else :label="t('page.moderation.policyMode')">
               <RadioGroup v-model:value="mode" :disabled="locked">
                 <Radio
                   v-for="value in ['published', 'pending', 'review']"
@@ -184,6 +198,27 @@ id="policyview-field-1"
 </Radio>
               </RadioGroup>
             </FormItem>
+            <section v-if="manualReview" class="my-4 grid gap-2 rounded border p-3">
+              <FormItem :label="t('page.resources.title')" html-for="policy-sample-title">
+                <Input id="policy-sample-title" v-model:value="sampleTitle" :maxlength="500" />
+              </FormItem>
+              <FormItem :label="t('page.resources.description')" html-for="policy-sample-body">
+                <Textarea id="policy-sample-body" v-model:value="sampleBody" :maxlength="16000" :rows="2" />
+              </FormItem>
+              <Button
+html-type="button" class="justify-self-start" :loading="preview.status.value === 'loading'"
+                :disabled="locked || (!sampleTitle.trim() && !sampleBody.trim())" @click="preview.reload"
+>
+                {{ t('page.moderation.policyPreview') }}
+              </Button>
+              <Alert
+v-if="preview.data.value" show-icon role="status"
+                :type="preview.data.value.result === 'blocked' ? 'warning' : 'info'"
+                :message="t(preview.data.value.result === 'blocked' ? 'page.moderation.policyPreviewBlocked' : `page.moderation.policyModes.${ preview.data.value.result}`)"
+                :description="preview.data.value.matched_terms.join(' · ')"
+/>
+              <Alert v-else-if="preview.error.value" type="error" role="alert" :message="errorText(preview.error.value)" />
+            </section>
             <FormItem
               :label="t('page.moderation.blockedTerms')"
               :extra="t('page.moderation.blockedTermsHint')"

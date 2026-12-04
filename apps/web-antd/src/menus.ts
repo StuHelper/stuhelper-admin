@@ -91,6 +91,7 @@ export const menus: MenuRecordRaw[] = [
       { name: 'page.sessionPolicy.title', path: '/system/sessions' },
       { name: 'page.eventRetries.title', path: '/system/event-retries' },
       { name: 'page.menu.closures', path: '/system/closures' },
+      { name: 'page.closureAudit.title', path: '/system/closure-audit' },
       { name: 'page.menu.accessRoles', path: '/system/roles' },
       { name: 'page.menu.eligibility', path: '/system/eligibility' },
       { name: 'page.menu.lookup', path: '/system/lookup' },
