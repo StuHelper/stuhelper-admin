@@ -11,7 +11,7 @@ const catalogue = (info) =>
       'utf8',
     ),
   );
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const storageExample = JSON.parse(
   fs.readFileSync('contracts/storage-operations.example.json', 'utf8'),
 );
