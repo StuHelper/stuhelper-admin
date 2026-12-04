@@ -26,7 +26,12 @@
       "tests/e2e/qq-binding.spec.mjs#checks ownership by reference and clears both account keys when permission is lost",
       "tests/e2e/qq-binding.spec.mjs#an administrator can release a Casdoor-only QQ sign-in link"
     ],
-    "QQ-08": ["apps/web-antd/src/features/groups/GroupView.test.ts#targets an exempt member, a pending action, or a failed action with the correct command", "apps/web-antd/src/features/groups/GroupView.test.ts#clears the entire group workspace after any collection loses read access"],
+    "QQ-08": [
+      "apps/web-antd/src/features/groups/GroupView.test.ts#targets an exempt member, a pending action, or a failed action with the correct command",
+      "apps/web-antd/src/features/groups/GroupView.test.ts#clears the entire group workspace after any collection loses read access",
+      "tests/e2e/groups.spec.mjs#the group list searches the current scope by displayed group number",
+      "tests/e2e/groups.spec.mjs#a warning uses the selected member without a reason"
+    ],
     "GUARD-04": [
       "tests/e2e/reading-cases.spec.mjs#filters reading cases by a selected user without showing their internal account key",
       "tests/e2e/reading-cases.spec.mjs#confirms permanent restriction and reuses the original key after uncertainty",

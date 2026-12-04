@@ -78,8 +78,11 @@ export class GroupsAdmin {
     return this.http.json(`/api/v1/groups/${segment(group)}`, parse.config, { signal });
   }
 
-  async groups(cursor: string, signal?: AbortSignal) {
-    const page = await this.http.json('/api/v1/groups', parse.groups, { query: { cursor: cursor || undefined, limit: pageSize }, signal });
+  async groups(cursor: string, signal?: AbortSignal, search?: string) {
+    const page = await this.http.json('/api/v1/groups', parse.groups, {
+      query: { cursor: cursor || undefined, limit: pageSize, q: search || undefined },
+      signal,
+    });
     return { items: page.items, next: page.next_cursor };
   }
 

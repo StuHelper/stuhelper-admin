@@ -671,7 +671,7 @@ export async function handleDemoRequest(
 
   const billing = billingRoute(p, method, u);
   if (billing) return billing;
-  const groups = groupsRoute(p, method);
+  const groups = groupsRoute(p, method, u.searchParams.get('q') ?? '');
   if (groups) return groups;
 
   if (p.startsWith('/storage/operations')) return json(operations);
@@ -731,8 +731,9 @@ const groupList = [
   groupConfig('g1', '2026 秋 数据结构答疑群', '****4821'),
   groupConfig('g2', 'StuHelper 反馈群', '****7109'),
 ];
-const member = (owner: string, state: string, hours: number) => ({
+const member = (owner: string, displayLabel: string, state: string, hours: number) => ({
   owner,
+  display_label: displayLabel,
   state,
   deadline: hours ? new Date(Date.now() + hours * 3_600_000).toISOString() : zero,
   reminder: zero,
@@ -745,11 +746,12 @@ const member = (owner: string, state: string, hours: number) => ({
   id: owner,
   joined: state !== 'removed',
 });
-function groupsRoute(p: string, method: string) {
+function groupsRoute(p: string, method: string, query: string) {
   if (!p.startsWith('/groups')) return undefined;
   if (p === '/groups') {
+    const keyword = query.trim().toLocaleLowerCase();
     return json({
-      items: groupList.map((g, i) => ({
+      items: groupList.filter((g) => g.name.toLocaleLowerCase().includes(keyword) || g.number.includes(keyword)).map((g, i) => ({
         id: g.id,
         school: g.school,
         name: g.name,
@@ -785,27 +787,31 @@ function groupsRoute(p: string, method: string) {
   if (collection === 'members') {
     return json({
       items: [
-        member('user-1024', 'grace', 30),
-        member('user-2048', 'joined', 0),
-        member('user-4096', 'exempt', 0),
+        member('user-1024', '林同学', 'grace', 30),
+        member('user-2048', '阿青', 'restored', 0),
+        member('user-4096', '陈同学', 'exempt', 0),
       ],
       next_cursor: '',
     });
   }
   if (collection === 'actions') {
+    const action = {
+      id: 'a1',
+      group: id,
+      actor: billingTarget,
+      actor_display_label: '值班管理员',
+      capability: 'groups.manage',
+      command: { kind: 'warn', target: 'user-2048' },
+      state: 'unknown',
+      result: '',
+      created: d.ago(1),
+      target_display_label: '阿青',
+    };
+    if (parts[4]) {
+      return parts[4] === action.id ? json(action) : nope('groups_not_found', 404);
+    }
     return json({
-      items: [
-        {
-          id: 'a1',
-          group: id,
-          actor: billingTarget,
-          capability: 'groups.manage',
-          command: { kind: 'warn', target: 'user-2048' },
-          state: 'unknown',
-          result: '',
-          created: d.ago(1),
-        },
-      ],
+      items: [action],
       next_cursor: '',
     });
   }
@@ -815,6 +821,7 @@ function groupsRoute(p: string, method: string) {
         {
           id: 'r1',
           reporter: 'user-1024',
+          reporter_display_label: '林同学',
           message: 'm1',
           reason: '广告',
           state: 'suggested',
@@ -831,6 +838,7 @@ function groupsRoute(p: string, method: string) {
         {
           id: 'h1',
           owner: 'user-2048',
+          display_label: '阿青',
           message: 'm2',
           rules: ['keyword'],
           state: 'noncompliant',

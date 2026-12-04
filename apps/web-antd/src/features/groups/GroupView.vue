@@ -6,7 +6,7 @@ import { RouterLink } from 'vue-router';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Form, FormItem, InputNumber, Modal, Select, TabPane, Tabs, Tag, Textarea } from 'ant-design-vue';
+import { Alert, Button, Card, Form, FormItem, InputNumber, Modal, Select, TabPane, Tabs, Tag } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
 import { useAsync, useMutation } from '#/shared/composables/async';
@@ -62,18 +62,20 @@ const hitColumns = computed(() => [
 ]);
 const blacklistColumns = computed(() => [
   { key: 'id', title: t('page.groups.member') },
-  { key: 'reason', title: t('page.groups.reason') },
   { key: 'until', title: t('page.groups.until'), width: 180 },
   { key: 'actions', title: t('page.common.operation'), width: 110 },
 ]);
 const actionColor: Record<string, string> = { succeeded: 'green', failed: 'red', unknown: 'orange', pending: 'blue', executing: 'blue', cancelled: 'default' };
 
-// Commands on one member. Reason text is required where the contract requires it.
 type Kind = ManageCommand['kind'];
 const memberKinds: Kind[] = ['recheck', 'extend', 'exempt', 'warn', 'mute', 'unmute', 'kick', 'blacklist'];
-const needsText = new Set<Kind>(['blacklist', 'exempt', 'extend', 'unexempt', 'warn']);
-const needsSeconds = new Set<Kind>(['extend', 'mute']);
-const draft = reactive({ open: false, group: '', target: '', kind: 'recheck' as Kind, text: '', minutes: 60 });
+const durationBounds: Partial<Record<Kind, { max: number; min: number }>> = {
+  blacklist: { min: 0, max: 525_600 },
+  extend: { min: 1, max: 525_600 },
+  mute: { min: 1, max: 43_200 },
+};
+const draft = reactive({ open: false, group: '', groupName: '', target: '', displayLabel: '', kind: 'recheck' as Kind, minutes: 60 as number | undefined });
+const duration = computed(() => durationBounds[draft.kind]);
 const command = useMutation();
 const result = ref('');
 const unknownAction = shallowRef<CommandResult>();
@@ -95,7 +97,10 @@ function reloadGroup() {
   return configRead.reload();
 }
 const locked = computed(() => command.busy.value || command.uncertain.value || !!unknownAction.value);
-const ready = computed(() => (!needsText.has(draft.kind) || !!draft.text.trim()) && (!needsSeconds.has(draft.kind) || draft.minutes > 0));
+const ready = computed(() => !duration.value || (
+  draft.minutes !== undefined && Number.isInteger(draft.minutes)
+  && draft.minutes >= duration.value.min && draft.minutes <= duration.value.max
+));
 useLeaveGuard(() => {
   if (accessError.value) return '';
   if (command.uncertain.value || unknownAction.value) return t('page.common.leaveUncertain');
@@ -116,9 +121,9 @@ watch(
   { immediate: true, flush: 'sync' },
 );
 
-function start(target: string, kind: Kind = 'recheck') {
+function start(target: string, displayLabel?: string, kind: Kind = 'recheck') {
   if (locked.value) return;
-  Object.assign(draft, { open: true, group: props.id, target, kind, text: '', minutes: 60 });
+  Object.assign(draft, { open: true, group: props.id, groupName: config.value?.name ?? '', target, displayLabel: displayLabel ?? '', kind, minutes: 60 });
   command.dismiss();
   result.value = '';
 }
@@ -126,25 +131,11 @@ function closeCommand() {
   if (!locked.value) draft.open = false;
 }
 function body(): ManageCommand {
-  const text = draft.text.trim();
-  const seconds = Math.round(draft.minutes * 60);
   switch (draft.kind) {
-    case 'blacklist': {
-      return { kind: 'blacklist', target: draft.target, text, seconds };
-    }
-    case 'exempt':
-    case 'unexempt':
-    case 'warn': {
-      return { kind: draft.kind, target: draft.target, text };
-    }
-    case 'extend': {
-      return { kind: 'extend', target: draft.target, text, seconds };
-    }
-    case 'kick': {
-      return { kind: 'kick', target: draft.target, ...(text ? { text } : {}) };
-    }
+    case 'blacklist':
+    case 'extend':
     case 'mute': {
-      return { kind: 'mute', target: draft.target, seconds, ...(text ? { text } : {}) };
+      return { kind: draft.kind, target: draft.target, seconds: Number(draft.minutes) * 60 };
     }
     default: {
       return { kind: draft.kind, target: draft.target };
@@ -210,7 +201,7 @@ function finish(value: CommandResult) {
         <TabPane key="members" :tab="t('page.groups.tabs.members')">
           <ListPanel :key="`${id}:members`" :ref="(el) => (panels.members = el as never)" :columns="memberColumns" :empty-text="t('page.groups.emptyMembers')" :loader="(cursor, signal) => api.members(id, cursor, signal)" @denied="revokeRead" :row-key="(row: Member) => row.owner">
             <template #cell="{ column, record }">
-              <code v-if="column.key === 'owner'" class="break-all text-xs">{{ record.owner }}</code>
+              <bdi v-if="column.key === 'owner'" class="break-words">{{ record.display_label || t('page.groups.unnamedAccount') }}</bdi>
               <Tag v-else-if="column.key === 'state'">{{ label(`page.groups.memberStates.${record.state}`, record.state) }}</Tag>
               <template v-else-if="column.key === 'deadline'">{{ time(record.deadline) }}</template>
               <template v-else-if="column.key === 'flags'">
@@ -220,8 +211,8 @@ function finish(value: CommandResult) {
                 <Tag v-if="!record.joined">{{ t('page.groups.notJoined') }}</Tag>
               </template>
               <div v-else-if="column.key === 'actions'" class="flex flex-wrap gap-2">
-                <Button size="small" :disabled="locked" @click="start(record.owner)">{{ t('page.groups.manage') }}</Button>
-                <Button v-if="record.exempt" size="small" :disabled="locked" @click="start(record.owner, 'unexempt')">{{ t('page.groups.commands.unexempt') }}</Button>
+                <Button size="small" :disabled="locked" @click="start(record.owner, record.display_label)">{{ t('page.groups.manage') }}</Button>
+                <Button v-if="record.exempt" size="small" :disabled="locked" @click="start(record.owner, record.display_label, 'unexempt')">{{ t('page.groups.commands.unexempt') }}</Button>
               </div>
             </template>
           </ListPanel>
@@ -231,12 +222,12 @@ function finish(value: CommandResult) {
           <ListPanel :key="`${id}:actions`" :ref="(el) => (panels.actions = el as never)" :columns="actionColumns" :empty-text="t('page.groups.emptyActions')" :loader="(cursor, signal) => api.actions(id, cursor, signal)" @denied="revokeRead" :row-key="(row: Action) => row.id">
             <template #cell="{ column, record }">
               <template v-if="column.key === 'created'">{{ time(record.created) }}</template>
-              <template v-else-if="column.key === 'command'">{{ label(`page.groups.commands.${record.command.kind}`, record.command.kind) }} <code v-if="record.command.target" class="break-all text-xs">{{ record.command.target }}</code></template>
-              <code v-else-if="column.key === 'actor'" class="break-all text-xs">{{ record.actor.subject }}</code>
+              <template v-else-if="column.key === 'command'">{{ label(`page.groups.commands.${record.command.kind}`, record.command.kind) }} <bdi v-if="record.target_display_label" class="break-words">{{ record.target_display_label }}</bdi></template>
+              <bdi v-else-if="column.key === 'actor'" class="break-words">{{ record.actor_display_label || t('page.groups.unnamedAccount') }}</bdi>
               <Tag v-else-if="column.key === 'state'" :color="actionColor[record.state] ?? 'default'">{{ actionLabel(record.state) }}</Tag>
               <template v-else-if="column.key === 'actions'">
-                <Button v-if="record.state === 'pending'" size="small" :disabled="locked" @click="start(record.id, 'cancel_action')">{{ t('page.groups.commands.cancel_action') }}</Button>
-                <Button v-else-if="record.state === 'failed'" size="small" :disabled="locked" @click="start(record.id, 'retry_action')">{{ t('page.groups.commands.retry_action') }}</Button>
+                <Button v-if="record.state === 'pending'" size="small" :disabled="locked" @click="start(record.id, record.target_display_label, 'cancel_action')">{{ t('page.groups.commands.cancel_action') }}</Button>
+                <Button v-else-if="record.state === 'failed'" size="small" :disabled="locked" @click="start(record.id, record.target_display_label, 'retry_action')">{{ t('page.groups.commands.retry_action') }}</Button>
                 <Button v-else-if="record.state === 'executing' || record.state === 'unknown'" size="small" :disabled="locked" @click="showOutcome(record.id)">{{ t('page.common.refresh') }}</Button>
               </template>
             </template>
@@ -246,7 +237,7 @@ function finish(value: CommandResult) {
           <ListPanel :key="`${id}:reports`" :columns="reportColumns" :empty-text="t('page.groups.emptyReports')" :loader="(cursor, signal) => api.reports(id, cursor, signal)" @denied="revokeRead" :row-key="(row: Report) => row.id">
             <template #cell="{ column, record }">
               <template v-if="column.key === 'reason'">{{ record.reason }}</template>
-              <code v-else-if="column.key === 'reporter'" class="break-all text-xs">{{ record.reporter }}</code>
+              <bdi v-else-if="column.key === 'reporter'" class="break-words">{{ record.reporter_display_label || t('page.groups.unnamedAccount') }}</bdi>
               <template v-else-if="column.key === 'analysis'">{{ record.analysis || '—' }}<div v-if="record.suggestions?.length" class="text-muted-foreground text-xs">{{ format.list(record.suggestions.map((kind: string) => label(`page.groups.commands.${kind}`, kind))) }}</div></template>
               <Tag v-else-if="column.key === 'state'">{{ label(`page.groups.reportStates.${record.state}`, record.state) }}</Tag>
             </template>
@@ -255,7 +246,7 @@ function finish(value: CommandResult) {
         <TabPane key="hits" :tab="t('page.groups.tabs.hits')">
           <ListPanel :key="`${id}:hits`" :columns="hitColumns" :empty-text="t('page.groups.emptyHits')" :loader="(cursor, signal) => api.hits(id, cursor, signal)" @denied="revokeRead" :row-key="(row: Hit) => row.id">
             <template #cell="{ column, record }">
-              <code v-if="column.key === 'owner'" class="break-all text-xs">{{ record.owner }}</code>
+              <bdi v-if="column.key === 'owner'" class="break-words">{{ record.display_label || t('page.groups.unnamedAccount') }}</bdi>
               <template v-else-if="column.key === 'rules'">{{ format.list(record.rules.map((rule: string) => label(`page.groups.ruleKinds.${rule}`, rule))) }}</template>
               <Tag v-else-if="column.key === 'state'">{{ label(`page.groups.hitStates.${record.state}`, record.state) }}</Tag>
             </template>
@@ -264,10 +255,9 @@ function finish(value: CommandResult) {
         <TabPane key="blacklist" :tab="t('page.groups.tabs.blacklist')">
           <ListPanel :key="`${id}:blacklist`" :ref="(el) => (panels.blacklist = el as never)" :columns="blacklistColumns" :empty-text="t('page.groups.emptyBlacklist')" :loader="(cursor, signal) => api.blacklist(id, cursor, signal)" @denied="revokeRead" :row-key="(row: Blacklist) => row.id">
             <template #cell="{ column, record }">
-              <code v-if="column.key === 'id'" class="break-all text-xs">{{ record.id }}</code>
-              <template v-else-if="column.key === 'reason'">{{ record.reason }}</template>
+              <bdi v-if="column.key === 'id'" class="break-words">{{ record.display_label || t('page.groups.unnamedAccount') }}</bdi>
               <template v-else-if="column.key === 'until'">{{ record.permanent ? t('page.groups.permanent') : time(record.until) }}</template>
-              <Button v-else-if="column.key === 'actions'" size="small" :disabled="locked" @click="start(record.id, 'unblacklist')">{{ t('page.groups.commands.unblacklist') }}</Button>
+              <Button v-else-if="column.key === 'actions'" size="small" :disabled="locked" @click="start(record.id, record.display_label, 'unblacklist')">{{ t('page.groups.commands.unblacklist') }}</Button>
             </template>
           </ListPanel>
         </TabPane>
@@ -276,16 +266,17 @@ function finish(value: CommandResult) {
 
     <Modal v-if="!accessError" :open="draft.open" :mask-closable="false" :closable="!locked" :keyboard="!locked" :title="t('page.groups.commandTitle')" :footer="null" destroy-on-close @cancel="closeCommand">
       <Form layout="vertical" @submit.prevent="send">
-        <p class="text-sm">{{ t('page.groups.commandTarget') }} <code class="break-all text-xs"><template v-if="draft.group !== id">{{ draft.group }} / </template>{{ draft.target }}</code></p>
+        <p class="text-sm">
+          {{ t('page.groups.commandTarget') }}
+          <template v-if="draft.group !== id"><bdi>{{ draft.groupName }}</bdi> / </template>
+          <bdi>{{ draft.displayLabel || t('page.groups.unnamedAccount') }}</bdi>
+        </p>
         <FormItem :label="t('page.groups.command')" html-for="group-command-kind">
-          <Select id="group-command-kind" v-model:value="draft.kind" :disabled="locked" :options="(memberKinds.includes(draft.kind) ? memberKinds : [draft.kind]).map((value) => ({ value, label: t(`page.groups.commands.${value}`) }))" />
+          <Select id="group-command-kind" v-model:value="draft.kind" :disabled="locked" :virtual="false" :options="(memberKinds.includes(draft.kind) ? memberKinds : [draft.kind]).map((value) => ({ value, label: t(`page.groups.commands.${value}`) }))" />
         </FormItem>
         <p class="text-muted-foreground text-xs">{{ t(`page.groups.commandHints.${draft.kind}`) }}</p>
-        <FormItem v-if="needsSeconds.has(draft.kind) || draft.kind === 'blacklist'" :label="t(draft.kind === 'blacklist' ? 'page.groups.blacklistMinutes' : 'page.groups.minutes')" html-for="group-command-minutes">
-          <InputNumber id="group-command-minutes" v-model:value="draft.minutes" :min="draft.kind === 'blacklist' ? 0 : 1" :max="draft.kind === 'mute' ? 43200 : 525600" class="w-full" :disabled="locked" />
-        </FormItem>
-        <FormItem v-if="needsText.has(draft.kind) || draft.kind === 'kick' || draft.kind === 'mute'" :label="t('page.groups.reason')" :required="needsText.has(draft.kind)" html-for="group-command-text">
-          <Textarea id="group-command-text" v-model:value="draft.text" :rows="2" :maxlength="1000" :disabled="locked" />
+        <FormItem v-if="duration" :label="t(draft.kind === 'blacklist' ? 'page.groups.blacklistMinutes' : 'page.groups.minutes')" html-for="group-command-minutes">
+          <InputNumber id="group-command-minutes" :value="draft.minutes" :min="duration.min" :max="duration.max" :precision="0" class="w-full" :disabled="locked" @update:value="(value) => (draft.minutes = typeof value === 'number' ? value : undefined)" />
         </FormItem>
         <MutationAlert :busy="command.busy.value" :error="command.error.value" :uncertain="command.uncertain.value" :success="result" @retry="retry" />
         <template v-if="unknownAction">
