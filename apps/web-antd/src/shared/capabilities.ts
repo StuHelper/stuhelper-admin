@@ -43,6 +43,7 @@ export function routeCapability(path: string): string | undefined {
   if (path === '/system/information-query-settings') return 'information-query.settings.manage';
   if (path === '/system/notification-settings') return 'notifications.configure';
   if (path === '/system/recommendation-settings') return 'reviews.moderate';
+  if (path === '/system/heat-weights') return 'reviews.heat-weights';
   if (path === '/resources/upload-settings') return 'resources.policy.manage';
   if (path === '/system/lookup') return 'information-query.query';
   if (path === '/system/closure-audit') return 'profiles.manage';

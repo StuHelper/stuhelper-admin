@@ -1,0 +1,77 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { schoolSession } from '../school-session-fixture.mjs';
+import { expect, test } from '../session-fixture.mjs';
+
+const base = process.env.STUHELPER_HEAT_TEST_ORIGIN ?? 'http://127.0.0.1:18787';
+
+test('loads and saves published heat weights with scope, validation, and revision checks', async ({ page }, info) => {
+  await schoolSession(page);
+  await page.route('**/api/v1/admin/legal/documents?**', route =>
+    route.fulfill({ status: 403, json: { code: 'permission_denied' } }));
+  await page.route('**/api/v1/session/admin/navigation', route =>
+    route.fulfill({ json: { all: false, paths: ['/system/operations', '/system/heat-weights'] } }));
+  await page.route('**/api/v1/system/capabilities', route =>
+    route.fulfill({ json: { api_version: 1, capabilities: ['reviews.heat-weights'] } }));
+  const locale = info.project.metadata.locale;
+  const messages = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/heatWeights.json`, 'utf8'));
+  let current = { revision: 0, weights: { view_weight: 2, favorite_weight: 3, review_weight: 5, interaction_weight: 7 } };
+  let denied = false;
+  const requests = [];
+  await page.route('**/api/v1/reviews/admin/heat-weights', route => {
+    if (denied) return route.fulfill({ status: 403, json: { code: 'permission_denied' } });
+    if (route.request().method() === 'GET') return route.fulfill({ json: current });
+    const body = route.request().postDataJSON();
+    requests.push({ body, key: route.request().headers()['idempotency-key'] });
+    if (body.revision !== current.revision) return route.fulfill({ status: 409, json: { code: 'revision_conflict' } });
+    current = { ...body, revision: current.revision + 1 };
+    return route.fulfill({ json: current });
+  });
+  await page.goto(`${base}/system/operations?lang=${locale}`);
+  await page.getByRole('link', { name: messages.title }).click();
+  await expect(page).toHaveURL(/\/system\/heat-weights/);
+  await expect(page.getByRole('heading', { name: messages.title }).last()).toBeVisible();
+  const views = page.locator('#heat-view_weight');
+  const favorites = page.locator('#heat-favorite_weight');
+  const reviews = page.locator('#heat-review_weight');
+  const interactions = page.locator('#heat-interaction_weight');
+  const save = page.locator('form button[type="submit"]');
+  await expect(views).toHaveAttribute('aria-valuenow', '2');
+  await expect(interactions).toHaveAttribute('aria-valuenow', '7');
+  expect(await views.evaluate(input => input.getBoundingClientRect().width)).toBeGreaterThan(80);
+  if (locale === 'ar-EG') await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const screenshots = process.env.STUHELPER_HEAT_SCREENSHOTS;
+  if (screenshots && ['ar-EG', 'zh-CN'].includes(locale)) {
+    await page.screenshot({ animations: 'disabled', path: path.join(screenshots, `${info.project.name}.png`) });
+  }
+
+  for (const field of [views, favorites, reviews]) {
+    await field.fill('0');
+    await field.blur();
+  }
+  await expect(save).toBeDisabled();
+  await expect(page.getByRole('status').filter({ hasText: messages.invalid })).toBeVisible();
+  await favorites.fill('3.5');
+  await favorites.blur();
+  await save.click();
+  await expect.poll(() => requests.at(-1)).toEqual({
+    body: { revision: 0, weights: { view_weight: 0, favorite_weight: 3.5, review_weight: 0, interaction_weight: 7 } },
+    key: expect.any(String),
+  });
+  await expect(save).toBeDisabled();
+
+  current = { revision: 2, weights: { ...current.weights, favorite_weight: 4 } };
+  await interactions.fill('5');
+  await interactions.blur();
+  await save.click();
+  await expect(page.getByRole('alert').first()).toBeVisible();
+  await page.getByRole('button', { name: messages.reload }).click();
+  await expect(favorites).toHaveAttribute('aria-valuenow', '4');
+  await interactions.fill('5');
+  await interactions.blur();
+  denied = true;
+  await save.click();
+  await expect(favorites).toHaveCount(0);
+});
