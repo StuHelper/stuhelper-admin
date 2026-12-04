@@ -35,6 +35,7 @@ const modules = {
   moderation: { repo: 'moderation', files: { 'contracts/moderation.openapi.json': 'contracts/moderation.openapi.json', 'sdk/moderation.gen.ts': 'apps/web-antd/src/api/moderation.gen.ts' } },
   resources: { repo: 'resources', files: { 'contracts/resources.openapi.json': 'contracts/resources.openapi.json', 'sdk/resources.gen.ts': 'apps/web-antd/src/api/resources.gen.ts' } },
   media: { repo: 'media', files: { 'contracts/media.openapi.json': 'contracts/media.openapi.json', 'sdk/media.gen.ts': 'apps/web-antd/src/api/media.gen.ts' } },
+  notifications: { repo: 'notifications', files: { 'contracts/notifications.openapi.json': 'contracts/notifications.openapi.json', 'sdk/notifications.gen.ts': 'apps/web-antd/src/api/notifications.gen.ts' } },
   favorites: { repo: 'favorites', files: { 'contracts/favorites.openapi.json': 'contracts/favorites.openapi.json', 'sdk/favorites.gen.ts': 'apps/web-antd/src/api/favorites.gen.ts' } },
   profiles: { repo: 'profiles', files: { 'contracts/profiles.openapi.json': 'contracts/profiles.openapi.json', 'sdk/profiles.gen.ts': 'apps/web-antd/src/api/profiles.gen.ts' } },
   'open-platform': { repo: 'open-platform', files: { 'contracts/open-platform.openapi.json': 'contracts/open-platform.openapi.json', 'sdk/open-platform.gen.ts': 'apps/web-antd/src/api/open-platform.gen.ts' } },

@@ -1,0 +1,15 @@
+{
+  "title": "알림 설정",
+  "readRetention": "읽은 알림 보관 기간",
+  "unreadRetention": "읽지 않은 알림 보관 기간",
+  "aggregation": "활동 묶음 시간",
+  "timeUnit": "시간 단위",
+  "seconds": "초",
+  "minutes": "분",
+  "hours": "시간",
+  "days": "일",
+  "saved": "알림 설정이 저장되었습니다.",
+  "conflict": "설정이 변경되었습니다. 다시 불러온 뒤 저장하세요.",
+  "invalid": "유효한 양의 정수를 입력하세요. 활동 묶음 시간은 읽지 않은 알림 보관 기간을 넘을 수 없습니다.",
+  "retentionWarning": "보관 기간을 줄이면 만료된 알림이 받은 편지함에서 숨겨지고 정리 작업에서 삭제됩니다."
+}

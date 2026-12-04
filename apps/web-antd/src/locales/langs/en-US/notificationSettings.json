@@ -1,0 +1,15 @@
+{
+  "title": "Notification settings",
+  "readRetention": "Read notification retention",
+  "unreadRetention": "Unread notification retention",
+  "aggregation": "Interaction grouping window",
+  "timeUnit": "Time unit",
+  "seconds": "Seconds",
+  "minutes": "Minutes",
+  "hours": "Hours",
+  "days": "Days",
+  "saved": "Notification settings saved.",
+  "conflict": "The settings have changed. Reload them before saving.",
+  "invalid": "Enter valid positive whole numbers. The grouping window must fit within unread retention.",
+  "retentionWarning": "Shorter retention hides expired notifications from the inbox and removes them during cleanup."
+}

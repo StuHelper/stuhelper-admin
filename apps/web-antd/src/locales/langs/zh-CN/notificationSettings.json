@@ -1,0 +1,15 @@
+{
+  "title": "通知设置",
+  "readRetention": "已读通知留存",
+  "unreadRetention": "未读通知留存",
+  "aggregation": "互动聚合窗口",
+  "timeUnit": "时间单位",
+  "seconds": "秒",
+  "minutes": "分钟",
+  "hours": "小时",
+  "days": "天",
+  "saved": "通知设置已保存。",
+  "conflict": "设置已更新。重新读取后再保存。",
+  "invalid": "请输入有效的正整数。聚合窗口不能超过未读留存。",
+  "retentionWarning": "缩短留存后，超期通知将从收件箱隐藏，并由清理任务删除。"
+}
