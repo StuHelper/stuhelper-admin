@@ -62,6 +62,7 @@ const children: RouteRecordRaw[] = [
   { name: 'InformationLookup', path: 'system/lookup', component: () => import('#/features/information-query/LookupView.vue'), meta: { title: 'page.menu.lookup' } },
   { name: 'AccessAudit', path: 'system/audit', component: () => import('#/features/access/AuditView.vue'), meta: { title: 'page.menu.accessAudit' } },
   { name: 'QqGroups', path: 'qq/groups', component: () => import('#/features/groups/GroupsView.vue'), meta: { title: 'page.menu.qqGroups' } },
+  { name: 'QqGroupArchiveSettings', path: 'qq/groups/operations/archive-settings', component: () => import('#/features/groups/ArchiveSettingsView.vue'), meta: { title: 'groupArchiveSettings.title' } },
   { name: 'QqGroup', path: 'qq/groups/:id', component: () => import('#/features/groups/GroupView.vue'), props: true, meta: { title: 'page.menu.qqGroups' } },
   { name: 'QqGroupSettings', path: 'qq/groups/:id/settings', component: () => import('#/features/groups/SettingsView.vue'), props: true, meta: { title: 'page.menu.qqGroups' } },
   { name: 'QqBinding', path: 'qq-binding', component: () => import('#/features/qq-binding/BindingView.vue'), meta: { title: 'page.menu.qqBinding' } },

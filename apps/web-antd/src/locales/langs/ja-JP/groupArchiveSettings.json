@@ -1,0 +1,22 @@
+{
+  "title": "グループのアーカイブ設定",
+  "worker": "アーカイブ処理サービス",
+  "reportedAt": "リビジョン {revision} を {time} に確認",
+  "enrollment": "アーカイブ対象への自動追加",
+  "enableEnrollment": "新しく参加したグループを自動でアーカイブする",
+  "platforms": "対象チャネル",
+  "platformQQ": "QQ公式ボット",
+  "platformOneBot": "OneBotチャネル",
+  "deadline": "自動追加の終了日時",
+  "futureDeadline": "現在より後の日時を選択してください。",
+  "retention": "アーカイブの保持",
+  "enableCleanup": "期限切れの記録を自動削除する",
+  "retentionDays": "保持日数",
+  "states": {
+    "unreported": "サービスへの接続待ち",
+    "awaiting_policy": "サービスは接続済み、初回保存待ち",
+    "behind": "サービスでの適用待ち",
+    "applied": "サービスで設定を適用済み",
+    "stale": "サービスの確認結果を取得できません"
+  }
+}

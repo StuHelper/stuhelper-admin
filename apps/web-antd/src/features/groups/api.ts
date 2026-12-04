@@ -10,6 +10,9 @@ type Schemas = components['schemas'];
 export type GroupSummary = Schemas['GroupSummary'];
 export type GroupConfig = Schemas['GroupConfig'];
 export type GroupConfigInput = Schemas['GroupConfigInput'];
+export type ArchiveSettings = Schemas['ArchiveSettings'];
+export type ArchiveSettingsInput = Schemas['ArchiveSettingsInput'];
+export type ArchiveSettingsRead = Schemas['ArchiveSettingsRead'];
 export type Member = Schemas['Member'];
 export type Action = Schemas['Action'];
 export type Report = Schemas['Report'];
@@ -33,9 +36,12 @@ export type ManageCommand =
   | Schemas['WarnCommand'];
 
 const schemas = contract.components.schemas;
+const archiveSettingsPath = '/api/v1/groups/operations/archive-settings';
 const parse = {
   action: schemaOf<Action>(schemas, 'Action'),
   actions: schemaOf<Schemas['ActionPage']>(schemas, 'ActionPage'),
+  archiveSettings: schemaOf<ArchiveSettings>(schemas, 'ArchiveSettings'),
+  archiveStatus: schemaOf<ArchiveSettingsRead>(schemas, 'ArchiveSettingsRead'),
   blacklist: schemaOf<Schemas['BlacklistPage']>(schemas, 'BlacklistPage'),
   config: schemaOf<GroupConfig>(schemas, 'GroupConfig'),
   groups: schemaOf<Schemas['GroupSummaryPage']>(schemas, 'GroupSummaryPage'),
@@ -64,6 +70,10 @@ export class GroupsAdmin {
 
   actions(group: string, cursor: string, signal?: AbortSignal) {
     return this.list(group, 'actions', parse.actions, cursor, signal);
+  }
+
+  archiveSettings(signal?: AbortSignal) {
+    return this.http.json(archiveSettingsPath, parse.archiveStatus, { signal });
   }
 
   blacklist(group: string, cursor: string, signal?: AbortSignal) {
@@ -96,6 +106,10 @@ export class GroupsAdmin {
 
   reports(group: string, cursor: string, signal?: AbortSignal) {
     return this.list(group, 'reports', parse.reports, cursor, signal);
+  }
+
+  saveArchiveSettings(body: ArchiveSettingsInput, key: string) {
+    return this.http.json(archiveSettingsPath, parse.archiveSettings, { method: 'PUT', body, key });
   }
 
   /** Sends the revision the edit started from; a moved revision fails with conflict. */
