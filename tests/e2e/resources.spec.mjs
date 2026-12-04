@@ -29,7 +29,9 @@ async function open(page, info, path, configure = () => {}) {
 const lost = (s) => { s.lose = true; };
 
 async function chooseReviewAction(page, label) {
-  await page.locator('#reviewview-field-2').press('ArrowDown');
+  const action = page.locator('#reviewview-field-2');
+  await action.scrollIntoViewIfNeeded();
+  await action.press('ArrowDown');
   await page.locator('.ant-select-dropdown:visible').getByText(label, { exact: true }).click();
 }
 
