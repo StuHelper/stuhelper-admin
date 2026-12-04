@@ -25,6 +25,7 @@ async function chooseInstance(page, key) {
 
 test('edits account and group admissions and retries the original revision', async ({ page }, info) => {
   const labels = text(info);
+  const navigation = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/navigation.json`, 'utf8'));
   await schoolSession(page);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({
     json: { api_version: 1, capabilities: ['storage.admissions'] },
@@ -58,7 +59,7 @@ test('edits account and group admissions and retries the original revision', asy
   });
 
   await page.goto(`${origin}/storage/admissions?lang=${info.project.metadata.locale}`);
-  await expect(page.getByRole('heading', { name: labels.admissions.title })).toBeVisible();
+  await expect(page.getByRole('heading', { name: navigation.admission, exact: true })).toBeVisible();
   await expect(page.getByText(labels.admissions.quarantine, { exact: true })).toBeVisible();
   await expect(page.getByText(owner, { exact: true })).toHaveCount(0);
   await chooseInstance(page, 'instance-two');
