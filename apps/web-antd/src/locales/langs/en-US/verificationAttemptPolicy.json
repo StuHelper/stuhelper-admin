@@ -1,0 +1,9 @@
+{
+  "title": "Site-wide verification attempt limits",
+  "description": "Changes take effect as soon as you save. Attempts already counted still apply.",
+  "account_attempts_per_hour": "Per account per hour",
+  "account_attempts_per_day": "Per account per day",
+  "ip_attempts_per_hour": "Per source IP per hour",
+  "deploymentCeiling": "Deployment limit: {limit}",
+  "effectiveValue": "Currently effective: {value}"
+}

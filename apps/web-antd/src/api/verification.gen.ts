@@ -777,6 +777,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/verification/attempt-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read the active account and source attempt limits. Requires platform-wide verification.configure. */
+        get: operations["getAttemptPolicy"];
+        /** @description Apply attempt limits for new admissions using the same counters. Requires platform-wide verification.configure. Values must be positive and at most the deployment ceilings. */
+        put: operations["updateAttemptPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/verification/schools/{id}": {
         parameters: {
             query?: never;
@@ -1107,6 +1125,24 @@ export interface components {
             disclosures: components["schemas"]["TeacherDisclosures"];
             /** Format: int64 */
             revision: number;
+        };
+        AttemptLimits: {
+            account_attempts_per_hour: number;
+            account_attempts_per_day: number;
+            ip_attempts_per_hour: number;
+        };
+        AttemptPolicy: {
+            /** Format: int64 */
+            revision: number;
+            /** @description Active limits after applying the deployment ceilings. */
+            limits: components["schemas"]["AttemptLimits"];
+            /** @description Read-only ceilings for the running deployment. */
+            deployment_ceiling: components["schemas"]["AttemptLimits"];
+        };
+        AttemptPolicyInput: {
+            /** Format: int64 */
+            revision: number;
+            limits: components["schemas"]["AttemptLimits"];
         };
         TeacherReviewInput: {
             /** @enum {string} */
@@ -3014,6 +3050,63 @@ export interface operations {
             };
             202: components["responses"]["Processing"];
             default: components["responses"]["Problem"];
+        };
+    };
+    getAttemptPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Effective limits, deployment ceilings and current revision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptPolicy"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    updateAttemptPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Retry a rolled-back local write after dependency_unavailable with the same key and body. Operations with external attempts retain their outcome. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttemptPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Effective limits at the time of the save and the saved revision. Replays return that receipt. Read GET for current values. The operation records an audit automatically. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptPolicy"];
+                };
+            };
+            202: components["responses"]["Processing"];
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
         };
     };
     getSchoolConfiguration: {

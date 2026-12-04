@@ -65,6 +65,7 @@ import { stateColor } from '#/shared/ui/state-color';
 import { safeExternalUrl } from '#/shared/url';
 
 import { methods, schoolDataSchoolId, useVerification } from './api';
+import AttemptPolicyCard from './AttemptPolicyCard.vue';
 import CancelPendingRechecks from './CancelPendingRechecks.vue';
 import { loadReviewPictures, type Picture, revokeReviewPictures } from './material-preview';
 import SchoolDataAuthorization from './SchoolDataAuthorization.vue';
@@ -975,6 +976,7 @@ function chooseSchool(school: School) {
             :tab="t('page.verification.tabs.configuration')"
             :disabled="locked"
           >
+            <AttemptPolicyCard :key="session?.session.value?.profile.id" :active="tab === 'configuration'" />
             <Form layout="vertical" class="max-w-3xl" @submit.prevent="saveConfig">
               <div class="grid gap-4 md:grid-cols-2">
                 <FormItem

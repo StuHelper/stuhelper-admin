@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: StuHelper Verification
-  version: 0.10.0
+  version: 0.11.0
   description: Private verification API. Authentication supplies issuer and subject. All dates are RFC3339 UTC. Writes require an actor-scoped Idempotency-Key. School administration is authorized on every request.
 servers:
   - url: /
@@ -882,6 +882,42 @@ paths:
               schema: { $ref: '#/components/schemas/SchoolDataRecheckReceipt' }
         '202': { $ref: '#/components/responses/Processing' }
         default: { $ref: '#/components/responses/Problem' }
+  /api/v1/admin/verification/attempt-policy:
+    get:
+      operationId: getAttemptPolicy
+      description: Read the active account and source attempt limits. Requires platform-wide verification.configure.
+      responses:
+        '200':
+          description: Effective limits, deployment ceilings and current revision.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttemptPolicy' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: updateAttemptPolicy
+      description: Apply attempt limits for new admissions using the same counters. Requires platform-wide verification.configure. Values must be positive and at most the deployment ceilings.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttemptPolicyInput' }
+      responses:
+        '200':
+          description: Effective limits at the time of the save and the saved revision. Replays return that receipt. Read GET for current values. The operation records an audit automatically.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttemptPolicy' }
+        '202': { $ref: '#/components/responses/Processing' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /api/v1/admin/verification/schools/{id}:
     parameters:
       - $ref: '#/components/parameters/ID'
@@ -1298,6 +1334,33 @@ components:
           items: { type: string, maxLength: 64 }
         disclosures: { $ref: '#/components/schemas/TeacherDisclosures' }
         revision: { type: integer, format: int64, minimum: 1 }
+    AttemptLimits:
+      type: object
+      additionalProperties: false
+      required: [account_attempts_per_hour, account_attempts_per_day, ip_attempts_per_hour]
+      properties:
+        account_attempts_per_hour: { type: integer, minimum: 1, maximum: 1000 }
+        account_attempts_per_day: { type: integer, minimum: 1, maximum: 10000 }
+        ip_attempts_per_hour: { type: integer, minimum: 1, maximum: 10000 }
+    AttemptPolicy:
+      type: object
+      additionalProperties: false
+      required: [revision, limits, deployment_ceiling]
+      properties:
+        revision: { type: integer, format: int64, minimum: 1 }
+        limits:
+          allOf: [{ $ref: '#/components/schemas/AttemptLimits' }]
+          description: Active limits after applying the deployment ceilings.
+        deployment_ceiling:
+          allOf: [{ $ref: '#/components/schemas/AttemptLimits' }]
+          description: Read-only ceilings for the running deployment.
+    AttemptPolicyInput:
+      type: object
+      additionalProperties: false
+      required: [revision, limits]
+      properties:
+        revision: { type: integer, format: int64, minimum: 1 }
+        limits: { $ref: '#/components/schemas/AttemptLimits' }
     TeacherReviewInput:
       type: object
       additionalProperties: false
