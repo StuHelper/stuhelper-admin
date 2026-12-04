@@ -33,6 +33,7 @@ type Draft = {
   maxTerm: Duration;
   minBytes: Quota;
   minTerm: Duration;
+  renewalNotice: Duration;
   ownerLimit?: number;
 };
 
@@ -53,9 +54,11 @@ const draft = ref<Draft>();
 const baseline = shallowRef<Policy>();
 const saved = ref(false);
 const revoked = ref(false);
-const load = useAsync(signal => http.json(endpoint, parsePolicy, { signal }), { onDenied: clear });
+const load = useAsync(signal => http.json(endpoint, parsePolicy, { query: { include: 'renewal_notice' }, signal }), { onDenied: clear });
 const write = useMutation({ onDenied: clear });
 const locked = computed(() => write.busy.value || write.uncertain.value || load.status.value === 'loading');
+const durationFields = computed(() => baseline.value?.current.settings.renewal_notice_seconds === undefined
+  ? termFields : [...termFields, 'renewalNotice'] as const);
 const termOptions = computed(() => units.map(unit => ({ label: t(`contributionPolicy.${unit}`), value: unit })));
 const adapters = computed(() => baseline.value?.registered_adapters.map((value, index) => ({
   value,
@@ -80,7 +83,8 @@ function adopt(value: Policy) {
   draft.value = {
     adapters: [...settings.adapters], minBytes: quota(settings.min_bytes), maxBytes: quota(settings.max_bytes),
     minTerm: duration(settings.min_term_seconds), maxTerm: duration(settings.max_term_seconds),
-    exitTarget: duration(settings.exit_target_seconds), ownerLimit: settings.max_per_owner,
+    exitTarget: duration(settings.exit_target_seconds), renewalNotice: duration(settings.renewal_notice_seconds ?? 0),
+    ownerLimit: settings.max_per_owner,
   };
   revoked.value = false;
 }
@@ -100,7 +104,10 @@ const payload = computed<undefined | Update>(() => {
   const max_term_seconds = seconds(details.maxTerm);
   const exit_target_seconds = seconds(details.exitTarget);
   const max_per_owner = details.ownerLimit ?? 0;
+  const renewalNotice = initial.current.settings.renewal_notice_seconds === undefined
+    ? undefined : seconds(details.renewalNotice);
   const terms = [min_term_seconds, max_term_seconds, exit_target_seconds];
+  if (renewalNotice !== undefined) terms.push(renewalNotice);
   if (min_bytes < 1 || max_bytes < min_bytes || max_bytes > maxBytes ||
     terms.some(value => !Number.isSafeInteger(value) || value < 1 || value > maxSeconds) ||
     max_term_seconds < min_term_seconds ||
@@ -108,6 +115,7 @@ const payload = computed<undefined | Update>(() => {
   return { expected_revision: initial.current.revision, settings: {
     adapters: [...details.adapters], min_bytes, max_bytes, min_term_seconds, max_term_seconds,
     exit_target_seconds, max_per_owner,
+    ...(renewalNotice === undefined ? {} : { renewal_notice_seconds: renewalNotice }),
   } };
 });
 const edited = computed(() => !!draft.value && (!payload.value ||
@@ -169,7 +177,7 @@ v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.sizeUnit')"
 />
           </div>
         </FormItem>
-        <FormItem v-for="field in termFields" :key="field" :label="t(`contributionPolicy.${field}`)" :html-for="`contribution-policy-${field}`">
+        <FormItem v-for="field in durationFields" :key="field" :label="t(`contributionPolicy.${field}`)" :html-for="`contribution-policy-${field}`">
           <div class="amount-field">
             <InputNumber
 :id="`contribution-policy-${field}`" v-model:value="draft[field].amount"

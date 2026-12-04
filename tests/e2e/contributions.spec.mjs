@@ -96,10 +96,11 @@ test('an operator publishes the live contribution policy without a manual reason
   const settings = {
     adapters: ['bhpan'], min_bytes: 1_073_741_824, max_bytes: 1_099_511_627_776,
     min_term_seconds: 3600, max_term_seconds: 86400, exit_target_seconds: 7200,
-    max_per_owner: 4,
+    max_per_owner: 4, renewal_notice_seconds: 604_800,
   };
-  await page.route('**/api/v1/storage-contributions/admin/policy', async (route) => {
+  await page.route('**/api/v1/storage-contributions/admin/policy**', async (route) => {
     if (route.request().method() === 'GET') {
+      expect(new URL(route.request().url()).searchParams.get('include')).toBe('renewal_notice');
       return route.fulfill({ json: { current: { revision: 0, settings }, registered_adapters: ['bhpan'], max_per_owner_ceiling: 10 } });
     }
     requests.push(route.request().postDataJSON());
@@ -110,15 +111,17 @@ test('an operator publishes the live contribution policy without a manual reason
   await expect(card).toBeVisible();
   await expect(card).toContainText(labels.title);
   await expect(card.locator('#contribution-policy-owner-limit')).toHaveValue('4');
-  for (const field of ['minBytes', 'maxBytes', 'minTerm', 'maxTerm', 'exitTarget']) {
+  for (const field of ['minBytes', 'maxBytes', 'minTerm', 'maxTerm', 'exitTarget', 'renewalNotice']) {
     const amount = card.locator(`#contribution-policy-${field}`);
     await expect(amount).toBeVisible();
     expect((await amount.boundingBox())?.width).toBeGreaterThan(72);
   }
   await card.locator('#contribution-policy-owner-limit').fill('3');
+  await expect(card.locator('#contribution-policy-renewalNotice')).toHaveValue('7');
+  await card.locator('#contribution-policy-renewalNotice').fill('5');
   await card.getByRole('button', { name: common.save, exact: true }).click();
   await expect(card.getByRole('status')).toContainText(common.saved);
-  expect(requests).toEqual([{ expected_revision: 0, settings: { ...settings, max_per_owner: 3 } }]);
+  expect(requests).toEqual([{ expected_revision: 0, settings: { ...settings, max_per_owner: 3, renewal_notice_seconds: 432_000 } }]);
   await fits(page, info);
   expect(errors).toEqual([]);
   if (process.env.STUHELPER_CONTRIB_SCREENSHOTS && ['zh-CN', 'ar-EG'].includes(locale)) {

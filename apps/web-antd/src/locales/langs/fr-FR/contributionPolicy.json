@@ -18,5 +18,6 @@
   "seconds": "Secondes",
   "reload": "Charger les paramètres actuels",
   "conflict": "Un autre administrateur a enregistré ces paramètres. Chargez la version actuelle avant de la modifier.",
-  "invalid": "Vérifiez les valeurs minimales et maximales et la limite par personne. Respectez les plages autorisées."
+  "invalid": "Vérifiez les valeurs minimales et maximales et la limite par personne. Respectez les plages autorisées.",
+  "renewalNotice": "Délai du rappel de renouvellement"
 }
