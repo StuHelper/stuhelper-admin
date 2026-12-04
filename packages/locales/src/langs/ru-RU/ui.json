@@ -131,6 +131,10 @@
     "qa": "Вопросы и ответы",
     "setting": "Настройки",
     "logoutTip": "Выйти из системы?",
+    "viewAll": "Просмотреть все сообщения",
+    "notifications": "Уведомления",
+    "markAllAsRead": "Отметить всё как прочитанное",
+    "clearNotifications": "Очистить",
     "checkUpdatesTitle": "Доступна новая версия",
     "checkUpdatesDescription": "Обновите страницу для получения новой версии",
     "search": {

@@ -31,7 +31,9 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emits = defineEmits<{ 'update:value': [any, string] }>();
 
-const modelValue = defineModel<Recordable<CollapsibleParamSchema['defaultValue']>>('value', {
+const modelValue = defineModel<
+  Recordable<CollapsibleParamSchema['defaultValue']>
+>('value', {
   default: () => ({}),
 });
 

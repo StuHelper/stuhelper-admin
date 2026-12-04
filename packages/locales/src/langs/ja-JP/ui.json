@@ -131,6 +131,10 @@
     "qa": "よくある質問",
     "setting": "設定",
     "logoutTip": "ログアウトしますか？",
+    "viewAll": "すべてのメッセージを表示",
+    "notifications": "通知",
+    "markAllAsRead": "すべて既読にする",
+    "clearNotifications": "クリア",
     "checkUpdatesTitle": "新しいバージョンがあります",
     "checkUpdatesDescription": "更新して最新バージョンを取得",
     "search": {

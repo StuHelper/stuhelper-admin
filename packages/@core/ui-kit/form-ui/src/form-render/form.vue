@@ -8,7 +8,7 @@ import type {
   FormShape,
 } from '../types';
 
-import { computed } from 'vue';
+import { computed, toRaw } from 'vue';
 
 import { Form } from '@vben-core/shadcn-ui';
 import {
@@ -18,11 +18,11 @@ import {
   mergeWithArrayOverride,
 } from '@vben-core/shared/utils';
 
+import { ZodNullable, ZodOptional } from 'zod';
+
 import { provideFormRenderProps } from './context';
 import { useExpandable } from './expandable';
 import FormField from './form-field.vue';
-import { ZodNullable, ZodOptional } from 'zod';
-
 import { getBaseRules, getRuleDefault } from './helper';
 
 interface Props extends FormRenderProps {}
@@ -60,8 +60,9 @@ const { isCalculated, keepFormItemIndex, wrapperRef } = useExpandable(props);
 const shapes = computed(() => {
   const resultShapes: FormShape[] = [];
   props.schema?.forEach((schema) => {
-    const { fieldName } = schema;
-    const rules = schema.rules && !isString(schema.rules) ? schema.rules : undefined;
+    const { fieldName, rules: schemaRules } = schema;
+    const rules =
+      schemaRules && !isString(schemaRules) ? toRaw(schemaRules) : undefined;
 
     resultShapes.push({
       default: rules && getRuleDefault(rules),

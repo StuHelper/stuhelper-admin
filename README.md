@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # stuhelper-admin
@@ -20,7 +20,7 @@ make dev
 
 默认监听 `http://127.0.0.1:5174`。开发和预览将同源 `/api` 代理到 `http://127.0.0.1:8080`，可用 `STUHELPER_API_TARGET` 指定其他本地后端。缺少应用的 `.env` 时，`make setup` 会从 `apps/web-antd/.env.example` 初始化。
 
-布局、主题、表单适配和共享组件沿用 Vben 的工作区结构。上游 tag 与提交记录见 [vendor/vben.json](vendor/vben.json)，上游 MIT 许可见 [LICENSES/Vben-MIT.txt](LICENSES/Vben-MIT.txt)。
+布局、主题、表单适配和共享组件沿用 Vben 的工作区结构。上游 tag 与提交记录见 [vendor/vben.json](vendor/vben.json)，框架改动见 [Vben 上游差异](vendor/VBEN-UPSTREAM.md)，上游 MIT 许可见 [LICENSES/Vben-MIT.txt](LICENSES/Vben-MIT.txt)。
 
 界面默认跟随系统外观，也可在顶栏切换。主题由 `apps/web-antd/src/styles/theme.css`、`preferences.ts` 和 `app.vue` 的 Ant Design token 配置，导航图标随应用打包。需要离线原型时，使用 `VITE_DEMO=1 make dev` 加载本地合成响应。
 
