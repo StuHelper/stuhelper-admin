@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { components } from '#/api/guard.gen';
+import type { UserMatch } from '#/features/information-query/api';
 
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Checkbox, Form, FormItem, Select, Space, Tag, Textarea } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, Form, FormItem, Select, Space, Tag } from 'ant-design-vue';
 
+import UserSearch from '#/features/information-query/UserSearch.vue';
 import { segment } from '#/shared/api/http';
 import { schemaOf } from '#/shared/api/schema';
 import { useMutation, usePaged, useTask } from '#/shared/composables/async';
@@ -31,14 +33,13 @@ const errorText = useErrorText();
 const current = ref<Case>();
 const stage = ref<'open' | 'resolved'>('open');
 const action = ref<Decision['action']>();
-const reason = ref('');
+const person = ref<UserMatch>();
 const confirmed = ref(false);
 const saved = ref(false);
 const heading = ref<HTMLElement>();
 
 function clearDraft() {
   action.value = undefined;
-  reason.value = '';
   confirmed.value = false;
 }
 
@@ -49,7 +50,7 @@ function clearPrivate() {
 
 const cases = usePaged<Case>(
   async (after, signal) => {
-    const page = await http.json(base, parsePage, { query: { after, stage: stage.value }, signal });
+    const page = await http.json(base, parsePage, { query: { after, stage: stage.value, subject: person.value?.account }, signal });
     return { items: page.items, next: page.next_cursor ?? '' };
   },
   { onDenied: clearPrivate },
@@ -58,7 +59,7 @@ const opening = useTask({ onDenied: clearPrivate });
 const deciding = useMutation({ onDenied: clearPrivate });
 const busy = computed(() => cases.status.value === 'loading' || opening.busy.value || deciding.busy.value);
 const error = computed(() => deciding.error.value || opening.error.value || cases.error.value);
-const dirty = computed(() => Boolean(action.value || reason.value));
+const dirty = computed(() => Boolean(action.value));
 useLeaveGuard(() => deciding.uncertain.value
   ? t('page.common.leaveUncertain')
   : (dirty.value ? t('page.common.leaveUnsaved') : ''));
@@ -99,8 +100,8 @@ async function save() {
     updated = await deciding.retry() as Case | undefined;
   } else {
     const value = action.value;
-    if (!value || !item.allowed_actions.includes(value) || !reason.value.trim() || (value === 'permanent' && !confirmed.value)) return;
-    const payload: Decision = { action: value, expected_revision: item.revision, reason: reason.value.trim() };
+    if (!value || !item.allowed_actions.includes(value) || (value === 'permanent' && !confirmed.value)) return;
+    const payload: Decision = { action: value, expected_revision: item.revision };
     updated = await deciding.run(
       `reading-case:${item.id}:${JSON.stringify(payload)}`,
       payload,
@@ -122,6 +123,11 @@ async function save() {
 onMounted(() => {
   void cases.reload();
 });
+watch(person, () => {
+  opening.clear();
+  clearPrivate();
+  void cases.reload();
+}, { flush: 'sync' });
 </script>
 
 <template>
@@ -129,6 +135,7 @@ onMounted(() => {
     <div class="flex flex-col gap-4" :aria-busy="busy">
       <Alert v-if="error" type="error" role="alert" show-icon :message="errorText(error)" />
       <Alert v-if="saved" type="success" role="status" show-icon :message="t('page.readingCases.saved')" />
+      <UserSearch v-model="person" selector :disabled="busy || dirty || deciding.uncertain.value" />
       <Space wrap>
         <Select
 v-model:value="stage" class="w-48 max-w-full" :aria-label="t('page.readingCases.queueFilter')"
@@ -188,8 +195,6 @@ type="button" class="bg-card hover:border-primary flex w-full flex-col gap-1 rou
                 <li v-for="item in current.audit" :key="`${item.at}-${item.action}`" class="break-words">
                   <time :datetime="item.at">{{ format.dateTime(item.at) }}</time>
                   <span class="ms-2">{{ t(`page.readingCases.action.${item.action}`) }}</span>
-                  <bdi v-if="item.actor" class="ms-2 break-all">{{ item.actor }}</bdi>
-                  <p v-if="item.reason">{{ item.reason }}</p>
                 </li>
               </ul>
             </section>
@@ -201,12 +206,6 @@ id="reading-case-decision" v-model:value="action" :aria-label="t('page.readingCa
                   :options="actions" :disabled="busy || deciding.uncertain.value" @change="confirmed = false"
 />
               </FormItem>
-              <FormItem :label="t('page.readingCases.reason')" html-for="reading-case-reason">
-                <Textarea
-id="reading-case-reason" v-model:value="reason" :rows="3" :maxlength="1000"
-                  :disabled="busy || deciding.uncertain.value"
-/>
-              </FormItem>
               <FormItem v-if="action === 'permanent'">
                 <Checkbox v-model:checked="confirmed" :disabled="busy || deciding.uncertain.value">
                   {{ t('page.readingCases.confirmPermanent') }}
@@ -215,7 +214,7 @@ id="reading-case-reason" v-model:value="reason" :rows="3" :maxlength="1000"
               <Space wrap>
                 <Button
 type="primary" html-type="submit" :loading="deciding.busy.value"
-                  :disabled="busy || (!deciding.uncertain.value && (!action || !reason.trim() || (action === 'permanent' && !confirmed)))"
+                  :disabled="busy || (!deciding.uncertain.value && (!action || (action === 'permanent' && !confirmed)))"
 >
                   {{ t(deciding.uncertain.value ? 'page.readingCases.retryDecision' : 'page.readingCases.save') }}
                 </Button>

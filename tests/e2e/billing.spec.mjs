@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 
+import { selectBillingUser, stubBillingUserSearch } from '../billing-user-fixture.mjs';
+import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
@@ -7,11 +9,14 @@ const cny = (info, minor) => new Intl.NumberFormat(info.project.metadata.locale,
 const base = 'http://127.0.0.1:18786';
 const target = { issuer: 'https://id.example.invalid', subject: 'user-1' };
 const order = (values) => ({ points: 0, reference: 'topup-1', channel: 'demo-pay', reason: 'Charged by mistake.', created_at: '2026-11-01T00:00:00Z', allocations: [], original_points: 0, original_amount_minor: 0, receipt_reference: '', failure_code: '', ...values });
+const reward = (event_id, occurred_at) => ({ event_id, rule_id: 'review-published', version: 2, points: 5, state: 'granted', occurred_at, lot_id: 'lot', revoked: false });
 const rule = { id: 'review-published', version: 2, effective_at: '2026-10-01T00:00:00Z', enabled: true, points: 5, valid_seconds: 0, period_seconds: 86_400, limit: 3, object_scoped: true };
 
 // Billing server following the billing contract. Writes are recorded with their idempotency keys.
 async function server(page) {
-  const state = { refunds: [order({ id: 'r1', kind: 'refund', state: 'submitted', amount_minor: 3000, target }), order({ id: 'r2', kind: 'refund', state: 'awaiting_manual', amount_minor: 1000, receipt_reference: 'rcpt-9', target }), order({ id: 'r3', kind: 'refund', state: 'needs_review', amount_minor: 500, target })], offers: [{ id: 'points-120', enabled: true, amount_minor: 1000, points: 120, valid_seconds: 30 * 86_400, version: 3 }], writes: [], reads: [] };
+  await schoolSession(page);
+  await stubBillingUserSearch(page, target);
+  const state = { refunds: [order({ id: 'r1', kind: 'refund', state: 'submitted', amount_minor: 3000, target }), order({ id: 'r2', kind: 'refund', state: 'awaiting_manual', amount_minor: 1000, receipt_reference: 'rcpt-9', target }), order({ id: 'r3', kind: 'refund', state: 'needs_review', amount_minor: 500, target })], rewards: [reward('review-corrected', '2026-11-01T00:00:00Z'), reward('abuse', '2026-11-02T00:00:00Z')], offers: [{ id: 'points-120', enabled: true, amount_minor: 1000, points: 120, valid_seconds: 30 * 86_400, version: 3 }], writes: [], reads: [] };
   await page.route('**/api/v1/billing/admin/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -22,11 +27,12 @@ async function server(page) {
       if (path === '/channels') return route.fulfill({ json: { items: [{ id: 'demo-pay', enabled: false, amounts_minor: [1000, 3000], original_refunds: true }], next: '' } });
       if (path === '/offers') return route.fulfill({ json: { items: state.offers, next: '' } });
       if (path === '/rules') return route.fulfill({ json: { items: [rule], next: '' } });
-      if (path === '/accounts') return route.fulfill({ json: { target, rewards: { items: [], next: '' }, wallet: { points: 40, permanent_points: 40, expiring_points: 0, expiring_soon_points: 0, ivory_minor: 2500, frozen_ivory_minor: 0, debt_points: 0, frozen: false }, orders: { items: [order({ id: 'p1', kind: 'purchase', state: 'succeeded', amount_minor: 1000, points: 120, reference: 'points-120' })], next: '' }, ledger: { items: [{ id: 'e1', asset: 'points', kind: 'reward', amount: 5, reference: 'ev', created_at: '2026-11-02T00:00:00Z' }], next: '' } } });
+      if (path === '/accounts') return route.fulfill({ json: { target, rewards: { items: state.rewards, next: '' }, wallet: { points: 40, permanent_points: 40, expiring_points: 0, expiring_soon_points: 0, ivory_minor: 2500, frozen_ivory_minor: 0, debt_points: 0, frozen: false }, orders: { items: [order({ id: 'p1', kind: 'purchase', state: 'succeeded', amount_minor: 1000, points: 120, reference: 'points-120' })], next: '' }, ledger: { items: [{ id: 'e1', asset: 'points', kind: 'reward', amount: 5, reference: 'ev', created_at: '2026-11-02T00:00:00Z' }], next: '' } } });
       return route.fulfill({ status: 404, json: { code: 'billing_not_found' } });
     }
     const body = request.postDataJSON();
     state.writes.push({ path, body, key: request.headers()['idempotency-key'] });
+    if (path === '/purchase-refunds') return route.fulfill({ json: order({ id: 'p1-refund', kind: 'purchase_refund', state: 'succeeded', amount_minor: 1000 }) });
     if (path === '/refunds/r1/review') return route.fulfill({ json: order({ id: 'r1', kind: 'refund', state: 'processing', amount_minor: 3000 }) });
     if (path === '/orders/r3/payment-review') return route.fulfill({ json: order({ id: 'r3', kind: 'refund', state: 'review_query_pending', amount_minor: 500 }) });
     if (path === '/refunds/r2/manual-result') return route.fulfill({ json: order({ id: 'r2', kind: 'refund', state: body.succeeded ? 'succeeded' : 'failed', amount_minor: 1000 }) });
@@ -35,7 +41,11 @@ async function server(page) {
       state.offers = [{ ...body, version: body.version + 1 }];
       return route.fulfill({ json: state.offers[0] });
     }
-    if (path === '/revocations') return route.fulfill({ json: { event_id: body.event_id, rule_id: rule.id, version: 2, points: 5, state: 'granted', occurred_at: '2026-11-01T00:00:00Z', lot_id: 'lot', revoked: true } });
+    if (path === '/revocations') {
+      const item = state.rewards.find(reward => reward.event_id === body.event_id);
+      item.revoked = true;
+      return route.fulfill({ json: item });
+    }
     if (path === '/rewards') return route.fulfill({ json: { event_id: body.event.event_id, rule_id: body.event.rule_id, version: 2, points: 5, state: 'granted', occurred_at: body.event.occurred_at, lot_id: 'lot', revoked: false } });
     return route.fulfill({ status: 404, json: { code: 'billing_not_found' } });
   });
@@ -65,15 +75,15 @@ test('a submitted refund is approved for manual payout and the payout result is 
   const drawer = page.locator('.ant-drawer-content');
   await drawer.getByRole('radio', { name: b.refunds.reject, exact: true }).check();
   const confirmReject = drawer.getByRole('button', { name: b.refunds.confirmReject, exact: true });
-  await expect(confirmReject).toBeDisabled();
+  await expect(confirmReject).toBeEnabled();
   await drawer.getByRole('radio', { name: b.refunds.approve, exact: true }).check();
   await drawer.getByRole('checkbox', { name: b.refunds.manual, exact: true }).check();
   const approve = drawer.getByRole('button', { name: b.refunds.confirmApprove, exact: true });
-  await expect(approve).toBeDisabled();
-  await drawer.locator('#refund-review-reason').fill('Approved under the refund policy');
+  await expect(drawer.locator('#refund-review-reason')).toHaveCount(0);
+  await expect(drawer.getByText(target.subject, { exact: true })).toHaveCount(0);
   await approve.click();
   await expect(drawer.getByText(b.refunds.done.approved, { exact: true })).toBeVisible();
-  expect(state.writes[0]).toEqual({ path: '/refunds/r1/review', key: expect.any(String), body: { target, approve: true, manual: true, reason: 'Approved under the refund policy' } });
+  expect(state.writes[0]).toEqual({ path: '/refunds/r1/review', key: expect.any(String), body: { target, approve: true, manual: true } });
   await drawer.locator('.ant-drawer-close').click();
   await expect(page.getByText(b.refunds.empty, { exact: true })).toBeVisible();
 
@@ -85,11 +95,10 @@ test('a submitted refund is approved for manual payout and the payout result is 
   await drawer.getByLabel(b.refunds.paymentReference).fill('bank-777');
   await expect(record).toBeDisabled();
   await drawer.getByLabel(b.refunds.paymentChannel).fill('bank-a-corporate');
-  await expect(record).toBeDisabled();
-  await drawer.locator('#refund-manual-reason').fill('Confirmed transfer');
+  await expect(drawer.locator('#refund-manual-reason')).toHaveCount(0);
   await record.click();
   await expect(drawer.getByText(b.refunds.done.paid, { exact: true })).toBeVisible();
-  expect(state.writes[1]).toEqual({ path: '/refunds/r2/manual-result', key: expect.any(String), body: { target, succeeded: true, payment_channel: 'bank-a-corporate', payment_reference: 'bank-777', reason: 'Confirmed transfer' } });
+  expect(state.writes[1]).toEqual({ path: '/refunds/r2/manual-result', key: expect.any(String), body: { target, succeeded: true, payment_channel: 'bank-a-corporate', payment_reference: 'bank-777' } });
 });
 
 test('a failed manual payout can be recorded without a payment reference', async ({ page }, info) => {
@@ -104,8 +113,6 @@ test('a failed manual payout can be recorded without a payment reference', async
   const channel = drawer.getByLabel(b.refunds.paymentChannel);
   await channel.fill('banK-a-corporate');
   await expect(record).toBeDisabled();
-  await drawer.locator('#refund-manual-reason').fill('Bank rejected the transfer');
-  await expect(record).toBeDisabled();
   await channel.fill('bank-a-corporate');
   await expect(drawer.getByLabel(b.refunds.paymentReference)).toHaveValue('');
   await record.click();
@@ -113,7 +120,7 @@ test('a failed manual payout can be recorded without a payment reference', async
   expect(state.writes).toEqual([{
     path: '/refunds/r2/manual-result',
     key: expect.any(String),
-    body: { target, succeeded: false, payment_channel: 'bank-a-corporate', payment_reference: '', reason: 'Bank rejected the transfer' },
+    body: { target, succeeded: false, payment_channel: 'bank-a-corporate', payment_reference: '' },
   }]);
 });
 
@@ -133,9 +140,7 @@ test('an offer is saved with the version that was read and disabled channels are
 test('an account lookup shows the wallet and a reward is granted once per event', async ({ page }, info) => {
   const all = catalogue(info); const a = all.billing.accounts; const state = await server(page);
   await page.goto(`${base}/billing/accounts?lang=${info.project.metadata.locale}`);
-  await page.getByLabel(all.billing.issuer).fill(target.issuer);
-  await page.getByLabel(all.billing.subject).fill(target.subject);
-  await page.getByRole('button', { name: all.common.search, exact: true }).click();
+  await selectBillingUser(page, all);
   await expect(page.getByText(a.wallet, { exact: true })).toBeVisible();
   expect(state.reads).toContain(`/accounts?issuer=${encodeURIComponent(target.issuer)}&subject=user-1&orders_limit=50&ledger_limit=50`);
   await expect(page.getByRole('button', { name: a.refundPurchase, exact: true })).toBeVisible();
@@ -151,12 +156,24 @@ test('an account lookup shows the wallet and a reward is granted once per event'
   expect(state.writes).toEqual([{ path: '/rewards', key: expect.any(String), body: { target, event: { event_id: expect.stringMatching(/^[0-9a-f-]{36}$/), rule_id: 'review-published', object_id: 'review-42', occurred_at: expect.any(String) } } }]);
 });
 
+test('points-purchase refunds require an explicit eligible category', async ({ page }, info) => {
+  const labels = catalogue(info); const accounts = labels.billing.accounts; const state = await server(page);
+  await page.goto(`${base}/billing/accounts?lang=${info.project.metadata.locale}`);
+  await selectBillingUser(page, labels);
+  await page.getByRole('button', { name: accounts.refundPurchase, exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const confirm = dialog.getByRole('button', { name: accounts.confirmRefund, exact: true });
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('radio', { name: accounts.refundReason.under_delivery, exact: true }).check();
+  await confirm.click();
+  await expect(page.getByText(accounts.refunded, { exact: true })).toBeVisible();
+  expect(state.writes).toEqual([{ path: '/purchase-refunds', key: expect.any(String), body: { target, purchase_id: 'p1', category: 'under_delivery' } }]);
+});
+
 test('restoring reward quota requires an explicit selection for each revocation', async ({ page }, info) => {
   const all = catalogue(info); const a = all.billing.accounts; const state = await server(page);
   await page.goto(`${base}/billing/accounts?lang=${info.project.metadata.locale}`);
-  await page.getByLabel(all.billing.issuer).fill(target.issuer);
-  await page.getByLabel(all.billing.subject).fill(target.subject);
-  await page.getByRole('button', { name: all.common.search, exact: true }).click();
+  await selectBillingUser(page, all);
   const tab = page.getByRole('tab', { name: a.revoke, exact: true });
   await tab.focus();
   await tab.press('Enter');
@@ -165,28 +182,29 @@ test('restoring reward quota requires an explicit selection for each revocation'
   for (const restoreQuota of [true, false]) {
     const event = restoreQuota ? 'review-corrected' : 'abuse';
     await expect(restore).not.toBeChecked();
-    await page.locator('#billing-revoke-event').fill(event);
-    await page.locator('#billing-revoke-reason').fill(event);
+    await page.locator('#billing-revoke-event').press('ArrowDown');
+    await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option').first().click();
+    await expect(page.locator('#billing-revoke-reason')).toHaveCount(0);
     if (restoreQuota) await restore.check();
     await page.getByRole('button', { name: a.revokeSubmit, exact: true }).click();
-    await expect(page.locator('#billing-revoke-event')).toHaveValue('');
-    expect(state.writes.at(-1)).toEqual({ path: '/revocations', key: expect.any(String), body: { target, event_id: event, reason: event, restore_quota: restoreQuota } });
+    await expect(page.getByText(a.revoked, { exact: true })).toBeVisible();
+    expect(state.writes.at(-1)).toEqual({ path: '/revocations', key: expect.any(String), body: { target, event_id: event, restore_quota: restoreQuota } });
   }
 });
 
-test('a refund whose automatic queries ran out gets one more query with cited evidence', async ({ page }, info) => {
+test('a refund whose automatic queries ran out gets one more query without a manual reason', async ({ page }, info) => {
   const all = catalogue(info); const b = all.billing; const state = await server(page);
   await page.goto(`${base}/billing/refunds?lang=${info.project.metadata.locale}`);
   await chooseRefundState(page, b.orderState.needs_review);
   await page.getByRole('button', { name: b.refunds.handle, exact: true }).click();
   const drawer = page.locator('.ant-drawer-content');
   const submit = drawer.getByRole('button', { name: b.review.submit, exact: true });
-  await expect(submit).toBeDisabled();
-  await drawer.getByLabel(b.review.evidence).fill('ticket-55');
-  await drawer.getByLabel(all.common.reason).fill('Channel was down during the night.');
+  await expect(drawer.getByLabel(b.review.evidence)).toHaveCount(0);
+  await expect(drawer.locator('#billing-review-reason')).toHaveCount(0);
+  await expect(submit).toBeEnabled();
   await submit.click();
   await expect(drawer.getByText(b.refunds.done.review.retry_query, { exact: true })).toBeVisible();
-  expect(state.writes).toEqual([{ path: '/orders/r3/payment-review', key: expect.any(String), body: { target, action: 'retry_query', reason: 'Channel was down during the night.', evidence_reference: 'ticket-55' } }]);
+  expect(state.writes).toEqual([{ path: '/orders/r3/payment-review', key: expect.any(String), body: { target, action: 'retry_query' } }]);
 });
 
 async function latePaymentServer(page, { denied = false } = {}) {
@@ -252,10 +270,10 @@ test('late payment review records verified outcomes and retries only the origina
   await expect(drawer.getByRole('button', { name: b.refunds.showPayee })).toHaveCount(0);
   await expect(drawer.getByRole('radio', { name: b.review.retry_query })).toHaveCount(0);
   const submit = drawer.getByRole('button', { name: late.submit });
-  await drawer.getByLabel(b.review.evidence).fill('statement-17');
-  await drawer.getByLabel(all.common.reason).fill('Verified settlement on the channel statement');
   await expect(submit).toBeDisabled();
   await drawer.getByRole('radio', { name: late.confirm_late_settled }).check();
+  await expect(submit).toBeDisabled();
+  await drawer.getByLabel(b.review.evidence).fill('statement-17');
   await drawer.getByLabel(late.channelReference).fill('channel-topup-17');
   await submit.click();
   await expect(drawer.getByText(all.common.uncertain, { exact: true })).toBeVisible();
@@ -267,7 +285,7 @@ test('late payment review records verified outcomes and retries only the origina
   await retryOriginal.click();
   await expect(drawer.getByText(late.settled, { exact: true })).toBeVisible();
   expect(state.writes[0]).toEqual({ path: '/orders/late-topup/payment-review', key: expect.any(String), body: {
-    target, action: 'confirm_late_settled', reason: 'Verified settlement on the channel statement',
+    target, action: 'confirm_late_settled',
     evidence_reference: 'statement-17', provider_reference: 'channel-topup-17',
   } });
   expect(state.writes[1]).toEqual(state.writes[0]);
@@ -279,19 +297,16 @@ test('late payment review records verified outcomes and retries only the origina
   await expect(drawer.getByText(b.orderState.failed, { exact: true })).toBeVisible();
   await drawer.getByRole('radio', { name: late.confirm_late_settled }).check();
   await drawer.getByLabel(b.review.evidence).fill('statement-23');
-  const reason = drawer.getByLabel(all.common.reason);
-  await reason.fill('Verified the original payment');
   await submit.click();
   await expect(drawer.getByRole('alert')).toHaveText(all.errors.billing_insufficient_funds);
-  await expect(reason).toHaveValue('Verified the original payment');
+  await expect(drawer.getByLabel(b.review.evidence)).toHaveValue('statement-23');
   expect(state.pending.has('late-refund')).toBe(true);
 
   await drawer.getByRole('radio', { name: late.confirm_late_returned }).check();
-  await reason.fill('Verified that the channel recovered the funds');
   await submit.click();
   await expect(drawer.getByText(late.returned, { exact: true })).toBeVisible();
   expect(state.writes[3]).toEqual({ path: '/orders/late-refund/payment-review', key: expect.any(String), body: {
-    target, action: 'confirm_late_returned', reason: 'Verified that the channel recovered the funds', evidence_reference: 'statement-23',
+    target, action: 'confirm_late_returned', evidence_reference: 'statement-23',
   } });
   expect(state.writes[3].key).not.toBe(state.writes[2].key);
   await drawer.locator('.ant-drawer-close').click();
@@ -307,7 +322,6 @@ test('a denied late payment command clears the open case and queue', async ({ pa
   const drawer = page.locator('.ant-drawer-content').filter({ hasText: late.title });
   await drawer.getByRole('radio', { name: late.confirm_late_returned }).check();
   await drawer.getByLabel(b.review.evidence).fill('statement-23');
-  await drawer.getByLabel(all.common.reason).fill('Verified return');
   await drawer.getByRole('button', { name: late.submit }).click();
   await expect(drawer).toBeHidden();
   await expect(page.getByText(all.errors.billing_forbidden, { exact: true })).toBeVisible();

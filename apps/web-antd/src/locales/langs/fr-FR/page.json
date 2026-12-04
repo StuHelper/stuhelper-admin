@@ -1084,7 +1084,6 @@
     "review": "Examiner",
     "purpose": "Usage",
     "redirects": "URI de redirection",
-    "lastNote": "Note de l’examen précédent",
     "decision": "Décision",
     "decisions": {
       "approve": "Approuver",
@@ -1093,7 +1092,7 @@
     },
     "decisionHint": {
       "approve": "L’application peut demander aux utilisateurs les informations sélectionnées. Réapprouver une application suspendue ne rétablit pas les anciennes autorisations.",
-      "changes_requested": "Le développeur voit la note et soumet à nouveau après modification.",
+      "changes_requested": "Le développeur voit que des modifications sont nécessaires et peut renvoyer la demande mise à jour.",
       "suspend": "Suspend immédiatement l’application et retire toutes les autorisations ; les anciens jetons cessent de fonctionner."
     },
     "approvedScopes": "Informations approuvées",
@@ -1108,8 +1107,6 @@
       "empty": "Aucune déclaration en retard."
     },
     "dailyQuota": "Quota quotidien de requêtes",
-    "noteRequired": "Note d’examen (obligatoire, visible par le développeur)",
-    "noteOptional": "Note d’examen (facultative, visible par le développeur)",
     "submit": {
       "approve": "Approuver l’application",
       "changes_requested": "Demander des modifications",
@@ -1281,6 +1278,8 @@
       "payeeAccount": "Numéro de compte"
     },
     "accounts": {
+      "refundType": "Type de remboursement",
+      "rewardToRevoke": "Récompense",
       "title": "Facturation par compte",
       "intro": "Consultez le solde, les commandes et l'historique d'un compte ; remboursez les achats de points, les déblocages et les abonnements ; attribuez et retirez des récompenses ; attribuez des abonnements. Chaque consultation est auditée.",
       "subjectHint": "Copiez l’émetteur et l’identifiant utilisateur depuis les enregistrements du compte.",
@@ -1451,7 +1450,7 @@
   },
   "access": {
     "title": "Rôles et accès",
-    "intro": "Attribuez aux administrateurs des rôles limités à un établissement, un groupe et un module. Les administrateurs de la plateforme détiennent toutes les capacités ; les autres n’ont que ce qui leur est attribué. Chaque attribution ou révocation demande un motif et est journalisée.",
+    "intro": "Les administrateurs de la plateforme ont accès à tout le site. Vos permissions déterminent la portée des rôles attribués à d’autres administrateurs.",
     "administrator": "Accès d’un administrateur",
     "subject": "Clé du compte",
     "subjectHint": "Saisissez la clé complète du compte ou l’émetteur et l’identifiant séparés par {separator}.",
@@ -1493,6 +1492,7 @@
     }
   },
   "audit": {
+    "applyFilters": "Filtrer les journaux",
     "title": "Journal des opérations",
     "intro": "Opérations d’administration de tous les modules que vous pouvez consulter, fusionnées par date. Si un module ne répond pas, la page indique les enregistrements manquants.",
     "time": "Date",
@@ -1530,7 +1530,7 @@
   },
   "lookup": {
     "title": "Recherche d’informations",
-    "intro": "Retrouvez les enregistrements liés à une personne dans les modules métier par nom, numéro d’étudiant, numéro QQ ou identifiant de compte. Le serveur vérifie chaque domaine, périmètre et champ sensible selon vos droits actuels, et enregistre chaque requête avant de renvoyer les résultats.",
+    "intro": "Recherchez des utilisateurs et consultez les vérifications et comptes associés auxquels vous avez accès.",
     "queryTab": "Recherche",
     "auditTab": "Journal des recherches",
     "kind": "Rechercher par",
@@ -1602,6 +1602,8 @@
       "batch_preview": "Aperçu par lot"
     },
     "auditActions": {
+      "users_search": "Recherche d’utilisateurs",
+      "settings_update": "Mettre à jour les paramètres de recherche",
       "query": "Recherche",
       "query_rejected": "Recherche refusée",
       "audit_query": "Lecture du journal",
@@ -1648,6 +1650,7 @@
     "title": "Groupes QQ",
     "intro": "Groupes gérés par le bot : éligibilité des membres, actions de gestion, signalements et infractions aux règles. Le serveur vérifie chaque opération selon vos droits dans ce groupe.",
     "name": "Nom du groupe",
+    "searchGroups": "Rechercher par nom ou quatre derniers chiffres",
     "number": "Numéro du groupe",
     "members": "Membres",
     "bot": "Robot",
@@ -1686,6 +1689,7 @@
     "emptyHits": "Aucune infraction.",
     "emptyBlacklist": "La liste noire est vide.",
     "commandTitle": "Gérer le membre",
+    "unnamedAccount": "Pseudonyme indisponible",
     "commandTarget": "Cible",
     "minutes": "Durée (minutes)",
     "blacklistMinutes": "Durée (minutes, 0 = permanent)",
@@ -1879,6 +1883,25 @@
       "identity_verified": "Identité vérifiée"
     }
   },
+  "sessionLifetime": {
+    "title": "Durée des sessions et conservation des audits",
+    "configure": "Gérer les durées et la conservation",
+    "idle": "Délai d’inactivité",
+    "absolute": "Durée maximale de session",
+    "retention": "Conservation des audits (mois)",
+    "day": "Jours",
+    "hour": "Heures",
+    "minute": "Min",
+    "second": "Secondes",
+    "idleUnit": "Unité du délai d’inactivité",
+    "absoluteUnit": "Unité de la durée maximale de session",
+    "save": "Enregistrer la politique",
+    "saved": "La politique est active",
+    "conflict": "Un autre administrateur a modifié la politique. Rechargez les valeurs actuelles.",
+    "retry": "Réessayer l’enregistrement",
+    "bounds": "Le délai d’inactivité doit être d’au moins 1 minute. La durée maximale doit couvrir ce délai et rester dans la limite de 365 jours. La conservation doit être comprise entre 1 et 120 mois.",
+    "impact": "Des délais plus courts peuvent fermer des sessions en cours. Une conservation réduite supprime les anciens audits lors du prochain nettoyage."
+  },
   "sessionPolicy": {
     "title": "Gestion des sessions",
     "description": "Réglez la fréquence de vérification des comptes ou révoquez toutes les sessions d’un utilisateur dans cette application. Réservé aux administrateurs de la plateforme.",
@@ -1897,12 +1920,15 @@
     "currentPolicy": "Politique actuellement enregistrée sur le serveur"
   },
   "feedback": {
-    "assigneeId": "Identifiant du responsable",
+    "assigned": "Attribué",
     "suspiciousFilter": "Niveau de suspicion",
     "notSuspicious": "Non suspect",
     "claim": "Prendre en charge ce ticket",
     "unassign": "Annuler l’affectation",
-    "relatedTaskId": "Identifiant de la tâche de modération associée",
+    "relatedTask": "Tâche de modération liée",
+    "chooseRelatedTask": "Choisir une tâche de modération",
+    "linkedTask": "Tâche de modération associée",
+    "unlinkTask": "Dissocier la tâche de modération",
     "title": "Retours",
     "description": "Gérez les messages reçus à {address}. Les dossiers clos sont conservés 12 mois.",
     "loading": "Chargement…",
@@ -2098,7 +2124,7 @@
     "memberships": "Appartenance aux rôles et groupes",
     "subject": "Type de cible",
     "subjectId": "Identifiant du contributeur, du rôle ou du groupe",
-    "instance": "Identifiant de l’instance (facultatif)",
+    "instance": "Instance de stockage (facultatif)",
     "levels": "Niveaux autorisés",
     "contributor": "Contributeur",
     "role": "Rôle d’admission au stockage",
@@ -2642,6 +2668,45 @@
       "lift": "Lever la restriction",
       "uphold": "Maintenir la décision",
       "permanent": "Confirmer la restriction permanente"
+    }
+  },
+  "userSearch": {
+    "query": "Rechercher un utilisateur",
+    "placeholder": "Saisissez un pseudonyme, un numéro QQ ou étudiant, un téléphone, un e-mail ou un ID court",
+    "submit": "Rechercher",
+    "select": "Sélectionner",
+    "change": "Changer",
+    "selected": "Utilisateur sélectionné",
+    "verification": "Vérification",
+    "qq": "Numéro QQ",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "bound": "Associé",
+    "unbound": "Non associé",
+    "more": "D’autres résultats existent. Précisez la recherche.",
+    "advanced": "Dossiers métier",
+    "verificationState": {
+      "approved": "Approuvée",
+      "verified": "Vérifiée",
+      "unverified": "Non vérifiée",
+      "pending": "En attente",
+      "rejected": "Refusée",
+      "expired": "Expirée",
+      "revoked": "Révoquée"
+    }
+  },
+  "candidates": {
+    "courseMissing": "Informations du cours temporairement indisponibles",
+    "unavailable": "Option indisponible",
+    "modules": {
+      "campus-adapters": "Intégrations universitaires",
+      "favorites": "Favoris",
+      "identity": "Identité et sessions",
+      "media": "Gestion des fichiers",
+      "notifications": "Alertes et notifications",
+      "profiles": "Profils des utilisateurs",
+      "search": "Recherche du site",
+      "storage-bhpan": "Stockage BHpan"
     }
   }
 }

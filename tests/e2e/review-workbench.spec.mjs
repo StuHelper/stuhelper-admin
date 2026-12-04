@@ -12,7 +12,7 @@ const catalogue = (info) =>
       'utf8',
     ),
   );
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 
 async function fits(page, info) {
   await expect(page.locator('html')).toHaveAttribute(
@@ -154,7 +154,7 @@ test('the resource review drawer close button uses the interface language', asyn
   await expect(handle).toBeFocused();
 });
 
-test('resource review renders a PDF page, warns above 15 MiB, applies reason presets and advances across tasks', async ({
+test('resource review renders a PDF page, warns above 15 MiB, applies a decision and advances across tasks', async ({
   page,
 }, info) => {
   await schoolSession(page);
@@ -187,7 +187,7 @@ test('resource review renders a PDF page, warns above 15 MiB, applies reason pre
           ...s.task,
           revision: 2,
           state: 'decided',
-          decision: body.decision,
+          decision: { ...body.decision, id: 'resource-decision', reason: body.decision.action },
         },
       });
     }
@@ -283,12 +283,7 @@ test('resource review renders a PDF page, warns above 15 MiB, applies reason pre
   await expect(showPreview).toBeFocused();
   expect(await previewNode.evaluate((node) => document.activeElement === node)).toBe(true);
 
-  await drawer
-    .getByRole('button', { name: all.resources.presets.approved, exact: true })
-    .click();
-  await expect(drawer.getByLabel(all.common.reason, { exact: true })).toHaveValue(
-    all.resources.presets.approved,
-  );
+  await expect(drawer.getByLabel(all.common.reason, { exact: true })).toHaveCount(0);
 
   await drawer
     .getByRole('button', { name: all.moderation.applyDecision, exact: true })

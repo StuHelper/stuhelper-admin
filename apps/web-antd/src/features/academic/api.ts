@@ -33,12 +33,13 @@ export type AttributionPreview = Reviews['schemas']['AttributionPreview'];
 export type Task = Moderation['schemas']['TaskView'];
 export type QueueSummary = Moderation['schemas']['QueueSummary'];
 export type Decision = Moderation['schemas']['Decision'];
+export type DecisionInput = Moderation['schemas']['DecisionInput'];
 export type Policy = Moderation['schemas']['Policy'];
 export type PolicyPreviewInput = Moderation['schemas']['PolicyPreviewInput'];
 export type PolicyView = Moderation['schemas']['PolicyView'];
 export type BatchRequest = Moderation['schemas']['BatchRequest'];
 export type BatchPreview = Moderation['schemas']['BatchPreview'];
-export type Submission = Moderation['schemas']['Submission'];
+export type Submission = Moderation['schemas']['ReviewSubmission'];
 
 const catalog = catalogContract.components.schemas;
 const reviews = reviewsContract.components.schemas;
@@ -137,7 +138,7 @@ export class AcademicAdminApi {
 
   decide(
     id: string,
-    body: { decision: Decision; revision: number },
+    body: Moderation['schemas']['Decide'],
     key: string,
   ) {
     return this.http.json(
@@ -173,12 +174,13 @@ export class AcademicAdminApi {
   async lookup(
     ids: (string | undefined)[],
     signal?: AbortSignal,
+    admin = false,
   ): Promise<Map<string, CatalogObject>> {
     const unique = [...new Set(ids.filter((id): id is string => !!id))];
     const names = new Map<string, CatalogObject>();
     for (let start = 0; start < unique.length; start += 100) {
       const result = await this.http.json(
-        '/api/v1/catalog/objects/lookup',
+        admin ? '/api/v1/catalog/admin/objects/lookup' : '/api/v1/catalog/objects/lookup',
         parse.lookup,
         { query: { ids: unique.slice(start, start + 100).join(',') }, signal },
       );
@@ -265,7 +267,7 @@ export class AcademicAdminApi {
     );
   }
 
-  previewBatch(body: BatchRequest, key: string, signal?: AbortSignal) {
+  previewBatch(body: Moderation['schemas']['BatchPreviewRequest'], key: string, signal?: AbortSignal) {
     return this.http.json(
       '/api/v1/moderation/tasks/batch-preview',
       parse.batch,

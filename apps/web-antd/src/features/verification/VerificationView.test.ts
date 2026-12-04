@@ -25,6 +25,13 @@ vi.mock('@vben/locales', () => ({
   }),
 }));
 
+vi.mock('#/features/information-query/UserSearch.vue', () => ({
+  default: {
+    emits: ['update:modelValue'],
+    template: `<button id="select-verification-user" @click="$emit('update:modelValue', { account: 'verified-1', nickname: 'Student', short_id: 's1', school: 'buaa' })">Select Student</button>`,
+  },
+}));
+
 vi.mock('#/shared/format', () => ({
   useFormat: () => ({
     value: {
@@ -188,10 +195,16 @@ describe('VerificationView security, revocation cleanup and idempotent locking (
       if (path === '/api/v1/admin/verification/credentials/cred-1') {
         return Response.json(credential);
       }
+      if (path === '/api/v1/admin/verification/credentials') {
+        expect(url.searchParams.get('owner')).toBe('verified-1');
+        expect(url.searchParams.get('school_id')).toBe('buaa');
+        return Response.json([credential]);
+      }
       if (path === '/api/v1/admin/verification/credentials/cred-1/profile') {
         return Response.json(fullProfile);
       }
       if (path === '/api/v1/admin/verification/credentials/cred-1/revoke') {
+        expect(JSON.parse(String(init?.body))).toEqual({ revision: 1 });
         if (revokeDenied) {
           return Response.json({ code: 'verification_permission_denied' }, { status: 403 });
         }
@@ -245,7 +258,7 @@ describe('VerificationView security, revocation cleanup and idempotent locking (
       expect(root.textContent).toContain('page.verification.tabs.suggestions');
     });
 
-    // A-01 & A-19: Suggestions tab blocks javascript: href and uses unique textarea IDs
+    // Suggestions block unsafe links and accept a decision without a note.
     const suggestionsTab = [...root.querySelectorAll('[role="tab"]')].find((el) =>
       el.textContent?.includes('page.verification.tabs.suggestions'),
     ) as HTMLElement | undefined;
@@ -258,11 +271,7 @@ describe('VerificationView security, revocation cleanup and idempotent locking (
     );
     expect(anchors).toContain('https://www.buaa.edu.cn/');
     expect(anchors.some((href) => href?.startsWith('javascript:'))).toBe(false);
-    const suggestionTextareas = [
-      ...root.querySelectorAll('textarea[id^="verification-suggestion-note-"]'),
-    ];
-    expect(suggestionTextareas).toHaveLength(2);
-    expect(suggestionTextareas[0]?.id).not.toBe(suggestionTextareas[1]?.id);
+    expect(root.querySelector('textarea[id^="verification-suggestion-note-"]')).toBeNull();
 
     // A-03: Credentials tab wipes studentProfile and credential on 403 revocation
     const credentialsTab = [...root.querySelectorAll('[role="tab"]')].find((el) =>
@@ -270,13 +279,7 @@ describe('VerificationView security, revocation cleanup and idempotent locking (
     ) as HTMLElement | undefined;
     credentialsTab?.click();
     await nextTick();
-    const credInput = root.querySelector(
-      '#verificationview-field-3',
-    ) as HTMLInputElement;
-    credInput.value = 'cred-1';
-    credInput.dispatchEvent(new Event('input'));
-    await nextTick();
-    credInput.closest('form')?.dispatchEvent(new Event('submit'));
+    root.querySelector<HTMLButtonElement>('#select-verification-user')?.click();
     await vi.waitFor(() => {
       expect(root.textContent).toContain('*明');
     });
@@ -287,12 +290,7 @@ describe('VerificationView security, revocation cleanup and idempotent locking (
     await vi.waitFor(() => {
       expect(root.textContent).toContain('academic-raw-record');
     });
-    const credNote = root.querySelector(
-      '#verificationview-field-4',
-    ) as HTMLTextAreaElement;
-    credNote.value = 'Revoke reason';
-    credNote.dispatchEvent(new Event('input'));
-    await nextTick();
+    expect(root.querySelector('#verificationview-field-4')).toBeNull();
     revokeDenied = true;
     const revokeBtn = [...root.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('page.verification.revoke'),

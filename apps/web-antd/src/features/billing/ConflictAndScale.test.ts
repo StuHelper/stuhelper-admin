@@ -32,6 +32,13 @@ vi.mock('@vben/locales', async (importOriginal) => {
   };
 });
 
+vi.mock('#/features/information-query/UserSearch.vue', () => ({
+  default: {
+    emits: ['update:modelValue'],
+    template: `<button id="select-qq-user" @click="$emit('update:modelValue', { account: 'acc-1', nickname: 'Alice', short_id: 'a1' })">Select Alice</button>`,
+  },
+}));
+
 vi.mock('#/shared/format', async () => {
   const { createFormatters } = await import('@vben/locales');
   const fmt = createFormatters('zh-CN', 'Asia/Shanghai');
@@ -237,11 +244,12 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
           complete: true,
           connect: { bound: true, revision: bindingRev },
           qq_number_verified: true, number_mode: 'code',
-          onebot: { bound: true, revision: 1 },
+          onebot: { bound: true, revision: bindingRev },
           qq_number: '28******56',
         });
       }
       if (path === '/api/v1/qq-binding/admin/accounts/acc-1/release') {
+        expect(JSON.parse(String(init?.body))).toEqual({ kind: 'onebot', revision: bindingRev });
         bindingRev = 3;
         return Response.json(
           { code: 'qq_binding_revision_conflict' },
@@ -257,21 +265,20 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
       if (path.startsWith('/api/v1/open-platform/admin/apps')) {
         const makeApp = (id: string, name: string, state: string) => ({
           active_grants: 0,
-          owner: 'synthetic-owner',
-          updated_at: '2026-11-18T00:00:00Z',
           approved_scopes: [],
           client_type: 'confidential',
           created_at: '2026-11-18T00:00:00Z',
           credential_revision: 0,
           id,
           name,
-          note: '',
+          owner: 'synthetic-owner',
           policy: { daily_quota: 0, grant_seconds: 0, token_seconds: 0 },
           purpose: 'Purpose',
           redirect_uris: ['https://example.invalid/cb'],
           requested_scopes: ['profile'],
           revision: 1,
           state,
+          updated_at: '2026-11-18T00:00:00Z',
         });
         const pending = { ...makeApp('a2', 'Pending Two', 'pending'),
           revision: appReviews.length > 0 ? 3 : 1,
@@ -453,21 +460,10 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
     button(document.body, 'page.openPlatform.submit.approve')!.click();
     await vi.waitFor(() => expect(appReviews).toEqual([1, 3]));
 
-    // 5. A-15: BindingView keeps release modal & reason on 409 qq_binding_revision_conflict
+    // Selecting a user loads bindings directly. A conflicting release requires a reread.
     view.value = 'binding';
-    await vi.waitFor(() => {
-      expect(document.querySelector('#qq-binding-owner')).not.toBeNull();
-    });
-    const ownerInput = document.querySelector(
-      '#qq-binding-owner',
-    ) as HTMLInputElement;
-    ownerInput.value = 'acc-1';
-    ownerInput.dispatchEvent(new Event('input'));
-    await nextTick();
-    const lookupBtn = [
-      ...root.querySelectorAll<HTMLButtonElement>('button'),
-    ].find((b) => b.textContent?.includes('page.qqBinding.lookup'));
-    lookupBtn?.click();
+    await vi.waitFor(() => expect(root.querySelector('#select-qq-user')).not.toBeNull());
+    root.querySelector<HTMLButtonElement>('#select-qq-user')?.click();
     await vi.waitFor(() => {
       expect(root.textContent).toContain('28******56');
     });
@@ -476,14 +472,10 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
     ].find((b) => b.textContent?.includes('page.qqBinding.release'));
     releaseBtn?.click();
     await vi.waitFor(() => {
-      expect(document.querySelector('#qq-binding-reason')).not.toBeNull();
+      expect(button(document.body, 'page.qqBinding.confirmRelease')).toBeTruthy();
     });
-    const reasonArea = document.querySelector(
-      '#qq-binding-reason',
-    ) as HTMLTextAreaElement;
-    reasonArea.value = 'Wrong account';
-    reasonArea.dispatchEvent(new Event('input'));
-    await nextTick();
+    expect(document.querySelector('#qq-binding-reason')).toBeNull();
+    expect(root.textContent).not.toContain('acc-1');
     const confirmReleaseBtn = [
       ...document.querySelectorAll<HTMLButtonElement>('.ant-modal button'),
     ].find((b) => b.textContent?.includes('page.qqBinding.confirmRelease'));
@@ -496,10 +488,6 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
     ].find((b) => b.textContent?.includes('page.common.reloadCompare'));
     bindingCompareBtn?.click();
     await vi.waitFor(() => {
-      expect(
-        (document.querySelector('#qq-binding-reason') as HTMLTextAreaElement)
-          .value,
-      ).toBe('Wrong account');
       expect(document.body.textContent).toContain('page.common.compareNotice');
     });
 

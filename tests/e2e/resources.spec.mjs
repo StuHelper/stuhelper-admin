@@ -1,10 +1,11 @@
 import fs from 'node:fs';
+import path from 'node:path';
 
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_CANDIDATES_ORIGIN ?? 'http://127.0.0.1:18786';
 test.beforeEach(async ({ page }) => { await schoolSession(page); });
 function watch(page) {
   const errors = [];
@@ -45,6 +46,35 @@ test('category configuration preserves stable ids, fields and original-request r
   expect(s.category.fields[0].kind).toBe('integer');
   await fits(page, info);
   expect(errors).toEqual([]);
+});
+
+test('creating categories and folders needs a name but no internal identifier', async ({ page }, info) => {
+  const category = await open(page, info, '/resources/categories');
+  const { m, c } = category;
+  await page.getByRole('button', { name: m.newCategory, exact: true }).click();
+  let drawer = page.locator('.ant-drawer-content:visible');
+  await expect(drawer).toBeVisible();
+  const evidence = process.env.STUHELPER_CATEGORY_SCREENSHOTS;
+  if (evidence) await page.screenshot({
+    animations: 'disabled',
+    path: path.join(evidence, info.project.name + '-' + (process.env.STUHELPER_CATEGORY_PHASE ?? 'category-details') + '.png'),
+  });
+  await expect(drawer.getByLabel(m.identifier, { exact: true })).toHaveCount(0);
+  await expect(drawer.getByRole('button', { name: c.save, exact: true })).toBeDisabled();
+  await drawer.getByLabel(m.languageNames['zh-CN']).fill('课程复习资料');
+  await drawer.getByRole('button', { name: c.save, exact: true }).click();
+  await expect.poll(() => category.s.category.names['zh-CN']).toBe('课程复习资料');
+  expect(category.s.category.id).toMatch(/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i);
+
+  const folder = await open(page, info, '/resources/directories');
+  await page.getByRole('button', { name: m.newFolder, exact: true }).click();
+  drawer = page.locator('.ant-drawer-content:visible');
+  await expect(drawer.getByLabel(m.identifier, { exact: true })).toHaveCount(0);
+  await expect(drawer.getByRole('button', { name: c.save, exact: true })).toBeDisabled();
+  await drawer.getByLabel(m.languageNames['zh-CN']).fill('课程复习资料');
+  await drawer.getByRole('button', { name: c.save, exact: true }).click();
+  await expect.poll(() => folder.s.directory.names['zh-CN']).toBe('课程复习资料');
+  expect(folder.s.directory.id).toMatch(/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i);
 });
 
 test('grant creation and revocation retain the subject and respect current permissions', async ({ page }, info) => {

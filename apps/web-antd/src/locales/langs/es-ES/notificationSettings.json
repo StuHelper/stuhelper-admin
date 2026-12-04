@@ -1,0 +1,15 @@
+{
+  "title": "Ajustes de notificaciones",
+  "readRetention": "Conservación de notificaciones leídas",
+  "unreadRetention": "Conservación de notificaciones no leídas",
+  "aggregation": "Intervalo de agrupación de interacciones",
+  "timeUnit": "Unidad de tiempo",
+  "seconds": "Segundos",
+  "minutes": "Minutos",
+  "hours": "Horas",
+  "days": "Días",
+  "saved": "Se han guardado los ajustes de notificaciones.",
+  "conflict": "Los ajustes han cambiado. Vuelve a cargarlos antes de guardar.",
+  "invalid": "Introduce números enteros positivos válidos. El intervalo de agrupación debe respetar el periodo de conservación de las notificaciones no leídas.",
+  "retentionWarning": "Un periodo menor oculta las notificaciones caducadas de la bandeja de entrada y las elimina durante la limpieza."
+}

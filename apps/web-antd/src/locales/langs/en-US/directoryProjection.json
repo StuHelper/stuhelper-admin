@@ -1,0 +1,39 @@
+{
+  "title": "Directory display rules",
+  "publishedAt": "Last published {time}",
+  "notPublished": "The directory has yet to be published.",
+  "refresh": "Refresh status",
+  "visibility": "Course visibility",
+  "cutoffYear": "Starting year",
+  "cutoffSeason": "Starting term",
+  "excluded_course_names": "Excluded course names",
+  "excluded_category_names": "Excluded course categories",
+  "hidden_category_names": "Categories hidden from filters",
+  "aliases": "Course category merges",
+  "aliasFrom": "Original category",
+  "aliasTo": "Destination category",
+  "retireSource": "Remove old directory links for the original category",
+  "remove": "Remove",
+  "addAlias": "Add category merge",
+  "sports": "Sports projects",
+  "groupSports": "Group courses by sports project",
+  "sportsCategory": "Sports category",
+  "sportsCourses": "Sports course names",
+  "sportsProject": "Project name",
+  "sportsCodes": "Source project codes",
+  "addProject": "Add sports project",
+  "completeRules": "Complete the rules and choose fall 2023 or a later starting term.",
+  "publish": "Save and publish",
+  "seasons": {
+    "spring": "Spring",
+    "summer": "Summer",
+    "autumn": "Fall"
+  },
+  "states": {
+    "queued": "Waiting to rebuild.",
+    "running": "Rebuilding the directory.",
+    "succeeded": "Rules published.",
+    "failed": "The rebuild failed. The directory uses its last published rules.",
+    "timed_out": "The rebuild timed out. The directory uses its last published rules."
+  }
+}

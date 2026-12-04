@@ -17,13 +17,9 @@ import {
   Drawer,
   Form,
   FormItem,
-  Input,
-  Radio,
-  RadioGroup,
   Select,
   Table,
   Tag,
-  Textarea,
 } from 'ant-design-vue';
 
 import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
@@ -34,15 +30,13 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
+import { useAcademicAdmin } from '../academic/api';
 import { useCampusId } from '../academic/campus';
 import CampusPending from '../academic/CampusPending.vue';
+import CatalogObjectSelect from '../academic/CatalogObjectSelect.vue';
 import { useTeacherHomepageAccess } from './access';
 import { useTeacherHomepageProfile } from './profileApi';
-import {
-  buildRequestDecision,
-  decisionNoteLimit,
-  useTeacherHomepageRequests,
-} from './requestApi';
+import { buildRequestDecision, useTeacherHomepageRequests } from './requestApi';
 import RequestValue from './RequestValue.vue';
 
 const { t } = useI18n();
@@ -50,14 +44,14 @@ const format = useFormat();
 const school = useCampusId();
 const access = useTeacherHomepageAccess();
 const api = useTeacherHomepageRequests();
+const catalog = useAcademicAdmin();
 const profile = useTeacherHomepageProfile();
 
 const statusFilter = ref<NonNullable<RequestFilter['status']>>('pending');
-const teacherFilter = ref('');
+const teacherFilter = ref<string>();
 const filters = shallowRef<RequestFilter>({ status: 'pending' });
 const selectedId = ref('');
-const action = ref<RequestDecision['action']>();
-const note = ref('');
+const selectedTeacherName = ref('');
 const conflict = ref(false);
 const savedStatus = ref<HomepageRequest['status']>();
 const denial = ref('');
@@ -70,8 +64,9 @@ const locked = computed(
 const requests = usePaged(async (after, signal) => {
   const target = school.value;
   const page = await api.list(target, { ...filters.value, after, limit: 20 }, signal);
+  const teachers = await catalog.lookup(page.items.map((item) => item.teacher_id), signal, true);
   if (!signal.aborted) access.reportMaintain(target, true);
-  return page;
+  return { ...page, items: page.items.map((item) => ({ ...item, teacherName: teachers.get(item.teacher_id)?.name ?? '' })) };
 }, { onDenied: readDenied });
 
 const detail = useAsync(async (signal) => {
@@ -105,13 +100,6 @@ watch(() => photo.data.value, (blob, _, onCleanup) => {
 }, { flush: 'sync' });
 
 const current = computed(() => detail.data.value);
-const noteTooLong = computed(() => [...note.value.trim()].length > decisionNoteLimit);
-const availableDecision = computed(() => current.value && buildRequestDecision(
-  current.value,
-  action.value,
-  note.value,
-  controls.data.value?.controls.revision,
-));
 
 let active = true;
 onBeforeUnmount(() => {
@@ -126,6 +114,8 @@ function readDenied(cause: ApiError) {
 function clearRestrictedData(code: string) {
   denial.value = code;
   savedStatus.value = undefined;
+  teacherFilter.value = undefined;
+  filters.value = { status: statusFilter.value };
   requests.clear();
   clearSelection();
   deciding.value = useMutation();
@@ -138,11 +128,10 @@ function clearPreview() {
 
 function clearSelection() {
   selectedId.value = '';
+  selectedTeacherName.value = '';
   detail.clear();
   controls.clear();
   clearPreview();
-  note.value = '';
-  action.value = undefined;
   conflict.value = false;
 }
 
@@ -153,6 +142,8 @@ function reloadList() {
 
 watch([school, access.owner], ([value, owner]) => {
   clearSelection();
+  teacherFilter.value = undefined;
+  filters.value = { status: statusFilter.value };
   requests.clear();
   deciding.value = useMutation();
   savedStatus.value = undefined;
@@ -162,16 +153,14 @@ watch([school, access.owner], ([value, owner]) => {
 
 useLeaveGuard(() => {
   if (deciding.value.uncertain.value) return t('page.common.leaveUncertain');
-  return locked.value || note.value || action.value
-    ? t('page.common.leaveUnsaved')
-    : '';
+  return locked.value ? t('page.common.leaveUnsaved') : '';
 });
 
 function applyFilters() {
   if (locked.value) return;
   filters.value = {
     status: statusFilter.value,
-    teacher_id: teacherFilter.value.trim() || undefined,
+    teacher_id: teacherFilter.value,
   };
   void reloadList();
 }
@@ -193,12 +182,12 @@ function open(row: HomepageRequest) {
   deciding.value.dismiss();
   savedStatus.value = undefined;
   selectedId.value = row.id;
+  selectedTeacherName.value = requests.items.value.find(({ id }) => id === row.id)?.teacherName ?? '';
   void reloadDetail();
 }
 
 function close() {
   if (locked.value) return;
-  if ((note.value || action.value) && !window.confirm(t('page.common.leaveUnsaved'))) return;
   clearSelection();
   deciding.value.dismiss();
 }
@@ -213,12 +202,13 @@ function photoFailed() {
   brokenPhoto.value = true;
 }
 
-async function saveDecision(retry = false) {
+async function saveDecision(action?: RequestDecision['action']) {
   const target = school.value;
   const id = selectedId.value;
   const mutation = deciding.value;
+  const retry = action === undefined;
   if (!target || !id || !access.canMaintain.value || mutation.busy.value) return;
-  const body = availableDecision.value;
+  const body = current.value && buildRequestDecision(current.value, action, controls.data.value?.controls.revision);
   if (retry !== mutation.uncertain.value || (!retry && !body)) return;
 
   conflict.value = false;
@@ -235,8 +225,6 @@ async function saveDecision(retry = false) {
     detail.data.value = updated;
     controls.clear();
     clearPreview();
-    note.value = '';
-    action.value = undefined;
     await reloadList();
   } else if (mutation.error.value === 'unauthenticated') {
     clearRestrictedData(mutation.error.value);
@@ -245,16 +233,12 @@ async function saveDecision(retry = false) {
     // expired. Fresh GETs still verify whether the reviewer can access the data.
     conflict.value = mutation.error.value === 'conflict';
     await Promise.all([reloadDetail(), reloadList()]);
-    if (current.value && current.value.status !== 'pending') {
-      note.value = '';
-      action.value = undefined;
-    }
   }
 }
 
 const requestStates = ['pending', 'approved', 'rejected'] as const;
 const columns = computed(() => [
-  { key: 'teacher', title: t('page.teacherHomepage.requests.teacherId') },
+  { key: 'teacher', title: t('page.teacherHomepage.profile.teacher') },
   { key: 'kind', title: t('page.teacherHomepage.requests.type') },
   { key: 'field', title: t('page.teacherHomepage.requests.field') },
   { key: 'status', title: t('page.common.status') },
@@ -276,7 +260,7 @@ const columns = computed(() => [
         :message="t(`page.teacherHomepage.requests.states.${savedStatus}`)"
         @close="savedStatus = undefined"
       />
-      <Card :bordered="false">
+      <Card v-if="!denial" :bordered="false">
         <Form layout="inline" class="flex flex-wrap gap-y-3" @submit.prevent="applyFilters">
           <FormItem :label="t('page.common.status')" html-for="homepage-request-status">
             <Select
@@ -293,12 +277,16 @@ const columns = computed(() => [
               ]"
             />
           </FormItem>
-          <FormItem :label="t('page.teacherHomepage.requests.teacherId')" html-for="homepage-request-teacher">
-            <Input
-              id="homepage-request-teacher"
-              v-model:value="teacherFilter"
+          <FormItem :label="t('page.teacherHomepage.profile.teacher')" html-for="homepage-request-teacher">
+            <CatalogObjectSelect
+              v-model="teacherFilter"
+              input-id="homepage-request-teacher"
+              kind="teacher"
+              :school-id="school"
+              :placeholder="t('page.teacherHomepage.profile.chooseTeacher')"
+              admin
+              include-inactive
               allow-clear
-              dir="ltr"
               :disabled="locked"
             />
           </FormItem>
@@ -321,7 +309,7 @@ const columns = computed(() => [
         <template v-else>
           <Table :columns="columns" :data-source="requests.items.value" :pagination="false" row-key="id" size="middle" :scroll="{ x: 640 }">
             <template #bodyCell="{ column, record }">
-              <bdi v-if="column.key === 'teacher'">{{ record.teacher_id }}</bdi>
+              <bdi v-if="column.key === 'teacher'">{{ record.teacherName || '—' }}</bdi>
               <template v-else-if="column.key === 'kind'">
                 {{ t(`page.teacherHomepage.requests.kinds.${record.kind}`) }}
               </template>
@@ -375,15 +363,15 @@ const columns = computed(() => [
           :busy="deciding.busy.value"
           :uncertain="deciding.uncertain.value"
           :error="conflict ? '' : deciding.error.value"
-          @retry="saveDecision(true)"
+          @retry="saveDecision()"
         />
 
         <LoadState :status="detail.status.value" :error="detail.error.value" @retry="reloadDetail">
           <template v-if="current">
             <Descriptions :column="1" size="small" bordered>
-              <DescriptionsItem :label="t('page.teacherHomepage.requests.teacherId')">
+              <DescriptionsItem :label="t('page.teacherHomepage.profile.teacher')">
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <bdi>{{ current.teacher_id }}</bdi>
+                  <bdi>{{ selectedTeacherName || '—' }}</bdi>
                   <RouterLink v-if="!locked" class="text-primary underline" :to="{ name: 'TeacherHomepageProfile', query: { teacher_id: current.teacher_id } }">
                     {{ t('page.teacherHomepage.requests.editProfile') }}
                   </RouterLink>
@@ -436,54 +424,29 @@ const columns = computed(() => [
               </DescriptionsItem>
             </Descriptions>
 
-            <Form
+            <div
               v-if="current.status === 'pending' && access.canMaintain.value"
-              layout="vertical"
-              @submit.prevent="saveDecision()"
+              class="flex flex-wrap items-center gap-2"
             >
-              <FormItem :label="t('page.teacherHomepage.requests.resolve')">
-                <RadioGroup
-                  v-model:value="action"
-                  :aria-label="t('page.teacherHomepage.requests.resolve')"
-                  :disabled="locked"
-                >
-                  <Radio value="approve">{{ t('page.teacherHomepage.requests.actions.approve') }}</Radio>
-                  <Radio value="reject">{{ t('page.teacherHomepage.requests.actions.reject') }}</Radio>
-                </RadioGroup>
-              </FormItem>
-              <div v-if="action === 'approve'" class="mb-4">
-                <LoadState :status="controls.status.value" :error="controls.error.value" @retry="controls.reload">
-                  <p v-if="controls.data.value">
-                    {{ t('page.teacherHomepage.requests.homeRevision') }} · {{ format.number(controls.data.value.controls.revision) }}
-                  </p>
-                </LoadState>
-              </div>
-              <FormItem
-                :label="t('page.teacherHomepage.requests.note')"
-                :extra="t('page.teacherHomepage.requests.noteHint')"
-                :help="noteTooLong ? t('page.teacherHomepage.requests.noteLimit', { limit: format.number(decisionNoteLimit) }) : undefined"
-                :validate-status="noteTooLong ? 'error' : undefined"
-                html-for="homepage-request-note"
-                required
-              >
-                <Textarea
-                  id="homepage-request-note"
-                  v-model:value="note"
-                  dir="auto"
-                  :auto-size="{ minRows: 3, maxRows: 8 }"
-                  :maxlength="decisionNoteLimit * 2"
-                  :disabled="locked"
-                />
-              </FormItem>
               <Button
                 type="primary"
-                html-type="submit"
                 :loading="deciding.busy.value"
-                :disabled="locked || !availableDecision"
+                :disabled="locked || !controls.data.value"
+                @click="saveDecision('approve')"
               >
-                {{ t('page.teacherHomepage.requests.submit') }}
+                {{ t('page.teacherHomepage.requests.actions.approve') }}
               </Button>
-            </Form>
+              <Button danger :disabled="locked" @click="saveDecision('reject')">
+                {{ t('page.teacherHomepage.requests.actions.reject') }}
+              </Button>
+              <LoadState
+                v-if="controls.status.value === 'error'"
+                class="w-full"
+                :status="controls.status.value"
+                :error="controls.error.value"
+                @retry="controls.reload"
+              />
+            </div>
           </template>
         </LoadState>
       </div>

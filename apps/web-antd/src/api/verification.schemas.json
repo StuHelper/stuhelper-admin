@@ -248,9 +248,7 @@
     "additionalProperties": false,
     "required": [
       "decision",
-      "note",
-      "revision",
-      "teacher_ids"
+      "revision"
     ],
     "properties": {
       "decision": {
@@ -261,11 +259,6 @@
           "supplement"
         ]
       },
-      "note": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 500
-      },
       "revision": {
         "type": "integer",
         "format": "int64",
@@ -275,7 +268,7 @@
         "type": "array",
         "maxItems": 100,
         "uniqueItems": true,
-        "description": "Nonempty on approval, otherwise empty. All canonical teacher profiles must belong to the application school.",
+        "description": "Required and nonempty on approval. Omit or leave empty for other decisions. All canonical teacher profiles must belong to the application school.",
         "items": {
           "type": "string",
           "minLength": 1,
@@ -344,7 +337,7 @@
       },
       "note": {
         "type": "string",
-        "description": "Approval or revocation explanation."
+        "description": "Historical approval or revocation explanation. Empty for new decisions."
       },
       "disclosures": {
         "$ref": "#/components/schemas/TeacherDisclosures"
@@ -651,7 +644,8 @@
         "type": "string"
       },
       "review_note": {
-        "type": "string"
+        "type": "string",
+        "description": "Historical review feedback when present."
       },
       "material_type": {
         "type": "string",
@@ -1175,7 +1169,6 @@
     "additionalProperties": false,
     "required": [
       "decision",
-      "note",
       "revision"
     ],
     "properties": {
@@ -1186,11 +1179,6 @@
           "reject",
           "supplement"
         ]
-      },
-      "note": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 500
       },
       "revision": {
         "type": "integer",
@@ -1433,18 +1421,26 @@
     "additionalProperties": false,
     "required": [
       "approve",
-      "note",
       "revision"
     ],
     "properties": {
       "approve": {
         "type": "boolean"
       },
-      "note": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 500
-      },
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      }
+    }
+  },
+  "CredentialActionInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision"
+    ],
+    "properties": {
       "revision": {
         "type": "integer",
         "format": "int64",

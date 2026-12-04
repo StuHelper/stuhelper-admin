@@ -8,6 +8,8 @@ export type AccountJumpDestination =
 
 export interface AccountTarget {
   issuer: string;
+  nickname?: string;
+  shortId?: string;
   principalKey: string;
   raw: string;
   subject: string;

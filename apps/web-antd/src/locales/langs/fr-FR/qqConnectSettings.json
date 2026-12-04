@@ -1,0 +1,7 @@
+{
+  "title": "Association QQ Connect",
+  "enabled": "Autoriser les nouvelles associations QQ Connect",
+  "description": "La pause annule les autorisations inachevées. Les associations et les connexions existantes restent utilisables.",
+  "unavailable": "QQ Connect n’est pas configuré sur cette installation.",
+  "saved": "Paramètres QQ Connect enregistrés."
+}

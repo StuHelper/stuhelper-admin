@@ -1,13 +1,13 @@
 {
   "repository": "StuHelper/stuhelper-information-query",
-  "revision": "89e4beaaf2e32b1dc16f0fb5cf596290d577910d",
-  "version": "0.4.0",
+  "revision": "6050e75010819ffddbbf2c9a2d12cf4608314447",
+  "version": "0.6.0",
   "files": {
     "contracts/information-query.openapi.json": "contracts/information-query.openapi.json",
     "sdk/information-query.gen.ts": "apps/web-antd/src/api/information-query.gen.ts"
   },
   "sha256": {
-    "contracts/information-query.openapi.json": "4da0fc0cfe3cb951437eb548ef3676e5b823da437169c3e0a7579a7b5ab567df",
-    "apps/web-antd/src/api/information-query.gen.ts": "d2f0b4a81b14c326f4479252bdc32ece92a5b3a1b62abf012a13a756b392cdfe"
+    "contracts/information-query.openapi.json": "86937fe934bf86417ff665789c4e2e9dd2f1c8d644faa532cb6c3f3105c0aa51",
+    "apps/web-antd/src/api/information-query.gen.ts": "d3f2a74b291161d868ce5a45f883be885df5c827af4af490953b136e89a3fbb8"
   }
 }

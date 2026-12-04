@@ -1084,7 +1084,6 @@
     "review": "审核",
     "purpose": "用途说明",
     "redirects": "回调地址",
-    "lastNote": "上次审核说明",
     "decision": "审核结果",
     "decisions": {
       "approve": "批准",
@@ -1093,7 +1092,7 @@
     },
     "decisionHint": {
       "approve": "应用可以按所选范围请求用户授权。重新批准停用的应用不会恢复原有用户授权。",
-      "changes_requested": "开发者会看到说明，修改后重新提交审核。",
+      "changes_requested": "开发者会看到「需要修改」状态，更新申请后可重新提交。",
       "suspend": "立即停用应用并撤销全部用户授权，旧令牌失效。"
     },
     "approvedScopes": "批准的信息范围",
@@ -1108,8 +1107,6 @@
       "empty": "没有逾期回执。"
     },
     "dailyQuota": "每日查询配额",
-    "noteRequired": "审核说明（必填，开发者可见）",
-    "noteOptional": "审核说明（可选，开发者可见）",
     "submit": {
       "approve": "批准应用",
       "changes_requested": "要求修改",
@@ -1281,6 +1278,8 @@
       "payeeAccount": "账号"
     },
     "accounts": {
+      "refundType": "退款类型",
+      "rewardToRevoke": "奖励",
       "title": "账号账务",
       "intro": "按账号查询余额、订单和明细，并处理积分购买退款、资料与会员退款、奖励发放与撤销以及会员授予。每次查询都会记录审计。",
       "subjectHint": "签发方和用户标识可从账号相关记录中复制。",
@@ -1451,7 +1450,7 @@
   },
   "access": {
     "title": "角色授权",
-    "intro": "为管理员授予角色及学校、群、业务范围。平台管理员自动拥有全部能力；其他管理员只拥有被授予的能力。每次授予和撤销都要填写原因并记入操作记录。",
+    "intro": "平台管理员拥有全站权限。为其他管理员选择角色后，系统按你的权限确定可授权的范围。",
     "administrator": "管理员授权",
     "subject": "账号键",
     "subjectHint": "输入完整账号键，或用 {separator} 分隔签发方与账号标识。",
@@ -1493,6 +1492,7 @@
     }
   },
   "audit": {
+    "applyFilters": "筛选记录",
     "title": "操作记录",
     "intro": "查看有权查询的各模块管理操作，按时间合并。某个模块暂时无法查询时，页面会标明缺少哪些记录。",
     "time": "时间",
@@ -1530,7 +1530,7 @@
   },
   "lookup": {
     "title": "信息查询",
-    "intro": "按姓名、学号、QQ 或账号标识查找各业务模块中与某人关联的记录。服务端按当前授权逐项检查业务、范围和敏感字段，每次查询都会先记录再返回结果。",
+    "intro": "查找用户并查看有权访问的认证和绑定信息。",
     "queryTab": "查询",
     "auditTab": "查询记录",
     "kind": "查询依据",
@@ -1602,6 +1602,8 @@
       "batch_preview": "批量预览"
     },
     "auditActions": {
+      "users_search": "查找用户",
+      "settings_update": "更新信息查询设置",
       "query": "执行查询",
       "query_rejected": "拒绝查询",
       "audit_query": "读取审计",
@@ -1648,6 +1650,7 @@
     "title": "QQ 群管理",
     "intro": "查看机器人服务的群，处理成员入群资格、管理操作、举报和规则命中。每项操作由服务端按你在该群的权限检查。",
     "name": "群名称",
+    "searchGroups": "按群名称或群号末四位搜索",
     "number": "群号",
     "members": "成员",
     "bot": "机器人",
@@ -1686,6 +1689,7 @@
     "emptyHits": "还没有规则命中。",
     "emptyBlacklist": "黑名单为空。",
     "commandTitle": "处理成员",
+    "unnamedAccount": "昵称暂缺",
     "commandTarget": "对象",
     "minutes": "时长（分钟）",
     "blacklistMinutes": "时长（分钟，0 表示永久）",
@@ -1879,6 +1883,25 @@
       "identity_verified": "已实名认证"
     }
   },
+  "sessionLifetime": {
+    "title": "会话时限和审计保留",
+    "configure": "管理时限和保留期",
+    "idle": "空闲时限",
+    "absolute": "最长会话时限",
+    "retention": "审计保留期（月）",
+    "day": "天",
+    "hour": "小时",
+    "minute": "分钟",
+    "second": "秒",
+    "idleUnit": "空闲时限单位",
+    "absoluteUnit": "最长会话时限单位",
+    "save": "保存策略",
+    "saved": "策略已生效",
+    "conflict": "策略已由其他管理员更新，请重新读取当前值。",
+    "retry": "重试保存",
+    "bounds": "空闲时限至少 1 分钟，最长时限至多 365 天且不短于空闲时限，审计保留期为 1 至 120 个月。",
+    "impact": "缩短会话时限可能使现有会话到期。减少审计保留期后，系统会在下一批清理中移除超期记录。"
+  },
   "sessionPolicy": {
     "title": "会话管理",
     "description": "调整账号状态复核频率，或撤销用户在本应用的全部会话。仅平台管理员可操作。",
@@ -1897,12 +1920,15 @@
     "currentPolicy": "服务端当前策略"
   },
   "feedback": {
-    "assigneeId": "处理人账号标识",
+    "assigned": "已分配",
     "suspiciousFilter": "可疑状态",
     "notSuspicious": "非可疑",
     "claim": "认领工单",
     "unassign": "取消认领",
-    "relatedTaskId": "关联审核任务编号",
+    "relatedTask": "关联审核任务",
+    "chooseRelatedTask": "选择审核任务",
+    "linkedTask": "已关联审核任务",
+    "unlinkTask": "解除关联",
     "title": "反馈",
     "description": "统一处理发送到 {address} 的来信。结案材料保存 12 个月。",
     "loading": "加载中…",
@@ -2098,7 +2124,7 @@
     "memberships": "角色与分组成员",
     "subject": "匹配主体",
     "subjectId": "贡献者、角色或分组 ID",
-    "instance": "实例 ID（可选）",
+    "instance": "存储实例（可选）",
     "levels": "允许级别",
     "contributor": "贡献者",
     "role": "存储准入角色",
@@ -2642,6 +2668,45 @@
       "lift": "解除禁读",
       "uphold": "维持处置",
       "permanent": "确认永久禁读"
+    }
+  },
+  "userSearch": {
+    "query": "查找用户",
+    "placeholder": "输入昵称、QQ 号、学号、手机号、邮箱或短 ID",
+    "submit": "查找",
+    "select": "选择",
+    "change": "更换",
+    "selected": "已选择的用户",
+    "verification": "认证状态",
+    "qq": "QQ 号",
+    "phone": "手机号",
+    "email": "邮箱",
+    "bound": "已绑定",
+    "unbound": "未绑定",
+    "more": "还有更多匹配，请输入更完整的信息。",
+    "advanced": "业务记录",
+    "verificationState": {
+      "approved": "已通过",
+      "verified": "已认证",
+      "unverified": "未认证",
+      "pending": "审核中",
+      "rejected": "已驳回",
+      "expired": "已过期",
+      "revoked": "已撤销"
+    }
+  },
+  "candidates": {
+    "courseMissing": "课程信息暂缺",
+    "unavailable": "选项暂不可用",
+    "modules": {
+      "campus-adapters": "校园服务接入",
+      "favorites": "收藏",
+      "identity": "身份与会话",
+      "media": "文件管理",
+      "notifications": "通知",
+      "profiles": "用户资料",
+      "search": "站内搜索",
+      "storage-bhpan": "BHpan 存储"
     }
   }
 }

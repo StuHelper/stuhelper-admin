@@ -1,4 +1,4 @@
-import { createApp, watch, watchEffect } from 'vue';
+import { computed, createApp, watch, watchEffect } from 'vue';
 
 import { registerAccessDirective } from '@vben/access';
 import { registerLoadingDirective } from '@vben/common-ui/es/loading';
@@ -23,7 +23,8 @@ import {
   createTeacherHomepageAccess,
   teacherHomepageAccessKey,
 } from './features/teacher-homepage/access';
-import { availableMenus } from './menus';
+import { availableMenus, menus } from './menus';
+import { menuTitleKey } from './navigation';
 import { router } from './router';
 import { accountJumpKey, createAccountJumpStore } from './shared/account-jump';
 import { mediaFetch } from './shared/api/media';
@@ -33,6 +34,7 @@ import {
   createCapabilities,
   routeCapability,
 } from './shared/capabilities';
+import { createNavigation, navigationKey } from './shared/navigation';
 import { createSessionStore, sessionKey } from './shared/session';
 
 import './styles/theme.css';
@@ -49,6 +51,13 @@ async function bootstrap(namespace: string, fetcher: typeof fetch = sessionFetch
   app.provide(capabilitiesKey, capabilities);
   void capabilities.load();
   const session = createSessionStore(fetcher);
+  const navigation = createNavigation(fetcher, session.invalidate);
+  const menuGroups = new Set(menus.filter((menu) => menu.children).map((menu) => menu.path));
+  watch(
+    session.session,
+    (current) => void navigation.changeSession(current),
+    { immediate: true, flush: 'sync' },
+  );
   const teacherHomepageAccess = createTeacherHomepageAccess(session, fetcher);
   const legalMenu = createLegalMenuAccess(fetcher);
   watch(
@@ -65,6 +74,11 @@ async function bootstrap(namespace: string, fetcher: typeof fetch = sessionFetch
     .provide(hostFetchKey, legalMenu.transport)
     .provide(imageFetchKey, fetcher === sessionFetch && import.meta.env.VITE_DEMO !== '1' ? mediaFetch : fetcher)
     .provide(sessionKey, session)
+    .provide(navigationKey, navigation)
+    .provide(menuTitleKey, computed(() => {
+      const label = router.currentRoute.value.meta.menuTitle;
+      return typeof label === 'string' ? label : undefined;
+    }))
     .provide(teacherHomepageAccessKey, teacherHomepageAccess)
     .provide(accountJumpKey, accountJump)
     .provide(catalogJumpKey, catalogJump);
@@ -97,9 +111,10 @@ async function bootstrap(namespace: string, fetcher: typeof fetch = sessionFetch
         capabilities.has,
         legalMenu.allowed.value,
         undefined,
-        (path) => path === '/system/event-retries'
-          ? session.session.value?.event_retry_reader === true
-          : teacherHomepageAccess.canShowMenu(path),
+        (path) =>
+          menuGroups.has(path) ||
+          path.startsWith('/system/legal/') ||
+          navigation.canShow(path),
       ),
     ),
   );

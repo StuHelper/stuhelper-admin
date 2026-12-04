@@ -2,7 +2,7 @@ import fs from 'node:fs';
 
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
-const base='http://127.0.0.1:18786';
+const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const fixture=()=>({id:'case-one',sender:'sender@example.test',subject:'Synthetic feedback',body:'<script>window.injected=true</script> Evidence',authentication_results:'untrusted.example; spf=pass',suspicious:true,state:'new',assignee:'',note:'',revision:1,received_at:'2026-11-15T00:00:00Z',closed_at:null,attachments:[{id:'one',name:'proof.txt',content_type:'text/plain',size:5,status:'stored'}],replies:[]});
 test.beforeEach(async({page})=>{await schoolSession(page);await page.route('**/api/v1/system/capabilities',route=>route.fulfill({json:{api_version:1,capabilities:['moderation.tasks', 'moderation.feedback']}}));});
 test('feedback preserves pending writes and reply identity across retry',async({page},info)=>{
@@ -135,10 +135,27 @@ test('feedback opens and updates a detail whose escaped replies exceed the defau
 });
 
 test('feedback filters the queue and claims, transfers, unassigns and associates a ticket', async ({ page }, info) => {
-  const labels = JSON.parse(fs.readFileSync('apps/web-antd/src/locales/langs/' + info.project.metadata.locale + '/page.json', 'utf8')).feedback;
+  const { feedback: labels, userSearch } = JSON.parse(fs.readFileSync('apps/web-antd/src/locales/langs/' + info.project.metadata.locale + '/page.json', 'utf8'));
   let message = fixture();
   const queries = [];
   const writes = [];
+  await page.route('**/api/v1/information-query/users/search', route => {
+    expect(route.request().postDataJSON()).toEqual({ mode: 'selector', query: 'Second operator' });
+    return route.fulfill({ json: { has_more: false, items: [{ account: 'second-operator', nickname: 'Second operator', short_id: 'U000002' }] } });
+  });
+  await page.route('**/api/v1/admin/school-options**', route => {
+    expect(new URL(route.request().url()).searchParams.get('capability')).toBe('moderation.manage');
+    return route.fulfill({ json: { default_school_id: 'school', items: [{ id: 'school', name: 'Demo University' }] } });
+  });
+  await page.route('**/api/v1/moderation/tasks/page**', route => {
+    const school = new URL(route.request().url()).searchParams.get('school_id');
+    expect(school).toBe('school');
+    const stamp = message.received_at;
+    return route.fulfill({ json: { items: [{
+      content_kind: 'course', created_at: stamp, id: 'task-123', object_revision: 1, revision: 1, school_id: school,
+      state: 'waiting', submission: { evidence: [], kind: 'report', object_id: 'Rv0000000001', reason: 'Synthetic linking evidence' }, updated_at: stamp,
+    }], next_cursor: '' } });
+  });
   await page.route('**/api/v1/moderation/feedback**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -169,16 +186,21 @@ test('feedback filters the queue and claims, transfers, unassigns and associates
   await expect.poll(() => queries.at(-1)).toMatchObject({ assignee: '', suspicious: 'true' });
   await page.getByRole('button').filter({ hasText: 'Synthetic feedback' }).click();
   const assignee = page.locator('#feedback-edit-assignee');
-  const related = page.getByLabel(labels.relatedTaskId, { exact: true });
   await page.getByRole('button', { name: labels.claim, exact: true }).click();
-  await expect(assignee).toHaveValue('signed-in-operator');
-  await assignee.fill('second-operator');
-  await related.fill('task-123');
+  await expect(page.getByText(labels.assigned, { exact: true })).toBeVisible();
+  await expect(page.getByText('signed-in-operator')).toHaveCount(0);
+  await assignee.fill('Second operator');
+  await assignee.press('Enter');
+  await page.getByRole('button', { name: userSearch.select, exact: true }).click();
+  await page.getByRole('button', { name: labels.chooseRelatedTask, exact: true }).click();
+  await page.locator('#feedback-related-task').press('ArrowDown');
+  await page.locator('.ant-select-dropdown:visible').getByText(/Synthetic linking evidence/).click();
   await page.getByRole('button', { name: labels.save, exact: true }).click();
   await expect.poll(() => message.assignee).toBe('second-operator');
-  await expect(assignee).toBeEnabled();
+  await expect(page.getByText('second-operator', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('task-123', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: labels.unassign, exact: true }).click();
-  await related.fill('');
+  await page.getByRole('button', { name: labels.unlinkTask, exact: true }).click();
   await page.getByRole('button', { name: labels.save, exact: true }).click();
   await expect.poll(() => message.assignee).toBe('');
   expect(writes).toEqual([
@@ -187,4 +209,10 @@ test('feedback filters the queue and claims, transfers, unassigns and associates
     { revision: 3, state: 'new', note: '', assignee: '', related_task_id: '' },
   ]);
   expect(message.related_task_id).toBe('');
+  await pick('#feedback-assignee-scope', labels.assignee);
+  const assigneeFilter = page.locator('#feedback-filter-assignee');
+  await assigneeFilter.fill('Second operator');
+  await assigneeFilter.press('Enter');
+  await page.getByRole('button', { name: userSearch.select, exact: true }).click();
+  await expect.poll(() => queries.at(-1)).toMatchObject({ assignee: 'second-operator' });
 });

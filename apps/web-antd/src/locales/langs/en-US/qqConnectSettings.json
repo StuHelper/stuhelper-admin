@@ -1,0 +1,7 @@
+{
+  "title": "QQ Connect binding",
+  "enabled": "Allow new QQ Connect bindings",
+  "description": "Pausing invalidates unfinished authorizations. Existing bindings and sign-ins continue to work.",
+  "unavailable": "This deployment has no QQ Connect integration.",
+  "saved": "QQ Connect settings saved."
+}

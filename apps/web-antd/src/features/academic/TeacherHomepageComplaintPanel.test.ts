@@ -119,17 +119,15 @@ function mount(fetcher: typeof fetch) {
 
 async function fill(panel: HTMLElement, value: Decision['action']) {
   const action = panel.querySelector<HTMLSelectElement>('#teacher-homepage-complaint-action');
-  const reason = panel.querySelector<HTMLTextAreaElement>('#teacher-homepage-complaint-reason');
-  if (!action || !reason) throw new Error('Decision form missing');
+  if (!action) throw new Error('Decision form missing');
+  expect(panel.querySelector('#teacher-homepage-complaint-reason')).toBeNull();
   action.value = value;
   action.dispatchEvent(new Event('change'));
-  reason.value = 'Review completed';
-  reason.dispatchEvent(new Event('input'));
   await nextTick();
 }
 
 interface Write {
-  body: { decision: Decision; revision: number };
+  body: { decision: Omit<Decision, 'id' | 'reason'>; revision: number };
   key: null | string;
 }
 function readDecision(init?: RequestInit): Write {
@@ -173,7 +171,7 @@ describe('teacher homepage complaint triage', () => {
           if (writes.length === 2) throw new TypeError('lost response');
           applied = {
             ...report,
-            decision: write.body.decision,
+            decision: { ...write.body.decision, id: 'homepage-decision', reason: write.body.decision.action },
             revision: 7,
             state: 'applied',
           };
@@ -207,9 +205,11 @@ describe('teacher homepage complaint triage', () => {
       decision: { action: 'hide', object_id: report.submission.object_id, revision: 101 },
       revision: 5,
     });
+    expect(writes[0]?.body.decision).not.toHaveProperty('reason');
+    expect(writes[0]?.body.decision).not.toHaveProperty('id');
     buttons('page.common.reloadCompare').click();
     await vi.waitFor(() => expect(apply().disabled).toBe(false));
-    expect(panel.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('Review completed');
+    expect(panel.querySelector<HTMLSelectElement>('#teacher-homepage-complaint-action')?.value).toBe('hide');
     apply().click();
     await vi.waitFor(() => expect(pending).toHaveBeenLastCalledWith(true, true, true));
     expect(apply().disabled).toBe(true);
@@ -232,7 +232,7 @@ describe('teacher homepage complaint triage', () => {
       if (input === `${taskPath}/decisions`) {
         const write = readDecision(init);
         writes.push(write);
-        return Response.json({ ...report, decision: write.body.decision, state: 'applied' });
+        return Response.json({ ...report, decision: { ...write.body.decision, id: 'homepage-decision', reason: write.body.decision.action }, state: 'applied' });
       }
       return Response.json({ code: 'not_found' }, { status: 404 });
     });

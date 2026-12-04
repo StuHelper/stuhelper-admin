@@ -47,9 +47,7 @@ watch(lane, () => { void Promise.all([history.reload(), audit.reload()]); }, { i
             <div class="flex flex-wrap gap-x-2 font-medium">
               <span>{{ t('page.accessGuard.history.revision', { revision: format.number(item.revision) }) }}</span>
               <time :datetime="item.published_at">{{ format.dateTime(item.published_at) }}</time>
-              <bdi class="break-all">{{ item.actor }}</bdi>
             </div>
-            <p v-if="item.reason" class="break-words">{{ item.reason }}</p>
           </li>
         </ul>
         <Button v-if="history.next.value" class="mt-3" @click="history.loadMore">{{ t('page.common.loadMore') }}</Button>
@@ -63,9 +61,7 @@ watch(lane, () => { void Promise.all([history.reload(), audit.reload()]); }, { i
               <span>{{ t(`page.accessGuard.history.action.${item.action}`) }}</span>
               <span>{{ t('page.accessGuard.history.revision', { revision: format.number(item.revision) }) }}</span>
               <time :datetime="item.recorded_at">{{ format.dateTime(item.recorded_at) }}</time>
-              <bdi class="break-all">{{ item.actor }}</bdi>
             </div>
-            <p v-if="item.reason" class="break-words">{{ item.reason }}</p>
           </li>
         </ul>
         <Button v-if="audit.next.value" class="mt-3" @click="audit.loadMore">{{ t('page.common.loadMore') }}</Button>

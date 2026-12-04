@@ -2,8 +2,12 @@ import type { RouteRecordRaw } from 'vue-router';
 
 import { createRouter, createWebHistory } from 'vue-router';
 
+import { withAdminSchool } from '#/features/academic/scoped-route';
+
+import { pageTitles } from '../navigation';
+
 const academic = {
-  moderation: () => import('#/features/academic/ModerationView.vue'),
+  moderation: withAdminSchool('moderation.manage', () => import('#/features/academic/ModerationView.vue')),
 };
 
 const children: RouteRecordRaw[] = [
@@ -17,6 +21,11 @@ const children: RouteRecordRaw[] = [
       { name: 'LegalVariables', path: 'variables', component: () => import('#/features/legal/VariablesView.vue'), meta: { title: 'page.menu.legalVariables' } },
     ],
   },
+  { name: 'RuntimeSettings', path: 'system/operations', component: () => import('#/features/access/RuntimeSettingsView.vue'), meta: { title: 'navigation.operations' } },
+  { name: 'InformationQuerySettings', path: 'system/information-query-settings', component: () => import('#/features/information-query/SettingsView.vue'), meta: { title: 'informationQuerySettings.title' } },
+  { name: 'NotificationSettings', path: 'system/notification-settings', component: () => import('#/features/notifications-settings/NotificationSettingsView.vue'), meta: { title: 'notificationSettings.title' } },
+  { name: 'ResourcePolicy', path: 'resources/upload-settings', component: () => import('#/features/resources/PolicyView.vue'), meta: { title: 'resourcePolicy.title' } },
+  { name: 'CatalogDirectoryProjection', path: 'catalog/directory-projection', component: withAdminSchool('catalog.maintain', () => import('#/features/academic/DirectoryProjectionView.vue')), meta: { title: 'directoryProjection.title' } },
  { name: 'Feedback', path: 'moderation/feedback', component: () => import('#/features/feedback/FeedbackView.vue'), meta: { title: 'page.feedback.title' } },
  {name:'SessionSettings',path:'system/sessions',component:()=>import('#/features/sessions/SessionSettingsView.vue'),meta:{title:'page.sessionPolicy.title'}},
   { name: 'AccessGuard', path: 'system/access-guard', component: () => import('#/features/guard/AccessGuardView.vue'), meta: { title: 'page.accessGuard.title' } },
@@ -27,20 +36,20 @@ const children: RouteRecordRaw[] = [
   { name: 'ModerationQueue', path: 'moderation/queue', component: academic.moderation, props: { mode: 'queue' }, meta: { title: 'page.menu.moderationQueue' } },
   { name: 'ReadingCases', path: 'moderation/reading-cases', component: () => import('#/features/guard/ReadingCasesView.vue'), meta: { title: 'page.readingCases.title' } },
   { name: 'ModerationContent', path: 'moderation/content', component: academic.moderation, props: { mode: 'content' }, meta: { title: 'page.menu.moderationContent' } },
-  { name: 'ModerationPolicies', path: 'moderation/policies', component: () => import('#/features/academic/PolicyView.vue'), meta: { title: 'page.menu.moderationPolicies' } },
-  { name: 'ModerationPresentation', path: 'moderation/presentation', component: () => import('#/features/academic/PresentationView.vue'), meta: { title: 'page.menu.moderationPresentation' } },
-  { name: 'Catalog', path: 'catalog', component: () => import('#/features/academic/CatalogView.vue'), meta: { title: 'page.menu.catalog' } },
-  { name: 'CatalogTimetable', path: 'catalog/timetable', component: () => import('#/features/academic/TimetableView.vue'), meta: { title: 'page.menu.catalogTimetable' } },
-  { name: 'CatalogImports', path: 'catalog/imports', component: () => import('#/features/academic/ImportView.vue'), meta: { title: 'page.menu.catalogImports' } },
-  { name: 'CatalogTeacherSites', path: 'catalog/teacher-sites', component: () => import('#/features/academic/TeacherSitesView.vue'), meta: { title: 'page.menu.catalogTeacherSites' } },
-  { name: 'TeacherHomepageMatching', path: 'catalog/teacher-sites/matching', component: () => import('#/features/teacher-homepage/MatchingView.vue'), meta: { title: 'page.teacherHomepage.nav.matching' } },
-  { name: 'TeacherHomepageSettings', path: 'catalog/teacher-sites/settings', component: () => import('#/features/teacher-homepage/SettingsView.vue'), meta: { title: 'page.teacherHomepage.nav.settings' } },
-  { name: 'TeacherHomepageProfile', path: 'catalog/teacher-sites/profile', component: () => import('#/features/teacher-homepage/ProfileView.vue'), meta: { title: 'page.teacherHomepage.nav.profile' } },
-  { name: 'TeacherHomepageRequests', path: 'catalog/teacher-sites/requests', component: () => import('#/features/teacher-homepage/RequestsView.vue'), meta: { title: 'page.teacherHomepage.nav.requests' } },
-  { name: 'Resources', path: 'resources', component: () => import('#/features/resources/ResourcesView.vue'), meta: { title: 'page.menu.resources' } },
-  { name: 'ResourceReviews', path: 'resources/reviews', component: () => import('#/features/resources/ReviewView.vue'), meta: { title: 'page.menu.resourceReviews' } },
+  { name: 'ModerationPolicies', path: 'moderation/policies', component: withAdminSchool('moderation.configure', () => import('#/features/academic/PolicyView.vue')), meta: { title: 'page.menu.moderationPolicies' } },
+  { name: 'ModerationPresentation', path: 'moderation/presentation', component: withAdminSchool('reviews.configure', () => import('#/features/academic/PresentationView.vue')), meta: { title: 'page.menu.moderationPresentation' } },
+  { name: 'Catalog', path: 'catalog', component: withAdminSchool('catalog.maintain', () => import('#/features/academic/CatalogView.vue')), meta: { title: 'page.menu.catalog' } },
+  { name: 'CatalogTimetable', path: 'catalog/timetable', component: withAdminSchool('catalog.maintain', () => import('#/features/academic/TimetableView.vue')), meta: { title: 'page.menu.catalogTimetable' } },
+  { name: 'CatalogImports', path: 'catalog/imports', component: withAdminSchool('catalog.import', () => import('#/features/academic/ImportView.vue')), meta: { title: 'page.menu.catalogImports' } },
+  { name: 'CatalogTeacherSites', path: 'catalog/teacher-sites', component: withAdminSchool('catalog.teacher-sites.read', () => import('#/features/academic/TeacherSitesView.vue')), meta: { title: 'page.menu.catalogTeacherSites' } },
+  { name: 'TeacherHomepageMatching', path: 'catalog/teacher-sites/matching', component: withAdminSchool('catalog.teacher-sites.read', () => import('#/features/teacher-homepage/MatchingView.vue')), meta: { title: 'page.teacherHomepage.nav.matching' } },
+  { name: 'TeacherHomepageSettings', path: 'catalog/teacher-sites/settings', component: withAdminSchool('catalog.maintain', () => import('#/features/teacher-homepage/SettingsView.vue')), meta: { title: 'page.teacherHomepage.nav.settings' } },
+  { name: 'TeacherHomepageProfile', path: 'catalog/teacher-sites/profile', component: withAdminSchool('catalog.maintain', () => import('#/features/teacher-homepage/ProfileView.vue')), meta: { title: 'page.teacherHomepage.nav.profile' } },
+  { name: 'TeacherHomepageRequests', path: 'catalog/teacher-sites/requests', component: withAdminSchool('catalog.maintain', () => import('#/features/teacher-homepage/RequestsView.vue')), meta: { title: 'page.teacherHomepage.nav.requests' } },
+  { name: 'Resources', path: 'resources', component: withAdminSchool('resources.manage', () => import('#/features/resources/ResourcesView.vue')), meta: { title: 'page.menu.resources' } },
+  { name: 'ResourceReviews', path: 'resources/reviews', component: withAdminSchool('moderation.manage', () => import('#/features/resources/ReviewView.vue')), meta: { title: 'page.menu.resourceReviews' } },
   { name: 'ResourceCategories', path: 'resources/categories', component: () => import('#/features/resources/CategoriesView.vue'), meta: { title: 'page.menu.resourceCategories' } },
-  { name: 'ResourceDirectories', path: 'resources/directories', component: () => import('#/features/resources/DirectoriesView.vue'), meta: { title: 'page.menu.resourceDirectories' } },
+  { name: 'ResourceDirectories', path: 'resources/directories', component: withAdminSchool('resources.directories.manage', () => import('#/features/resources/DirectoriesView.vue')), meta: { title: 'page.menu.resourceDirectories' } },
   { name: 'Verification', path: 'verification', component: () => import('#/features/verification/VerificationView.vue'), meta: { title: 'page.menu.verification' } },
   { name: 'TeacherVerification', path: 'verification/teachers', component: () => import('#/features/verification/TeacherView.vue'), meta: { title: 'page.menu.teacherVerification' } },
   { name: 'BillingRefunds', path: 'billing/refunds', component: () => import('#/features/billing/RefundsView.vue'), meta: { title: 'page.menu.billingRefunds' } },
@@ -48,7 +57,7 @@ const children: RouteRecordRaw[] = [
   { name: 'BillingMemberships', path: 'billing/memberships', component: () => import('#/features/billing/MembershipsView.vue'), meta: { title: 'page.menu.billingMemberships' } },
   { name: 'BillingConfig', path: 'billing/config', component: () => import('#/features/billing/ConfigView.vue'), meta: { title: 'page.menu.billingConfig' } },
   { name: 'AccessRoles', path: 'system/roles', component: () => import('#/features/access/RolesView.vue'), meta: { title: 'page.menu.accessRoles' } },
-  { name: 'ActionEligibility', path: 'system/eligibility', component: () => import('#/features/eligibility/EligibilityView.vue'), meta: { title: 'page.menu.eligibility' } },
+  { name: 'ActionEligibility', path: 'system/eligibility', component: withAdminSchool('platform.eligibility.manage', () => import('#/features/eligibility/EligibilityView.vue')), meta: { title: 'page.menu.eligibility' } },
   { name: 'InformationLookup', path: 'system/lookup', component: () => import('#/features/information-query/LookupView.vue'), meta: { title: 'page.menu.lookup' } },
   { name: 'AccessAudit', path: 'system/audit', component: () => import('#/features/access/AuditView.vue'), meta: { title: 'page.menu.accessAudit' } },
   { name: 'QqGroups', path: 'qq/groups', component: () => import('#/features/groups/GroupsView.vue'), meta: { title: 'page.menu.qqGroups' } },
@@ -63,6 +72,16 @@ const children: RouteRecordRaw[] = [
   { name: 'StorageAdmissions', path: 'storage/admissions', component: () => import('#/features/storage/AdmissionsView.vue'), meta: { title: 'page.admissions.title' } },
 ];
 
+function applyMenuTitles(routes: RouteRecordRaw[], parent = ''): RouteRecordRaw[] {
+  for (const route of routes) {
+    const path = route.path ? `${parent}/${route.path}` : parent || '/';
+    const menuTitle = pageTitles[path];
+    if (menuTitle) route.meta = { ...route.meta, title: menuTitle, menuTitle };
+    if (route.children) applyMenuTitles(route.children, path);
+  }
+  return routes;
+}
+
 /**
  * Routes carry no local role or access flag: every page asks the server, and
  * an unauthorized response clears the page's data.
@@ -76,7 +95,7 @@ export const router = createRouter({
       component: () => import('#/layouts/basic.vue'),
       // Language changes update the URL without replacing the active page.
       meta: { fullPathKey: false, hideInBreadcrumb: true, title: 'page.framework.title' },
-      children,
+      children: applyMenuTitles(children),
     },
     { name: 'NotFound', path: '/:pathMatch(.*)*', component: () => import('#/features/overview/NotFoundView.vue'), meta: { title: 'page.framework.unavailable' } },
   ],

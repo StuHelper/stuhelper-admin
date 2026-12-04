@@ -421,11 +421,9 @@ export class DemoTeacherHomepage {
     if (!idPattern.test(id)) invalid();
     const index = this.requests.findIndex((request) => request.id === id);
     const request = this.requests[index] ?? missing();
-    const note = input.note.trim();
     if (
       (input.action === 'approve') !==
-        (input.expected_homepage_revision !== undefined) ||
-      !note
+      (input.expected_homepage_revision !== undefined)
     )
       invalid();
     if (
@@ -467,7 +465,6 @@ export class DemoTeacherHomepage {
           : ('rejected' as const),
       revision: request.revision + 1,
       resolved_at: new Date().toISOString(),
-      resolution_note: note,
     };
     this.requests[index] = result;
     return result;

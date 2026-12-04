@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Category, PolicyLane } from './policyApi';
+import type { Category, PolicyHistoryEntry, PolicyLane } from './policyApi';
 
 import { computed, onMounted, ref } from 'vue';
 
@@ -7,7 +7,7 @@ import { useI18n } from '@vben/locales';
 
 import { Alert, Button, Card } from 'ant-design-vue';
 
-import { useAsync } from '#/shared/composables/async';
+import { useAsync, usePaged } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -17,7 +17,7 @@ import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import ActionsEditor from './ActionsEditor.vue';
 import CaptchaEditor from './CaptchaEditor.vue';
 import CaptchaUsage from './CaptchaUsage.vue';
-import { maxReasonLength, useGuardPolicyApi } from './policyApi';
+import { useGuardPolicyApi } from './policyApi';
 import PolicyHistory from './PolicyHistory.vue';
 import RuleImpact from './RuleImpact.vue';
 import RulesEditor from './RulesEditor.vue';
@@ -55,6 +55,20 @@ const tabs = computed(() => {
 const tab = computed(() => tabs.value.includes(selected.value) ? selected.value : tabs.value[0]);
 const manager = computed(() => tab.value === 'rules' && rules.state.value ? rules
   : (tab.value === 'captcha' && captcha.state.value ? captcha : undefined));
+const revisions = usePaged<PolicyHistoryEntry>(async (before, signal) => {
+  const lane = tab.value;
+  if (lane !== 'rules' && lane !== 'captcha') return { items: [], next: '' };
+  const page = await api.history(lane, before, signal);
+  return { items: page.items, next: page.next_before ? String(page.next_before) : '' };
+});
+const rollbackOptions = computed(() => revisions.items.value.filter(item => item.revision < (manager.value?.state.value?.active.revision ?? 0)));
+function toggleRollback() {
+  const current = manager.value;
+  if (!current) return;
+  current.rollbackOpen.value = !current.rollbackOpen.value;
+  current.rollbackTarget.value = '';
+  if (current.rollbackOpen.value) void revisions.reload();
+}
 const noPage = computed(() => [captcha.load.status.value, dashboard.status.value, rules.load.status.value].includes('loading') ? 'loading' : 'error');
 const failure = computed(() => rules.write.error.value || captcha.write.error.value
   || [dashboard.error.value, rules.load.error.value, captcha.load.error.value].find((error) => error && error !== 'forbidden') || 'forbidden');
@@ -72,6 +86,8 @@ const category = computed(() => selectedCategory.value && categories.value.inclu
 const readyToSave = computed(() => tab.value === 'rules' ? modesValid.value && tidesValid.value && signalsValid.value : captchaValid.value);
 
 function open(target: Tab) {
+  if (manager.value) manager.value.rollbackOpen.value = false;
+  revisions.clear();
   viewingDraft.value = false;
   selected.value = target;
 }
@@ -184,7 +200,7 @@ v-else-if="tab === 'captcha' && displayCaptcha" :model-value="displayCaptcha" :r
           </Button>
           <Button
 :disabled="manager.frozen.value || manager.dirty.value || (visibleRevision?.revision ?? 0) < 2"
-            :aria-expanded="manager.rollbackOpen.value" @click="manager.rollbackOpen.value = !manager.rollbackOpen.value"
+            :aria-expanded="manager.rollbackOpen.value" @click="toggleRollback"
           >
 {{ t('page.accessGuard.workflow.rollbackHeading') }}
 </Button>
@@ -204,11 +220,6 @@ v-else-if="tab === 'captcha' && displayCaptcha" :model-value="displayCaptcha" :r
           </dl>
           <RuleImpact :rows="manager.preview.value.rules" />
           <form class="mt-4 grid gap-2" @submit.prevent="manager.publish">
-            <label for="guard-publish-reason">{{ t('page.accessGuard.workflow.publishReason') }}</label>
-            <textarea
-id="guard-publish-reason" v-model="manager.publishReason.value" :class="inputClass" rows="3"
-              :maxlength="maxReasonLength * 2" :disabled="manager.frozen.value" required
-            ></textarea>
             <Button type="primary" html-type="submit" class="justify-self-start" :disabled="!manager.canPublish.value">
               {{ t('page.accessGuard.workflow.publish') }}
             </Button>
@@ -217,15 +228,17 @@ id="guard-publish-reason" v-model="manager.publishReason.value" :class="inputCla
         <Card v-if="manager?.rollbackOpen.value" :title="t('page.accessGuard.workflow.rollbackHeading')" class="min-w-0">
           <form class="grid gap-2" @submit.prevent="manager.rollback">
             <label for="guard-rollback-target">{{ t('page.accessGuard.workflow.rollbackTarget') }}</label>
-            <input
-id="guard-rollback-target" v-model.number="manager.rollbackTarget.value" :class="inputClass" class="sm:w-72"
-              type="number" min="1" step="1" :max="(visibleRevision?.revision ?? 1) - 1" :disabled="manager.frozen.value" required
-            />
-            <label for="guard-rollback-reason">{{ t('page.accessGuard.workflow.rollbackReason') }}</label>
-            <textarea
-id="guard-rollback-reason" v-model="manager.rollbackReason.value" :class="inputClass" rows="3"
-              :maxlength="maxReasonLength * 2" :disabled="manager.frozen.value" required
-            ></textarea>
+            <select
+              id="guard-rollback-target" v-model="manager.rollbackTarget.value" :class="inputClass" class="sm:w-72"
+              :disabled="manager.frozen.value || revisions.status.value === 'loading'" required
+            >
+              <option value="" disabled>{{ t('page.accessGuard.workflow.rollbackTarget') }}</option>
+              <option v-for="item in rollbackOptions" :key="item.revision" :value="item.revision">
+                {{ t('page.accessGuard.history.revision', { revision: format.number(item.revision) }) }} · {{ format.dateTime(item.published_at) }}
+              </option>
+            </select>
+            <LoadState v-if="revisions.status.value === 'error'" status="error" :error="revisions.error.value" @retry="revisions.reload" />
+            <Button v-if="revisions.next.value" class="justify-self-start" :loading="revisions.appending.value" @click="revisions.loadMore">{{ t('page.common.loadMore') }}</Button>
             <Button type="primary" html-type="submit" class="justify-self-start" :disabled="!manager.canRollback.value">
               {{ t('page.accessGuard.workflow.rollback') }}
             </Button>

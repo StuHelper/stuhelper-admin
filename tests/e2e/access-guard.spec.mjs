@@ -9,7 +9,6 @@ const endpoint = '/api/v1/guard/admin/policy';
 const stamp = '2026-12-01T12:00:00Z';
 const start = '2026-11-24T12:00:00Z';
 const category = 'catalog.list';
-const reason = 'Fixture: enrollment starts tomorrow';
 const schemas = JSON.parse(fs.readFileSync('contracts/guard.openapi.json', 'utf8')).components.schemas;
 const categories = schemas.ReadingCategory.enum;
 const kinds = schemas.RuleKind.enum;
@@ -28,8 +27,8 @@ const captchaConfig = {
   scenes: Array.from({ length: 3 }, (_, index) => ({ level: index + 1, scene_id: '' })),
   categories: categories.map((category) => ({ category, enabled: false })),
 };
-const rules = { active: { revision: 3, published_at: stamp, reason: 'Fixture: initial policy', configuration: config } };
-const captcha = { active: { revision: 1, published_at: stamp, reason: 'Fixture: initial policy', configuration: captchaConfig } };
+const rules = { active: { revision: 3, published_at: stamp, configuration: config } };
+const captcha = { active: { revision: 1, published_at: stamp, configuration: captchaConfig } };
 const key = { category, rule: 'quota', window_seconds: 60 };
 const impact = { key, shadow_hits: 9, affected_accounts: 4, affected_requests: 7 };
 const threshold = {
@@ -55,7 +54,7 @@ test.beforeEach(async ({ page }) => {
   await schoolSession(page);
   await page.route('**/api/v1/admin/legal/documents?*', (route) => route.fulfill(forbidden));
   await page.route('**/api/v1/system/capabilities', (route) => route.fulfill({
-    json: { api_version: 1, capabilities: ['guard.policy'] },
+    json: { api_version: 1, capabilities: ['guard.view', 'guard.rules.manage', 'guard.captcha.manage'] },
   }));
 });
 
@@ -68,6 +67,7 @@ test('a rules manager saves a draft, previews seven days, publishes and rolls ba
   await mockPolicy(page, (route, request, path) => {
     if (request.method() === 'GET') {
       if (path === '/rules') return route.fulfill({ json: lane });
+      if (path === '/history') return route.fulfill({ json: { items: [{ lane: 'rules', revision: 3, actor: 'fixture-admin', published_at: stamp }] } });
       return route.fulfill(forbidden);
     }
     const body = request.postDataJSON();
@@ -87,11 +87,11 @@ test('a rules manager saves a draft, previews seven days, publishes and rolls ba
       } });
     }
     if (path === '/rules/publish') {
-      lane = { active: { revision: 4, published_at: stamp, reason: body.reason, configuration: lane.draft.configuration } };
+      lane = { active: { revision: 4, published_at: stamp, configuration: lane.draft.configuration } };
       return route.fulfill({ json: lane });
     }
     if (path === '/rules/rollback') {
-      lane = { active: { ...rules.active, revision: 5, reason: body.reason } };
+      lane = { active: { ...rules.active, revision: 5 } };
       return route.fulfill({ json: lane });
     }
     return route.fulfill({ status: 500, json: { code: 'unexpected_fixture_request' } });
@@ -125,18 +125,16 @@ test('a rules manager saves a draft, previews seven days, publishes and rolls ba
   await preview.click();
   await expect(page.getByRole('heading', { name: text.workflow.previewHeading, exact: true })).toBeVisible();
   await expect(page.getByTestId('guard-level-L2')).toContainText(new Intl.NumberFormat(info.project.metadata.locale).format(11));
-  await expect(publish).toBeDisabled();
-  await page.getByLabel(text.workflow.publishReason, { exact: true }).fill(reason);
+  await expect(publish).toBeEnabled();
   await publish.click();
   await expect(publish).toHaveCount(0);
   expect(writes[2]).toMatchObject({ path: '/rules/preview', body: { draft_revision: 8 } });
-  expect(writes[3]).toMatchObject({ path: '/rules/publish', body: { draft_revision: 8, preview_id: 'fixture-preview', reason } });
+  expect(writes[3]).toMatchObject({ path: '/rules/publish', body: { draft_revision: 8, preview_id: 'fixture-preview' } });
   await page.getByRole('button', { name: text.workflow.rollbackHeading, exact: true }).click();
-  await page.getByLabel(text.workflow.rollbackTarget, { exact: true }).fill('3');
-  await page.getByLabel(text.workflow.rollbackReason, { exact: true }).fill('Fixture: revert enrollment change');
+  await page.getByLabel(text.workflow.rollbackTarget, { exact: true }).selectOption('3');
   await page.getByRole('button', { name: text.workflow.rollback, exact: true }).click();
   await expect(quota).toHaveValue('shadow');
-  expect(writes[4]).toMatchObject({ path: '/rules/rollback', body: { expected_revision: 4, target_revision: 3, reason: 'Fixture: revert enrollment change' } });
+  expect(writes[4]).toMatchObject({ path: '/rules/rollback', body: { expected_revision: 4, target_revision: 3 } });
   await expect(page.getByRole('button', { name: text.lane.captcha, exact: true })).toHaveCount(0);
 });
 
@@ -173,11 +171,11 @@ test('a viewer sees shadow metrics and audit without managing either lane', asyn
     } });
     if (path === '/history') {
       expect(query.get('lane')).toBe('rules');
-      return route.fulfill({ json: { items: [{ lane: 'rules', revision: 3, reason: rules.active.reason, actor: 'fixture-admin', published_at: stamp }] } });
+      return route.fulfill({ json: { items: [{ lane: 'rules', revision: 3, actor: 'fixture-admin', published_at: stamp }] } });
     }
     if (path === '/audit') {
       expect(query.get('lane')).toBe('rules');
-      return route.fulfill({ json: { items: [{ sequence: 2, lane: 'rules', revision: 3, action: 'publish', actor: 'fixture-admin', reason, recorded_at: stamp }] } });
+      return route.fulfill({ json: { items: [{ sequence: 2, lane: 'rules', revision: 3, action: 'publish', actor: 'fixture-admin', recorded_at: stamp }] } });
     }
     return route.fulfill(forbidden);
   });
@@ -189,8 +187,7 @@ test('a viewer sees shadow metrics and audit without managing either lane', asyn
   await expect(page.getByLabel(text.rules.state.replace('{rule}', text.rule.quota), { exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: text.workflow.saveDraft, exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: text.lane.history, exact: true }).click();
-  await expect(page.getByText('Fixture: initial policy', { exact: true })).toBeVisible();
-  await expect(page.getByText(reason, { exact: true })).toBeVisible();
+  await expect(page.getByText(text.history.action.publish, { exact: true })).toBeVisible();
 });
 
 test('removes a lane draft when the server revokes its permission', async ({ page }, info) => {

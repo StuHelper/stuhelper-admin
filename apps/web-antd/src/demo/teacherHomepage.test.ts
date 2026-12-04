@@ -282,7 +282,6 @@ describe('teacher homepage demo', () => {
       action: 'approve',
       expected_revision: 1,
       expected_homepage_revision: 0,
-      note: 'Photo checked',
     };
     const stale = await put(
       `${path}/decision`,
@@ -290,6 +289,8 @@ describe('teacher homepage demo', () => {
       'stale',
     );
     expect(stale.status).toBe(409);
+    const oldClient = await put(`${path}/decision`, { ...approval, note: 'Old input' }, 'old');
+    expect(oldClient.status).toBe(400);
     const pending = await parse('TeacherHomepageRequest', await get(path));
     expect(pending.status).toBe('pending');
     expect(demo.target('beihang', 'p2')?.visible).toBe(false);
@@ -300,9 +301,9 @@ describe('teacher homepage demo', () => {
     );
     expect(approved).toMatchObject({
       status: 'approved',
-      resolution_note: 'Photo checked',
       revision: 2,
     });
+    expect(approved.resolution_note).toBeUndefined();
     expect(
       await parse(
         'TeacherHomepageRequest',
@@ -340,18 +341,15 @@ describe('teacher homepage demo', () => {
   it('rejects a request and preserves the homepage revision', async () => {
     const { get, put } = fixture();
     const path = '/requests/th-demo-hide';
-    const note = 'Please provide the record to update';
     const rejected = await parse(
       'TeacherHomepageRequest',
       await put(`${path}/decision`, {
         action: 'reject',
         expected_revision: 1,
-        note,
       }),
     );
     expect(rejected).toMatchObject({
       status: 'rejected',
-      resolution_note: note,
       revision: 2,
     });
     const controls = await parse(

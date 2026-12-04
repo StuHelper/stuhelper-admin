@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Decision, Task } from './api';
+import type { DecisionInput, Task } from './api';
 import type { ViolationCategory } from './violationCategories';
 
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
@@ -21,8 +21,6 @@ import { ApiError } from '#/shared/api/errors';
 import { useAsync, useMutation } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
-import { isValidModerationReason } from '#/shared/ui/moderation-reason';
-import ModerationReasonField from '#/shared/ui/ModerationReasonField.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
@@ -43,7 +41,6 @@ const format = useFormat();
 const api = useAcademicAdmin();
 const task = shallowRef<Task>();
 const action = ref<'dismiss' | 'hide'>();
-const reason = ref('');
 const category = ref<ViolationCategory>();
 const initialCategory = ref<ViolationCategory>();
 const pollDenied = ref(false);
@@ -75,7 +72,7 @@ const mutation = useMutation({ onDenied: clear });
 const needsReload = computed(() => ['conflict', 'not_found'].includes(mutation.error.value));
 const target = computed(() => data.data.value?.target);
 const dirty = computed(
-  () => !!action.value || !!reason.value || category.value !== initialCategory.value,
+  () => !!action.value || category.value !== initialCategory.value,
 );
 const locked = computed(() => mutation.busy.value || mutation.uncertain.value);
 const canDecide = computed(
@@ -89,9 +86,6 @@ const canRetryDelivery = computed(
 );
 const categoryOptions = computed(() =>
   violationCategories.map((value) => ({ value, label: t(`page.moderation.categories.${value}`) })),
-);
-const reasonPresets = computed(() =>
-  ['privacy', 'unsubstantiated'].map((key) => ({ key, text: t(`page.moderation.presets.${key}`) })),
 );
 const actions = computed(() =>
   (target.value ? (['hide', 'dismiss'] as const) : (['dismiss'] as const)).map(
@@ -107,7 +101,6 @@ function resetForm(record: Task) {
   initialCategory.value = record.decision?.category ?? record.submission.category;
   category.value = initialCategory.value;
   action.value = undefined;
-  reason.value = '';
 }
 async function load() {
   pollDenied.value = false;
@@ -150,17 +143,14 @@ async function decide() {
     !canDecide.value ||
     locked.value ||
     !chosen ||
-    !isValidModerationReason(reason.value) ||
     needsReload.value
   ) return;
   if (chosen === 'hide' && !target.value) return;
 
-  const decision: Decision = {
-    id: '',
+  const decision: DecisionInput = {
     object_id: current.submission.object_id,
     revision: target.value?.revision ?? current.object_revision,
     action: chosen,
-    reason: reason.value,
     ...(category.value ? { category: category.value } : {}),
   };
   const result = await mutation.run(
@@ -236,8 +226,10 @@ function decided(result: Task) {
           </template>
         </Alert>
         <p v-if="task.decision" class="break-words">
-          {{ t(`page.teacherHomepage.moderation.${task.decision.action}`) }} ·
-          {{ t('page.moderation.decisionNote', { reason: task.decision.reason }) }}
+          {{ t(`page.teacherHomepage.moderation.${task.decision.action}`) }}
+          <template v-if="task.decision.reason && task.decision.reason !== task.decision.action">
+            · {{ t('page.moderation.decisionNote', { reason: task.decision.reason }) }}
+          </template>
         </p>
         <TaskPollNotice v-if="task.state === 'decided' && poller.needsRefresh.value" @refresh="poller.refresh" />
         <Form v-if="canDecide" layout="vertical" @submit.prevent="decide">
@@ -269,18 +261,11 @@ function decided(result: Task) {
               :placeholder="t('page.moderation.uncategorized')"
             />
           </FormItem>
-          <ModerationReasonField
-            id="teacher-homepage-complaint-reason"
-            v-model="reason"
-            :label="t('page.moderation.reason')"
-            :presets="reasonPresets"
-            :disabled="locked"
-          />
           <Button
             type="primary"
             html-type="submit"
             :loading="mutation.busy.value"
-            :disabled="locked || !action || !isValidModerationReason(reason) || needsReload"
+            :disabled="locked || !action || needsReload"
           >
             {{ t('page.moderation.applyDecision') }}
           </Button>

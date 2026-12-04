@@ -172,6 +172,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/session-lifetime-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 读取生效的空闲时限、最长会话时限和审计保留期。版本 0 使用当前部署值。 */
+        get: operations["getSessionLifetimePolicy"];
+        /** @description 校验平台管理员、来源、CSRF 与当前修订。提交时自动记录前后值与操作者。比较两个时限时，空闲时限不能超过最长时限。 */
+        put: operations["updateSessionLifetimePolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sessions/revoke": {
         parameters: {
             query?: never;
@@ -443,6 +461,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/school-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lists served schools for which the authenticated operator currently holds the requested school-wide administrative capability. School labels come from the current Catalog school directory. The configured community school is preferred only when included in the authorized result. */
+        get: operations["listAdminSchoolOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/admin/navigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Returns the current administrator's authorized page paths. Site administrators use all=true; paths is empty. Scoped access uses all=false and only returns the available authorized page paths. Empty scoped paths are valid. Module availability and per-object authorization remain independently enforced. */
+        get: operations["getAdminNavigation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -587,6 +639,26 @@ export interface components {
         SessionPolicyUpdate: {
             interval_minutes: number;
             grace_minutes: number;
+            /** Format: int64 */
+            expected_version: number;
+        };
+        SessionLifetimePolicy: {
+            /** @description 空闲至过期的秒数。 */
+            idle_seconds: number;
+            /** @description 从登录成功起最长会话秒数。 */
+            absolute_seconds: number;
+            /** @description 身份会话审计保留的自然月数。 */
+            audit_retention_months: number;
+            /** Format: int64 */
+            version: number;
+        };
+        SessionLifetimePolicyUpdate: {
+            /** @description 空闲至过期的秒数。 */
+            idle_seconds: number;
+            /** @description 从登录成功起最长会话秒数。 */
+            absolute_seconds: number;
+            /** @description 身份会话审计保留的自然月数。 */
+            audit_retention_months: number;
             /** Format: int64 */
             expected_version: number;
         };
@@ -776,6 +848,18 @@ export interface components {
             items: components["schemas"]["ClosureAuditEvent"][];
             /** @description Opaque exclusive cursor ordered by (created_at DESC, id DESC). */
             next_cursor?: string;
+        };
+        AdminSchoolOption: {
+            id: string;
+            name: string;
+        };
+        AdminSchoolOptions: {
+            items: components["schemas"]["AdminSchoolOption"][];
+            default_school_id: string;
+        };
+        AdminNavigation: {
+            all: boolean;
+            paths: string[];
         };
     };
     responses: never;
@@ -1620,6 +1704,144 @@ export interface operations {
                 };
             };
             /** @description Version conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getSessionLifetimePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionLifetimePolicy"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateSessionLifetimePolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                Origin: string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionLifetimePolicyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionLifetimePolicy"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version or idempotency conflict */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3054,6 +3276,121 @@ export interface operations {
             };
             /** @description Capacity exceeded */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listAdminSchoolOptions: {
+        parameters: {
+            query: {
+                capability: "catalog.maintain" | "catalog.import" | "catalog.teacher-sites.read" | "catalog.teacher-sites.refresh" | "moderation.review" | "moderation.manage" | "moderation.configure" | "reviews.configure" | "resources.manage" | "resources.directories.manage" | "resources.taxonomy.manage" | "verification.console" | "platform.authorization.manage" | "platform.eligibility.manage" | "billing.manage";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized school candidates and an authorized default. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSchoolOptions"];
+                };
+            };
+            /** @description Unsupported capability or malformed query. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No served school is in the current permitted scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Authorization or school directory unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getAdminNavigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current navigation permissions for the authenticated session */
+            200: {
+                headers: {
+                    "Cache-Control": "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminNavigation"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

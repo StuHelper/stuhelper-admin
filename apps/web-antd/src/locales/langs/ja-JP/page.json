@@ -1084,7 +1084,6 @@
     "review": "審査",
     "purpose": "用途",
     "redirects": "リダイレクト URI",
-    "lastNote": "前回の審査コメント",
     "decision": "審査結果",
     "decisions": {
       "approve": "承認",
@@ -1093,7 +1092,7 @@
     },
     "decisionHint": {
       "approve": "選択した情報についてユーザーに許可を求められます。停止中のアプリを再承認しても以前のユーザー許可は戻りません。",
-      "changes_requested": "開発者はコメントを確認し、修正後に再申請します。",
+      "changes_requested": "開発者に修正が必要と表示され、申請内容を更新して再提出できます。",
       "suspend": "アプリをすぐに停止し、すべてのユーザー許可を取り消します。古いトークンは無効になります。"
     },
     "approvedScopes": "承認する情報",
@@ -1108,8 +1107,6 @@
       "empty": "報告期限を過ぎた通知はありません。"
     },
     "dailyQuota": "1 日の照会上限",
-    "noteRequired": "審査コメント（必須、開発者に表示）",
-    "noteOptional": "審査コメント（任意、開発者に表示）",
     "submit": {
       "approve": "アプリを承認",
       "changes_requested": "修正を依頼",
@@ -1281,6 +1278,8 @@
       "payeeAccount": "口座番号"
     },
     "accounts": {
+      "refundType": "返金の種類",
+      "rewardToRevoke": "特典",
       "title": "アカウントの会計",
       "intro": "アカウントの残高、注文、明細を照会し、ポイント購入・資料・会員の返金、特典の付与と取り消し、会員の付与を行います。照会はすべて監査記録されます。",
       "subjectHint": "発行者とユーザー ID はアカウントの記録からコピーしてください。",
@@ -1451,7 +1450,7 @@
   },
   "access": {
     "title": "ロールと権限",
-    "intro": "管理者に学校・グループ・業務範囲付きのロールを付与します。プラットフォーム管理者はすべての権限を自動的に持ち、ほかの管理者は付与された権限だけを持ちます。付与と取り消しには理由が必要で、記録に残ります。",
+    "intro": "プラットフォーム管理者はサイト全体にアクセスできます。他の管理者にロールを付与できる範囲は、自分の権限に応じて決まります。",
     "administrator": "管理者の権限",
     "subject": "アカウントキー",
     "subjectHint": "完全なアカウントキー、または発行者とアカウント ID を {separator} で区切って入力します。",
@@ -1493,6 +1492,7 @@
     }
   },
   "audit": {
+    "applyFilters": "記録を絞り込む",
     "title": "操作記録",
     "intro": "閲覧できる各モジュールの管理操作を時刻順にまとめて表示します。照会できないモジュールがある場合は、欠けている記録を示します。",
     "time": "日時",
@@ -1530,7 +1530,7 @@
   },
   "lookup": {
     "title": "情報照会",
-    "intro": "氏名、学籍番号、QQ 番号またはアカウント ID から、各業務モジュールで本人に関連する記録を検索します。サーバーは現在の権限で業務・範囲・機微項目を個別に確認し、すべての照会を記録してから結果を返します。",
+    "intro": "ユーザーを検索し、閲覧権限のある認証情報と連携情報を確認できます。",
     "queryTab": "照会",
     "auditTab": "照会記録",
     "kind": "照会方法",
@@ -1602,6 +1602,8 @@
       "batch_preview": "一括プレビュー"
     },
     "auditActions": {
+      "users_search": "ユーザー検索",
+      "settings_update": "情報照会の設定を更新",
       "query": "情報検索",
       "query_rejected": "検索を拒否",
       "audit_query": "監査ログの閲覧",
@@ -1648,6 +1650,7 @@
     "title": "QQ グループ管理",
     "intro": "ボットが運用するグループで、メンバーの参加資格、管理操作、通報、ルール違反を処理します。各操作はそのグループでのあなたの権限に基づきサーバーが確認します。",
     "name": "グループ名",
+    "searchGroups": "グループ名または番号の下4桁で検索",
     "number": "グループ番号",
     "members": "メンバー",
     "bot": "ボット",
@@ -1686,6 +1689,7 @@
     "emptyHits": "ルール違反はまだありません。",
     "emptyBlacklist": "ブラックリストは空です。",
     "commandTitle": "メンバーを処理",
+    "unnamedAccount": "ニックネーム未取得",
     "commandTarget": "対象",
     "minutes": "時間（分）",
     "blacklistMinutes": "時間（分、0 は無期限）",
@@ -1879,6 +1883,25 @@
       "identity_verified": "本人確認済み"
     }
   },
+  "sessionLifetime": {
+    "title": "セッションの有効期限と監査の保存期間",
+    "configure": "有効期限と保存期間を管理",
+    "idle": "無操作時の有効期限",
+    "absolute": "セッションの最長有効期間",
+    "retention": "監査の保存期間（月）",
+    "day": "日",
+    "hour": "時間",
+    "minute": "分",
+    "second": "秒単位",
+    "idleUnit": "無操作時の有効期限の単位",
+    "absoluteUnit": "最長有効期間の単位",
+    "save": "ポリシーを保存",
+    "saved": "ポリシーが有効になりました",
+    "conflict": "別の管理者がポリシーを変更しました。現在の値を再読み込みしてください。",
+    "retry": "保存を再試行",
+    "bounds": "無操作時の有効期限は1分以上、最長有効期間はその期限以上365日以下、保存期間は1〜120か月に設定してください。",
+    "impact": "有効期限を短くすると、既存のセッションが終了することがあります。保存期間を短くすると、次回の削除処理で古い監査記録が削除されます。"
+  },
   "sessionPolicy": {
     "title": "セッション管理",
     "description": "アカウント状態の再確認間隔を設定し、このアプリのユーザーセッションをすべて取り消します。プラットフォーム管理者専用です。",
@@ -1897,12 +1920,15 @@
     "currentPolicy": "サーバーに保存されている現在のポリシー"
   },
   "feedback": {
-    "assigneeId": "担当者ID",
+    "assigned": "割り当て済み",
     "suspiciousFilter": "不審判定",
     "notSuspicious": "不審ではない",
     "claim": "このチケットを担当する",
     "unassign": "担当を解除",
-    "relatedTaskId": "関連する審査タスクID",
+    "relatedTask": "関連する審査タスク",
+    "chooseRelatedTask": "審査タスクを選択",
+    "linkedTask": "審査タスクを関連付け済み",
+    "unlinkTask": "審査タスクの関連付けを解除",
     "title": "フィードバック",
     "description": "{address} 宛てのメールを管理します。対応完了後の資料は12か月保存します。",
     "loading": "読み込み中…",
@@ -2098,7 +2124,7 @@
     "memberships": "ロールとグループの所属",
     "subject": "対象種別",
     "subjectId": "提供者、ロール、グループの ID",
-    "instance": "インスタンス ID（任意）",
+    "instance": "ストレージインスタンス（任意）",
     "levels": "許可する区分",
     "contributor": "提供者",
     "role": "保存許可ロール",
@@ -2642,6 +2668,45 @@
       "lift": "閲覧制限を解除",
       "uphold": "決定を維持",
       "permanent": "無期限の閲覧制限を確定"
+    }
+  },
+  "userSearch": {
+    "query": "ユーザーを検索",
+    "placeholder": "ニックネーム、QQ 番号、学籍番号、電話番号、メール、短縮 ID を入力",
+    "submit": "検索",
+    "select": "選択",
+    "change": "変更",
+    "selected": "選択済みユーザー",
+    "verification": "認証状態",
+    "qq": "QQ 番号",
+    "phone": "電話番号",
+    "email": "メール",
+    "bound": "連携済み",
+    "unbound": "未連携",
+    "more": "他にも候補があります。検索条件を絞ってください。",
+    "advanced": "業務記録",
+    "verificationState": {
+      "approved": "承認済み",
+      "verified": "認証済み",
+      "unverified": "未認証",
+      "pending": "審査中",
+      "rejected": "却下",
+      "expired": "期限切れ",
+      "revoked": "取り消し済み"
+    }
+  },
+  "candidates": {
+    "courseMissing": "科目情報を現在取得できません",
+    "unavailable": "項目を利用できません",
+    "modules": {
+      "campus-adapters": "大学連携",
+      "favorites": "お気に入り",
+      "identity": "ユーザー認証とセッション",
+      "media": "ファイル管理",
+      "notifications": "お知らせ",
+      "profiles": "ユーザープロフィール",
+      "search": "サイト内検索",
+      "storage-bhpan": "BHpan ストレージ"
     }
   }
 }

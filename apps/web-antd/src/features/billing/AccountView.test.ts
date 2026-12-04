@@ -2,6 +2,7 @@ import { createApp, h, ref } from 'vue';
 
 import { afterEach, expect, it, vi } from 'vitest';
 
+import { accountJumpKey, createAccountJumpStore, fromIssuerSubject } from '#/shared/account-jump';
 import { capabilitiesKey, createCapabilities } from '#/shared/capabilities';
 import { createSessionStore, sessionKey } from '#/shared/session';
 
@@ -9,6 +10,7 @@ import AccountView from './AccountView.vue';
 
 vi.mock('vue-router', () => ({
   onBeforeRouteLeave: () => {},
+  useRouter: () => ({}),
   onBeforeRouteUpdate: () => {},
 }));
 vi.mock('@vben/locales', async (importOriginal) => {
@@ -30,12 +32,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function setInput(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
-  input.value = value;
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-}
-
-it('shows the points debit and revokes a free membership with a reason and zero amount', async () => {
+it('shows the points debit and revokes a free membership without manual input and with zero amount', async () => {
   const target = { issuer: 'https://id.example.invalid', subject: 'user-1' };
   const base = {
     allocations: [],
@@ -76,6 +73,9 @@ it('shows the points debit and revokes a free membership with a reason and zero 
   const root = document.createElement('div');
   document.body.append(root);
   const app = createApp(() => h(AccountView));
+  const jump = createAccountJumpStore();
+  jump.prepare('billing', { ...fromIssuerSubject(target.issuer, target.subject), nickname: 'Commerce tester' });
+  app.provide(accountJumpKey, jump);
   app.provide(sessionKey, createSessionStore(fetcher));
   app.provide(capabilitiesKey, createCapabilities(fetcher));
   app.mount(root);
@@ -84,24 +84,22 @@ it('shows the points debit and revokes a free membership with a reason and zero 
     root.remove();
   });
 
-  setInput(root.querySelector<HTMLInputElement>('#billing-issuer')!, target.issuer);
-  setInput(root.querySelector<HTMLInputElement>('#billing-subject')!, target.subject);
-  const lookup = root.querySelector<HTMLFormElement>('form')!;
-  lookup.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   await vi.waitFor(() => expect(root.textContent).toContain('page.billing.kind.membership'));
 
   const button = (key: string, host: ParentNode = document) =>
     [...host.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent?.trim() === key);
+  expect(root.textContent).toContain('Commerce tester');
+  expect(root.textContent).not.toContain(target.issuer);
+  expect(root.textContent).not.toContain(target.subject);
   expect(root.textContent).toContain('page.billing.pointsAmount:{"amount":"50"}');
   expect(button('page.billing.accounts.refundCommerce', root)).toBeTruthy();
   button('page.billing.accounts.revokeMembershipGrant', root)!.click();
-  await vi.waitFor(() => expect(button('page.billing.accounts.confirmGrantRevocation')?.disabled).toBe(true));
   expect(document.querySelector('#commerce-refund-points, #commerce-refund-ivory')).toBeNull();
-  setInput(document.querySelector<HTMLTextAreaElement>('#commerce-refund-reason')!, 'Wrong plan');
+  expect(document.querySelector('#commerce-refund-reason')).toBeNull();
   await vi.waitFor(() => expect(button('page.billing.accounts.confirmGrantRevocation')?.disabled).toBe(false));
   document.querySelector<HTMLFormElement>('.ant-modal form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 
   await vi.waitFor(() => expect(root.textContent).toContain('page.billing.accounts.membershipGrantRevoked'));
-  expect(writes).toEqual([{ amount: 0, order_id: grant.id, reason: 'Wrong plan', target }]);
+  expect(writes).toEqual([{ amount: 0, order_id: grant.id, target }]);
   await vi.waitFor(() => expect(button('page.billing.accounts.revokeMembershipGrant', root)).toBeUndefined());
 });

@@ -4,7 +4,7 @@ import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 import { fixture, queueSummary, routes } from './resource-fixture.mjs';
 
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const tasksPath = /\/api\/v1\/moderation\/tasks\/page(?:\?|$)/;
 const summaryPath = /\/api\/v1\/moderation\/tasks\/summary(?:\?|$)/;
 
@@ -148,22 +148,12 @@ test('resource review filters tasks and submits the selected violation category'
     decisionCategory,
     moderation.categories.academic_integrity,
   );
-  await drawer
-    .getByLabel(common.reason, { exact: true })
-    .fill('The material qualifies as academic misconduct.');
-  const reason = drawer.getByLabel(common.reason, { exact: true });
+  await expect(drawer.getByLabel(common.reason, { exact: true })).toHaveCount(0);
   const submit = drawer.getByRole('button', {
     name: moderation.applyDecision,
     exact: true,
   });
-  const acceptedReason = '😀'.repeat(2000);
-  const rejectedReason = `${acceptedReason}😀`;
-  await reason.fill(rejectedReason);
-  await expect(reason).toHaveValue(rejectedReason);
-  await expect(submit).toBeDisabled();
-  await reason.evaluate((field) => field.closest('form').requestSubmit());
-  expect(state.calls.filter((call) => call.path.endsWith('/decisions'))).toEqual([]);
-  await reason.fill(acceptedReason);
+  await expect(submit).toBeEnabled();
   await submit.click();
   await expect(drawer.locator('.ant-alert-success')).toBeVisible();
   const decisions = state.calls.filter(
@@ -175,9 +165,10 @@ test('resource review filters tasks and submits the selected violation category'
     decision: {
       object_id: 'resource:version',
       category: 'academic_integrity',
-      reason: acceptedReason,
     },
   });
+  expect(decisions[0].body.decision).not.toHaveProperty('reason');
+  expect(decisions[0].body.decision).not.toHaveProperty('id');
   await expect(
     details.getByText(moderation.categories.academic_integrity, {
       exact: true,

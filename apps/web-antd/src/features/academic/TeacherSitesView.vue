@@ -21,6 +21,7 @@ import {
   Tag,
 } from 'ant-design-vue';
 
+import { useTeacherHomepageAccess } from '#/features/teacher-homepage/access';
 import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -42,6 +43,12 @@ const errorText = useErrorText();
 const api = useAcademicAdmin();
 const catalogJump = useCatalogJump();
 const router = inject(routerKey, null);
+const homepageAccess = router ? useTeacherHomepageAccess() : undefined;
+const homepageLinks = [
+  { path: '/catalog/teacher-sites/profile', title: 'page.teacherHomepage.nav.profile' },
+  { path: '/catalog/teacher-sites/matching', title: 'page.teacherHomepage.nav.matching' },
+  { path: '/catalog/teacher-sites/settings', title: 'page.teacherHomepage.nav.settings' },
+];
 const school = useCampusId();
 
 function checkInCatalog(name: string) {
@@ -201,6 +208,13 @@ const dash = '—';
     :title="t('page.teacherSites.title')"
     :description="t('page.teacherSites.intro')"
   >
+    <template v-if="homepageAccess" #extra>
+      <nav class="flex flex-wrap gap-3" :aria-label="t('navigation.teacherHomepages')">
+        <template v-for="item in homepageLinks" :key="item.path">
+          <RouterLink v-if="homepageAccess.canShowMenu(item.path)" :to="item.path" class="text-primary hover:underline">{{ t(item.title) }}</RouterLink>
+        </template>
+      </nav>
+    </template>
     <CampusPending v-if="!school" @ready="school = $event" />
     <div class="flex flex-col gap-4">
       <Card :bordered="false" :title="t('page.teacherSites.marks')">

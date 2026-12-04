@@ -1,0 +1,7 @@
+{
+  "title": "Paramètres de recherche d’informations",
+  "bot": "Activer les recherches d’informations par le robot",
+  "retention": "Conservation des journaux d’audit en mois",
+  "pause": "Suspendre la purge des journaux d’audit expirés",
+  "botUnavailable": "L’authentification du robot reste à configurer."
+}

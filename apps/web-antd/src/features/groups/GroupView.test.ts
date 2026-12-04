@@ -79,8 +79,9 @@ const makeConfig = (id: string, name: string, number: string) => ({
   welcome: 'Welcome',
 });
 
-const makeMember = (owner: string) => ({
+const makeMember = (owner: string, displayLabel?: string) => ({
   deadline: '2026-11-12T00:00:00Z',
+  display_label: displayLabel,
   exempt: false,
   extended: false,
   failures: 0,
@@ -123,11 +124,11 @@ describe('GroupView route switching, uncertain write locking, and rule localizat
         return Response.json(makeConfig('g2', 'Physics Lab', '****9999'));
       }
       if (path === '/api/v1/groups/g1/members') {
-        return Response.json({ items: [makeMember('user-7')], next_cursor: '' });
+        return Response.json({ items: [makeMember('user-7', 'First group member')], next_cursor: '' });
       }
       if (path === '/api/v1/groups/g2/members') {
         return Response.json({
-          items: [makeMember('user-42'), makeMember('user-99')],
+          items: [makeMember('user-42', 'Selected member'), makeMember('user-99', 'Other member')],
           next_cursor: '',
         });
       }
@@ -183,16 +184,18 @@ describe('GroupView route switching, uncertain write locking, and rule localizat
 
     await vi.waitFor(() => {
       expect(root.textContent).toContain('Algorithms Q&A');
-      expect(root.textContent).toContain('user-7');
+      expect(root.textContent).toContain('First group member');
+      expect(root.textContent).not.toContain('user-7');
     });
 
     // A-16 (1): Navigating from /qq/groups/g1 to /qq/groups/g2 must reload header & members!
     groupId.value = 'g2';
     await vi.waitFor(() => {
       expect(root.textContent).toContain('Physics Lab');
-      expect(root.textContent).toContain('user-42');
+      expect(root.textContent).toContain('Selected member');
+      expect(root.textContent).not.toContain('user-42');
     });
-    expect(root.textContent).not.toContain('user-7');
+    expect(root.textContent).not.toContain('First group member');
 
     // A-20: Hits tab localizes rule code via page.groups.ruleKinds.keyword
     const hitsTab = [...root.querySelectorAll('[role="tab"]')].find((el) =>
@@ -217,7 +220,8 @@ describe('GroupView route switching, uncertain write locking, and rule localizat
     manageButtons()[0]?.click();
     await vi.waitFor(() => {
       expect(document.body.textContent).toContain('page.groups.commandTitle');
-      expect(document.body.textContent).toContain('user-42');
+      expect(document.body.textContent).toContain('Selected member');
+      expect(document.body.textContent).not.toContain('user-42');
     });
 
     const sendBtn = [
@@ -236,7 +240,8 @@ describe('GroupView route switching, uncertain write locking, and rule localizat
     expect(manageButtons()[1]?.disabled).toBe(true);
     manageButtons()[1]?.click();
     await nextTick();
-    expect(document.body.textContent).toContain('user-42');
+    expect(document.body.textContent).toContain('Selected member');
+    expect(document.body.textContent).not.toContain('user-42');
 
     groupId.value = 'g1';
     await vi.waitFor(() => expect(root.textContent).toContain('Algorithms Q&A'));
@@ -261,6 +266,7 @@ describe('GroupView route switching, uncertain write locking, and rule localizat
 
 const makeAction = (id: string, state: string) => ({
   actor: { issuer: 'issuer', subject: 'private-operator' },
+  actor_display_label: 'Group moderator',
   capability: 'groups.manage',
   command: { kind: 'warn', target: 'private-member' },
   created: zero,
@@ -268,6 +274,7 @@ const makeAction = (id: string, state: string) => ({
   id,
   result: '',
   state,
+  target_display_label: state === 'failed' ? 'Failed action target' : 'Pending action target',
 });
 
 function mountGroup(fetcher: typeof fetch) {
@@ -299,7 +306,7 @@ it('targets an exempt member, a pending action, or a failed action with the corr
   const fetcher: typeof fetch = async (input, init) => {
     const path = new URL(String(input), 'http://localhost').pathname;
     if (path.endsWith('/g1')) return Response.json(makeConfig('g1', 'Group ONE', '****4821'));
-    if (path.endsWith('/members')) return Response.json({ items: [{ ...makeMember('m-1'), exempt: writes.length === 0 }], next_cursor: '' });
+    if (path.endsWith('/members')) return Response.json({ items: [{ ...makeMember('m-1', 'Exempt member'), exempt: writes.length === 0 }], next_cursor: '' });
     if (path.endsWith('/actions/unknown-1')) return Response.json(makeAction('unknown-1', 'succeeded'));
     if (path.endsWith('/actions')) {
       return Response.json({ items: [
@@ -330,11 +337,12 @@ it('targets an exempt member, a pending action, or a failed action with the corr
   const unexempt = 'page.groups.commands.unexempt';
   await vi.waitFor(() => expect(groupButton(root, unexempt)).toBeDefined());
   groupButton(root, unexempt)!.click();
-  await vi.waitFor(() => expect(groupButton(document, 'page.groups.send')?.disabled).toBe(true));
-  const reason = document.querySelector<HTMLTextAreaElement>('#group-command-text')!;
-  reason.value = 'Exemption no longer applies';
-  reason.dispatchEvent(new Event('input', { bubbles: true }));
-  await vi.waitFor(() => expect(groupButton(document, 'page.groups.send')?.disabled).toBe(false));
+  await vi.waitFor(() => {
+    expect(groupButton(document, 'page.groups.send')?.disabled).toBe(false);
+    expect(document.querySelector('#group-command-text')).toBeNull();
+    expect(document.body.textContent).toContain('Exempt member');
+    expect(document.body.textContent).not.toContain('m-1');
+  });
   send();
   await closeAndWait();
 
@@ -342,6 +350,9 @@ it('targets an exempt member, a pending action, or a failed action with the corr
   const cancelAction = 'page.groups.commands.cancel_action';
   const retryAction = 'page.groups.commands.retry_action';
   await vi.waitFor(() => expect(groupButton(root, cancelAction)).toBeDefined());
+  expect(root.textContent).toContain('Group moderator');
+  expect(root.textContent).not.toContain('private-operator');
+  expect(root.textContent).not.toContain('private-member');
   const refresh = [...root.querySelectorAll<HTMLButtonElement>('button')].filter((item) => item.textContent?.trim() === 'page.common.refresh');
   expect(refresh).toHaveLength(2);
   refresh[0]!.click();
@@ -349,17 +360,17 @@ it('targets an exempt member, a pending action, or a failed action with the corr
   document.querySelector<HTMLButtonElement>('.ant-modal-close')!.click();
   await nextTick();
   groupButton(root, cancelAction)!.click();
-  await vi.waitFor(() => expect(document.body.textContent).toContain('pending-1'));
+  await vi.waitFor(() => expect(document.querySelector('.ant-modal form')?.textContent).toContain('Pending action target'));
   send();
   await closeAndWait();
 
   groupButton(root, retryAction)!.click();
-  await vi.waitFor(() => expect(document.body.textContent).toContain('failed-1'));
+  await vi.waitFor(() => expect(document.querySelector('.ant-modal form')?.textContent).toContain('Failed action target'));
   send();
   await closeAndWait();
 
   expect(writes.map(({ body }) => body)).toEqual([
-    { kind: 'unexempt', target: 'm-1', text: 'Exemption no longer applies' },
+    { kind: 'unexempt', target: 'm-1' },
     { kind: 'cancel_action', target: 'pending-1' },
     { kind: 'retry_action', target: 'failed-1' },
   ]);
@@ -383,7 +394,7 @@ it('clears the entire group workspace after any collection loses read access', a
     return Response.json({ items: [], next_cursor: '' });
   };
   const root = mountGroup(fetcher);
-  await vi.waitFor(() => expect(root.textContent).toContain('private-member'));
+  await vi.waitFor(() => expect(root.textContent).toContain('page.groups.unnamedAccount'));
   openTab(root, 'actions');
   await vi.waitFor(() => expect(pending).toBeDefined());
   openTab(root, 'reports');

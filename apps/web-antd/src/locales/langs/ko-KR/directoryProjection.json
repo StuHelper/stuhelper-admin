@@ -1,0 +1,39 @@
+{
+  "title": "카탈로그 표시 규칙",
+  "publishedAt": "최근 게시 {time}",
+  "notPublished": "카탈로그가 게시 대기 중입니다.",
+  "refresh": "상태 새로고침",
+  "visibility": "과목 표시 범위",
+  "cutoffYear": "시작 연도",
+  "cutoffSeason": "시작 학기",
+  "excluded_course_names": "제외할 과목 이름",
+  "excluded_category_names": "제외할 과목 분류",
+  "hidden_category_names": "필터에서 숨길 분류",
+  "aliases": "과목 분류 병합",
+  "aliasFrom": "기존 분류",
+  "aliasTo": "대상 분류",
+  "retireSource": "기존 분류의 이전 링크 삭제",
+  "remove": "삭제",
+  "addAlias": "분류 병합 추가",
+  "sports": "스포츠 종목",
+  "groupSports": "스포츠 종목으로 과목 분류",
+  "sportsCategory": "스포츠 분류",
+  "sportsCourses": "스포츠 과목 이름",
+  "sportsProject": "종목 이름",
+  "sportsCodes": "원본 종목 코드",
+  "addProject": "스포츠 종목 추가",
+  "completeRules": "규칙을 입력하고 2023년 가을 학기 이후를 시작 학기로 선택하세요.",
+  "publish": "저장 후 게시",
+  "seasons": {
+    "spring": "봄",
+    "summer": "여름",
+    "autumn": "가을"
+  },
+  "states": {
+    "queued": "재구성을 기다리는 중입니다.",
+    "running": "카탈로그를 재구성하는 중입니다.",
+    "succeeded": "규칙을 게시했습니다.",
+    "failed": "재구성에 실패했습니다. 마지막으로 게시한 규칙이 적용됩니다.",
+    "timed_out": "재구성 시간이 초과되었습니다. 마지막으로 게시한 규칙이 적용됩니다."
+  }
+}

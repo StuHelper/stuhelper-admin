@@ -176,9 +176,7 @@ test('seven published course reviews open with their catalog teacher and a decis
     .locator('.ant-select-dropdown:visible')
     .getByText(messages.actions.hide, { exact: true })
     .click();
-  await drawer
-    .getByLabel(messages.reason, { exact: true })
-    .fill('合成验收下架');
+  await expect(drawer.getByLabel(messages.reason, { exact: true })).toHaveCount(0);
   const result = page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' &&
@@ -197,10 +195,8 @@ test('seven published course reviews open with their catalog teacher and a decis
   const queuedRows = page.locator('tbody tr').filter({hasText:'按学校审核规则送审'});
   await queuedRows.nth(0).getByRole('checkbox').check();
   await queuedRows.nth(1).getByRole('checkbox').check();
-  const batchReason = page.locator('#moderationview-field-6');
   const preview = page.getByRole('button', {name: messages.previewBatch,exact:true});
-  await expect(preview).toBeDisabled();
-  await batchReason.fill('合成批量下架');
+  await expect(preview).toBeEnabled();
   const previewed = page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/batch-preview'));
   await preview.click();
   const previewedResponse = await previewed;
@@ -228,7 +224,7 @@ test('seven published course reviews open with their catalog teacher and a decis
       await drawer.locator('#decisionpanel-field-1').click();
       await page.locator('.ant-select-dropdown:visible').getByText(messages.actions[action],{exact:true}).click();
       if(action==='edit') await drawer.locator('#decisionpanel-field-3').fill(expected.body);
-      await drawer.getByLabel(messages.reason,{exact:true}).fill('合成内容处理 '+action);
+      await expect(drawer.getByLabel(messages.reason,{exact:true})).toHaveCount(0);
       const confirmed=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/decisions') && r.request().method()==='POST');
       await drawer.getByRole('button',{name:messages.applyDecision,exact:true}).click();
       const confirmedResponse = await confirmed;

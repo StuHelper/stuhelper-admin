@@ -293,7 +293,6 @@ export async function teacherHomepageFixture(page, failures = {}) {
         revision: item.revision + 1,
         status: body.action === 'approve' ? 'approved' : 'rejected',
         resolved_at: createdAt,
-        resolution_note: body.note,
       });
       return route.fulfill({ json: item });
     }

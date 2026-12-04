@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AccountJumpDestination } from '#/shared/account-jump';
 
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { useI18n } from '@vben/locales';
@@ -12,16 +12,23 @@ import {
   useAccountJump,
 } from '#/shared/account-jump';
 import { useCapabilities } from '#/shared/capabilities';
+import { useNavigation } from '#/shared/navigation';
 
 const props = withDefaults(
   defineProps<{
     account?: string;
+    directory?: boolean;
     issuer?: string;
+    nickname?: string;
+    shortId?: string;
     subject?: string;
   }>(),
   {
     account: '',
+    directory: false,
     issuer: undefined,
+    nickname: undefined,
+    shortId: undefined,
     subject: undefined,
   },
 );
@@ -29,18 +36,13 @@ const props = withDefaults(
 const { t } = useI18n();
 const router = useRouter();
 const capabilities = useCapabilities();
+const navigation = useNavigation();
 const accountJump = useAccountJump();
-const copied = ref(false);
-let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
 const target = computed(() =>
   props.issuer !== undefined || props.subject !== undefined
     ? fromIssuerSubject(props.issuer ?? '', props.subject ?? '')
     : parseAccountIdentifier(props.account),
-);
-
-const copyText = computed(
-  () => target.value.principalKey || target.value.raw || target.value.subject,
 );
 
 const destinations = computed(() => {
@@ -72,32 +74,18 @@ const destinations = computed(() => {
       label: t('page.accountJump.toRoles'),
       path: '/system/roles',
     },
-    {
-      key: 'sessions',
-      label: t('page.accountJump.toSessions'),
-      path: '/system/sessions',
-    },
   );
-  return list;
+  if (props.directory) list.push({
+    key: 'sessions',
+    label: t('page.accountJump.toSessions'),
+    path: '/system/sessions',
+  });
+  return list.filter(item => navigation.canShow(item.path));
 });
-
-async function copyAccount() {
-  if (!copyText.value) return;
-  try {
-    await navigator.clipboard?.writeText(copyText.value);
-    copied.value = true;
-    clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => {
-      copied.value = false;
-    }, 1500);
-  } catch {
-    copied.value = false;
-  }
-}
 
 async function go(destination: AccountJumpDestination, path: string) {
   if (!target.value.subject && !target.value.principalKey) return;
-  const cancel = accountJump.prepare(destination, target.value);
+  const cancel = accountJump.prepare(destination, { ...target.value, nickname: props.nickname, shortId: props.shortId });
   try {
     const failure = await router.push(path);
     if (failure || router.currentRoute.value.path !== path) cancel();
@@ -107,23 +95,13 @@ async function go(destination: AccountJumpDestination, path: string) {
   }
 }
 
-onBeforeUnmount(() => {
-  clearTimeout(copyTimer);
-});
 </script>
 
 <template>
   <span
-    v-if="copyText"
+    v-if="target.principalKey && destinations.length > 0"
     class="inline-flex max-w-full flex-wrap items-center gap-1"
   >
-    <button
-      type="button"
-      class="border-border bg-muted/40 hover:bg-muted rounded border px-1.5 py-0.5 text-xs whitespace-normal"
-      @click="copyAccount"
-    >
-      {{ t(copied ? 'page.accountJump.copied' : 'page.accountJump.copyAccount') }}
-    </button>
     <button
       v-for="item in destinations"
       :key="item.key"
