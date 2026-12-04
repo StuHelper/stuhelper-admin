@@ -1883,6 +1883,21 @@
       "identity_verified": "Identidad verificada"
     }
   },
+  "phoneAdmission": {
+    "title": "Seguridad del teléfono y límites de SMS",
+    "open": "Gestionar política del teléfono",
+    "recent": "Validez de la autenticación reciente (segundos)",
+    "cooldown": "Intervalo mínimo por número (segundos)",
+    "number": "Mensajes por número (por hora)",
+    "account": "Solicitudes por usuario (por hora)",
+    "site": "Mensajes en todo el sitio (por hora)",
+    "range": "Intervalo permitido {low}–{high}",
+    "save": "Guardar política del teléfono",
+    "saved": "La política del teléfono está activa",
+    "retry": "Reintentar el guardado",
+    "boundary": "Los límites del despliegue han cambiado. Vuelve a cargar los valores actuales.",
+    "settingsHelp": "El guardado conserva los contadores. Las solicitudes que fallan la comprobación del proveedor también cuentan para el límite por usuario."
+  },
   "sessionLifetime": {
     "title": "Límites de sesión y conservación de auditoría",
     "configure": "Gestionar límites y conservación",
