@@ -17,13 +17,7 @@ const parse = {
   conflict: schemaOf<Conflict>(contract.components.schemas, 'ConflictInspection'),
   settings: schemaOf<NumberSettings>(contract.components.schemas, 'NumberSettings'),
 };
-const releaseReason = contract.paths['/api/v1/qq-binding/admin/accounts/{owner}/release']
-  .post.requestBody.content['application/json'].schema.properties.reason;
-const reasonPattern = new RegExp(releaseReason.pattern, 'u');
 const conflictPattern = new RegExp(contract.components.schemas.ConflictInspection.properties.conflict_ref.pattern);
-export const releaseReasonLimit = releaseReason.maxLength;
-export const validReleaseReason = (reason: string) =>
-  [...reason].length <= releaseReasonLimit && reasonPattern.test(reason);
 export const validConflictReference = (reference: string) => conflictPattern.test(reference);
 
 export class QqBindingAdmin {
@@ -37,7 +31,7 @@ export class QqBindingAdmin {
     return this.http.json(`/api/v1/qq-binding/admin/conflicts/${segment(reference)}`, parse.conflict, { signal });
   }
 
-  release(owner: string, body: { kind: Part; reason: string; revision: number }, key: string) {
+  release(owner: string, body: { kind: Part; revision: number }, key: string) {
     return this.http.json(`/api/v1/qq-binding/admin/accounts/${segment(owner)}/release`, parse.status, { method: 'POST', body, key });
   }
 

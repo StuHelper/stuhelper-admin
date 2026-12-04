@@ -7,6 +7,8 @@ import { useI18n } from '@vben/locales';
 
 import { Alert, Button, Card, Form, FormItem, Input, List, ListItem, Modal, Radio, RadioGroup, Tag } from 'ant-design-vue';
 
+import { userFromJump, type UserMatch } from '#/features/information-query/api';
+import UserSearch from '#/features/information-query/UserSearch.vue';
 import { useAccountJump } from '#/shared/account-jump';
 import { errorCode } from '#/shared/api/errors';
 import { isDeniedError, useAsync, useLatestRequest, useMutation } from '#/shared/composables/async';
@@ -16,7 +18,7 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
-import { parts, releaseReasonLimit, useQqBindingAdmin, validConflictReference, validReleaseReason } from './api';
+import { parts, useQqBindingAdmin, validConflictReference } from './api';
 
 const { t } = useI18n();
 const errorText = useErrorText();
@@ -24,8 +26,8 @@ const api = useQqBindingAdmin();
 const accountJump = useAccountJump();
 const session = useSession();
 
-const owner = ref('');
-const prefilled = ref(false);
+const selectedUser = ref<UserMatch>();
+const conflictRole = ref<'holder' | 'requester'>();
 const shown = ref('');
 const releasedPart = ref<Part>();
 const status = shallowRef<Status>();
@@ -42,10 +44,7 @@ const lookupConflict = () => {
 onMounted(() => {
   const jumped = accountJump.consume('qqBinding');
   void loadSettings();
-  if (jumped) {
-    owner.value = jumped.principalKey;
-    prefilled.value = true;
-  }
+  if (jumped) selectUser(userFromJump(jumped));
 });
 
 const settings = shallowRef<NumberSettings>();
@@ -85,16 +84,30 @@ function canRelease(current: Status, part: Part) {
   return current[part].bound || (part === 'connect' && current.connect_login === 'reauthorize');
 }
 
-async function lookup() {
-  const key = owner.value.trim();
+function selectUser(user: undefined | UserMatch) {
+  selectedUser.value = user;
+  conflictRole.value = undefined;
+  if (user) void lookup(user.account);
+  else clearInspection();
+}
+
+function inspectConflictParty(role: 'holder' | 'requester') {
+  const details = conflictInfo.value;
+  if (!details) return;
+  selectedUser.value = undefined;
+  conflictRole.value = role;
+  void lookup(role === 'holder' ? details.holder_owner : details.requester_owner);
+}
+
+async function lookup(key: string) {
   if (!key || locked.value) return;
   const { signal, isCurrent } = accountRead.start();
   shown.value = '';
   loading.value = true;
   lookupError.value = '';
-  prefilled.value = false;
   status.value = undefined;
   releasedPart.value = undefined;
+  releasing.value = undefined;
   try {
     const current = await api.inspect(key, signal);
     if (!isCurrent()) return;
@@ -103,14 +116,17 @@ async function lookup() {
   } catch (error) {
     if (!isCurrent()) return;
     lookupError.value = errorCode(error);
-    if (isDeniedError(error)) conflict.clear();
+    if (isDeniedError(error)) {
+      selectedUser.value = undefined;
+      conflictRole.value = undefined;
+      conflict.clear();
+    }
   } finally {
     if (isCurrent()) loading.value = false;
   }
 }
 
 const releasing = ref<Part>();
-const reason = ref('');
 const comparing = ref(false);
 const release = useMutation({
   onDenied: () => {
@@ -119,7 +135,6 @@ const release = useMutation({
   },
 });
 const locked = computed(() => release.busy.value || release.uncertain.value);
-const validReason = computed(() => validReleaseReason(reason.value));
 const loginMessage = computed(() => {
   switch (status.value?.connect_login) {
     case 'linked':
@@ -145,10 +160,11 @@ function clearInspection() {
   loading.value = false;
   status.value = undefined;
   shown.value = '';
+  selectedUser.value = undefined;
+  conflictRole.value = undefined;
   releasedPart.value = undefined;
   releasing.value = undefined;
   comparing.value = false;
-  reason.value = '';
 }
 watch(session.state, (state, prev) => {
   if (prev === 'member' && state === 'guest') {
@@ -158,12 +174,11 @@ watch(session.state, (state, prev) => {
 });
 useLeaveGuard(() => {
   if (writeSettings.uncertain.value || release.uncertain.value) return t('page.common.leaveUncertain');
-  if (writeSettings.busy.value || release.busy.value || (releasing.value && reason.value)) return t('page.common.leaveUnsaved');
+  if (writeSettings.busy.value || release.busy.value || (settings.value && selectedMode.value !== settings.value.number_mode)) return t('page.common.leaveUnsaved');
   return '';
 });
 function startRelease(part: Part) {
   releasing.value = part;
-  reason.value = '';
   comparing.value = false;
   release.dismiss();
 }
@@ -171,8 +186,8 @@ async function confirmRelease() {
   const part = releasing.value;
   const current = status.value;
   const target = shown.value;
-  if (!part || !current || !canRelease(current, part) || !validReason.value || !target) return;
-  const body = { kind: part, revision: current[part].revision, reason: reason.value };
+  if (!part || !current || !canRelease(current, part) || !target) return;
+  const body = { kind: part, revision: current[part].revision };
   const result = await release.run(`release:${target}:${part}:${body.revision}`, body, (value, key) => api.release(target, value, key));
   if (result && shown.value === target) released(part, result);
 }
@@ -239,16 +254,11 @@ function cancelRelease() {
         </Form>
       </Card>
       <Card :bordered="false">
-        <Alert v-if="prefilled" class="mb-4" type="info" show-icon closable :message="t('page.accountJump.prefilledHint')" @close="prefilled = false" />
-        <Form layout="vertical" class="max-w-2xl" @submit.prevent="lookup">
-          <FormItem :label="t('page.qqBinding.owner')" :extra="t('page.qqBinding.ownerHint')" html-for="qq-binding-owner">
-            <Input id="qq-binding-owner" v-model:value="owner" :maxlength="2048" allow-clear autocomplete="off" />
-          </FormItem>
-          <Button type="primary" html-type="submit" :loading="loading" :disabled="locked || !owner.trim()">{{ t('page.qqBinding.lookup') }}</Button>
-        </Form>
+        <UserSearch class="max-w-2xl" selector input-id="qq-binding-owner" :model-value="selectedUser" :disabled="locked" @update:model-value="selectUser" />
       </Card>
+      <Card v-if="loading" :bordered="false" loading />
       <Alert v-if="lookupError" type="error" show-icon role="alert" :message="errorText(lookupError)" />
-      <Card v-if="status" :bordered="false" :title="t('page.qqBinding.result')">
+      <Card v-if="status" :bordered="false" :title="t(conflictRole ? `qqBindingAudit.${conflictRole}` : 'page.qqBinding.result')">
         <Alert class="mb-4" :type="status.complete ? 'success' : 'warning'" show-icon :message="t(status.complete ? 'page.qqBinding.complete' : 'page.qqBinding.incomplete')" />
         <p v-if="status.qq_number" class="mb-4">{{ t('page.qqBinding.number', { number: status.qq_number }) }}</p>
         <p v-if="loginMessage" class="mb-4">{{ loginMessage }}</p>
@@ -283,11 +293,12 @@ function cancelRelease() {
         <Alert v-if="conflict.error.value" class="mt-4" type="error" show-icon role="alert" :message="errorText(conflict.error.value)" />
         <dl v-if="conflictInfo" class="mt-4 grid gap-2">
           <div><dt class="font-medium">{{ t('qqBindingAudit.reference') }}</dt><dd><bdi>{{ conflictInfo.conflict_ref }}</bdi></dd></div>
-          <div><dt class="font-medium">{{ t('qqBindingAudit.requester') }}</dt><dd class="break-all"><bdi>{{ conflictInfo.requester_owner }}</bdi></dd></div>
-          <div><dt class="font-medium">{{ t('qqBindingAudit.holder') }}</dt><dd class="break-all"><bdi>{{ conflictInfo.holder_owner }}</bdi></dd></div>
           <div><dt class="font-medium">{{ t('qqBindingAudit.binding') }}</dt><dd>{{ t(`page.qqBinding.parts.${conflictInfo.kind}`) }}</dd></div>
-          <div><dt class="font-medium">{{ t('qqBindingAudit.revision') }}</dt><dd>{{ conflictInfo.holder_revision }}</dd></div>
         </dl>
+        <div v-if="conflictInfo" class="mt-3 flex flex-wrap gap-2">
+          <Button :disabled="locked" @click="inspectConflictParty('requester')">{{ t('qqBindingAudit.requester') }}</Button>
+          <Button :disabled="locked" @click="inspectConflictParty('holder')">{{ t('qqBindingAudit.holder') }}</Button>
+        </div>
         <Alert v-if="conflictInfo && !conflictInfo.holder_bound" class="mt-4" type="info" show-icon :message="t('qqBindingAudit.holderChanged')" />
       </Card>
     </div>
@@ -296,16 +307,9 @@ function cancelRelease() {
       <Alert v-if="comparing" class="mb-3" type="info" show-icon :message="t('page.common.compareNotice')" :description="savedPartSummary" />
       <p class="text-muted-foreground mb-4 text-sm">{{ t(releasing === 'connect' ? 'qqBindingAudit.connectReleaseHint' : 'page.qqBinding.releaseHint') }}</p>
       <Form layout="vertical" @submit.prevent="confirmRelease">
-        <FormItem
-          :label="t('page.qqBinding.reason')" required html-for="qq-binding-reason"
-          :validate-status="reason && !validReason ? 'error' : undefined"
-          :extra="t('qqBindingAudit.reasonHint', { limit: releaseReasonLimit })"
-        >
-          <Input id="qq-binding-reason" v-model:value="reason" :disabled="locked" />
-        </FormItem>
         <MutationAlert :busy="release.busy.value" :error="release.error.value" :uncertain="release.uncertain.value" @retry="retry" />
         <div class="mt-4 flex flex-wrap gap-2">
-          <Button v-if="status && releasing && canRelease(status, releasing)" danger type="primary" html-type="submit" :loading="release.busy.value" :disabled="!validReason || release.uncertain.value">{{ t('page.qqBinding.confirmRelease') }}</Button>
+          <Button v-if="status && releasing && canRelease(status, releasing)" danger type="primary" html-type="submit" :loading="release.busy.value" :disabled="release.uncertain.value">{{ t('page.qqBinding.confirmRelease') }}</Button>
           <Button :disabled="locked" @click="cancelRelease">{{ t('page.common.cancel') }}</Button>
           <Button v-if="release.error.value === 'qq_binding_revision_conflict'" :disabled="locked" @click="reloadCompare">{{ t('page.common.reloadCompare') }}</Button>
         </div>

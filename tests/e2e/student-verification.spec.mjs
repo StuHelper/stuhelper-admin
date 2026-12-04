@@ -89,6 +89,22 @@ const pixel = Buffer.from(
   'base64',
 );
 
+async function mockVerificationUserLookup(page, schoolID) {
+  await page.route('**/api/v1/information-query/users/search', (route) => {
+    expect(route.request().postDataJSON()).toEqual({ query: 'Synthetic Student', mode: 'selector' });
+    return route.fulfill({ json: {
+      has_more: false,
+      items: [{ account: 'opaque-test-owner', nickname: 'Synthetic Student', short_id: 'student-1', school: schoolID }],
+    } });
+  });
+}
+
+async function selectVerificationUser(page, all) {
+  await page.locator('#verificationview-field-3').fill('Synthetic Student');
+  await page.getByRole('button', { name: all.userSearch.submit, exact: true }).click();
+  await page.getByRole('button', { name: all.userSearch.select, exact: true }).click();
+}
+
 test('student verification reviews manual materials and clears private materials immediately on permission revocation', async ({
   page,
 }, info) => {
@@ -158,10 +174,11 @@ test('student verification reviews manual materials and clears private materials
   ).toHaveCount(0);
 });
 
-test('student credential lookup loads profile scopes on demand and revokes with a note', async ({
+test('student credential lookup loads profile scopes on demand and revokes by current revision', async ({
   page,
 }, info) => {
   await schoolSession(page);
+  await mockVerificationUserLookup(page, school.id);
   const all = catalogue(info);
   const v = all.verification;
   const writes = [];
@@ -179,6 +196,10 @@ test('student credential lookup loads profile scopes on demand and revokes with 
       }
       if (p === '/api/v1/admin/verification/schools/school/applications') {
         return route.fulfill({ json: [] });
+      }
+      if (p === '/api/v1/admin/verification/credentials') {
+        expect(new URL(req.url()).searchParams.get('owner')).toBe('opaque-test-owner');
+        return route.fulfill({ json: [credential] });
       }
       if (p === '/api/v1/admin/verification/credentials/cred-1') {
         return route.fulfill({ json: credential });
@@ -202,10 +223,7 @@ test('student credential lookup loads profile scopes on demand and revokes with 
   if ((await credTab.getAttribute('aria-selected')) !== 'true') {
     await credTab.click();
   }
-  await page.locator('#verificationview-field-3').fill('cred-1');
-  await page
-    .getByRole('button', { name: all.common.search, exact: true })
-    .click();
+  await selectVerificationUser(page, all);
   await expect(page.getByText('2026****99', { exact: true })).toBeVisible();
 
   await page
@@ -213,14 +231,14 @@ test('student credential lookup loads profile scopes on demand and revokes with 
     .click();
   await expect(page.getByText('School of CS')).toBeVisible();
 
-  await page.locator('#verificationview-field-4').fill('Withdrawn from school');
+  await expect(page.locator('#verificationview-field-4')).toHaveCount(0);
   await page.getByRole('button', { name: v.revoke, exact: true }).click();
   await expect(page.getByText(all.common.saved, { exact: true })).toBeVisible();
   expect(writes).toEqual([
     {
       path: '/api/v1/admin/verification/credentials/cred-1/revoke',
       key: expect.any(String),
-      body: { approve: true, note: 'Withdrawn from school', revision: 2 },
+      body: { revision: 2 },
     },
   ]);
 });
@@ -230,11 +248,13 @@ test('school data authorization displays the retained term for a credential', as
   const all = catalogue(info);
   const v = all.verification;
   const schoolID = '4111010006';
+  await mockVerificationUserLookup(page, schoolID);
   const locale = info.project.metadata.locale;
   const replies = {
     '/api/v1/admin/verification/access': { allowed: true },
     '/api/v1/verification/schools': [{ ...school, id: schoolID }],
     [`/api/v1/admin/verification/schools/${schoolID}/applications`]: [],
+    '/api/v1/admin/verification/credentials': [{ ...credential, school_id: schoolID }],
     '/api/v1/admin/verification/credentials/cred-1': { ...credential, school_id: schoolID },
     '/api/v1/admin/verification/credentials/cred-1/school-data': {
       authorized_through: { id: 'autumn-26', season: 'autumn', year: 2026 },
@@ -255,8 +275,7 @@ test('school data authorization displays the retained term for a credential', as
     await credTab.click();
   }
   await expect(credTab).toHaveAttribute('aria-selected', 'true');
-  await page.locator('#verificationview-field-3').fill('cred-1');
-  await page.getByRole('button', { name: all.common.search, exact: true }).click();
+  await selectVerificationUser(page, all);
   await expect(page.getByText(v.schoolData.states.historical, { exact: true })).toBeVisible();
   const term = fill(v.schoolData.term, {
     season: v.schoolData.seasons.autumn,
