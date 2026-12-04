@@ -2101,7 +2101,15 @@
     }
   },
   "closureAudit": {
-    "title": "Account closure audit"
+    "title": "Account closure audit",
+    "requestFilter": "Closure request",
+    "actions": {
+      "request": "Request submitted",
+      "cancel": "Request canceled",
+      "approve": "Request approved",
+      "retry": "Processing retried",
+      "other": "Other action"
+    }
   },
   "accountJump": {
     "copyAccount": "Copy account identifier",

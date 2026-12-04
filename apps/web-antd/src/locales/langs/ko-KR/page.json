@@ -2101,7 +2101,15 @@
     }
   },
   "closureAudit": {
-    "title": "계정 탈퇴 감사"
+    "title": "계정 탈퇴 감사",
+    "requestFilter": "계정 탈퇴 신청",
+    "actions": {
+      "request": "신청 접수",
+      "cancel": "신청 취소",
+      "approve": "신청 승인",
+      "retry": "처리 다시 시도",
+      "other": "기타 작업"
+    }
   },
   "accountJump": {
     "copyAccount": "계정 식별자 복사",

@@ -2101,7 +2101,15 @@
     }
   },
   "closureAudit": {
-    "title": "Auditoría del cierre de cuentas"
+    "title": "Auditoría del cierre de cuentas",
+    "requestFilter": "Solicitud de cierre",
+    "actions": {
+      "request": "Solicitud presentada",
+      "cancel": "Solicitud cancelada",
+      "approve": "Solicitud aprobada",
+      "retry": "Reintento de tramitación",
+      "other": "Otra acción"
+    }
   },
   "accountJump": {
     "copyAccount": "Copiar identificador de cuenta",

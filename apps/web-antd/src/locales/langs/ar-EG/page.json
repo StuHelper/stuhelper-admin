@@ -2101,7 +2101,15 @@
     }
   },
   "closureAudit": {
-    "title": "تدقيق إغلاق الحسابات"
+    "title": "تدقيق إغلاق الحسابات",
+    "requestFilter": "طلب إغلاق الحساب",
+    "actions": {
+      "request": "تقديم الطلب",
+      "cancel": "إلغاء الطلب",
+      "approve": "اعتماد الطلب",
+      "retry": "إعادة المحاولة",
+      "other": "إجراء آخر"
+    }
   },
   "accountJump": {
     "copyAccount": "نسخ معرّف الحساب",
