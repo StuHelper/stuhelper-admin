@@ -1,0 +1,39 @@
+{
+  "title": "カタログの表示ルール",
+  "publishedAt": "最終公開日時 {time}",
+  "notPublished": "カタログは公開待ちです。",
+  "refresh": "状態を更新",
+  "visibility": "科目の表示範囲",
+  "cutoffYear": "開始年度",
+  "cutoffSeason": "開始学期",
+  "excluded_course_names": "除外する科目名",
+  "excluded_category_names": "除外する科目カテゴリ",
+  "hidden_category_names": "絞り込みで非表示にするカテゴリ",
+  "aliases": "科目カテゴリの統合",
+  "aliasFrom": "統合元カテゴリ",
+  "aliasTo": "統合先カテゴリ",
+  "retireSource": "統合元への古いリンクを削除",
+  "remove": "削除",
+  "addAlias": "カテゴリ統合を追加",
+  "sports": "スポーツ種目",
+  "groupSports": "科目をスポーツ種目別に分類",
+  "sportsCategory": "スポーツカテゴリ",
+  "sportsCourses": "スポーツ科目名",
+  "sportsProject": "種目名",
+  "sportsCodes": "元の種目コード",
+  "addProject": "スポーツ種目を追加",
+  "completeRules": "ルールを入力し、開始学期を2023年秋学期以降にしてください。",
+  "publish": "保存して公開",
+  "seasons": {
+    "spring": "春",
+    "summer": "夏",
+    "autumn": "秋"
+  },
+  "states": {
+    "queued": "再構築を待機中です。",
+    "running": "カタログを再構築しています。",
+    "succeeded": "ルールを公開しました。",
+    "failed": "再構築に失敗しました。最後に公開したルールが適用されます。",
+    "timed_out": "再構築がタイムアウトしました。最後に公開したルールが適用されます。"
+  }
+}

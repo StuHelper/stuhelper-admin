@@ -1,0 +1,39 @@
+{
+  "title": "Reglas de visualización del catálogo",
+  "publishedAt": "Última publicación: {time}",
+  "notPublished": "La publicación del catálogo está pendiente.",
+  "refresh": "Actualizar estado",
+  "visibility": "Visibilidad de los cursos",
+  "cutoffYear": "Año inicial",
+  "cutoffSeason": "Periodo inicial",
+  "excluded_course_names": "Nombres de cursos excluidos",
+  "excluded_category_names": "Categorías de cursos excluidas",
+  "hidden_category_names": "Categorías ocultas en los filtros",
+  "aliases": "Fusiones de categorías de cursos",
+  "aliasFrom": "Categoría original",
+  "aliasTo": "Categoría de destino",
+  "retireSource": "Eliminar enlaces antiguos de la categoría original",
+  "remove": "Eliminar",
+  "addAlias": "Añadir fusión de categorías",
+  "sports": "Proyectos deportivos",
+  "groupSports": "Agrupar cursos por proyecto deportivo",
+  "sportsCategory": "Categoría deportiva",
+  "sportsCourses": "Nombres de cursos deportivos",
+  "sportsProject": "Nombre del proyecto",
+  "sportsCodes": "Códigos de origen del proyecto",
+  "addProject": "Añadir proyecto deportivo",
+  "completeRules": "Completa las reglas y elige otoño de 2023 o un periodo posterior.",
+  "publish": "Guardar y publicar",
+  "seasons": {
+    "spring": "Primavera",
+    "summer": "Verano",
+    "autumn": "Otoño"
+  },
+  "states": {
+    "queued": "En espera de reconstrucción.",
+    "running": "Reconstruyendo el catálogo.",
+    "succeeded": "Reglas publicadas.",
+    "failed": "La reconstrucción falló. Se conservan las últimas reglas publicadas.",
+    "timed_out": "Se agotó el tiempo de reconstrucción. Se conservan las últimas reglas publicadas."
+  }
+}
