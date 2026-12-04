@@ -5,7 +5,7 @@ import { computed, onMounted, ref } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Button, Card, Checkbox, Drawer, Form, FormItem, Input, InputNumber, Select, Space, Switch, Table, Tag } from 'ant-design-vue';
+import { Button, Card, Checkbox, Drawer, Form, FormItem, InputNumber, Select, Space, Switch, Table, Tag } from 'ant-design-vue';
 
 import { snapshot } from '#/shared/api/mutation';
 import { useAsync, useMutation } from '#/shared/composables/async';
@@ -41,7 +41,7 @@ function edit(category?: Category) {
   if (dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
   save.dismiss();
   existing.value = !!category;
-  id.value = category?.id ?? '';
+  id.value = category?.id ?? crypto.randomUUID();
   form.value = category ? { revision: category.revision, names: { ...category.names }, enabled: category.enabled, order: category.order, fields: snapshot(category.fields), group_by: category.group_by } : blank();
   baseline.value = JSON.stringify([id.value, form.value]);
   success.value = '';
@@ -49,7 +49,7 @@ function edit(category?: Category) {
 }
 
 const validForm = computed(() => {
-  if (!id.value.trim() || !form.value.names['zh-CN']?.trim()) return false;
+  if (!id.value || !form.value.names['zh-CN']?.trim()) return false;
   const seenKeys = new Set<string>();
   for (const field of form.value.fields) {
     const key = field.key.trim();
@@ -57,9 +57,7 @@ const validForm = computed(() => {
     seenKeys.add(key);
     if (
       field.kind === 'integer' &&
-      typeof field.min === 'number' &&
-      typeof field.max === 'number' &&
-      field.min > field.max
+      (typeof field.min !== 'number' || typeof field.max !== 'number' || field.min > field.max)
     ) {
       return false;
     }
@@ -85,7 +83,7 @@ function close() {
 useLeaveGuard(() => (dirty.value || save.busy.value || save.uncertain.value ? t(save.uncertain.value ? 'page.common.leaveUncertain' : 'page.common.leaveUnsaved') : ''));onMounted(categories.reload);
 
 function addField() {
-  form.value.fields.push({ key: '', names: {}, kind: 'text', required: false, filterable: false, groupable: false, max_length: 200 });
+  form.value.fields.push({ key: 'field_' + crypto.randomUUID().replaceAll('-', ''), names: {}, kind: 'text', required: false, filterable: false, groupable: false, max_length: 200 });
 }
 // Changing the kind keeps only the limits that apply to it.
 function changeKind(field: Field) {
@@ -94,7 +92,17 @@ function changeKind(field: Field) {
   delete field.options;
   delete field.max_length;
   if (field.kind === 'text') field.max_length = 200;
-  if (field.kind === 'choice') field.options = [{ id: '', names: {} }];
+  if (field.kind === 'integer') {
+    field.min = -1_000_000_000;
+    field.max = 1_000_000_000;
+  }
+  if (field.kind === 'choice') {
+    field.options = [];
+    addOption(field);
+  }
+}
+function addOption(field: Field) {
+  field.options?.push({ id: crypto.randomUUID(), names: {} });
 }
 function removeField(index: number) {
   if (form.value.fields[index]?.key === form.value.group_by) form.value.group_by = '';
@@ -127,7 +135,6 @@ function saved(result: Category) {
 
 const columns = computed(() => [
   { key: 'name', title: t('page.resources.categoryName') },
-  { dataIndex: 'id', key: 'id', title: t('page.resources.identifier') },
   { dataIndex: 'order', key: 'order', title: t('page.resources.order') },
   { key: 'fields', title: t('page.resources.fields') },
   { key: 'enabled', title: t('page.common.status') },
@@ -146,8 +153,7 @@ const columns = computed(() => [
         <Table :columns="columns" :data-source="categories.data.value" :pagination="false" row-key="id" size="middle" :scroll="{ x: 640 }">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'name'">{{ localName(record.names, locale) }}</template>
-            <template v-else-if="column.key === 'id'"><span class="font-mono">{{ record.id }}</span></template>
-            <template v-else-if="column.key === 'fields'">{{ record.fields.map((field: Field) => localName(field.names, locale) || field.key).join(', ') }}</template>
+            <template v-else-if="column.key === 'fields'">{{ record.fields.map((field: Field) => localName(field.names, locale) || t('page.common.notProvided')).join(', ') }}</template>
             <template v-else-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : 'default'">{{ t(record.enabled ? 'page.resources.enabled' : 'page.resources.disabled') }}</Tag></template>
             <template v-else-if="column.key === 'action'"><Button type="link" size="small" @click="edit(record as Category)">{{ t('page.common.edit') }}</Button></template>
           </template>
@@ -158,12 +164,9 @@ const columns = computed(() => [
     <Drawer :open="editing" :width="760" :title="t(existing ? 'page.resources.editCategory' : 'page.resources.newCategory')" :mask-closable="false" @close="close">
       <Form layout="vertical" @submit.prevent="submit">
         <fieldset class="flex flex-col gap-2" :disabled="save.busy.value || save.uncertain.value">
-          <div class="grid gap-4 md:grid-cols-3">
-            <FormItem :label="t('page.resources.identifier')" :extra="t('page.resources.identifierHint')" required html-for="categoriesview-field-1">
-              <Input id="categoriesview-field-1" v-model:value="id" :maxlength="128" :readonly="existing" />
-            </FormItem>
+          <div class="grid gap-4 md:grid-cols-2">
             <FormItem :label="t('page.resources.order')" html-for="categoriesview-field-2">
-              <InputNumber id="categoriesview-field-2" v-model:value="form.order" :min="-100000" :max="100000" :precision="0" class="w-full" />
+              <InputNumber id="categoriesview-field-2" v-model:value="form.order" :min="0" :max="10000" :precision="0" class="w-full" />
             </FormItem>
             <FormItem :label="t('page.resources.enabled')" html-for="categoriesview-field-3">
               <Switch id="categoriesview-field-3" v-model:checked="form.enabled" />
@@ -173,9 +176,6 @@ const columns = computed(() => [
           <h3 class="mt-4 font-semibold">{{ t('page.resources.fields') }}</h3>
           <Card v-for="(field, index) in form.fields" :key="index" size="small" class="mb-3">
             <div class="grid gap-4 md:grid-cols-2">
-              <FormItem :label="t('page.resources.fieldKey')" required>
-                <Input v-model:value="field.key" :maxlength="64" />
-              </FormItem>
               <FormItem :label="t('page.resources.fieldKind')">
                 <Select v-model:value="field.kind" :options="(['text', 'integer', 'choice'] as const).map((value) => ({ value, label: t(`page.resources.fieldKinds.${value}`) }))" @change="changeKind(field)" />
               </FormItem>
@@ -187,8 +187,8 @@ const columns = computed(() => [
               <Checkbox v-model:checked="field.groupable">{{ t('page.resources.groupable') }}</Checkbox>
             </Space>
             <div v-if="field.kind === 'integer'" class="grid gap-4 md:grid-cols-2">
-              <FormItem :label="t('page.resources.min')"><InputNumber v-model:value="field.min" :precision="0" class="w-full" /></FormItem>
-              <FormItem :label="t('page.resources.max')"><InputNumber v-model:value="field.max" :precision="0" class="w-full" /></FormItem>
+              <FormItem :label="t('page.resources.min')"><InputNumber v-model:value="field.min" :min="-1000000000" :max="1000000000" :precision="0" class="w-full" /></FormItem>
+              <FormItem :label="t('page.resources.max')"><InputNumber v-model:value="field.max" :min="-1000000000" :max="1000000000" :precision="0" class="w-full" /></FormItem>
             </div>
             <FormItem v-if="field.kind === 'text'" :label="t('page.resources.maxLength')">
               <InputNumber v-model:value="field.max_length" :min="1" :max="1000" :precision="0" />
@@ -196,19 +196,16 @@ const columns = computed(() => [
             <div v-if="field.kind === 'choice'" class="flex flex-col gap-2">
               <h4 class="font-semibold">{{ t('page.resources.options') }}</h4>
               <Card v-for="(option, optionIndex) in field.options" :key="optionIndex" size="small">
-                <FormItem :label="t('page.resources.optionId')" required>
-                  <Input v-model:value="option.id" :maxlength="128" />
-                </FormItem>
                 <NamesInput v-model="option.names" />
                 <Button class="mt-2" size="small" danger @click="field.options?.splice(optionIndex, 1)">{{ t('page.resources.removeOption') }}</Button>
               </Card>
-              <Button size="small" :disabled="(field.options?.length ?? 0) >= 100" @click="field.options?.push({ id: '', names: {} })">{{ t('page.resources.addOption') }}</Button>
+              <Button size="small" :disabled="(field.options?.length ?? 0) >= 100" @click="addOption(field)">{{ t('page.resources.addOption') }}</Button>
             </div>
             <Button class="mt-3" danger @click="removeField(index)">{{ t('page.resources.removeField') }}</Button>
           </Card>
           <Button :disabled="form.fields.length >= 20" @click="addField">{{ t('page.resources.addField') }}</Button>
           <FormItem class="mt-4" :label="t('page.resources.groupBy')" html-for="categoriesview-field-4">
-            <Select id="categoriesview-field-4" v-model:value="form.group_by" :options="[{ value: '', label: t('page.resources.noGrouping') }, ...form.fields.filter((field) => field.groupable && field.key).map((field) => ({ value: field.key, label: localName(field.names, locale) || field.key }))]" />
+            <Select id="categoriesview-field-4" v-model:value="form.group_by" :options="[{ value: '', label: t('page.resources.noGrouping') }, ...form.fields.filter((field) => field.groupable && field.key).map((field) => ({ value: field.key, label: localName(field.names, locale) || t('page.common.notProvided') }))]" />
           </FormItem>
         </fieldset>
         <MutationAlert :busy="save.busy.value" :error="save.error.value" :uncertain="save.uncertain.value" :success="success" @retry="retry" />

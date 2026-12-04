@@ -2671,6 +2671,7 @@
     }
   },
   "candidates": {
+    "courseMissing": "Course information is temporarily unavailable",
     "unavailable": "Option unavailable",
     "modules": {
       "campus-adapters": "Campus integrations",

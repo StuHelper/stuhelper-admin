@@ -2671,6 +2671,7 @@
     }
   },
   "candidates": {
+    "courseMissing": "강좌 정보를 현재 확인할 수 없습니다",
     "unavailable": "선택 항목을 사용할 수 없음",
     "modules": {
       "campus-adapters": "대학 서비스 연동",

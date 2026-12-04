@@ -2671,6 +2671,7 @@
     }
   },
   "candidates": {
+    "courseMissing": "Informations du cours temporairement indisponibles",
     "unavailable": "Option indisponible",
     "modules": {
       "campus-adapters": "Intégrations universitaires",

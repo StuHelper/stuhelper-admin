@@ -37,6 +37,7 @@ import CampusPending from './CampusPending.vue';
 const { t } = useI18n();
 const api = useAcademicAdmin();
 const school = useCampusId();
+const knownTimezones = Intl.supportedValuesOf('timeZone');
 const terms = shallowRef<CatalogObject[]>([]);
 const termsLoaded = ref(false);
 const term = ref<string>();
@@ -49,6 +50,8 @@ const form = reactive({
   timezone: 'Asia/Shanghai',
   periods: [] as { end: string; start: string }[],
 });
+const timezones = computed(() => [...new Set(['Asia/Shanghai', form.timezone, 'UTC', ...knownTimezones])]
+  .map((value) => ({ value, label: value.replaceAll('_', ' ') })));
 const save = useMutation();
 const success = ref('');
 const locked = computed(() => save.busy.value || save.uncertain.value);
@@ -316,16 +319,16 @@ const columns = computed(() => [
           </FormItem>
           <FormItem
             :label="t('page.timetable.timezone')"
-            :extra="t('page.timetable.timezoneHint')"
             required
             html-for="timetable-timezone"
           >
-            <Input
+            <Select
               id="timetable-timezone"
               v-model:value="form.timezone"
-              :maxlength="64"
+              :options="timezones"
               :disabled="locked"
-              autocomplete="off"
+              option-filter-prop="label"
+              show-search
             />
           </FormItem>
         </div>

@@ -2671,6 +2671,7 @@
     }
   },
   "candidates": {
+    "courseMissing": "科目情報を現在取得できません",
     "unavailable": "項目を利用できません",
     "modules": {
       "campus-adapters": "大学連携",

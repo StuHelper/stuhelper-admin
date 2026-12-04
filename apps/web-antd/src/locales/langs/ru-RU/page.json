@@ -2671,6 +2671,7 @@
     }
   },
   "candidates": {
+    "courseMissing": "Информация о курсе временно недоступна",
     "unavailable": "Вариант недоступен",
     "modules": {
       "campus-adapters": "Интеграции с вузами",

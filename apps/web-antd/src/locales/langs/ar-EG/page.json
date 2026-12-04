@@ -2671,6 +2671,7 @@
     }
   },
   "candidates": {
+    "courseMissing": "معلومات المقرر غير متاحة حاليًا",
     "unavailable": "الخيار غير متاح",
     "modules": {
       "campus-adapters": "موصلات خدمات الجامعات",

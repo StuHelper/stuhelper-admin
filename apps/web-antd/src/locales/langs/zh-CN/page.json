@@ -2671,6 +2671,7 @@
     }
   },
   "candidates": {
+    "courseMissing": "课程信息暂缺",
     "unavailable": "选项暂不可用",
     "modules": {
       "campus-adapters": "校园服务接入",

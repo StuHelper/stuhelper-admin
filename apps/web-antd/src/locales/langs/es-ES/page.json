@@ -2671,6 +2671,7 @@
     }
   },
   "candidates": {
+    "courseMissing": "La información del curso no está disponible temporalmente",
     "unavailable": "Opción no disponible",
     "modules": {
       "campus-adapters": "Integraciones universitarias",
