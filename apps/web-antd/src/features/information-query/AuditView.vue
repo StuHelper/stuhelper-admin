@@ -78,7 +78,7 @@ const resultText = (value: string) => label(`page.audit.results.${value}`, value
           </FormItem>
         </div>
         <Alert v-if="invalidWindow" class="mb-3" type="warning" show-icon :message="t('page.common.invalidWallTime', { zone })" />
-        <Button type="primary" html-type="submit" :loading="audit.status.value === 'loading' && !audit.appending.value" :disabled="!ready">{{ t('page.common.search') }}</Button>
+        <Button type="primary" html-type="submit" :loading="audit.status.value === 'loading' && !audit.appending.value" :disabled="!ready">{{ t('page.audit.applyFilters') }}</Button>
       </Form>
     </Card>
     <Card v-if="audit.status.value !== 'idle'" :bordered="false">

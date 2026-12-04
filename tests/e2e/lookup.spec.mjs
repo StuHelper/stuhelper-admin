@@ -112,13 +112,13 @@ test('a refused lookup shows the permission error and keeps nothing on screen', 
 const audit = ({ id = 'audit-fixture', actor = other, count = 3 } = {}) => ({ id, actor, request_id: 'req-1', scope: any, channel: 'admin', target_group: '', action: 'query', result: 'success', count, targets: [self], fields: ['identity'], basis: [], created_at: '2026-11-08T01:00:00Z' });
 
 test('the query log searches by selected user and lists results without a purpose or scope', async ({ page }, info) => {
-  const { audit: a, common, lookup: l, userSearch } = catalogue(info);
+  const { audit: a, lookup: l, userSearch } = catalogue(info);
   const state = await server(page, { audits: [audit()] });
   await open(page, info, l.auditTab);
   await page.getByRole('searchbox', { name: a.actor, exact: true }).fill('Other User');
   await page.getByRole('searchbox', { name: a.actor, exact: true }).press('Enter');
   await page.getByRole('button', { name: userSearch.select, exact: true }).click();
-  await page.getByRole('button', { name: common.search, exact: true }).click();
+  await page.getByRole('button', { name: a.applyFilters, exact: true }).click();
   await expect(page.getByText(l.auditCount.replace('{count}', new Intl.NumberFormat(info.project.metadata.locale).format(3)), { exact: true })).toBeVisible();
   await expect(page.getByText(other, { exact: true })).toHaveCount(0);
   expect(state.audits[0]).toEqual({ actor: other, after: '', limit: 50 });
@@ -199,7 +199,7 @@ test('business lookup defaults to authorized installed domains', async ({ page }
 });
 
 test('an old audit continuation cannot change a newly applied filter', async ({ page }, info) => {
-  const { lookup: l, common } = catalogue(info);
+  const { audit: a, lookup: l, common } = catalogue(info);
   let releaseOld;
   let signalRead;
   const oldPageHeld = new Promise(resolve => { releaseOld = resolve; });
@@ -217,7 +217,7 @@ test('an old audit continuation cannot change a newly applied filter', async ({ 
   const count = n => l.auditCount.replace('{count}', new Intl.NumberFormat(info.project.metadata.locale).format(n));
   await open(page, info, l.auditTab);
   await select(page, 'lookup-audit-action', l.auditActions.query);
-  const search = page.getByRole('button', { name: common.search, exact: true });
+  const search = page.getByRole('button', { name: a.applyFilters, exact: true });
   await search.click();
   await expect(page.getByText(count(2), { exact: true })).toBeVisible();
   const more = page.getByRole('button', { name: common.loadMore, exact: true });

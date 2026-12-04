@@ -1492,6 +1492,7 @@
     }
   },
   "audit": {
+    "applyFilters": "Filter records",
     "title": "Operation log",
     "intro": "Administration records from every module you may read, merged by time. When a module cannot be queried, the page lists the missing records.",
     "time": "Time",

@@ -1,19 +1,17 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue';
-import { routerKey } from 'vue-router';
 
 import { Page } from '@vben/common-ui';
 import { useI18n } from '@vben/locales';
 
+import { menuTitleKey } from '#/navigation';
+
 // Vben's page frame with a large title as the page's level-one heading. The
 // header sits directly on the page background, as large titles do on Apple platforms.
 const props = defineProps<{ description?: string; title: string }>();
-const router = inject(routerKey, null);
+const menuTitle = inject(menuTitleKey, undefined);
 const { t } = useI18n();
-const heading = computed(() => {
-  const menuTitle = router?.currentRoute.value.meta.menuTitle;
-  return typeof menuTitle === 'string' ? t(menuTitle) : props.title;
-});
+const heading = computed(() => menuTitle?.value ? t(menuTitle.value) : props.title);
 </script>
 
 <template>

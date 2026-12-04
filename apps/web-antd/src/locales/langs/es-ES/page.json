@@ -1492,6 +1492,7 @@
     }
   },
   "audit": {
+    "applyFilters": "Filtrar registros",
     "title": "Registro de operaciones",
     "intro": "Operaciones de administración de todos los módulos que puedes consultar, combinadas por fecha. Si un módulo no responde, la página indica los registros que faltan.",
     "time": "Fecha",

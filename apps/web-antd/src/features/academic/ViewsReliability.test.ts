@@ -408,7 +408,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
     });
     vi.useRealTimers();
 
-    // A-20: CategoriesView disables save when a field has empty key or min > max
+    // A-20: CategoriesView requires display names for the new category and its fields
     view.value = 'categories';
     await vi.waitFor(() => {
       expect(root.textContent).toContain('page.resources.newCategory');
@@ -418,13 +418,9 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
     ].find((b) => b.textContent?.includes('page.resources.newCategory'));
     newCatBtn?.click();
     await vi.waitFor(() => {
-      expect(document.querySelector('#categoriesview-field-1')).not.toBeNull();
+      expect(document.querySelector('.ant-drawer input[lang="zh-CN"]')).not.toBeNull();
     });
-    const idInput = document.querySelector(
-      '#categoriesview-field-1',
-    ) as HTMLInputElement;
-    idInput.value = 'cat-test';
-    idInput.dispatchEvent(new Event('input'));
+    expect(document.querySelector('#categoriesview-field-1')).toBeNull();
     const zhInput = document.querySelector(
       '.ant-drawer input[lang="zh-CN"]',
     ) as HTMLInputElement;
@@ -441,7 +437,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
     ].find((b) => b.textContent?.includes('page.resources.addField'));
     addFieldBtn?.click();
     await nextTick();
-    // Newly added field has empty key -> Save must be disabled!
+    // A new field still needs a display label.
     expect(saveCatBtn()?.disabled).toBe(true);
   }, 20_000);
 });

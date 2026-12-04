@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { components } from '#/api/contribution.gen';
 import type { QuotaUnit } from './quota';
+
+import type { components } from '#/api/contribution.gen';
 
 import { computed, onMounted, ref, shallowRef } from 'vue';
 
@@ -17,7 +18,6 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import contract from '../../../../../contracts/contribution.openapi.json';
-
 import { defaultQuotaUnit, formatQuotaPlaceholder, parseQuotaBytes } from './quota';
 
 type Policy = components['schemas']['AdminPolicy'];
@@ -28,11 +28,11 @@ type Quota = { amount: string; unit: QuotaUnit };
 type Duration = { amount?: number; unit: TermUnit };
 type Draft = {
   adapters: string[];
-  minBytes: Quota;
-  maxBytes: Quota;
-  minTerm: Duration;
-  maxTerm: Duration;
   exitTarget: Duration;
+  maxBytes: Quota;
+  maxTerm: Duration;
+  minBytes: Quota;
+  minTerm: Duration;
   ownerLimit?: number;
 };
 
@@ -41,7 +41,7 @@ const parsePolicy = schemaOf<Policy>(contract.components.schemas, 'AdminPolicy')
 const parseRevision = schemaOf<Revision>(contract.components.schemas, 'PolicyRevision');
 const byteFields = ['minBytes', 'maxBytes'] as const;
 const termFields = ['minTerm', 'maxTerm', 'exitTarget'] as const;
-const factors: Record<TermUnit, number> = { days: 86_400, hours: 3_600, minutes: 60, seconds: 1 };
+const factors: Record<TermUnit, number> = { days: 86_400, hours: 3600, minutes: 60, seconds: 1 };
 const units: TermUnit[] = ['days', 'hours', 'minutes', 'seconds'];
 const quotaOptions = ['B', 'GB', 'TB'].map(value => ({ value, label: value }));
 const maxBytes = 2 ** 46;
@@ -59,8 +59,8 @@ const locked = computed(() => write.busy.value || write.uncertain.value || load.
 const termOptions = computed(() => units.map(unit => ({ label: t(`contributionPolicy.${unit}`), value: unit })));
 const adapters = computed(() => baseline.value?.registered_adapters.map((value, index) => ({
   value,
-  label: value === 'bhpan' ? 'BHpan' : value === 'cos' ? t('contributionPolicy.cloudStorage') :
-    t('contributionPolicy.adapterNumber', { position: format.value.number(index + 1) }),
+  label: value === 'bhpan' ? 'BHpan' : (value === 'cos' ? t('contributionPolicy.cloudStorage') :
+    t('contributionPolicy.adapterNumber', { position: format.value.number(index + 1) })),
 })) ?? []);
 
 function quota(bytes: number): Quota {
@@ -90,7 +90,7 @@ function clear() {
   saved.value = false;
   revoked.value = true;
 }
-const payload = computed<Update | undefined>(() => {
+const payload = computed<undefined | Update>(() => {
   const details = draft.value;
   const initial = baseline.value;
   if (!details || !initial) return undefined;
@@ -113,7 +113,7 @@ const payload = computed<Update | undefined>(() => {
 const edited = computed(() => !!draft.value && (!payload.value ||
   JSON.stringify(payload.value.settings) !== JSON.stringify(baseline.value?.current.settings)));
 useLeaveGuard(() => write.uncertain.value ? t('page.common.leaveUncertain') :
-  edited.value || write.busy.value ? t('page.common.leaveUnsaved') : '');
+  (edited.value || write.busy.value ? t('page.common.leaveUnsaved') : ''));
 
 async function refresh() {
   if (locked.value) return;
@@ -148,38 +148,54 @@ onMounted(refresh);
     <LoadState v-if="!draft || load.status.value === 'error'" :status="load.status.value" :error="load.error.value" @retry="refresh" />
     <Form v-if="draft" layout="vertical" @submit.prevent="save">
       <p class="mb-3 text-sm text-muted-foreground">{{ t('contributionPolicy.help') }}</p>
-      <MutationAlert class="mb-3" :busy="write.busy.value" :uncertain="write.uncertain.value"
-        :error="write.error.value" :success="saved ? t('page.common.saved') : undefined" @retry="retry" />
+      <MutationAlert
+class="mb-3" :busy="write.busy.value" :uncertain="write.uncertain.value"
+        :error="write.error.value" :success="saved ? t('page.common.saved') : undefined" @retry="retry"
+/>
       <Alert v-if="write.error.value === 'conflict'" class="mb-3" show-icon type="info" :message="t('contributionPolicy.conflict')" />
       <FormItem :label="t('contributionPolicy.adapters')" html-for="contribution-policy-adapters">
-        <Select id="contribution-policy-adapters" v-model:value="draft.adapters" mode="multiple" show-search
-          option-filter-prop="label" :options="adapters" :disabled="locked" />
+        <Select
+id="contribution-policy-adapters" v-model:value="draft.adapters" mode="multiple" show-search
+          option-filter-prop="label" :options="adapters" :disabled="locked"
+/>
       </FormItem>
       <div class="grid gap-x-4 md:grid-cols-2">
         <FormItem v-for="field in byteFields" :key="field" :label="t(`contributionPolicy.${field}`)" :html-for="`contribution-policy-${field}`">
           <div class="amount-field">
             <Input :id="`contribution-policy-${field}`" v-model:value="draft[field].amount" inputmode="decimal" :disabled="locked" />
-            <Select v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.sizeUnit')"
-              :options="quotaOptions" :disabled="locked" />
+            <Select
+v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.sizeUnit')"
+              :options="quotaOptions" :disabled="locked"
+/>
           </div>
         </FormItem>
         <FormItem v-for="field in termFields" :key="field" :label="t(`contributionPolicy.${field}`)" :html-for="`contribution-policy-${field}`">
           <div class="amount-field">
-            <InputNumber :id="`contribution-policy-${field}`" v-model:value="draft[field].amount"
-              :min="1" :precision="0" :disabled="locked" />
-            <Select v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.timeUnit')"
-              :options="termOptions" :disabled="locked" />
+            <InputNumber
+:id="`contribution-policy-${field}`" v-model:value="draft[field].amount"
+              :min="1" :precision="0" :disabled="locked"
+/>
+            <Select
+v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.timeUnit')"
+              :options="termOptions" :disabled="locked"
+/>
           </div>
         </FormItem>
         <FormItem :label="t('contributionPolicy.ownerLimit')" html-for="contribution-policy-owner-limit">
-          <InputNumber id="contribution-policy-owner-limit" v-model:value="draft.ownerLimit" class="w-full"
-            :min="1" :max="baseline?.max_per_owner_ceiling" :precision="0" :disabled="locked" />
+          <InputNumber
+id="contribution-policy-owner-limit" v-model:value="draft.ownerLimit" class="w-full"
+            :min="1" :max="baseline?.max_per_owner_ceiling" :precision="0" :disabled="locked"
+/>
         </FormItem>
       </div>
       <Alert v-if="!payload" class="mb-3" show-icon type="warning" :message="t('contributionPolicy.invalid')" />
       <Space wrap>
-        <Button type="primary" html-type="submit" :loading="write.busy.value"
-          :disabled="!edited || !payload || locked || write.error.value === 'conflict'">{{ t('page.common.save') }}</Button>
+        <Button
+type="primary" html-type="submit" :loading="write.busy.value"
+          :disabled="!edited || !payload || locked || write.error.value === 'conflict'"
+>
+{{ t('page.common.save') }}
+</Button>
         <Button :disabled="locked" @click="refresh">{{ t('contributionPolicy.reload') }}</Button>
       </Space>
     </Form>

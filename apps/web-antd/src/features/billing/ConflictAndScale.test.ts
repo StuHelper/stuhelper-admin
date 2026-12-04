@@ -265,21 +265,20 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
       if (path.startsWith('/api/v1/open-platform/admin/apps')) {
         const makeApp = (id: string, name: string, state: string) => ({
           active_grants: 0,
-          owner: 'synthetic-owner',
-          updated_at: '2026-11-18T00:00:00Z',
           approved_scopes: [],
           client_type: 'confidential',
           created_at: '2026-11-18T00:00:00Z',
           credential_revision: 0,
           id,
           name,
-          note: '',
+          owner: 'synthetic-owner',
           policy: { daily_quota: 0, grant_seconds: 0, token_seconds: 0 },
           purpose: 'Purpose',
           redirect_uris: ['https://example.invalid/cb'],
           requested_scopes: ['profile'],
           revision: 1,
           state,
+          updated_at: '2026-11-18T00:00:00Z',
         });
         const pending = { ...makeApp('a2', 'Pending Two', 'pending'),
           revision: appReviews.length > 0 ? 3 : 1,

@@ -1,3 +1,7 @@
+import type { ComputedRef, InjectionKey } from 'vue';
+
+export const menuTitleKey: InjectionKey<ComputedRef<string | undefined>> = Symbol('menu-title');
+
 /** The route stays stable when its sidebar label or grouping changes. */
 export const pageTitles: Record<string, string> = {
   '/': 'page.menu.overview',

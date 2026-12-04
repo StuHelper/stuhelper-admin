@@ -1,4 +1,4 @@
-import { createApp, watch, watchEffect } from 'vue';
+import { computed, createApp, watch, watchEffect } from 'vue';
 
 import { registerAccessDirective } from '@vben/access';
 import { registerLoadingDirective } from '@vben/common-ui/es/loading';
@@ -24,6 +24,7 @@ import {
   teacherHomepageAccessKey,
 } from './features/teacher-homepage/access';
 import { availableMenus, menus } from './menus';
+import { menuTitleKey } from './navigation';
 import { router } from './router';
 import { accountJumpKey, createAccountJumpStore } from './shared/account-jump';
 import { mediaFetch } from './shared/api/media';
@@ -74,6 +75,10 @@ async function bootstrap(namespace: string, fetcher: typeof fetch = sessionFetch
     .provide(imageFetchKey, fetcher === sessionFetch && import.meta.env.VITE_DEMO !== '1' ? mediaFetch : fetcher)
     .provide(sessionKey, session)
     .provide(navigationKey, navigation)
+    .provide(menuTitleKey, computed(() => {
+      const label = router.currentRoute.value.meta.menuTitle;
+      return typeof label === 'string' ? label : undefined;
+    }))
     .provide(teacherHomepageAccessKey, teacherHomepageAccess)
     .provide(accountJumpKey, accountJump)
     .provide(catalogJumpKey, catalogJump);

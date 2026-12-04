@@ -1492,6 +1492,7 @@
     }
   },
   "audit": {
+    "applyFilters": "Filtrer les journaux",
     "title": "Journal des opérations",
     "intro": "Opérations d’administration de tous les modules que vous pouvez consulter, fusionnées par date. Si un module ne répond pas, la page indique les enregistrements manquants.",
     "time": "Date",

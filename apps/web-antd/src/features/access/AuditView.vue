@@ -120,7 +120,7 @@ const columns = computed(() => [
             <FormItem :label="t('page.audit.until')" :extra="t('page.common.timeZoneInput', { zone })" html-for="audit-until"><DatePicker id="audit-until" v-model:value="filter.until" show-time :value-format="wallTimeFormat" class="w-full" /></FormItem>
           </div>
           <Alert v-if="invalidWindow" class="mb-3" type="warning" show-icon :message="t('page.common.invalidWallTime', { zone })" />
-          <Button type="primary" html-type="submit" :disabled="invalidWindow" :loading="records.status.value === 'loading' && !records.appending.value">{{ t('page.common.search') }}</Button>
+          <Button type="primary" html-type="submit" :disabled="invalidWindow" :loading="records.status.value === 'loading' && !records.appending.value">{{ t('page.audit.applyFilters') }}</Button>
         </Form>
       </Card>
       <Alert v-if="latestPage?.partial" type="warning" show-icon role="alert" :message="t('page.audit.partial', { modules: format.list(latestPage.missing_modules.map((value) => sourceLabel(value))) })" />
