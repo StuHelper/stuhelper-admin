@@ -1330,7 +1330,7 @@
       "refundPoints": "Points à rembourser",
       "refundIvory": "Ivory à rembourser",
       "membership": "Attribuer un abonnement",
-      "membershipHint": "Attribuer un abonnement à ce compte sans paiement. Le motif est enregistré dans la commande et le journal d'audit.",
+      "membershipHint": "Attribuer un abonnement à ce compte sans paiement.",
       "plan": "Formule d'abonnement",
       "membershipReasonHint": "Indiquez le motif, par exemple une récompense ou une compensation.",
       "membershipSubmit": "Attribuer l'abonnement",

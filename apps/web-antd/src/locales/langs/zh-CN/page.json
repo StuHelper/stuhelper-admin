@@ -1330,7 +1330,7 @@
       "refundPoints": "退回积分",
       "refundIvory": "退回 Ivory 金额",
       "membership": "授予会员",
-      "membershipHint": "直接为该账号授予会员，不收取费用。原因会记录在订单和审计中。",
+      "membershipHint": "为该账号免费授予会员。",
       "plan": "会员套餐",
       "membershipReasonHint": "请说明授予原因，例如活动奖励或补偿。",
       "membershipSubmit": "授予会员",

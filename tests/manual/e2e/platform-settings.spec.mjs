@@ -2,7 +2,6 @@ import fs from 'node:fs/promises';
 
 import { expect, test } from 'playwright/test';
 
-import { fixture } from './fixture.mjs';
 import { adminPage, signIn } from './session.mjs';
 
 const labels = JSON.parse(await fs.readFile('apps/web-antd/src/locales/langs/zh-CN/page.json', 'utf8'));
@@ -69,24 +68,27 @@ test('membership plan creation, price edit and stop survive a page reload', asyn
   const drawer = page.locator('.ant-drawer-content:visible');
   const save = drawer.getByRole('button', {name:labels.common.save, exact:true});
   await expect(save).toBeDisabled();
-  const id = 'manual-membership';
-  await drawer.locator('#plan-id').fill(id);
+  await expect(drawer.locator('#plan-id')).toHaveCount(0);
   await drawer.locator('#plan-name').fill('隔离会员套餐');
   await drawer.locator('#plan-days').fill('45');
   await expect(save).toBeDisabled();
   await drawer.locator('#plan-points').fill('75');
-  const endpoint = '/api/v1/billing/admin/membership-plans/' + id;
-  const observe = method => page.waitForResponse(r => r.request().method()===method && new URL(r.url()).pathname===endpoint);
-  const creating = observe('PUT');
+  const collection = '/api/v1/billing/admin/membership-plans';
+  const creating = page.waitForResponse(r => r.request().method()==='PUT' && new URL(r.url()).pathname.startsWith(collection + '/'));
   await save.click();
   const first = await creating;
   expect(first.ok()).toBe(true);
   const created = await first.json();
-  expect(created).toMatchObject({id, enabled:true,valid_seconds:45*86_400,points:75});
+  const id = created.id;
+  expect(id).toMatch(/^membership-[0-9a-f-]{36}$/u);
+  expect(created).toMatchObject({enabled:true,valid_seconds:45*86_400,points:75});
+  const endpoint = collection + '/' + id;
+  expect(new URL(first.url()).pathname).toBe(endpoint);
+  const observe = method => page.waitForResponse(r => r.request().method()===method && new URL(r.url()).pathname===endpoint);
   await page.reload();
-  const row = page.getByRole('row').filter({hasText:id});
+  const row = page.getByRole('row').filter({hasText:'隔离会员套餐'});
   await row.getByRole('button',{name:labels.common.edit,exact:true}).click();
-  await expect(drawer.locator('#plan-id')).toBeDisabled();
+  await expect(drawer.locator('#plan-id')).toHaveCount(0);
   await drawer.locator('#plan-points').fill('80');
   const editing = observe('PUT');
   await save.click();
@@ -99,8 +101,11 @@ test('membership plan creation, price edit and stop survive a page reload', asyn
   await page.locator('.ant-popconfirm:visible .ant-btn-primary').click();
   const stopped = await stopping;
   expect(stopped.ok()).toBe(true);
-  expect(await fixture('configured-data')).toMatchObject({membership:{id,enabled:false,points:80}});
+  const plans = page.waitForResponse(r => r.request().method()==='GET' && new URL(r.url()).pathname===collection);
   await page.reload();
+  const listResponse = await plans;
+  const list = await listResponse.json();
+  expect(list.items).toContainEqual(expect.objectContaining({id, enabled:false, points:80}));
   await expect(row).toContainText('隔离会员套餐');
   await expect(row.getByRole('button',{name:m.stop,exact:true})).toHaveCount(0);
 });

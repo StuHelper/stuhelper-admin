@@ -1330,7 +1330,7 @@
       "refundPoints": "Puntos a reembolsar",
       "refundIvory": "Ivory a reembolsar",
       "membership": "Otorgar membresía",
-      "membershipHint": "Otorga una membresía a esta cuenta sin pago. El motivo queda registrado en el pedido y en la auditoría.",
+      "membershipHint": "Otorga una membresía a esta cuenta sin pago.",
       "plan": "Plan de membresía",
       "membershipReasonHint": "Indica el motivo, por ejemplo una recompensa o una compensación.",
       "membershipSubmit": "Otorgar membresía",

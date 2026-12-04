@@ -7,16 +7,17 @@ import { expect, test } from '../session-fixture.mjs';
 const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
 const cny = (info, minor) => new Intl.NumberFormat(info.project.metadata.locale, { style: 'currency', currency: 'CNY', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(minor / 100);
 const base = 'http://127.0.0.1:18786';
+const points = (all, info, count) => all.billing.pointsAmount.replace('{amount}', new Intl.NumberFormat(info.project.metadata.locale).format(count));
 const target = { issuer: 'https://id.example.invalid', subject: 'user-1' };
 const order = (values) => ({ points: 0, reference: 'topup-1', channel: 'demo-pay', reason: 'Charged by mistake.', created_at: '2026-11-01T00:00:00Z', allocations: [], original_points: 0, original_amount_minor: 0, receipt_reference: '', failure_code: '', ...values });
 const reward = (event_id, occurred_at) => ({ event_id, rule_id: 'review-published', version: 2, points: 5, state: 'granted', occurred_at, lot_id: 'lot', revoked: false });
 const rule = { id: 'review-published', version: 2, effective_at: '2026-10-01T00:00:00Z', enabled: true, points: 5, valid_seconds: 0, period_seconds: 86_400, limit: 3, object_scoped: true };
 
 // Billing server following the billing contract. Writes are recorded with their idempotency keys.
-async function server(page) {
+async function server(page, { loseFirstOfferSave = false } = {}) {
   await schoolSession(page);
   await stubBillingUserSearch(page, target);
-  const state = { refunds: [order({ id: 'r1', kind: 'refund', state: 'submitted', amount_minor: 3000, target }), order({ id: 'r2', kind: 'refund', state: 'awaiting_manual', amount_minor: 1000, receipt_reference: 'rcpt-9', target }), order({ id: 'r3', kind: 'refund', state: 'needs_review', amount_minor: 500, target })], rewards: [reward('review-corrected', '2026-11-01T00:00:00Z'), reward('abuse', '2026-11-02T00:00:00Z')], offers: [{ id: 'points-120', enabled: true, amount_minor: 1000, points: 120, valid_seconds: 30 * 86_400, version: 3 }], writes: [], reads: [] };
+  const state = { refunds: [order({ id: 'r1', kind: 'refund', state: 'submitted', amount_minor: 3000, target }), order({ id: 'r2', kind: 'refund', state: 'awaiting_manual', amount_minor: 1000, receipt_reference: 'rcpt-9', target }), order({ id: 'r3', kind: 'refund', state: 'needs_review', amount_minor: 500, target })], rewards: [reward('review-corrected', '2026-11-01T00:00:00Z'), reward('abuse', '2026-11-02T00:00:00Z')], rules: [rule], offers: [{ id: 'points-120', enabled: true, amount_minor: 1000, points: 120, valid_seconds: 30 * 86_400, version: 3 }], writes: [], reads: [] };
   await page.route('**/api/v1/billing/admin/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -26,7 +27,7 @@ async function server(page) {
       if (path === '/refunds') return route.fulfill({ json: { items: state.refunds.filter((item) => item.state === url.searchParams.get('state')), next: '' } });
       if (path === '/channels') return route.fulfill({ json: { items: [{ id: 'demo-pay', enabled: false, amounts_minor: [1000, 3000], original_refunds: true }], next: '' } });
       if (path === '/offers') return route.fulfill({ json: { items: state.offers, next: '' } });
-      if (path === '/rules') return route.fulfill({ json: { items: [rule], next: '' } });
+      if (path === '/rules') return route.fulfill({ json: { items: state.rules, next: '' } });
       if (path === '/accounts') return route.fulfill({ json: { target, rewards: { items: state.rewards, next: '' }, wallet: { points: 40, permanent_points: 40, expiring_points: 0, expiring_soon_points: 0, ivory_minor: 2500, frozen_ivory_minor: 0, debt_points: 0, frozen: false }, orders: { items: [order({ id: 'p1', kind: 'purchase', state: 'succeeded', amount_minor: 1000, points: 120, reference: 'points-120' })], next: '' }, ledger: { items: [{ id: 'e1', asset: 'points', kind: 'reward', amount: 5, reference: 'ev', created_at: '2026-11-02T00:00:00Z' }], next: '' } } });
       return route.fulfill({ status: 404, json: { code: 'billing_not_found' } });
     }
@@ -36,10 +37,21 @@ async function server(page) {
     if (path === '/refunds/r1/review') return route.fulfill({ json: order({ id: 'r1', kind: 'refund', state: 'processing', amount_minor: 3000 }) });
     if (path === '/orders/r3/payment-review') return route.fulfill({ json: order({ id: 'r3', kind: 'refund', state: 'review_query_pending', amount_minor: 500 }) });
     if (path === '/refunds/r2/manual-result') return route.fulfill({ json: order({ id: 'r2', kind: 'refund', state: body.succeeded ? 'succeeded' : 'failed', amount_minor: 1000 }) });
-    if (path === '/offers/points-120') {
-      if (body.version !== state.offers[0].version) return route.fulfill({ status: 409, json: { code: 'billing_closure_conflict' } });
-      state.offers = [{ ...body, version: body.version + 1 }];
-      return route.fulfill({ json: state.offers[0] });
+    const config = /^\/(offers|rules)\/([^/]+)$/u.exec(path);
+    if (config) {
+      const list = config[1] === 'offers' ? state.offers : state.rules;
+      const current = list.find(item => item.id === config[2]);
+      if (body.version !== (current?.version ?? 0)) {
+        if (loseFirstOfferSave && current && state.writes.length === 2 && state.writes[0].key === state.writes[1].key) {
+          return route.fulfill({ json: current });
+        }
+        return route.fulfill({ status: 409, json: { code: 'billing_closure_conflict' } });
+      }
+      const saved = { ...body, version: body.version + 1 };
+      if (current) list.splice(list.indexOf(current), 1, saved);
+      else list.push(saved);
+      if (loseFirstOfferSave && config[1] === 'offers' && state.writes.length === 1) return route.abort('failed');
+      return route.fulfill({ json: saved });
     }
     if (path === '/revocations') {
       const item = state.rewards.find(reward => reward.event_id === body.event_id);
@@ -128,13 +140,60 @@ test('an offer is saved with the version that was read and disabled channels are
   const all = catalogue(info); const c = all.billing.config; const state = await server(page);
   await page.goto(`${base}/billing/config?lang=${info.project.metadata.locale}`);
   await expect(page.getByText(c.disabled, { exact: true })).toBeVisible();
-  await page.getByRole('row').filter({ hasText: 'points-120' }).getByRole('button', { name: all.common.edit, exact: true }).click();
+  await page.getByRole('row').filter({ hasText: points(all, info, 120) }).getByRole('button', { name: all.common.edit, exact: true }).click();
   const drawer = page.locator('.ant-drawer-content');
-  await expect(drawer.locator('#billing-config-id')).toBeDisabled();
+  await expect(drawer.locator('#billing-config-id')).toHaveCount(0);
   await drawer.getByLabel(c.price).fill('12.5');
   await drawer.getByRole('button', { name: all.common.save, exact: true }).click();
   await expect(drawer.getByText(all.common.saved, { exact: true })).toBeVisible();
   expect(state.writes).toEqual([{ path: '/offers/points-120', key: expect.any(String), body: { id: 'points-120', enabled: true, amount_minor: 1250, points: 120, valid_seconds: 30 * 86_400, version: 3 } }]);
+});
+
+test('new point offers and reward rules get hidden stable IDs', async ({ page }, info) => {
+  const all = catalogue(info); const c = all.billing.config;
+  const state = await server(page, { loseFirstOfferSave: true });
+  await page.goto(`${base}/billing/config?lang=${info.project.metadata.locale}`);
+  const drawer = page.locator('.ant-drawer-content:visible');
+  const save = () => drawer.getByRole('button', { name: all.common.save, exact: true }).click();
+  await page.getByRole('button', { name: c.newOffer, exact: true }).click();
+  await expect(drawer.locator('#billing-config-id')).toHaveCount(0);
+  await drawer.locator('#billing-config-price').fill('12.50');
+  await drawer.locator('#billing-config-points').fill('321');
+  await save();
+  await drawer.getByRole('button', { name: all.common.retryOriginal, exact: true }).click();
+  await expect(drawer.getByText(all.common.saved, { exact: true })).toBeVisible();
+  const original = state.writes[0];
+  const offerId = original.body.id;
+  expect(offerId).toMatch(/^offer-[0-9a-f-]{36}$/u);
+  expect(original).toMatchObject({ path: '/offers/' + offerId, body: { amount_minor: 1250, points: 321, version: 0 } });
+  expect(state.writes[1]).toEqual(original);
+  await drawer.locator('.ant-drawer-close').click();
+  await page.reload();
+  const offerRow = page.getByRole('row').filter({ hasText: points(all, info, 321) });
+  await expect(offerRow).not.toContainText(offerId);
+  await offerRow.getByRole('button', { name: all.common.edit, exact: true }).click();
+  await drawer.locator('#billing-config-points').fill('322');
+  await save();
+  await expect(drawer.getByText(all.common.saved, { exact: true })).toBeVisible();
+  expect(state.writes[2]).toMatchObject({ path: '/offers/' + offerId, body: { id: offerId, points: 322, version: 1 } });
+
+  await drawer.locator('.ant-drawer-close').click();
+  await page.getByRole('button', { name: c.newRule, exact: true }).click();
+  await expect(drawer.locator('#billing-config-id')).toHaveCount(0);
+  await drawer.locator('#billing-config-points').fill('432');
+  await save();
+  await expect(drawer.getByText(all.common.saved, { exact: true })).toBeVisible();
+  const ruleId = state.writes[3].body.id;
+  expect(ruleId).toMatch(/^rule-[0-9a-f-]{36}$/u);
+  expect(state.writes[3]).toMatchObject({ path: '/rules/' + ruleId, body: { points: 432, version: 0 } });
+  await drawer.locator('.ant-drawer-close').click();
+  const ruleRow = page.getByRole('row').filter({ hasText: points(all, info, 432) });
+  await expect(ruleRow).not.toContainText(ruleId);
+  await ruleRow.getByRole('button', { name: all.common.edit, exact: true }).click();
+  await drawer.locator('#billing-config-points').fill('433');
+  await save();
+  await expect(drawer.getByText(all.common.saved, { exact: true })).toBeVisible();
+  expect(state.writes[4]).toMatchObject({ path: '/rules/' + ruleId, body: { id: ruleId, points: 433, version: 1 } });
 });
 
 test('an account lookup shows the wallet and a reward is granted once per event', async ({ page }, info) => {
@@ -146,7 +205,10 @@ test('an account lookup shows the wallet and a reward is granted once per event'
   await expect(page.getByRole('button', { name: a.refundPurchase, exact: true })).toBeVisible();
   await page.getByRole('tab', { name: a.grant, exact: true }).click();
   await page.locator('.ant-form-item').filter({ hasText: a.rule }).locator('.ant-select-selector').click();
-  await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option').first().click();
+  const rewardChoice = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option').first();
+  await expect(rewardChoice).toContainText(points(all, info, 5));
+  await expect(rewardChoice).not.toContainText(rule.id);
+  await rewardChoice.click();
   const grant = page.getByRole('button', { name: a.grantSubmit, exact: true });
   // The rule counts per item, so the item is required.
   await expect(grant).toBeDisabled();

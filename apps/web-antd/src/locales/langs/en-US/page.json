@@ -1330,7 +1330,7 @@
       "refundPoints": "Points to refund",
       "refundIvory": "Ivory to refund",
       "membership": "Grant membership",
-      "membershipHint": "Grant a membership to this account without payment. The reason is recorded in the order and the audit log.",
+      "membershipHint": "Grant a membership to this account without payment.",
       "plan": "Membership plan",
       "membershipReasonHint": "State why, for example an event reward or compensation.",
       "membershipSubmit": "Grant membership",

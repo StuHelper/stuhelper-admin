@@ -51,6 +51,10 @@ export const refundStates = ['submitted', 'awaiting_manual', 'needs_review', 're
 export const purchaseRefundCategories: PurchaseRefundInput['category'][] = ['duplicate_charge', 'under_delivery'];
 export const pageSize = 50;
 
+export function newBillingConfigId(kind: 'membership' | 'offer' | 'rule') {
+  return `${kind}-${crypto.randomUUID()}`;
+}
+
 // Billing limits these fields in UTF-8 bytes and rejects control characters.
 export function validBillingText(value: string, limit: number) {
   const text = value.trim();
