@@ -2430,8 +2430,177 @@
     "code": "エラーコード",
     "queued": "イベントの再試行を予約しました。"
   },
+  "accessGuard": {
+    "title": "アクセス制御",
+    "tideHeading": "時期別の上限",
+    "rulesHeading": "アクセスルール",
+    "tideMode": "適用時期",
+    "multiplier": "しきい値の倍率",
+    "conflict": "別の管理者がポリシーを更新しました。最新の設定を読み込んでから変更し直してください。",
+    "reload": "最新のポリシーを読み込む",
+    "tide": {
+      "normal": "通常期",
+      "enrollment": "履修登録期",
+      "exams": "期末試験期"
+    },
+    "mode": {
+      "off": "無効",
+      "shadow": "監視（記録のみ）",
+      "enforce": "適用"
+    },
+    "rule": {
+      "quota": "カテゴリ別閲覧上限",
+      "script": "スクリプトによるアクセス",
+      "coverage": "閲覧の網羅率",
+      "network": "共有ネットワークのシグナル",
+      "download_bytes": "1 日あたりのダウンロード容量",
+      "download_repeats": "同一ファイルの再ダウンロード",
+      "download_connections": "ダウンロードの同時接続数"
+    },
+    "rules": {
+      "empty": "このカテゴリに適用されるルールはありません。",
+      "state": "「{rule}」の動作モード",
+      "windows": "しきい値",
+      "source": "しきい値の設定方法",
+      "automatic": "自動",
+      "manual": "手動",
+      "value": "手動のしきい値",
+      "valueBytes": "手動のしきい値（バイト）",
+      "reason": "手動で設定する理由",
+      "lower": "自動しきい値の下限",
+      "upper": "自動しきい値の上限",
+      "effective": "時期別倍率を掛ける前の有効なしきい値",
+      "noValue": "初回の計算まで、設定された下限が適用されます。",
+      "method": "計算方法",
+      "sampleRange": "サンプル期間",
+      "sampleCount": "サンプル数",
+      "percentile": "パーセンタイル値",
+      "calculated": "最終計算時刻",
+      "activeMode": "現在のルールの動作モード：{mode}",
+      "activeSource": "現在のしきい値の設定方法：{source}",
+      "windowInstant": "同時接続",
+      "window": "集計時間：{seconds}秒",
+      "numericError": "{min}から{max}までの整数を入力してください。",
+      "reasonError": "理由を{limit}文字以内で入力してください。",
+      "boundsError": "{min}から{max}までの整数を入力してください。下限が上限を超えないようにしてください。",
+      "resultBytes": "{value}バイト",
+      "regularPeriod": "通常期",
+      "tidePeriod": "繁忙期",
+      "insufficient": "サンプル不足",
+      "methodP95": "正常なアカウントが20件以上のとき、95パーセンタイル値に1.20を掛けます",
+      "sampleTimeRange": "{start}から{end}まで"
+    },
+    "captcha": {
+      "activation": "CAPTCHA サービスの接続後に、この設定が適用されます。",
+      "title": "CAPTCHA 設定",
+      "enabled": "CAPTCHA を有効にする",
+      "emergency": "障害時は L1 と L2 にクォータ制限を適用する",
+      "scenes": "検証シナリオ",
+      "scene": "{level} のシナリオ ID",
+      "categories": "閲覧カテゴリ別の CAPTCHA",
+      "category": "{category}に CAPTCHA を適用する",
+      "usage": "CAPTCHA の利用状況",
+      "calls": "呼び出し回数",
+      "remaining": "残りの呼び出し回数",
+      "unavailable": "データなし",
+      "invalidScene": "ASCII の英数字、アンダースコア、ハイフンで 1～64 文字のシナリオ ID を入力してください。",
+      "duplicateScenes": "レベルごとに異なるシナリオ ID を指定してください。",
+      "noEnabledCategory": "少なくとも 1 つの閲覧カテゴリで CAPTCHA を有効にしてください。"
+    },
+    "actionsHeading": "リスクレベル別の対応",
+    "action": {
+      "allow": "許可",
+      "rate_limit": "上限を適用",
+      "captcha": "このレベルの CAPTCHA を使用",
+      "suspend": "閲覧を一時停止"
+    },
+    "tideStart": "開始日時",
+    "tideEnd": "終了日時",
+    "tideRequired": "この期間の開始日時と終了日時を設定してください。",
+    "tideOrder": "開始日時より後の終了日時を選択してください。",
+    "integerRange": "{min} から {max} までの整数を入力してください。",
+    "signalsHeading": "リスクシグナル",
+    "signalWeight": "「{rule}」の重み",
+    "signalDecay": "「{rule}」の減衰時間（秒）",
+    "readingCategory": "閲覧カテゴリ",
+    "lane": {
+      "overview": "概要",
+      "rules": "ルール設定",
+      "captcha": "CAPTCHA 設定",
+      "history": "変更履歴と監査"
+    },
+    "category": {
+      "catalog": {
+        "list": "科目一覧",
+        "detail": "科目の詳細"
+      },
+      "teacher": {
+        "list": "教員一覧",
+        "detail": "教員の詳細"
+      },
+      "review": {
+        "read": "レビュー閲覧"
+      },
+      "resource": {
+        "meta": "資料情報",
+        "download": "資料のダウンロード"
+      },
+      "search": "サイト内検索"
+    },
+    "level": {
+      "L0": "L0 通常",
+      "L1": "L1 低リスク",
+      "L2": "L2 中リスク",
+      "L3": "L3 高リスク",
+      "L4": "L4 閲覧停止"
+    },
+    "workflow": {
+      "activeRevision": "公開中のリビジョン {revision}",
+      "draftRevision": "保存した下書きのリビジョン {revision}",
+      "viewDraft": "下書きを表示",
+      "viewActive": "公開中の設定を表示",
+      "saveDraft": "下書きを保存",
+      "preview": "影響を確認",
+      "previewHeading": "7 日間の再現結果",
+      "previewWindow": "再現期間：{start} から {end} まで",
+      "publishReason": "公開理由",
+      "publish": "下書きを公開",
+      "rollbackHeading": "以前のリビジョンに戻す",
+      "rollbackTarget": "対象のリビジョン番号",
+      "rollbackReason": "元に戻す理由",
+      "rollback": "ロールバックを確認",
+      "receipt": {
+        "save": "下書きを保存しました。",
+        "preview": "再現が完了しました。",
+        "publish": "設定を公開しました。",
+        "rollback": "以前の設定に戻しました。"
+      }
+    },
+    "metrics": {
+      "heading": "監視モードの指標",
+      "empty": "表示できる検出データはありません。",
+      "rule": "ルールと閲覧カテゴリ",
+      "window": "集計時間（秒）",
+      "hits": "監視モードの検出数",
+      "accounts": "影響を受けるアカウント数",
+      "requests": "影響を受けるリクエスト数",
+      "shadowOnly": "第 1 段階では有効なルールを監視モードで評価します。"
+    },
+    "history": {
+      "lane": "設定の種類",
+      "published": "公開済みリビジョン",
+      "revision": "リビジョン {revision}",
+      "audit": "監査ログ",
+      "action": {
+        "save_draft": "下書きの保存",
+        "preview": "影響の確認",
+        "publish": "設定の公開",
+        "rollback": "設定のロールバック"
+      }
+    }
+  },
   "readingCases": {
-    "title": "コミュニティ評価の閲覧制限案件",
+    "title": "閲覧制限の審査案件",
     "queueFilter": "案件の状態",
     "refresh": "一覧を更新",
     "loading": "案件を読み込んでいます…",
@@ -2446,7 +2615,7 @@
     "audit": "処置の履歴",
     "decision": "審査結果",
     "reason": "処置の理由",
-    "confirmPermanent": "このアカウントのコミュニティ評価の閲覧を無期限に制限することを確認します。",
+    "confirmPermanent": "このアカウントによる保護されたコンテンツの閲覧を永久に停止することを確認します。",
     "retryDecision": "同じ決定を再送信",
     "save": "決定を送信",
     "refreshDetails": "案件の詳細を更新",

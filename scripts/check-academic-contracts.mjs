@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'stuhelper-admin-academic-'));
 try{
-  for(const module of ['catalog','reviews','moderation','resources','media','favorites','profiles','open-platform','billing','qq-binding','platform-admin','platform-eligibility','information-query','groups','legal']){
+  for(const module of ['catalog','reviews','guard','moderation','resources','media','favorites','profiles','open-platform','billing','qq-binding','platform-admin','platform-eligibility','information-query','groups','legal']){
     const source=JSON.parse(fs.readFileSync(`contracts/${module}.source.json`,'utf8'));
     const provider = { legal: 'backend', 'platform-admin': 'platform', 'platform-eligibility': 'platform' }[module] ?? module;
     assert.equal(source.repository,`StuHelper/stuhelper-${provider}`);

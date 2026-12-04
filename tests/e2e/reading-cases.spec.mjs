@@ -4,7 +4,7 @@ import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
 const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
-const path = '/api/v1/reviews/admin/reading-cases';
+const path = '/api/v1/guard/admin/reading-cases';
 const stamp = '2026-11-30T03:00:00Z';
 const reason = 'Fixture: confirmed case after review';
 const fixture = {
@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
     status: 403, json: { code: 'forbidden' },
   }));
   await page.route('**/api/v1/system/capabilities', (route) => route.fulfill({
-    json: { api_version: 1, capabilities: ['reviews.reading-cases'] },
+    json: { api_version: 1, capabilities: ['guard.reading-cases'] },
   }));
 });
 
@@ -103,4 +103,18 @@ test('clears private details when case access is revoked', async ({ page }, info
   await page.getByRole('button', { name: text.refresh, exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByText(fixture.appeal.message)).toHaveCount(0);
+});
+
+test('a decision-only reviewer can decide a case without receiving technical evidence', async ({ page }, info) => {
+  const text = messages(info);
+  const { evidence, ...redacted } = { ...fixture, allowed_actions: ['uphold', 'lift'] };
+  await page.route(`**${path}**`, (route) => route.fulfill({ json: new URL(route.request().url()).pathname === path
+    ? { items: [redacted] }
+    : redacted,
+  }));
+  await page.goto(`${base}/moderation/reading-cases?lang=${info.project.metadata.locale}`);
+  await page.getByRole('button').filter({ hasText: fixture.id }).click();
+  await expect(page.getByRole('combobox', { name: text.decision })).toBeVisible();
+  await expect(page.getByRole('heading', { name: text.evidence })).toHaveCount(0);
+  await expect(page.getByText(fixture.appeal.message)).toBeVisible();
 });

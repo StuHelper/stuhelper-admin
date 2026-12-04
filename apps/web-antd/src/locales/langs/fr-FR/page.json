@@ -2430,8 +2430,177 @@
     "code": "Code d’erreur",
     "queued": "L’événement est en attente d’une nouvelle tentative."
   },
+  "accessGuard": {
+    "title": "Contrôle des accès",
+    "tideHeading": "Limites saisonnières",
+    "rulesHeading": "Règles d’accès",
+    "tideMode": "Période",
+    "multiplier": "Multiplicateur de seuil",
+    "conflict": "Un autre administrateur a modifié la politique. Chargez les derniers réglages avant de refaire vos modifications.",
+    "reload": "Charger la dernière politique",
+    "tide": {
+      "normal": "Période habituelle",
+      "enrollment": "Inscriptions aux cours",
+      "exams": "Examens de fin de semestre"
+    },
+    "mode": {
+      "off": "Désactivée",
+      "shadow": "Observation (journalisation seule)",
+      "enforce": "Appliquer"
+    },
+    "rule": {
+      "quota": "Quota de lecture par catégorie",
+      "script": "Clients automatisés",
+      "coverage": "Couverture des lectures",
+      "network": "Signal de réseau partagé",
+      "download_bytes": "Volume quotidien téléchargé",
+      "download_repeats": "Téléchargements répétés d’un fichier",
+      "download_connections": "Téléchargements simultanés"
+    },
+    "rules": {
+      "empty": "Aucune règle ne s’applique à cette catégorie.",
+      "state": "Mode de la règle {rule}",
+      "windows": "Seuils",
+      "source": "Origine du seuil",
+      "automatic": "Automatique",
+      "manual": "Manuel",
+      "value": "Seuil manuel",
+      "valueBytes": "Seuil manuel en octets",
+      "reason": "Motif du seuil manuel",
+      "lower": "Minimum du seuil automatique",
+      "upper": "Maximum du seuil automatique",
+      "effective": "Seuil effectif avant le multiplicateur saisonnier",
+      "noValue": "En attente du premier calcul. Le minimum configuré s’applique.",
+      "method": "Méthode de calcul",
+      "sampleRange": "Période d’échantillonnage",
+      "sampleCount": "Nombre d’échantillons",
+      "percentile": "Valeur du percentile",
+      "calculated": "Dernier calcul",
+      "activeMode": "Mode actif de la règle : {mode}",
+      "activeSource": "Origine active du seuil : {source}",
+      "windowInstant": "Connexions simultanées",
+      "window": "Fenêtre de {seconds} secondes",
+      "numericError": "Saisissez un nombre entier compris entre {min} et {max}.",
+      "reasonError": "Saisissez un motif de {limit} caractères au maximum.",
+      "boundsError": "Saisissez des nombres entiers compris entre {min} et {max}. Le minimum doit être inférieur ou égal au maximum.",
+      "resultBytes": "{value} octets",
+      "regularPeriod": "Période habituelle",
+      "tidePeriod": "Période saisonnière",
+      "insufficient": "Échantillons insuffisants",
+      "methodP95": "95e percentile × 1,20, avec au moins 20 comptes normaux",
+      "sampleTimeRange": "Du {start} au {end}"
+    },
+    "captcha": {
+      "activation": "Ces réglages prennent effet une fois le service CAPTCHA connecté.",
+      "title": "Paramètres du CAPTCHA",
+      "enabled": "Activer le CAPTCHA",
+      "emergency": "Appliquer les quotas aux niveaux L1 et L2 en cas de panne",
+      "scenes": "Scénarios de vérification",
+      "scene": "ID du scénario du niveau {level}",
+      "categories": "CAPTCHA par catégorie de lecture",
+      "category": "Utiliser le CAPTCHA pour {category}",
+      "usage": "Utilisation du CAPTCHA",
+      "calls": "Appels",
+      "remaining": "Appels restants",
+      "unavailable": "Indisponible",
+      "invalidScene": "Saisissez un ID de scénario de 1 à 64 caractères ASCII : lettres, chiffres, tirets bas ou tirets.",
+      "duplicateScenes": "Utilisez un ID de scénario différent pour chaque niveau.",
+      "noEnabledCategory": "Activez le CAPTCHA dans au moins une catégorie de lecture."
+    },
+    "actionsHeading": "Actions selon le niveau de risque",
+    "action": {
+      "allow": "Autoriser",
+      "rate_limit": "Appliquer le quota",
+      "captcha": "Utiliser le CAPTCHA de ce niveau",
+      "suspend": "Suspendre la lecture"
+    },
+    "tideStart": "Début",
+    "tideEnd": "Fin",
+    "tideRequired": "Indiquez le début et la fin de cette période.",
+    "tideOrder": "Choisissez une fin postérieure au début.",
+    "integerRange": "Saisissez un entier entre {min} et {max}.",
+    "signalsHeading": "Signaux de risque",
+    "signalWeight": "Poids du signal « {rule} »",
+    "signalDecay": "Durée de décroissance du signal « {rule} » (secondes)",
+    "readingCategory": "Catégorie de lecture",
+    "lane": {
+      "overview": "Vue d’ensemble",
+      "rules": "Paramètres des règles",
+      "captcha": "Paramètres du CAPTCHA",
+      "history": "Historique et audit"
+    },
+    "category": {
+      "catalog": {
+        "list": "Liste des cours",
+        "detail": "Détail des cours"
+      },
+      "teacher": {
+        "list": "Liste des enseignants",
+        "detail": "Détail des enseignants"
+      },
+      "review": {
+        "read": "Lecture des avis"
+      },
+      "resource": {
+        "meta": "Informations sur les ressources",
+        "download": "Téléchargement de ressources"
+      },
+      "search": "Recherche sur le site"
+    },
+    "level": {
+      "L0": "L0 Accès normal",
+      "L1": "L1 Risque faible",
+      "L2": "L2 Risque moyen",
+      "L3": "L3 Risque élevé",
+      "L4": "L4 Suspendre la lecture"
+    },
+    "workflow": {
+      "activeRevision": "Version active {revision}",
+      "draftRevision": "Version du brouillon enregistré {revision}",
+      "viewDraft": "Afficher le brouillon",
+      "viewActive": "Afficher la configuration active",
+      "saveDraft": "Enregistrer le brouillon",
+      "preview": "Prévisualiser les effets",
+      "previewHeading": "Résultats de la simulation sur sept jours",
+      "previewWindow": "Période simulée du {start} au {end}",
+      "publishReason": "Motif de publication",
+      "publish": "Publier le brouillon",
+      "rollbackHeading": "Rétablir une version antérieure",
+      "rollbackTarget": "Numéro de la version cible",
+      "rollbackReason": "Motif du rétablissement",
+      "rollback": "Confirmer le rétablissement",
+      "receipt": {
+        "save": "Brouillon enregistré.",
+        "preview": "Simulation terminée.",
+        "publish": "Configuration publiée.",
+        "rollback": "Configuration précédente rétablie."
+      }
+    },
+    "metrics": {
+      "heading": "Indicateurs en mode observation",
+      "empty": "Aucune règle déclenchée à afficher.",
+      "rule": "Règle et catégorie de lecture",
+      "window": "Fenêtre (secondes)",
+      "hits": "Déclenchements observés",
+      "accounts": "Comptes concernés",
+      "requests": "Requêtes concernées",
+      "shadowOnly": "Pendant la première phase, les règles activées sont évaluées en mode observation."
+    },
+    "history": {
+      "lane": "Type de configuration",
+      "published": "Versions publiées",
+      "revision": "Version {revision}",
+      "audit": "Journal d’audit",
+      "action": {
+        "save_draft": "Enregistrement du brouillon",
+        "preview": "Prévisualisation des effets",
+        "publish": "Publication de la configuration",
+        "rollback": "Rétablissement de la configuration"
+      }
+    }
+  },
   "readingCases": {
-    "title": "Dossiers de restriction de lecture des avis",
+    "title": "Dossiers de restriction de lecture",
     "queueFilter": "Statut du dossier",
     "refresh": "Actualiser la file",
     "loading": "Chargement des dossiers…",
@@ -2446,7 +2615,7 @@
     "audit": "Historique des décisions",
     "decision": "Décision après examen",
     "reason": "Motif de la décision",
-    "confirmPermanent": "Je confirme la restriction permanente de lecture des avis communautaires pour ce compte.",
+    "confirmPermanent": "Je confirme le retrait permanent de l’accès de ce compte aux contenus protégés.",
     "retryDecision": "Réessayer la même décision",
     "save": "Enregistrer la décision",
     "refreshDetails": "Actualiser les détails",

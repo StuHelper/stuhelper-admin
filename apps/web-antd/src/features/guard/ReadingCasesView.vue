@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { components } from '#/api/reviews.gen';
+import type { components } from '#/api/guard.gen';
 
 import { computed, nextTick, onMounted, ref } from 'vue';
 
@@ -16,12 +16,12 @@ import { useHttp } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
-import contract from '../../../../../contracts/reviews.openapi.json';
+import contract from '../../../../../contracts/guard.openapi.json';
 
 type Case = components['schemas']['ReadingCase'];
 type Decision = components['schemas']['ReadingDecisionRequest'];
 
-const base = '/api/v1/reviews/admin/reading-cases';
+const base = '/api/v1/guard/admin/reading-cases';
 const parsePage = schemaOf<components['schemas']['ReadingCasePage']>(contract.components.schemas, 'ReadingCasePage');
 const parseCase = schemaOf<Case>(contract.components.schemas, 'ReadingCase');
 const { t } = useI18n();
@@ -173,9 +173,9 @@ type="button" class="bg-card hover:border-primary flex w-full flex-col gap-1 rou
               <p class="whitespace-pre-wrap break-words">{{ current.appeal.message }}</p>
               <time :datetime="current.appeal.submitted_at">{{ format.dateTime(current.appeal.submitted_at) }}</time>
             </section>
-            <section>
+            <section v-if="current.evidence">
               <h3 class="font-semibold">{{ t('page.readingCases.evidence') }}</h3>
-              <p v-if="!current.evidence?.length">{{ t('page.readingCases.noEvidence') }}</p>
+              <p v-if="current.evidence.length === 0">{{ t('page.readingCases.noEvidence') }}</p>
               <ul v-else class="list-inside list-disc">
                 <li v-for="item in current.evidence" :key="item.window">
                   {{ t('page.readingCases.coverage', { count: format.number(item.coverage), time: format.dateTime(item.window) }) }}
