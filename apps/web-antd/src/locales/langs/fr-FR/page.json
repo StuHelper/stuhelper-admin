@@ -1451,7 +1451,7 @@
   },
   "access": {
     "title": "Rôles et accès",
-    "intro": "Attribuez aux administrateurs des rôles limités à un établissement, un groupe et un module. Les administrateurs de la plateforme détiennent toutes les capacités ; les autres n’ont que ce qui leur est attribué. Chaque attribution ou révocation demande un motif et est journalisée.",
+    "intro": "Les administrateurs de la plateforme ont accès à tout le site. Vos permissions déterminent la portée des rôles attribués à d’autres administrateurs.",
     "administrator": "Accès d’un administrateur",
     "subject": "Clé du compte",
     "subjectHint": "Saisissez la clé complète du compte ou l’émetteur et l’identifiant séparés par {separator}.",
@@ -1530,7 +1530,7 @@
   },
   "lookup": {
     "title": "Recherche d’informations",
-    "intro": "Retrouvez les enregistrements liés à une personne dans les modules métier par nom, numéro d’étudiant, numéro QQ ou identifiant de compte. Le serveur vérifie chaque domaine, périmètre et champ sensible selon vos droits actuels, et enregistre chaque requête avant de renvoyer les résultats.",
+    "intro": "Recherchez des utilisateurs et consultez les vérifications et comptes associés auxquels vous avez accès.",
     "queryTab": "Recherche",
     "auditTab": "Journal des recherches",
     "kind": "Rechercher par",
@@ -2642,6 +2642,31 @@
       "lift": "Lever la restriction",
       "uphold": "Maintenir la décision",
       "permanent": "Confirmer la restriction permanente"
+    }
+  },
+  "userSearch": {
+    "query": "Rechercher un utilisateur",
+    "placeholder": "Saisissez un pseudonyme, un numéro QQ ou étudiant, un téléphone, un e-mail ou un ID court",
+    "submit": "Rechercher",
+    "select": "Sélectionner",
+    "change": "Changer",
+    "selected": "Utilisateur sélectionné",
+    "verification": "Vérification",
+    "qq": "Numéro QQ",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "bound": "Associé",
+    "unbound": "Non associé",
+    "more": "D’autres résultats existent. Précisez la recherche.",
+    "advanced": "Dossiers métier",
+    "verificationState": {
+      "approved": "Approuvée",
+      "verified": "Vérifiée",
+      "unverified": "Non vérifiée",
+      "pending": "En attente",
+      "rejected": "Refusée",
+      "expired": "Expirée",
+      "revoked": "Révoquée"
     }
   }
 }

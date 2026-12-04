@@ -1,0 +1,34 @@
+import fs from 'node:fs';
+
+import { schoolSession } from '../school-session-fixture.mjs';
+import { expect, test } from '../session-fixture.mjs';
+
+const base = 'http://127.0.0.1:18786';
+
+test('saves information query runtime settings with the current revision and no reason', async ({ page }, info) => {
+  const locale = info.project.metadata.locale;
+  const l = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/informationQuerySettings.json`, 'utf8'));
+  await schoolSession(page);
+  await page.route('**/api/v1/system/capabilities', route => route.fulfill({ json: { api_version: 1, capabilities: ['information-query.settings.manage'] } }));
+  let settings = { revision: '7', bot_enabled: false, bot_configured: true, retention_months: 12, prune_paused: false };
+  const written = [];
+  await page.route('**/api/v1/information-query/admin/settings', async route => {
+    const request = route.request();
+    if (request.method() === 'PUT') {
+      const { expected_revision, ...body } = request.postDataJSON();
+      expect(expected_revision).toBe(settings.revision);
+      expect(request.headers()['idempotency-key']).toBeTruthy();
+      written.push(body);
+      settings = { ...settings, ...body, revision: '8' };
+    }
+    await route.fulfill({ json: settings });
+  });
+  await page.goto(`${base}/system/information-query-settings?lang=${locale}`);
+  await page.getByLabel(l.bot, { exact: true }).check();
+  const retention = page.getByLabel(l.retention, { exact: true });
+  await retention.fill('24');
+  await page.getByLabel(l.pause, { exact: true }).check();
+  await page.locator('button[type=submit]').click();
+  await expect(page.locator('button[type=submit]')).toBeDisabled();
+  expect(written).toEqual([{ bot_enabled: true, retention_months: 24, prune_paused: true }]);
+});

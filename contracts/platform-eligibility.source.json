@@ -1,13 +1,13 @@
 {
   "repository": "StuHelper/stuhelper-platform",
-  "revision": "590d1d17d2816b97bc39f4323a68a2d49c51868d",
-  "version": "0.4.0",
+  "revision": "72e53037fec49c654bcd0ca511ec148cee00b698",
+  "version": "0.5.0",
   "files": {
     "contracts/eligibility.openapi.json": "contracts/platform-eligibility.openapi.json",
     "sdk/eligibility.gen.ts": "apps/web-antd/src/api/platform-eligibility.gen.ts"
   },
   "sha256": {
-    "contracts/platform-eligibility.openapi.json": "6374c191df45556d9a9d45ee9ce5f9dc6c0ab722716b412b70901f8a728aef87",
-    "apps/web-antd/src/api/platform-eligibility.gen.ts": "536eea9abb75dc5a16e0697cb02035a001f5d7a07f2723d51bb457df85c515b0"
+    "contracts/platform-eligibility.openapi.json": "6e821a28763671d225e9dbfe267eba0787ef5df25f833a0dcdc614963eda801d",
+    "apps/web-antd/src/api/platform-eligibility.gen.ts": "ebc47b2e9440b796978e7b7e605d67b8417d95b702987581207d5a25d4add028"
   }
 }

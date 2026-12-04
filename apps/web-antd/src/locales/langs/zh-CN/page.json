@@ -1451,7 +1451,7 @@
   },
   "access": {
     "title": "角色授权",
-    "intro": "为管理员授予角色及学校、群、业务范围。平台管理员自动拥有全部能力；其他管理员只拥有被授予的能力。每次授予和撤销都要填写原因并记入操作记录。",
+    "intro": "平台管理员拥有全站权限。为其他管理员选择角色后，系统按你的权限确定可授权的范围。",
     "administrator": "管理员授权",
     "subject": "账号键",
     "subjectHint": "输入完整账号键，或用 {separator} 分隔签发方与账号标识。",
@@ -1530,7 +1530,7 @@
   },
   "lookup": {
     "title": "信息查询",
-    "intro": "按姓名、学号、QQ 或账号标识查找各业务模块中与某人关联的记录。服务端按当前授权逐项检查业务、范围和敏感字段，每次查询都会先记录再返回结果。",
+    "intro": "查找用户并查看有权访问的认证和绑定信息。",
     "queryTab": "查询",
     "auditTab": "查询记录",
     "kind": "查询依据",
@@ -2642,6 +2642,31 @@
       "lift": "解除禁读",
       "uphold": "维持处置",
       "permanent": "确认永久禁读"
+    }
+  },
+  "userSearch": {
+    "query": "查找用户",
+    "placeholder": "输入昵称、QQ 号、学号、手机号、邮箱或短 ID",
+    "submit": "查找",
+    "select": "选择",
+    "change": "更换",
+    "selected": "已选择的用户",
+    "verification": "认证状态",
+    "qq": "QQ 号",
+    "phone": "手机号",
+    "email": "邮箱",
+    "bound": "已绑定",
+    "unbound": "未绑定",
+    "more": "还有更多匹配，请输入更完整的信息。",
+    "advanced": "业务记录",
+    "verificationState": {
+      "approved": "已通过",
+      "verified": "已认证",
+      "unverified": "未认证",
+      "pending": "审核中",
+      "rejected": "已驳回",
+      "expired": "已过期",
+      "revoked": "已撤销"
     }
   }
 }

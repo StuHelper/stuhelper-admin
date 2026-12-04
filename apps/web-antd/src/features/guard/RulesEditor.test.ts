@@ -79,7 +79,6 @@ it('edits only the chosen category, rule and threshold window without mutating t
   const manualWindow = [...host.querySelectorAll('fieldset')]
     .find((group) => group.querySelector('legend')?.textContent?.trim() === 'page.accessGuard.rules.window 3600')!;
   await edit(field<HTMLInputElement>(manualWindow, 'page.accessGuard.rules.value'), '25');
-  await edit(field<HTMLTextAreaElement>(manualWindow, 'page.accessGuard.rules.reason'), 'Protect the class list during enrollment.');
 
   expect(valid.value).toBe(true);
   expect(initial).toEqual(fixture());
@@ -87,7 +86,7 @@ it('edits only the chosen category, rule and threshold window without mutating t
     initial[0],
     { ...initial[1], mode: 'off', thresholds: [
       initial[1]!.thresholds[0],
-      { ...automatic, window_seconds: 3600, source: 'manual', manual_value: 25, manual_reason: 'Protect the class list during enrollment.' },
+      { ...automatic, window_seconds: 3600, source: 'manual', manual_value: 25 },
     ] },
     initial[2],
   ]);

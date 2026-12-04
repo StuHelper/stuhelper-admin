@@ -3,7 +3,7 @@ import type { components } from '#/api/information-query.gen';
 import { parseAccountIdentifier } from '#/shared/account-jump';
 import { ApiError } from '#/shared/api/errors';
 import { type Http } from '#/shared/api/http';
-import { schemaOf, validates } from '#/shared/api/schema';
+import { schemaOf } from '#/shared/api/schema';
 import { useHttp } from '#/shared/session';
 
 import contract from '../../../../../contracts/information-query.openapi.json';
@@ -21,9 +21,16 @@ export type BatchPreviewResult = Schemas['BatchPreviewResult'];
 export type Audit = Schemas['Audit'];
 export type AuditFilter = Schemas['AuditFilter'];
 export type AuditPage = Schemas['AuditPage'];
-export type Purpose = Schemas['Purpose'];
+export type UserMatch = Schemas['UserMatch'];
+export type QuerySettings = Schemas['InformationQuerySettings'];
+export type QuerySettingsUpdate = Schemas['InformationQuerySettingsUpdate'];
+type SearchInput = Partial<Pick<Schemas['UserSearchRequest'], 'limit' | 'mode'>> & Pick<Schemas['UserSearchRequest'], 'query'>;
 export type Domain = Query['domains'][number];
 export type Sensitive = NonNullable<Query['fields']>[number];
+
+export function userFromJump(target: { nickname?: string; principalKey: string; shortId?: string }): UserMatch {
+  return { account: target.principalKey, nickname: target.nickname ?? '', short_id: target.shortId ?? '' };
+}
 
 const schemas = contract.components.schemas;
 const parse = {
@@ -31,16 +38,14 @@ const parse = {
   capabilities: schemaOf<Schemas['Capabilities']>(schemas, 'Capabilities'),
   audit: schemaOf<AuditPage>(schemas, 'AuditPage'),
   result: schemaOf<Result>(schemas, 'Result'),
+  settings: schemaOf<QuerySettings>(schemas, 'InformationQuerySettings'),
+  users: schemaOf<Schemas['UserSearchResult']>(schemas, 'UserSearchResult'),
 };
 
-export const purposes = schemas.Purpose.enum;
+export const settingsRetention = schemas.InformationQuerySettingsUpdate.properties.retention_months;
 export const auditActions = schemas.AuditFilter.properties.action.enum;
 export const auditResults = schemas.AuditFilter.properties.result.enum;
 export const auditChannels = schemas.AuditFilter.properties.channel.enum;
-
-export function validTicketReference(value: string) {
-  return !value.trim() || validates(value.trim(), schemas.TicketReference, schemas);
-}
 
 export const domains: Domain[] = ['profiles', 'verification', 'catalog', 'reviews', 'resources', 'billing', 'groups'];
 export const sensitive: Sensitive[] = ['identity', 'document', 'material', 'refund_payee'];
@@ -92,7 +97,7 @@ export class InformationQuery {
     return this.http.json('/api/v1/information-query/audit/query', parse.audit, { method: 'POST', body, signal });
   }
 
-  capabilities(scope: Scope, signal?: AbortSignal) {
+  capabilities(signal?: AbortSignal) {
     return this.http.json('/api/v1/information-query/capabilities', (value, headers) => {
       const capabilities = parse.capabilities(value);
       const account = headers.get('StuHelper-Account-Key');
@@ -101,7 +106,7 @@ export class InformationQuery {
         if (!target.issuer || target.principalKey !== account) throw new ApiError('incompatible');
       }
       return { ...capabilities, account };
-    }, { method: 'POST', body: { scope }, signal });
+    }, { method: 'POST', body: {}, signal });
   }
 
   preview(body: BatchPreviewRequest, signal?: AbortSignal) {
@@ -110,6 +115,18 @@ export class InformationQuery {
 
   query(body: Query, signal?: AbortSignal) {
     return this.http.json('/api/v1/information-query/query', parse.result, { method: 'POST', body, signal }).catch(queryFailure);
+  }
+
+  searchUsers(body: SearchInput, signal?: AbortSignal) {
+    return this.http.json('/api/v1/information-query/users/search', parse.users, { method: 'POST', body, signal });
+  }
+
+  settings(signal?: AbortSignal) {
+    return this.http.json('/api/v1/information-query/admin/settings', parse.settings, { signal });
+  }
+
+  updateSettings(body: QuerySettingsUpdate, key: string) {
+    return this.http.json('/api/v1/information-query/admin/settings', parse.settings, { method: 'PUT', body, key });
   }
 }
 

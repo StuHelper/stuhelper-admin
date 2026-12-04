@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { AuditFilter, Purpose } from './api';
+import type { Audit, AuditFilter, UserMatch } from './api';
 
 import { computed, inject, reactive, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, DatePicker, Form, FormItem, Input, Select, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, DatePicker, Form, FormItem, Select, Tag } from 'ant-design-vue';
 
 import { usePagedSearch } from '#/shared/composables/pagination';
 import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
@@ -14,7 +14,8 @@ import { sessionKey } from '#/shared/session';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
-import { auditActions, auditChannels, auditResults, pageSize, purposes, useInformationQuery, validTicketReference } from './api';
+import { auditActions, auditChannels, auditResults, pageSize, useInformationQuery } from './api';
+import UserSearch from './UserSearch.vue';
 
 const { t, te } = useI18n();
 const format = useFormat();
@@ -23,19 +24,16 @@ const errorText = useErrorText();
 const api = useInformationQuery();
 const session = inject(sessionKey, undefined);
 const form = reactive({
-  school: '*', group: '*', module: '*', purpose: undefined as Purpose | undefined, ticket: '',
-  actor: '', target: '', action: undefined as AuditFilter['action'],
+  actor: undefined as undefined | UserMatch, target: undefined as undefined | UserMatch, action: undefined as AuditFilter['action'],
   result: undefined as AuditFilter['result'], channel: undefined as AuditFilter['channel'],
   from: undefined as string | undefined, until: undefined as string | undefined,
 });
 const invalidWindow = computed(() => invalid(form.from, form.until));
-const ready = computed(() => !!form.purpose && validTicketReference(form.ticket) && !invalidWindow.value);
+const ready = computed(() => !invalidWindow.value);
 function request(): AuditFilter | undefined {
-  if (!ready.value || !form.purpose) return;
+  if (!ready.value) return;
   return {
-    purpose: form.purpose, ticket_reference: form.ticket.trim() || undefined,
-    scope: { school: form.school.trim() || '*', group: form.group.trim() || '*', module: form.module.trim() || '*' },
-    actor: form.actor.trim() || undefined, target: form.target.trim() || undefined,
+    actor: form.actor?.account, target: form.target?.account,
     action: form.action, result: form.result, channel: form.channel,
     created_from: toInstant(form.from), created_until: toInstant(form.until), limit: pageSize,
   };
@@ -50,7 +48,7 @@ watch(() => session?.session.value?.profile.id, (profile, previous) => {
 }, { flush: 'sync' });
 
 const label = (key: string, fallback: string) => (te(key) ? t(key) : fallback);
-const scopeText = (scope: AuditFilter['scope']) => [scope.school, scope.group, scope.module].map(part => part === '*' ? t('page.lookup.any') : part).join(' / ');
+const auditActor = (entry: Audit) => entry.actor === form.actor?.account ? form.actor.nickname || form.actor.short_id : t('page.common.notProvided');
 const actionText = (value: string) => t(`page.lookup.auditActions.${value.replaceAll('.', '_')}`);
 const channelText = (value: string) => t(`page.lookup.auditChannels.${value}`);
 const resultText = (value: string) => label(`page.audit.results.${value}`, value);
@@ -61,11 +59,8 @@ const resultText = (value: string) => label(`page.audit.results.${value}`, value
     <Card :bordered="false">
       <Form layout="vertical" @submit.prevent="ready && audit.search()">
         <div class="grid gap-x-3 md:grid-cols-3">
-          <FormItem :label="t('page.access.school')" html-for="lookup-audit-school"><Input id="lookup-audit-school" v-model:value="form.school" :maxlength="128" /></FormItem>
-          <FormItem :label="t('page.access.group')" html-for="lookup-audit-group"><Input id="lookup-audit-group" v-model:value="form.group" :maxlength="128" /></FormItem>
-          <FormItem :label="t('page.access.module')" html-for="lookup-audit-module"><Input id="lookup-audit-module" v-model:value="form.module" :maxlength="128" /></FormItem>
-          <FormItem :label="t('page.audit.actor')" html-for="lookup-audit-actor"><Input id="lookup-audit-actor" v-model:value="form.actor" :maxlength="2048" allow-clear /></FormItem>
-          <FormItem :label="t('page.audit.target')" html-for="lookup-audit-target"><Input id="lookup-audit-target" v-model:value="form.target" :maxlength="2048" allow-clear /></FormItem>
+          <FormItem :label="t('page.audit.actor')" html-for="lookup-audit-actor"><UserSearch v-model="form.actor" selector input-id="lookup-audit-actor" :label="t('page.audit.actor')" /></FormItem>
+          <FormItem :label="t('page.audit.target')" html-for="lookup-audit-target"><UserSearch v-model="form.target" selector input-id="lookup-audit-target" :label="t('page.audit.target')" /></FormItem>
           <FormItem :label="t('page.audit.action')" html-for="lookup-audit-action">
             <Select id="lookup-audit-action" v-model:value="form.action" allow-clear :options="auditActions.map(value => ({ value, label: actionText(value) }))" />
           </FormItem>
@@ -75,17 +70,11 @@ const resultText = (value: string) => label(`page.audit.results.${value}`, value
           <FormItem :label="t('page.lookup.channel')" html-for="lookup-audit-channel">
             <Select id="lookup-audit-channel" v-model:value="form.channel" allow-clear :options="auditChannels.map(value => ({ value, label: channelText(value) }))" />
           </FormItem>
-          <FormItem :label="t('page.lookup.purpose')" required html-for="lookup-audit-purpose">
-            <Select id="lookup-audit-purpose" v-model:value="form.purpose" :options="purposes.map(value => ({ value, label: t(`page.lookup.purposes.${value}`) }))" />
-          </FormItem>
           <FormItem :label="t('page.audit.from')" :extra="t('page.common.timeZoneInput', { zone })" html-for="lookup-audit-from">
             <DatePicker id="lookup-audit-from" v-model:value="form.from" class="w-full" show-time :value-format="wallTimeFormat" />
           </FormItem>
           <FormItem :label="t('page.audit.until')" :extra="t('page.common.timeZoneInput', { zone })" html-for="lookup-audit-until">
             <DatePicker id="lookup-audit-until" v-model:value="form.until" class="w-full" show-time :value-format="wallTimeFormat" />
-          </FormItem>
-          <FormItem :label="t('page.lookup.ticket')" :extra="t('page.lookup.ticketHint')" :validate-status="validTicketReference(form.ticket) ? undefined : 'error'" html-for="lookup-audit-ticket">
-            <Input id="lookup-audit-ticket" v-model:value="form.ticket" :maxlength="36" />
           </FormItem>
         </div>
         <Alert v-if="invalidWindow" class="mb-3" type="warning" show-icon :message="t('page.common.invalidWallTime', { zone })" />
@@ -101,11 +90,8 @@ const resultText = (value: string) => label(`page.audit.results.${value}`, value
               <span>{{ format.dateTime(entry.created_at) }}</span>
               <span>{{ actionText(entry.action) }}</span>
               <Tag :color="entry.result === 'success' ? 'green' : entry.result === 'denied' ? 'orange' : 'default'">{{ resultText(entry.result) }}</Tag>
-              <span class="text-muted-foreground text-xs">{{ scopeText(entry.scope) }}</span>
             </div>
-            <div class="mt-1">{{ t('page.lookup.auditActor') }}: <bdi class="break-all font-mono text-xs">{{ entry.actor }}</bdi></div>
-            <div v-if="entry.purpose">{{ t('page.lookup.purpose') }}: {{ t(`page.lookup.purposes.${entry.purpose}`) }}</div>
-            <div v-if="entry.ticket_reference">{{ t('page.lookup.ticket') }}: <bdi>{{ entry.ticket_reference }}</bdi></div>
+            <div class="mt-1">{{ t('page.lookup.auditActor') }}: <bdi class="break-all">{{ auditActor(entry) }}</bdi></div>
             <div>{{ t('page.lookup.auditCount', { count: format.number(entry.count) }) }}</div>
             <div v-if="entry.fields.length > 0">{{ t('page.lookup.sensitive') }}: {{ format.list(entry.fields.map(value => label(`page.lookup.categories.${value}`, value))) }}</div>
             <div v-if="entry.target_group">{{ t('page.lookup.auditChannel', { channel: channelText(entry.channel), group: entry.target_group }) }}</div>

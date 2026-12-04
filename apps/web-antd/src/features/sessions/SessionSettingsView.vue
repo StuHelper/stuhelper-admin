@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { components } from '#/api/session.gen';
+import type { UserMatch } from '#/features/information-query/api';
 
 import {
   computed,
@@ -15,7 +16,9 @@ import { useI18n } from '@vben/locales';
 
 import { Alert, Button, Card, Checkbox, Form, FormItem, Input } from 'ant-design-vue';
 
-import { useAccountJump } from '#/shared/account-jump';
+import { userFromJump } from '#/features/information-query/api';
+import UserSearch from '#/features/information-query/UserSearch.vue';
+import { parseAccountIdentifier, useAccountJump } from '#/shared/account-jump';
 import { ApiError, isDeniedCode } from '#/shared/api/errors';
 import { schemaOf } from '#/shared/api/schema';
 import { useAsync, useMutation } from '#/shared/composables/async';
@@ -51,12 +54,12 @@ const grace = ref(30);
 const currentPolicy = shallowRef<components['schemas']['SessionPolicy']>();
 const stale = ref(false);
 const comparing = ref(false);
-const subject = ref('');
+const person = shallowRef<UserMatch>();
+const subject = computed(() => person.value ? parseAccountIdentifier(person.value.account).subject : '');
 const confirmed = ref(false);
-const prefilled = ref(false);
 // Confirmation belongs to the exact account the administrator checked.
 watch(
-  subject,
+  person,
   () => {
     if (!write.uncertain.value) confirmed.value = false;
   },
@@ -88,7 +91,7 @@ function clearSensitive() {
   comparing.value = false;
   interval.value = 30;
   grace.value = 30;
-  subject.value = '';
+  person.value = undefined;
   message.value = '';
   confirmed.value = false;
 }
@@ -157,7 +160,6 @@ async function save() {
 
 async function revoke() {
   if (locked.value || !confirmed.value || !subject.value.trim()) return;
-  prefilled.value = false;
   policyLoad.clear();
   message.value = '';
   pendingKind = 'revoke';
@@ -202,9 +204,8 @@ async function retryWrite() {
 onMounted(() => {
   const jumped = accountJump.consume('sessions');
   if (jumped) {
-    subject.value = jumped.subject;
+    person.value = userFromJump(jumped);
     confirmed.value = false;
-    prefilled.value = true;
   }
   void load();
 });
@@ -284,21 +285,12 @@ onMounted(() => {
         </Form>
       </Card>
       <Card :bordered="false" :title="t('page.sessionPolicy.forceTitle')">
-        <Alert v-if="prefilled" class="mb-4" type="info" show-icon :message="t('page.accountJump.prefilledHint')" />
         <Form layout="vertical" @submit.prevent="revoke">
-          <FormItem :label="t('page.sessionPolicy.subject')" required html-for="session-subject">
-            <Input
-              id="session-subject"
-              v-model:value="subject"
-              :maxlength="256"
-              required
-              :disabled="locked || !currentPolicy"
-              autocomplete="off"
-              dir="ltr"
-            />
+          <FormItem :label="t('page.userSearch.query')" required html-for="session-subject">
+            <UserSearch v-model="person" selector input-id="session-subject" :label="t('page.userSearch.query')" :disabled="locked || !currentPolicy" />
           </FormItem>
           <FormItem>
-            <Checkbox v-model:checked="confirmed" :disabled="locked || !currentPolicy">
+            <Checkbox v-model:checked="confirmed" :disabled="locked || !currentPolicy || !subject">
               {{ t('page.sessionPolicy.confirm') }}
             </Checkbox>
           </FormItem>

@@ -4,21 +4,12 @@ import { computed, ref, shallowRef } from 'vue';
 
 import { useAsync, useMutation } from '#/shared/composables/async';
 
-import { maxReasonLength } from './policyApi';
-
 type Operation = 'preview' | 'publish' | 'rollback' | 'save';
-
-function hasValidReason(value: string) {
-  const length = [...value.trim()].length;
-  return length > 0 && length <= maxReasonLength;
-}
 
 export function usePolicyLane<Configuration>(api: LaneApi<Configuration>, afterWrite: () => void) {
   const state = shallowRef<LaneView<Configuration>>();
   const configuration = shallowRef<Configuration>();
   const preview = shallowRef<PolicyPreview>();
-  const publishReason = ref('');
-  const rollbackReason = ref('');
   const rollbackTarget = ref<'' | number>('');
   const rollbackOpen = ref(false);
   const lastReceipt = ref<Operation>();
@@ -31,23 +22,21 @@ export function usePolicyLane<Configuration>(api: LaneApi<Configuration>, afterW
     const baseline = state.value?.draft?.configuration ?? state.value?.active.configuration;
     return baseline !== undefined && JSON.stringify(baseline) !== JSON.stringify(configuration.value);
   });
-  const unsaved = computed(() => dirty.value || !!publishReason.value || !!rollbackReason.value);
+  const unsaved = computed(() => dirty.value);
   const canPreview = computed(() => !!state.value?.draft && !dirty.value && !frozen.value);
   const canPublish = computed(() => canPreview.value && preview.value?.draft_revision === state.value?.draft?.revision
-    && preview.value?.base_revision === state.value?.active.revision && hasValidReason(publishReason.value));
+    && preview.value?.base_revision === state.value?.active.revision);
   const canRollback = computed(() => {
     const target = rollbackTarget.value;
     const active = state.value?.active.revision;
     return !!active && typeof target === 'number' && Number.isSafeInteger(target) && target >= 1 && target < active
-      && !frozen.value && !dirty.value && hasValidReason(rollbackReason.value);
+      && !frozen.value && !dirty.value;
   });
 
   function clearDenied() {
     state.value = undefined;
     configuration.value = undefined;
     preview.value = undefined;
-    publishReason.value = '';
-    rollbackReason.value = '';
     rollbackTarget.value = '';
     rollbackOpen.value = false;
     lastReceipt.value = undefined;
@@ -58,8 +47,6 @@ export function usePolicyLane<Configuration>(api: LaneApi<Configuration>, afterW
     state.value = next;
     configuration.value = next.draft?.configuration ?? next.active.configuration;
     preview.value = undefined;
-    publishReason.value = '';
-    rollbackReason.value = '';
     rollbackTarget.value = '';
     rollbackOpen.value = false;
   }
@@ -122,19 +109,19 @@ export function usePolicyLane<Configuration>(api: LaneApi<Configuration>, afterW
   function publish() {
     const ready = preview.value;
     if (!ready || !canPublish.value) return;
-    return submit('publish', { draft_revision: ready.draft_revision, preview_id: ready.id, reason: publishReason.value.trim() }, api.publish, adopt);
+    return submit('publish', { draft_revision: ready.draft_revision, preview_id: ready.id }, api.publish, adopt);
   }
 
   function rollback() {
     const revision = state.value?.active.revision;
     const target = rollbackTarget.value;
     if (revision === undefined || typeof target !== 'number' || !canRollback.value) return;
-    return submit('rollback', { expected_revision: revision, target_revision: target, reason: rollbackReason.value.trim() }, api.rollback, adopt);
+    return submit('rollback', { expected_revision: revision, target_revision: target }, api.rollback, adopt);
   }
 
   return {
     state, configuration, load, write, conflict, frozen, dirty, unsaved, preview, lastReceipt,
-    publishReason, rollbackReason, rollbackTarget, rollbackOpen, canPreview, canPublish, canRollback,
+    rollbackTarget, rollbackOpen, canPreview, canPublish, canRollback,
     reload, edit, retry, save, runPreview, publish, rollback,
   };
 }

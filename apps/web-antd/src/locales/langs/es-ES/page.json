@@ -1451,7 +1451,7 @@
   },
   "access": {
     "title": "Roles y accesos",
-    "intro": "Concede a los administradores roles limitados a un centro, grupo y módulo. Los administradores de la plataforma tienen todas las capacidades; los demás solo las concedidas. Cada concesión o revocación necesita un motivo y queda registrada.",
+    "intro": "Los administradores de la plataforma tienen acceso a todo el sitio. Tus permisos determinan los ámbitos en los que puedes asignar roles a otros administradores.",
     "administrator": "Acceso de un administrador",
     "subject": "Clave de cuenta",
     "subjectHint": "Introduce la clave completa de la cuenta o el emisor y el identificador separados por {separator}.",
@@ -1530,7 +1530,7 @@
   },
   "lookup": {
     "title": "Consulta de información",
-    "intro": "Busca los registros vinculados a una persona en los módulos de negocio por nombre, número de estudiante, número QQ o ID de cuenta. El servidor comprueba cada dominio, ámbito y campo sensible según tus permisos actuales y registra cada consulta antes de devolver resultados.",
+    "intro": "Busca usuarios y consulta la verificación y las cuentas vinculadas a las que tienes acceso.",
     "queryTab": "Consulta",
     "auditTab": "Registro de consultas",
     "kind": "Buscar por",
@@ -2642,6 +2642,31 @@
       "lift": "Levantar la restricción",
       "uphold": "Mantener la decisión",
       "permanent": "Confirmar la restricción permanente"
+    }
+  },
+  "userSearch": {
+    "query": "Buscar usuario",
+    "placeholder": "Introduce un alias, número de QQ o de estudiante, teléfono, correo o ID corto",
+    "submit": "Buscar",
+    "select": "Seleccionar",
+    "change": "Cambiar",
+    "selected": "Usuario seleccionado",
+    "verification": "Verificación",
+    "qq": "Número de QQ",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
+    "bound": "Vinculado",
+    "unbound": "Sin vincular",
+    "more": "Hay más resultados. Concreta la búsqueda.",
+    "advanced": "Registros operativos",
+    "verificationState": {
+      "approved": "Aprobada",
+      "verified": "Verificada",
+      "unverified": "Sin verificar",
+      "pending": "Pendiente",
+      "rejected": "Rechazada",
+      "expired": "Caducada",
+      "revoked": "Revocada"
     }
   }
 }

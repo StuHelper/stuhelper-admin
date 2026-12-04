@@ -34,7 +34,6 @@ const modes = schemas.RuleMode.enum as Rule['mode'][];
 const sources = schemas.ThresholdSource.enum as Threshold['source'][];
 const inputClass = 'ant-input w-full disabled:cursor-not-allowed disabled:opacity-60';
 const { maximum: maxThreshold, minimum: minThreshold } = schemas.ThresholdConfig.properties.manual_value;
-const maxReason = schemas.ThresholdConfig.properties.manual_reason.maxLength;
 const visible = computed(() => {
   const observations = props.thresholds?.filter(({ key }) => key.category === props.category) ?? [];
   return props.modelValue.filter(({ category }) => category === props.category).map((rule) => {
@@ -60,13 +59,9 @@ function validBounds(threshold: Threshold) {
   return validNumber(threshold.auto_min) && validNumber(threshold.auto_max) && threshold.auto_min <= threshold.auto_max;
 }
 
-function validReason(value?: string) {
-  return !!value?.trim() && [...value].length <= maxReason;
-}
-
 watchEffect(() => {
   emit('validity', props.modelValue.every(({ thresholds }) => thresholds.every((threshold) =>
-    validBounds(threshold) && (threshold.source === 'automatic' || (validNumber(threshold.manual_value) && validReason(threshold.manual_reason))),
+    validBounds(threshold) && (threshold.source === 'automatic' || validNumber(threshold.manual_value)),
   )));
 });
 
@@ -85,7 +80,6 @@ function changeMode(rule: Rule, event: Event) {
 function changeThreshold(rule: Rule, threshold: Threshold, update: Partial<Threshold>) {
   const next = { ...threshold, ...update };
   if (next.source === 'automatic') {
-    delete next.manual_reason;
     delete next.manual_value;
   }
   replaceRule(rule, { thresholds: rule.thresholds.map((current) => current.window_seconds === threshold.window_seconds ? next : current) });
@@ -159,19 +153,6 @@ function fieldId(rule: Rule, field: string, window?: number) {
                 @input="changeNumber(rule, threshold, 'manual_value', $event)"
               />
               <p v-if="!validNumber(threshold.manual_value)" class="text-sm text-destructive">{{ t('page.accessGuard.rules.numericError', { min: format.number(minThreshold), max: format.number(maxThreshold) }) }}</p>
-            </div>
-            <div class="grid min-w-0 gap-1">
-              <label :for="fieldId(rule, 'reason', threshold.window_seconds)">{{ t('page.accessGuard.rules.reason') }}</label>
-              <textarea
-                :id="fieldId(rule, 'reason', threshold.window_seconds)"
-                :class="inputClass"
-                rows="2"
-                :value="threshold.manual_reason ?? ''"
-                :aria-invalid="!validReason(threshold.manual_reason)"
-                :disabled="disabled"
-                @input="changeThreshold(rule, threshold, { manual_reason: ($event.target as HTMLTextAreaElement).value })"
-              ></textarea>
-              <p v-if="!validReason(threshold.manual_reason)" class="text-sm text-destructive">{{ t('page.accessGuard.rules.reasonError', { limit: format.number(maxReason) }) }}</p>
             </div>
           </div>
           <div v-else class="grid min-w-0 gap-3 sm:grid-cols-2">

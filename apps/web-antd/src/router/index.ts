@@ -2,6 +2,8 @@ import type { RouteRecordRaw } from 'vue-router';
 
 import { createRouter, createWebHistory } from 'vue-router';
 
+import { pageTitles } from '../navigation';
+
 const academic = {
   moderation: () => import('#/features/academic/ModerationView.vue'),
 };
@@ -17,6 +19,11 @@ const children: RouteRecordRaw[] = [
       { name: 'LegalVariables', path: 'variables', component: () => import('#/features/legal/VariablesView.vue'), meta: { title: 'page.menu.legalVariables' } },
     ],
   },
+  { name: 'RuntimeSettings', path: 'system/operations', component: () => import('#/features/access/RuntimeSettingsView.vue'), meta: { title: 'navigation.operations' } },
+  { name: 'InformationQuerySettings', path: 'system/information-query-settings', component: () => import('#/features/information-query/SettingsView.vue'), meta: { title: 'informationQuerySettings.title' } },
+  { name: 'NotificationSettings', path: 'system/notification-settings', component: () => import('#/features/notifications-settings/NotificationSettingsView.vue'), meta: { title: 'notificationSettings.title' } },
+  { name: 'ResourcePolicy', path: 'resources/upload-settings', component: () => import('#/features/resources/PolicyView.vue'), meta: { title: 'resourcePolicy.title' } },
+  { name: 'CatalogDirectoryProjection', path: 'catalog/directory-projection', component: () => import('#/features/academic/DirectoryProjectionView.vue'), meta: { title: 'directoryProjection.title' } },
  { name: 'Feedback', path: 'moderation/feedback', component: () => import('#/features/feedback/FeedbackView.vue'), meta: { title: 'page.feedback.title' } },
  {name:'SessionSettings',path:'system/sessions',component:()=>import('#/features/sessions/SessionSettingsView.vue'),meta:{title:'page.sessionPolicy.title'}},
   { name: 'AccessGuard', path: 'system/access-guard', component: () => import('#/features/guard/AccessGuardView.vue'), meta: { title: 'page.accessGuard.title' } },
@@ -63,6 +70,16 @@ const children: RouteRecordRaw[] = [
   { name: 'StorageAdmissions', path: 'storage/admissions', component: () => import('#/features/storage/AdmissionsView.vue'), meta: { title: 'page.admissions.title' } },
 ];
 
+function applyMenuTitles(routes: RouteRecordRaw[], parent = ''): RouteRecordRaw[] {
+  for (const route of routes) {
+    const path = route.path ? `${parent}/${route.path}` : parent || '/';
+    const menuTitle = pageTitles[path];
+    if (menuTitle) route.meta = { ...route.meta, title: menuTitle, menuTitle };
+    if (route.children) applyMenuTitles(route.children, path);
+  }
+  return routes;
+}
+
 /**
  * Routes carry no local role or access flag: every page asks the server, and
  * an unauthorized response clears the page's data.
@@ -76,7 +93,7 @@ export const router = createRouter({
       component: () => import('#/layouts/basic.vue'),
       // Language changes update the URL without replacing the active page.
       meta: { fullPathKey: false, hideInBreadcrumb: true, title: 'page.framework.title' },
-      children,
+      children: applyMenuTitles(children),
     },
     { name: 'NotFound', path: '/:pathMatch(.*)*', component: () => import('#/features/overview/NotFoundView.vue'), meta: { title: 'page.framework.unavailable' } },
   ],

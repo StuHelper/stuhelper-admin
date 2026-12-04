@@ -1451,7 +1451,7 @@
   },
   "access": {
     "title": "Roles",
-    "intro": "Grant administrators roles within a school, group and module scope. Platform administrators hold every capability automatically; other administrators hold only what is granted. Every grant and revocation needs a reason and is recorded.",
+    "intro": "Platform administrators have site-wide access. When you grant a role to another administrator, your permissions determine the available scopes.",
     "administrator": "Administrator access",
     "subject": "Account key",
     "subjectHint": "Enter the full account key or the issuer and subject separated by {separator}.",
@@ -1530,7 +1530,7 @@
   },
   "lookup": {
     "title": "Information lookup",
-    "intro": "Find records linked to a person across business modules by name, student number, QQ number or account ID. The server checks each domain, scope and sensitive field against your current grants and records every query before returning results.",
+    "intro": "Find users and view verification and linked accounts within your access.",
     "queryTab": "Query",
     "auditTab": "Query log",
     "kind": "Search by",
@@ -2642,6 +2642,31 @@
       "lift": "Lift restriction",
       "uphold": "Uphold decision",
       "permanent": "Confirm permanent restriction"
+    }
+  },
+  "userSearch": {
+    "query": "Find a user",
+    "placeholder": "Enter a nickname, QQ number, student number, phone, email, or short ID",
+    "submit": "Find",
+    "select": "Select",
+    "change": "Change",
+    "selected": "Selected user",
+    "verification": "Verification",
+    "qq": "QQ",
+    "phone": "Phone",
+    "email": "Email",
+    "bound": "Linked",
+    "unbound": "Unlinked",
+    "more": "More matches found. Enter a more specific search.",
+    "advanced": "Business records",
+    "verificationState": {
+      "approved": "Approved",
+      "verified": "Verified",
+      "unverified": "Unverified",
+      "pending": "Pending",
+      "rejected": "Rejected",
+      "expired": "Expired",
+      "revoked": "Revoked"
     }
   }
 }
