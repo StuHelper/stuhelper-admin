@@ -11,7 +11,7 @@ test('operates site-wide thresholds from server defaults and checks revision con
   await page.route('**/api/v1/admin/legal/documents?**', route =>
     route.fulfill({ status: 403, json: { code: 'permission_denied' } }));
   await page.route('**/api/v1/session/admin/navigation', route =>
-    route.fulfill({ json: { all: true, paths: [] } }));
+    route.fulfill({ json: { all: false, paths: ['/system/operations', '/system/recommendation-settings'] } }));
   await page.route('**/api/v1/system/capabilities', route =>
     route.fulfill({ json: { api_version: 1, capabilities: ['reviews.moderate'] } }));
   const locale = info.project.metadata.locale;
@@ -28,7 +28,9 @@ test('operates site-wide thresholds from server defaults and checks revision con
     current = { ...body, revision: current.revision + 1 };
     return route.fulfill({ json: current });
   });
-  await page.goto(`${base}/system/recommendation-settings?lang=${locale}`);
+  await page.goto(`${base}/system/operations?lang=${locale}`);
+  await page.getByRole('link', { name: messages.title }).click();
+  await expect(page).toHaveURL(/\/system\/recommendation-settings/);
   await expect(page.getByRole('heading', { name: messages.title }).last()).toBeVisible();
   const sample = page.locator('#recommendation-minimum_samples');
   const strong = page.locator('#recommendation-strongly_recommended_at');
