@@ -16,6 +16,14 @@ vi.mock('@vben/locales', () => ({
   useI18n: () => ({ t: (key: string) => key, te: () => true }),
 }));
 
+vi.mock('#/features/information-query/UserSearch.vue', () => ({
+  default: {
+    props: ['disabled'],
+    emits: ['update:modelValue'],
+    template: `<button type="button" id="session-fixture-person" :disabled="disabled" @click="$emit('update:modelValue', { account: 'user-42', nickname: 'Fixture User', short_id: 'user42' })">Fixture User</button>`,
+  },
+}));
+
 vi.mock('#/shared/ui/AdminPage.vue', () => ({
   default: { template: '<div><slot /></div>' },
 }));
@@ -82,9 +90,8 @@ describe('SessionSettingsView idempotency and SessionMutationResult check (A-07)
       ).toBe(false);
     });
 
-    const subject = root.querySelector('#session-subject') as HTMLInputElement;
-    subject.value = 'user-42';
-    subject.dispatchEvent(new Event('input'));
+    const subject = root.querySelector('#session-fixture-person') as HTMLButtonElement;
+    subject.click();
     await nextTick();
     const checkbox = root.querySelector(
       'input[type="checkbox"]',

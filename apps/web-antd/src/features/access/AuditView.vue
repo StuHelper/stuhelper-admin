@@ -132,13 +132,13 @@ const columns = computed(() => [
               <template v-else-if="column.key === 'action'"><code class="text-xs">{{ record.action }}</code></template>
               <template v-else-if="column.key === 'actor'">
                 <div class="flex flex-col gap-1">
-                  <bdi class="break-words">{{ displayPerson(record.actor === filter.actor?.account ? filter.actor : undefined) }}</bdi>
+                  <bdi class="break-words">{{ record.actor_label || displayPerson(record.actor === filter.actor?.account ? filter.actor : undefined) }}</bdi>
                   <AccountJumpBar :account="record.actor" />
                 </div>
               </template>
               <template v-else-if="column.key === 'target'">
                 <div class="flex flex-col gap-1">
-                  <bdi class="break-words">{{ parseAccountIdentifier(record.target).issuer ? displayPerson(record.target === filter.target?.account ? filter.target : undefined) : record.target }}</bdi>
+                  <bdi class="break-words">{{ record.target_label || (parseAccountIdentifier(record.target).issuer ? displayPerson(record.target === filter.target?.account ? filter.target : undefined) : record.target) }}</bdi>
                   <AccountJumpBar v-if="parseAccountIdentifier(record.target).issuer" :account="record.target" />
                 </div>
               </template>

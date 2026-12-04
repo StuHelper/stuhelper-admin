@@ -3,6 +3,7 @@ import type { components as Moderation } from '../api/moderation.gen';
 import example from '../../../../contracts/contribution.example.json';
 import moderationContract from '../../../../contracts/moderation.openapi.json';
 import operations from '../../../../contracts/storage-operations.example.json';
+import { fromIssuerSubject } from '../shared/account-jump';
 import { schemaOf } from '../shared/api/schema';
 import * as d from './data';
 import { createDemoLegalHandler } from './legal';
@@ -33,8 +34,15 @@ const demoCapabilities = [
   'open-platform.manage',
   'resources.policy.manage',
   'information-query.query',
+  'information-query.settings.manage',
 ];
 
+let demoQuerySettings = {
+  revision: '1', bot_configured: false, bot_enabled: false, retention_months: 24, prune_paused: false,
+};
+const demoPeople = [
+  { account: fromIssuerSubject('https://identity.example.invalid', 'demo-student').principalKey, nickname: '示例学生', short_id: 'demo01', school: d.school.name },
+];
 const statusOf = (r: Record<string, any>) => r.state;
 const entries: Record<string, any>[] = (d.reviews as Record<string, any>[]).map(
   (r) => ({
@@ -616,8 +624,37 @@ export async function handleDemoRequest(
   if ((p === '/open-platform/admin/apps' || p === '/open-platform/admin/notices/overdue') && method === 'GET') {
     return json({ items: [] });
   }
+  if (p === '/information-query/users/search' && method === 'POST') {
+    const requested = await body(init);
+    const query = typeof requested.query === 'string' ? requested.query.trim().toLowerCase() : '';
+    if (!query) return nope('invalid_input', 400);
+    const items = demoPeople.filter(person => person.nickname.includes(query) ||
+      person.short_id.includes(query) || ['21000000', '123456789', '15500000000', 'student@example.invalid'].includes(query));
+    return json({
+      items: requested.mode === 'selector' ? items : items.map(person => ({
+        ...person, verification_status: 'verified', qq: '12*****89', phone_bound: true, email_bound: true, qq_bound: true,
+      })),
+      has_more: false,
+    });
+  }
+  if (p === '/information-query/admin/settings') {
+    if (method === 'GET') return json(demoQuerySettings);
+    if (method === 'PUT') {
+      const requested = await body(init);
+      if (requested.expected_revision !== demoQuerySettings.revision) return nope('conflict', 409);
+      if (requested.bot_enabled !== false || !Number.isInteger(requested.retention_months) ||
+          requested.retention_months < 12 || requested.retention_months > 120 || typeof requested.prune_paused !== 'boolean') {
+        return nope('invalid_input', 400);
+      }
+      demoQuerySettings = {
+        ...demoQuerySettings, revision: String(Number(demoQuerySettings.revision) + 1),
+        retention_months: requested.retention_months, prune_paused: requested.prune_paused,
+      };
+      return json(demoQuerySettings);
+    }
+  }
   if (p === '/information-query/capabilities' && method === 'POST') {
-    const { scope } = await body(init);
+    const { scope = { school: '*', group: '*', module: '*' } } = await body(init);
     const domains = ['profiles', 'reviews', 'resources'];
     return json({
       scope, allowed_domains: domains, available_domains: domains,

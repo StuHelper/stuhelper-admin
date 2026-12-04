@@ -1,6 +1,6 @@
 {
   "repository": "StuHelper/stuhelper-moderation",
-  "revision": "a7eb9462487420076d7ef82b53591be6c5819a44",
+  "revision": "864570ef543ec7c0a98ff3c0b1f797ba464c694e",
   "version": "0.8.0",
   "files": {
     "contracts/moderation.openapi.json": "contracts/moderation.openapi.json",

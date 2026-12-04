@@ -367,6 +367,7 @@ test('teacher homepage requests preview private photos and submit decisions usin
 
 test('teacher homepage read-only staff can examine matches and a forbidden route clears private controls', async ({ page }, info) => {
   await schoolSession(page, 'school', false);
+  await page.route('**/api/v1/session/admin/navigation', route => route.fulfill({ json: { all: false, paths: [pages, `${pages}/matching`] } }));
   const calls = await teacherHomepageFixture(page, { permission: 'readonly' });
   const all = labels(info);
   const match = all.teacherHomepage.match;
@@ -378,10 +379,9 @@ test('teacher homepage read-only staff can examine matches and a forbidden route
   await expect(details.getByText(teacher.department, { exact: true })).toBeVisible();
   await expect(button(details, match.action.bind)).toHaveCount(0);
   await expect(button(details, match.action.reject)).toHaveCount(0);
-  if (info.project.name.startsWith('desktop-')) {
-    await expect(page.locator(`a[role="menuitem"][href="${pages}/matching"]`)).toHaveCount(1);
-    await expect(page.locator(`a[role="menuitem"][href="${pages}/settings"]`)).toHaveCount(0);
-  }
+  await open(page, info, pages);
+  await expect(page.locator(`main a[href="${pages}/matching"]`).first()).toBeVisible();
+  await expect(page.locator(`main a[href="${pages}/settings"]`)).toHaveCount(0);
 
   await open(page, info, `${pages}/settings`);
   await expect(page.getByText(all.errors.forbidden, { exact: true }).first()).toBeVisible();
@@ -405,7 +405,7 @@ test('teacher homepage direct routes wait for consent before requesting school d
   const all = labels(info);
   await open(page, info, `${pages}/matching`);
   await expect(page.getByText(all.errors.consent_required, { exact: true }).first()).toBeVisible();
-  await expect(page.locator(`a[role="menuitem"][href="${pages}/matching"]`)).toHaveCount(0);
+  await expect(page.locator(`a[role="menuitem"][href="${pages}"]`)).toHaveCount(0);
 
   await open(page, info, `${pages}/profile`, { teacher_id: teacher.teacher_id });
   await expect(page.getByText(all.errors.consent_required, { exact: true }).first()).toBeVisible();

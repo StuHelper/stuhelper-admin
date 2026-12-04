@@ -8,13 +8,15 @@ import { Card, Empty } from 'ant-design-vue';
 
 import { runtimeSettings } from '#/navigation';
 import { routeCapability, useCapabilities } from '#/shared/capabilities';
+import { useNavigation } from '#/shared/navigation';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 
 const { t } = useI18n();
 const capabilities = useCapabilities();
+const navigation = useNavigation();
 const available = computed(() => runtimeSettings.filter(({ path }) => {
   const required = routeCapability(path);
-  return !required || capabilities.has(required);
+  return navigation.canShow(path) && (!required || capabilities.has(required));
 }));
 </script>
 

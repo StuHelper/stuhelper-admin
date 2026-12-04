@@ -1,14 +1,14 @@
 {
   "repository": "StuHelper/stuhelper-backend",
-  "revision": "a43e02655f3921c3535a93c5cd8c05f533fb4927",
+  "revision": "8254392c913a332102d28e8ad20e76f71cc61ccf",
   "version": "0.12.0",
   "files": {
     "contracts/session.openapi.json": "contracts/session.openapi.json",
     "sdk/session.gen.ts": "apps/web-antd/src/api/session.gen.ts"
   },
   "sha256": {
-    "contracts/session.openapi.json": "1a46affa323fcf991f9e73bf9db609ce49afbcc680a044069efa04a685d149a4",
-    "apps/web-antd/src/api/session.gen.ts": "e7cfa0aed65e2e336f3133babaca06a4d93596f572a4c9eebd3080265945aae3"
+    "contracts/session.openapi.json": "5f286873f8b22e0ba39b830c2d463d2ca18d34179ff5acbd578edd27698c266e",
+    "apps/web-antd/src/api/session.gen.ts": "6dc31b7df199af663cd041b1c412fc2ce6d4590acd326ab39141ccd7daa3fa88"
   },
   "generator": "openapi-typescript@7.13.0"
 }

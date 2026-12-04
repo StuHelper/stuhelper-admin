@@ -15,7 +15,8 @@ import { useAccountJump } from '#/shared/account-jump';
 import { isDeniedCode } from '#/shared/api/errors';
 import { useAsync, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
-import { sessionKey } from '#/shared/session';
+import { sessionKey, useHttp } from '#/shared/session';
+import { loadCandidates, loadSchoolCandidates } from '#/shared/ui/admin-candidates';
 import AdminCandidateSelect from '#/shared/ui/AdminCandidateSelect.vue';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -31,8 +32,11 @@ const accountJump = useAccountJump();
 const session = getCurrentInstance() ? inject(sessionKey, undefined) : undefined;
 
 const templates = useAsync((signal) => api.templates(signal));
+const http = useHttp();
+const schoolChoices = useAsync((signal) => loadSchoolCandidates(http, 'platform.authorization.manage', signal));
+const groupChoices = useAsync((signal) => loadCandidates(http, 'group', '', '', signal, () => undefined));
 const roleCapabilities = useAsync((signal) => api.roleCapabilities(signal));
-const capabilityLabel = (value: string) => te(`roleCapabilities.${value.replaceAll('.', '_')}`) ? t(`roleCapabilities.${value.replaceAll('.', '_')}`) : t('page.common.notProvided');
+const capabilityLabel = (value: string) => te(`roleCapabilities.${value.replaceAll('.', '_')}`) ? t(`roleCapabilities.${value.replaceAll('.', '_')}`) : t('roleCapabilities.unknown');
 const capabilityOptions = computed(() => roleCapabilities.data.value?.map(value => ({ value, label: capabilityLabel(value) })) ?? []);
 const platformAdmin = computed(() => session?.session.value?.administrator === true);
 const templateName = (role: Role) => {
@@ -162,6 +166,8 @@ watch(() => session?.session.value?.profile.id, (id, previous) => {
   creating.value = false;
   created.value = undefined;
   templates.clear();
+  schoolChoices.clear();
+  groupChoices.clear();
   if (id) void templates.reload();
 }, { flush: 'sync' });
 watch([createWrite.error, grantWrite.error, revokeWrite.error], (codes) => {
@@ -175,7 +181,20 @@ watch(selectedUser, (person) => {
   clearGrantData();
   if (person) lookup();
 }, { flush: 'sync' });
-const scopeText = (scope: Scope) => [`${t('page.access.school')}: ${scope.school}`, `${t('page.access.group')}: ${scope.group}`, `${t('page.access.module')}: ${scope.module}`].join(' · ');
+const needsSchoolChoices = computed(() => [...grantScopes.value, ...(effective.value?.grants.map(grant => grant.scope) ?? [])].some(scope => scope.school !== '*'));
+const needsGroupChoices = computed(() => [...grantScopes.value, ...(effective.value?.grants.map(grant => grant.scope) ?? [])].some(scope => scope.group !== '*'));
+watch(needsSchoolChoices, needed => { if (needed) void schoolChoices.reload(); });
+watch(needsGroupChoices, needed => { if (needed) void groupChoices.reload(); });
+function scopeText(scope: Scope) {
+  const school = schoolChoices.data.value?.items.find(item => item.value === scope.school)?.label;
+  const group = groupChoices.data.value?.items.find(item => item.value === scope.group)?.label;
+  const moduleKey = `page.audit.sources.${scope.module}`;
+  return [
+    scope.school !== '*' && (school || t('page.access.school')),
+    scope.group !== '*' && (group || t('page.access.group')),
+    scope.module !== '*' && (te(moduleKey) ? t(moduleKey) : t('page.access.module')),
+  ].filter(Boolean).join(' · ');
+}
 const isAny = (scope: Scope) => scopeEquals(scope, anyScope);
 const templateColumns = computed(() => [
   { key: 'name', title: t('page.access.role') },

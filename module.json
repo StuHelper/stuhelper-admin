@@ -28,6 +28,7 @@
     ],
     "QQ-08": ["apps/web-antd/src/features/groups/GroupView.test.ts#targets an exempt member, a pending action, or a failed action with the correct command", "apps/web-antd/src/features/groups/GroupView.test.ts#clears the entire group workspace after any collection loses read access"],
     "GUARD-04": [
+      "tests/e2e/reading-cases.spec.mjs#filters reading cases by a selected user without showing their internal account key",
       "tests/e2e/reading-cases.spec.mjs#confirms permanent restriction and reuses the original key after uncertainty",
       "tests/e2e/reading-cases.spec.mjs#clears private details when case access is revoked",
       "tests/e2e/reading-cases.spec.mjs#a decision-only reviewer can decide a case without receiving technical evidence"
@@ -204,13 +205,13 @@
       "tests/manual/e2e/admin-sweep.spec.mjs#session policy persists the saved values and refuses an ordinary member"
     ],
     "AO-01": [
-      "tests/e2e/access.spec.mjs#delegated lookup sends the selected scope and independently respects read-only authorization",
+      "tests/e2e/access.spec.mjs#delegated lookup uses the server scope and independently respects read-only authorization",
       "tests/e2e/access.spec.mjs#retrying a grant preserves its confirmed account, scope, revision and key",
-      "tests/e2e/access.spec.mjs#granting a role within a school scope and revoking it with a reason"
+      "tests/e2e/access.spec.mjs#grants and revokes a selected role in the server default scope without a reason"
     ],
     "AO-04": [
-      "tests/e2e/account-navigation.spec.mjs#lookup jumps to billing in memory without URL query params and remembers the recent issuer",
-      "tests/e2e/account-navigation.spec.mjs#refund details jump to QQ binding, roles and session logout according to enabled capabilities",
+      "tests/e2e/account-navigation.spec.mjs#lookup jumps to the selected user in billing without URL query params or exposed account keys",
+      "tests/e2e/account-navigation.spec.mjs#handoff uses authorized page destinations and requires confirmation for session logout",
       "tests/e2e/student-verification.spec.mjs#student verification reviews manual materials and clears private materials immediately on permission revocation",
       "apps/web-antd/src/features/verification/VerificationView.test.ts#a late material response cannot restore a closed verification review after the session ends",
       "apps/web-antd/src/features/verification/VerificationView.test.ts#a late teacher material response cannot reopen the review or submit a decision after the session ends",
@@ -297,8 +298,22 @@
     "REVIEWFAQ-05": [
       "apps/web-antd/src/features/legal/DocumentEditor.test.ts#edits and previews one language with the shared revision, then submits the FAQ reread flag"
     ],
+    "IQ-USER-01": [
+      "tests/e2e/user-lookup.spec.mjs#finds a user from one search box with no scope or reason and hides the internal account key",
+      "tests/e2e/user-lookup.spec.mjs#clears previous user results when the server denies the next lookup",
+      "tests/e2e/user-lookup.spec.mjs#does not restore user results from a search replaced while it was pending"
+    ],
+    "IQ-SETTINGS-01": [
+      "tests/e2e/information-query-settings.spec.mjs#saves information query runtime settings with the current revision and no reason"
+    ],
+    "RES-POLICY-01": [
+      "tests/e2e/resource-policy.spec.mjs#edits resource upload and package settings in every language without exposing internal fields"
+    ],
+    "CAT-PROJECTION-02": [
+      "tests/e2e/directory-projection.spec.mjs#directory display rules publish the current school policy"
+    ],
     "IQ-12": [
-      "tests/e2e/lookup.spec.mjs#batch preview sends only the scoped leads and removes the result after denial"
+      "tests/e2e/lookup.spec.mjs#batch preview sends only leads in the default scope and removes the result after denial"
     ],
     "PC-13": [
       "apps/web-antd/src/features/closures/ClosuresView.test.ts#sends queue filters and follows the server cursor even on a short page"
