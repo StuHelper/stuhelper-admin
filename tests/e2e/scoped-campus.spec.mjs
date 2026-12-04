@@ -46,7 +46,7 @@ test('school scope starts at the server default and switches only to a named aut
   await picker.fill('Alpha');
   await page.getByText(schools[0].name, { exact: true }).click();
   await expect.poll(() => readSchools).toEqual([schools[1].id, schools[0].id]);
-  await expect(page.getByTitle(schools[0].name, { exact: true })).toBeVisible();
+  await expect(page.locator('.ant-select').filter({ has: picker }).locator('.ant-select-selection-item')).toHaveText(schools[0].name);
   await expect(page.getByText(schools[0].id, { exact: true })).toHaveCount(0);
 });
 
