@@ -1,0 +1,10 @@
+{
+  "title": "评价推荐阈值",
+  "intro": "调整全站评价摘要的分档阈值，以及热度榜单的最少样本数。保存后用于新的查询。",
+  "minimum_samples": "最少样本数",
+  "average_at": "一般的最低分",
+  "recommended_at": "推荐的最低分",
+  "strongly_recommended_at": "强烈推荐的最低分",
+  "order": "三个分档的最低分须依次升高，分值介于 1 至 5。",
+  "reload": "载入当前设置"
+}

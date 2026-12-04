@@ -20,6 +20,9 @@
     "README.md"
   ],
   "scenario_tests": {
+    "ACAD-40": [
+      "tests/e2e/recommendation-policy.spec.mjs#operates site-wide thresholds from server defaults and checks revision conflicts"
+    ],
     "QQB-01": [
       "tests/e2e/qq-binding.spec.mjs#an administrator can switch the QQ number linking method"
     ],
