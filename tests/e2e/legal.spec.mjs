@@ -63,11 +63,7 @@ function labels(info) {
       new URL(`../../apps/web-antd/src/locales/langs/${locale}/${name}.json`, import.meta.url),
       'utf8',
     ));
-  const page = from('page');
-  const siteDocuments = from('siteDocuments');
-  page.legal.documents.title = siteDocuments.title;
-  page.menu.legalDocuments = siteDocuments.title;
-  return page;
+  return { ...from('page'), navigation: from('navigation') };
 }
 
 function format(label, fields) {
@@ -234,7 +230,7 @@ test('legal documents paginate version rows and show the effective version', asy
   const {
     common,
     legal: { documents: copy },
-    menu,
+    navigation,
   } = labels(info);
   const state = await legalFixture(page, {
     'GET /documents': ({ query, route }) => {
@@ -264,7 +260,7 @@ test('legal documents paginate version rows and show the effective version', asy
   await expect(draft.getByText(copy.draft, { exact: true })).toBeVisible();
   if (info.project.name.startsWith('desktop-')) {
     await expect(page.locator(`a[href="${docsRoute}"]`).first()).toContainText(
-      menu.legalDocuments,
+      navigation.siteDocuments,
     );
   }
   await fits(page, info);
@@ -519,6 +515,7 @@ test('legal variables create, edit and delete with the affected published versio
   const {
     common,
     legal: { variables: copy },
+    navigation,
   } = labels(info);
   const createdKey = 'support_reference';
   const changed = metadata({
@@ -567,7 +564,10 @@ test('legal variables create, edit and delete with the affected published versio
   });
   await visit(page, info, varsRoute);
   await expect(
-    page.getByRole('heading', { name: copy.title, exact: true }),
+    page.getByRole('heading', {
+      name: navigation.documentVariables,
+      exact: true,
+    }),
   ).toBeVisible();
   const article = page.locator('article').filter({
     has: page.getByRole('heading', { name: legalVariable.key, exact: true }),
@@ -654,7 +654,7 @@ test('legal menu follows platform permission for a consent-pending session and r
     common,
     errors,
     legal: { documents: copy },
-    menu,
+    navigation,
   } = labels(info);
   let allowed = true;
   const state = await legalFixture(page, {
@@ -682,8 +682,8 @@ test('legal menu follows platform permission for a consent-pending session and r
   const docsMenu = page.locator(`a[href="${docsRoute}"]`);
   const varsMenu = page.locator(`a[href="${varsRoute}"]`);
   if (info.project.name.startsWith('desktop-')) {
-    await expect(docsMenu.first()).toContainText(menu.legalDocuments);
-    await expect(varsMenu.first()).toContainText(menu.legalVariables);
+    await expect(docsMenu.first()).toContainText(navigation.siteDocuments);
+    await expect(varsMenu.first()).toContainText(navigation.documentVariables);
     expect(state.reads).toContainEqual(
       expect.objectContaining({ path: '/documents', limit: '1' }),
     );
