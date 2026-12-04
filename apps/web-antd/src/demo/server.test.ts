@@ -8,10 +8,11 @@ import moderationContract from '../../../../contracts/moderation.openapi.json';
 import openPlatformContract from '../../../../contracts/open-platform.openapi.json';
 import resourcesContract from '../../../../contracts/resources.openapi.json';
 import reviewsContract from '../../../../contracts/reviews.openapi.json';
+import sessionContract from '../../../../contracts/session.openapi.json';
 import { parseCapabilities, parseModules } from '../features/overview/api';
 import { schemaOf } from '../shared/api/schema';
 import { routeCapability } from '../shared/capabilities';
-import { SCHOOL } from './data';
+import { school, SCHOOL } from './data';
 import { handleDemoRequest } from './server';
 
 const parseResource = schemaOf(
@@ -38,6 +39,16 @@ const call = async (path: string, method = 'GET', body?: unknown, headers?: Head
 };
 
 describe('demo server contract alignment', () => {
+  it('lists the same named school and default for scoped demo pages', async () => {
+    const response = await call('/api/v1/admin/school-options?capability=catalog.maintain');
+    expect(response.status).toBe(200);
+    const parse = schemaOf(sessionContract.components.schemas, 'AdminSchoolOptions');
+    expect(parse(await response.response.json())).toEqual({
+      items: [{ id: SCHOOL, name: school.name }],
+      default_school_id: SCHOOL,
+    });
+  });
+
   it('enables all optional module route capabilities and valid module health records', async () => {
     const cap = await call('/api/v1/system/capabilities');
     expect(cap.status).toBe(200);

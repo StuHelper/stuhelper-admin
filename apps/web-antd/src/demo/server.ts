@@ -2,6 +2,7 @@ import type { components as Moderation } from '../api/moderation.gen';
 
 import example from '../../../../contracts/contribution.example.json';
 import moderationContract from '../../../../contracts/moderation.openapi.json';
+import sessionContract from '../../../../contracts/session.openapi.json';
 import operations from '../../../../contracts/storage-operations.example.json';
 import { fromIssuerSubject } from '../shared/account-jump';
 import { schemaOf } from '../shared/api/schema';
@@ -348,6 +349,14 @@ export async function handleDemoRequest(
   }
   if (p === '/system/capabilities') {
     return json({ api_version: 1, capabilities: demoCapabilities });
+  }
+  if (p === '/admin/school-options' && method === 'GET') {
+    const capability = u.searchParams.get('capability');
+    const allowed = sessionContract.paths['/api/v1/admin/school-options'].get.parameters[0]!.schema.enum;
+    if (u.searchParams.size !== 1 || !capability || !allowed.includes(capability)) {
+      return json({ code: 'invalid_input' }, 400);
+    }
+    return json({ items: [{ id: d.SCHOOL, name: d.school.name }], default_school_id: d.SCHOOL });
   }
   if (p === '/admin/modules') {
     return json(

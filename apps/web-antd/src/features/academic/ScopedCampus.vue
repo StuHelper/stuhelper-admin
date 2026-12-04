@@ -1,9 +1,16 @@
+<script lang="ts">
+import type { SessionStore } from '#/shared/session';
+
+const rememberedSchools = new WeakMap<SessionStore, { actor: string; byArea: Map<string, string> }>();
+</script>
+
 <script setup lang="ts">
 import type { SelectValue } from 'ant-design-vue/es/select';
 
 import type { SchoolCapability } from '#/shared/ui/admin-candidates';
 
 import { computed, provide, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 
 import { useI18n } from '@vben/locales';
 
@@ -21,6 +28,8 @@ const props = defineProps<{ capability: SchoolCapability }>();
 const { t } = useI18n();
 const http = useHttp();
 const session = useSession();
+const viewer = computed(() => session.session.value?.profile.id);
+const area = useRoute().path.split('/')[1] ?? '';
 const school = ref('');
 const control = createCandidateControl();
 const checks = new Set<() => boolean>();
@@ -33,12 +42,17 @@ const selected = computed(() => displayOptions.value[schools.value.findIndex(({ 
 const ready = computed(() => school.value !== '' && candidates.status.value === 'ready');
 
 watch(candidates.data, (result) => {
-  school.value = result?.defaultSchool ?? '';
+  const remembered = rememberedSchools.get(session);
+  const preferred = remembered?.actor === viewer.value ? remembered?.byArea.get(area) : undefined;
+  school.value = preferred && result?.items.some(({ value }) => value === preferred)
+    ? preferred
+    : (result?.defaultSchool ?? '');
 }, { flush: 'sync' });
 
 watch(
-  [() => props.capability, () => session.session.value?.profile.id],
+  [() => props.capability, viewer],
   () => {
+    if (rememberedSchools.get(session)?.actor !== viewer.value) rememberedSchools.delete(session);
     control.clear();
     void candidates.reload();
   },
@@ -49,6 +63,13 @@ function select(value: SelectValue) {
   const target = typeof value === 'string' ? control.identify(value, schools.value) : undefined;
   if (!target || target === school.value || ![...checks].every((allows) => allows())) return;
   school.value = target;
+  const actor = viewer.value;
+  if (actor && area) {
+    const remembered = rememberedSchools.get(session);
+    const byArea = remembered?.actor === actor ? remembered.byArea : new Map<string, string>();
+    byArea.set(area, target);
+    rememberedSchools.set(session, { actor, byArea });
+  }
 }
 </script>
 

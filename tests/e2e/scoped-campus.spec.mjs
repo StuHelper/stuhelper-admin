@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
+import { teacher, teacherHomepageFixture } from './teacher-homepage-fixture.mjs';
 
 const base = process.env.STUHELPER_CANDIDATES_ORIGIN ?? 'http://127.0.0.1:18786';
 const schools = [
@@ -65,4 +66,30 @@ test('school authorization failure never loads the community school', async ({ p
   await page.goto(`${base}/catalog/timetable?lang=${locale}`);
   await expect(page.getByRole('alert')).toContainText(copy(locale).errors.forbidden);
   expect(unauthorized).toEqual([]);
+});
+
+test('teacher request profile link keeps a selected school when the destination still authorizes it', async ({ page }, info) => {
+  const permitted = { id: 'school', name: 'Selected school' };
+  const defaultSchool = schools[1];
+  const locale = info.project.metadata.locale;
+  const messages = copy(locale);
+  await schoolSession(page);
+  const calls = await teacherHomepageFixture(page);
+  await page.route('**/api/v1/admin/school-options?**', route => route.fulfill({
+    json: { items: [permitted, defaultSchool], default_school_id: defaultSchool.id },
+  }));
+
+  await page.goto(`${base}/catalog/teacher-sites/requests?lang=${locale}`);
+  const picker = page.getByRole('combobox', { name: messages.common.school, exact: true });
+  await picker.press('ArrowDown');
+  await page.locator('.ant-select-dropdown:visible').getByTitle(permitted.name, { exact: true }).click();
+  const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: teacher.name, exact: true }) });
+  await row.getByRole('button', { name: messages.common.open, exact: true }).click();
+  await page.getByRole('link', { name: messages.teacherHomepage.requests.editProfile, exact: true }).click();
+
+  await expect(page).toHaveURL(url => url.pathname.endsWith('/teacher-sites/profile'));
+  await expect(page.locator('.ant-select').filter({ has: picker }).locator('.ant-select-selection-item')).toHaveText(permitted.name);
+  await expect(page.getByText('Head of systems research', { exact: true })).toBeVisible();
+  expect(calls.some(({ school, path }) => school === permitted.id && path === `/teachers/${teacher.teacher_id}/homepage`)).toBe(true);
+  expect(new URL(page.url()).searchParams.has('school_id')).toBe(false);
 });
