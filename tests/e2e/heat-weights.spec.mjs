@@ -39,7 +39,7 @@ test('loads and saves published heat weights with scope, validation, and revisio
   const save = page.locator('form button[type="submit"]');
   await expect(views).toHaveAttribute('aria-valuenow', '2');
   await expect(interactions).toHaveAttribute('aria-valuenow', '7');
-  expect(await views.evaluate(input => input.getBoundingClientRect().width)).toBeGreaterThan(80);
+  expect(await views.evaluate(input => input.clientWidth)).toBeGreaterThan(150);
   if (locale === 'ar-EG') await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const screenshots = process.env.STUHELPER_HEAT_SCREENSHOTS;

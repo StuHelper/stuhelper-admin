@@ -105,7 +105,7 @@ async function retry() {
           >
             <InputNumber
               :id="`heat-${field}`" :value="weights[field]" @update:value="changeField(field, $event)"
-              class="w-full" :min="0" :max="maximumWeight" :step="0.1" :disabled="busy"
+              style="width: 100%" :min="0" :max="maximumWeight" :step="0.1" :disabled="busy"
             />
           </FormItem>
         </div>
