@@ -13,6 +13,7 @@
     "media",
     "storage-contribution",
     "resources",
+    "notifications",
     "legal"
   ],
   "specifications": [
@@ -23,7 +24,7 @@
       "tests/e2e/qq-binding.spec.mjs#an administrator can switch the QQ number linking method"
     ],
     "QQB-03": [
-      "tests/e2e/qq-binding.spec.mjs#checks ownership by reference and clears both account keys when permission is lost",
+      "tests/e2e/qq-binding.spec.mjs#checks ownership by reference and keeps account keys out of the interface",
       "tests/e2e/qq-binding.spec.mjs#an administrator can release a Casdoor-only QQ sign-in link"
     ],
     "QQ-08": [
@@ -146,7 +147,7 @@
       "apps/web-antd/src/features/billing/ConflictAndScale.test.ts#preserves drafts and shows server comparison on 409 conflict, paginates >100 folders in MembershipsView, filters pending applications on the server and loads the conflicting application directly, localizes EligibilityView action names, and omits empty Card in PresentationView"
     ],
     "WP-ADMIN-03": [
-      "apps/web-antd/src/features/billing/AccountView.test.ts#shows the points debit and revokes a free membership with a reason and zero amount",
+      "apps/web-antd/src/features/billing/AccountView.test.ts#shows the points debit and revokes a free membership without manual input and with zero amount",
       "tests/e2e/commerce.spec.mjs#an administrator grants a membership and refunds a resource unlock in full",
       "tests/e2e/commerce.spec.mjs#a membership refund may be partial but not above the price paid"
     ],
@@ -220,7 +221,7 @@
       "tests/e2e/student-verification.spec.mjs#student verification reviews manual materials and clears private materials immediately on permission revocation",
       "apps/web-antd/src/features/verification/VerificationView.test.ts#a late material response cannot restore a closed verification review after the session ends",
       "apps/web-antd/src/features/verification/VerificationView.test.ts#a late teacher material response cannot reopen the review or submit a decision after the session ends",
-      "tests/e2e/student-verification.spec.mjs#student credential lookup loads profile scopes on demand and revokes with a note"
+      "tests/e2e/student-verification.spec.mjs#student credential lookup loads profile scopes on demand and revokes by current revision"
     ],
     "CM-19": [
       "tests/e2e/feedback.spec.mjs#feedback reply refresh cannot overwrite another operators note with a newer revision",
