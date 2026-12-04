@@ -6,6 +6,7 @@
   "catalog_maintain": "维护课程目录",
   "catalog_teacher-sites_read": "查看教师主页",
   "catalog_teacher-sites_refresh": "更新教师主页",
+  "catalog_teacher-sites_schedule_manage": "管理教师主页刷新计划",
   "contributions_operations": "查看存储贡献运行指标",
   "contributions_operations_read": "查看存储贡献任务",
   "contributions_operations_retry": "重试存储贡献任务",

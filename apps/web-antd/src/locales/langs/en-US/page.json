@@ -1980,7 +1980,6 @@
     "runFull": "Full refresh",
     "fullConfirm": "A full refresh fetches every teacher homepage again and takes longer. Start it?",
     "alreadyRunning": "A refresh is already running. Wait for it to finish.",
-    "schedule": "Monthly incremental refresh is planned. Operations manages whether the schedule is active.",
     "mode": "Type",
     "requestedAt": "Started",
     "finishedAt": "Finished",

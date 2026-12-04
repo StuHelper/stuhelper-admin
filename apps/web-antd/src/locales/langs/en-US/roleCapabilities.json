@@ -6,6 +6,7 @@
   "catalog_maintain": "Maintain the course catalog",
   "catalog_teacher-sites_read": "View teacher homepages",
   "catalog_teacher-sites_refresh": "Refresh teacher homepages",
+  "catalog_teacher-sites_schedule_manage": "Manage teacher homepage refresh schedule",
   "contributions_operations": "View storage contribution metrics",
   "contributions_operations_read": "View storage contribution jobs",
   "contributions_operations_retry": "Retry storage contribution jobs",

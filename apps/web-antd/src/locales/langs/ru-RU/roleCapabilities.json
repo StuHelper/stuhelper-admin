@@ -6,6 +6,7 @@
   "catalog_maintain": "Ведение каталога курсов",
   "catalog_teacher-sites_read": "Просмотр страниц преподавателей",
   "catalog_teacher-sites_refresh": "Обновление страниц преподавателей",
+  "catalog_teacher-sites_schedule_manage": "Управление расписанием обновления страниц преподавателей",
   "contributions_operations": "Просмотр метрик предоставления хранилища",
   "contributions_operations_read": "Просмотр задач предоставления хранилища",
   "contributions_operations_retry": "Повтор задач предоставления хранилища",

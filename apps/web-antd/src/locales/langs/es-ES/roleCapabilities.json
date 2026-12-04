@@ -6,6 +6,7 @@
   "catalog_maintain": "Mantener el catálogo de cursos",
   "catalog_teacher-sites_read": "Ver páginas de docentes",
   "catalog_teacher-sites_refresh": "Actualizar páginas de docentes",
+  "catalog_teacher-sites_schedule_manage": "Gestionar la programación de las actualizaciones de páginas de docentes",
   "contributions_operations": "Ver métricas de contribuciones de almacenamiento",
   "contributions_operations_read": "Ver tareas de contribución de almacenamiento",
   "contributions_operations_retry": "Reintentar tareas de contribución de almacenamiento",

@@ -1980,7 +1980,6 @@
     "runFull": "Actualización completa",
     "fullConfirm": "La actualización completa vuelve a descargar todas las páginas y tarda más. ¿Iniciarla?",
     "alreadyRunning": "Ya hay una actualización en curso. Espera a que termine.",
-    "schedule": "Está prevista una actualización incremental mensual. El equipo de operaciones gestiona su activación.",
     "mode": "Tipo",
     "requestedAt": "Inicio",
     "finishedAt": "Fin",
