@@ -113,6 +113,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
     let termOutage = true;
     let termsEmpty = true;
     let reviewTaskState: 'applied' | 'decided' | 'waiting' = 'waiting';
+    let submittedResourceDecision: unknown;
     const reviewId = 'EnTrY0000001';
 
     const makeTask = (id: string, contentKind: string, state = 'waiting') => ({
@@ -178,6 +179,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
         return Response.json(makeTask('rt-1', 'resource', reviewTaskState));
       }
       if (path === '/api/v1/moderation/tasks/rt-1/decisions' && init?.method === 'POST') {
+        submittedResourceDecision = JSON.parse(String(init.body));
         reviewTaskState = 'decided';
         return Response.json(makeTask('rt-1', 'resource', 'decided'));
       }
@@ -385,12 +387,7 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
     ) as HTMLInputElement;
     autoNextCheckbox?.click();
     await nextTick();
-    const reasonBox = document.querySelector(
-      '#reviewview-field-3',
-    ) as HTMLTextAreaElement;
-    reasonBox.value = 'Approved slides';
-    reasonBox.dispatchEvent(new Event('input'));
-    await nextTick();
+    expect(document.querySelector('#reviewview-field-3')).toBeNull();
     const applyBtn = [
       ...document.querySelectorAll<HTMLButtonElement>('.ant-drawer button'),
     ].find((b) => b.textContent?.includes('page.moderation.applyDecision'));
@@ -400,6 +397,8 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
         'page.moderation.taskState.decided',
       );
     });
+    expect(submittedResourceDecision).toMatchObject({ decision: { action: 'publish', object_id: 'resource:ver-1' } });
+    expect(submittedResourceDecision).not.toHaveProperty('decision.reason');
     reviewTaskState = 'applied';
     await vi.advanceTimersByTimeAsync(3100);
     await vi.waitFor(() => {
