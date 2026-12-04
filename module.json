@@ -280,7 +280,7 @@
       "tests/e2e/moderation-categories.spec.mjs#resource queue retries and filters by the school category counts",
       "apps/web-antd/src/demo/server.test.ts#summarizes categorized and uncategorized demo tasks by school and updates after a decision"
     ],
-    "CAT-REFRESH-01": [
+    "TEACHER-SITES-05": [
       "tests/e2e/teacher-refresh-schedule.spec.mjs#teacher homepage schedule publishes scoped revisions and hides controls on revocation",
       "apps/web-antd/src/features/academic/teacherRefreshSchedule.test.ts#sends the current revision and the selected Shanghai time without a reason field"
     ],
