@@ -28,6 +28,11 @@ async function open(page, info, path, configure = () => {}) {
 }
 const lost = (s) => { s.lose = true; };
 
+async function chooseReviewAction(page, label) {
+  await page.locator('#reviewview-field-2').press('ArrowDown');
+  await page.locator('.ant-select-dropdown:visible').getByText(label, { exact: true }).click();
+}
+
 test('category configuration preserves stable ids, fields and original-request retry', async ({ page }, info) => {
   const { m, c, s, errors } = await open(page, info, '/resources/categories');
   await page.getByRole('button', { name: c.edit, exact: true }).click();
@@ -78,16 +83,29 @@ test('creating categories and folders needs a name but no internal identifier', 
 });
 
 test('grant creation and revocation retain the subject and respect current permissions', async ({ page }, info) => {
-  const { all, m, c, s, errors } = await open(page, info, '/resources');
-  s.grants.push({ id: 'expired-example', revision: 1, subject_key: 'issuer:past', revoked: false, expires_at: '2001-01-01T00:00:00Z' });
+  const user = { account: 'issuer:reader', nickname: 'Fixture reader', short_id: 'reader42' };
+  await page.clock.setFixedTime(new Date('2029-01-01T12:00:00Z'));
+  await page.route('**/api/v1/information-query/users/search', (route) => {
+    expect(route.request().postDataJSON()).toEqual({ query: user.short_id, mode: 'selector' });
+    return route.fulfill({ json: { items: [user], has_more: false } });
+  });
+  const { all, m, c, s, errors } = await open(page, info, '/resources', (state) => {
+    state.grants.push({ id: 'expired-example', revision: 1, subject_key: 'issuer:past', subject_label: 'Past reader', revoked: false, expires_at: '2029-01-01T11:59:59Z' });
+  });
   await page.getByRole('button', { name: c.manage, exact: true }).click();
-  const expired = page.getByRole('listitem').filter({ hasText: 'issuer:past' });
+  const expired = page.getByRole('listitem').filter({ hasText: 'Past reader' });
   await expect(expired.getByText(m.grantExpired, { exact: true })).toBeVisible();
   await expect(expired.getByText(m.active, { exact: true })).toHaveCount(0);
-  await page.getByLabel(m.subjectKey, { exact: true }).fill('issuer:reader');
-  await page.getByRole('button', { name: m.grant, exact: true }).click();
-  const reader = page.getByRole('listitem').filter({ hasText: 'issuer:reader' });
+  const grant = page.getByRole('button', { name: m.grant, exact: true });
+  await expect(grant).toBeDisabled();
+  const query = page.getByRole('searchbox', { name: all.userSearch.query });
+  await query.fill(user.short_id);
+  await query.press('Enter');
+  await page.getByRole('button', { name: all.userSearch.select, exact: true }).click();
+  await grant.click();
+  const reader = page.getByRole('listitem').filter({ hasText: user.nickname });
   await expect(reader.getByText(m.active, { exact: true })).toBeVisible();
+  await expect(page.getByText(user.account, { exact: true })).toHaveCount(0);
   await reader.getByRole('button', { name: m.revoke, exact: true }).click();
   const confirm = page.locator('.ant-popconfirm:visible').filter({ hasText: m.revokeConfirm });
   await expect(confirm).toBeVisible();
@@ -100,14 +118,16 @@ test('grant creation and revocation retain the subject and respect current permi
   expect(response.ok()).toBe(true);
   const grants = s.calls.filter((call) => call.path.includes('/grants/'));
   expect(grants).toHaveLength(2);
-  expect(grants[1].body).toMatchObject({ subject_key: 'issuer:reader', revoked: true, revision: 1 });
+  expect(grants[0].body).toEqual({ subject_key: user.account, revoked: false, revision: 0 });
+  expect(grants[1].path).toBe(grants[0].path);
+  expect(grants[1].body).toEqual({ subject_key: user.account, revoked: true, revision: 1 });
   await expect(reader.getByText(m.revoked, { exact: true })).toBeVisible();
   await expect(expired.getByText(m.grantExpired, { exact: true })).toBeVisible();
   await page.locator('.ant-drawer-close').click();
   s.reject = true;
   await page.getByRole('button', { name: c.search, exact: true }).click();
   await expect(page.getByRole('alert')).toContainText(all.errors.forbidden);
-  await expect(page.getByText('issuer:reader', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(user.nickname, { exact: true })).toHaveCount(0);
   await fits(page, info);
   expect(errors).toEqual([]);
 });
@@ -118,7 +138,7 @@ test('review reads the pending file and retries an unknown decision without dupl
   await expect(page.getByText('Fixture notes', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: m.downloadFile, exact: true }).click();
   await expect.poll(() => s.calls.filter((call) => call.path === '/review/version/file').length).toBe(1);
-  await page.getByLabel(c.reason, { exact: true }).fill('Verified content and source');
+  await expect(page.getByLabel(c.reason, { exact: true })).toHaveCount(0);
   lost(s);
   await page.getByRole('button', { name: all.moderation.applyDecision, exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
@@ -127,7 +147,7 @@ test('review reads the pending file and retries an unknown decision without dupl
   await expect.poll(() => decisions().length).toBe(2);
   expect(decisions()[0].key).toBe(decisions()[1].key);
   expect(decisions()[0].body).toEqual(decisions()[1].body);
-  expect(decisions()[0].body.decision).toMatchObject({ object_id: 'resource:version', revision: 2, action: 'publish' });
+  expect(decisions()[0].body).toEqual({ revision: 1, decision: { object_id: 'resource:version', revision: 2, action: 'publish' } });
   await expect(page.locator('.ant-drawer .ant-alert-success')).toBeVisible();
   await fits(page, info);
   expect(errors).toEqual([]);
@@ -189,12 +209,18 @@ test('resource review removes the opened material and draft after an explicit do
   const { all, m, c, s } = await open(page, info, '/resources/reviews');
   await page.getByRole('button', { name: c.open, exact: true }).click();
   await expect(page.getByText('Fixture notes', { exact: true })).toBeVisible();
-  await page.getByLabel(c.reason, { exact: true }).fill('private unsaved note');
+  await chooseReviewAction(page, m.reviewActions.reject);
+  const apply = page.getByRole('button', { name: all.moderation.applyDecision, exact: true });
+  await expect(apply).toBeEnabled();
   s.reject = true;
   await page.getByRole('button', { name: m.downloadFile, exact: true }).click();
   await expect(page.getByRole('alert')).toContainText(all.errors.forbidden);
   await expect(page.getByText('Fixture notes', { exact: true })).toHaveCount(0);
-  await expect(page.getByLabel(c.reason, { exact: true })).toHaveCount(0);
+  await expect(apply).toHaveCount(0);
+  expect(s.calls.filter((call) => call.path.endsWith('/decisions'))).toEqual([]);
+  s.reject = false;
+  await page.getByRole('button', { name: c.open, exact: true }).click();
+  await expect(page.locator('.ant-drawer-content .ant-select-selection-item').getByText(m.reviewActions.publish, { exact: true })).toBeVisible();
 });
 
 test('a superseded resource review shows the recorded outcome and hides file actions', async ({ page }, info) => {
@@ -232,9 +258,9 @@ test('review downloads the selected attachment and can reject the submitted vers
   const actions = page.locator('.ant-select-dropdown:visible');
   await expect(actions.getByText(m.reviewActions.hide, { exact: true })).toHaveCount(0);
   await actions.getByText(m.reviewActions.reject, { exact: true }).click();
-  await drawer.getByLabel(c.reason, { exact: true }).fill('The submitted files are incomplete');
+  await expect(drawer.getByLabel(c.reason, { exact: true })).toHaveCount(0);
   await drawer.getByRole('button', { name: all.moderation.applyDecision, exact: true }).click();
-  await expect.poll(() => s.calls.find((call) => call.path.endsWith('/decisions'))?.body.decision).toMatchObject({ object_id: 'resource:version', revision: 2, action: 'reject' });
+  await expect.poll(() => s.calls.find((call) => call.path.endsWith('/decisions'))?.body).toEqual({ revision: 1, decision: { object_id: 'resource:version', revision: 2, action: 'reject' } });
   await fits(page, info);
   expect(errors).toEqual([]);
 });
@@ -264,27 +290,26 @@ test('an older resource review opens its withdrawn receipt after replacement', a
   await expect(drawer.getByRole('button', { name: all.resources.downloadFile, exact: true })).toHaveCount(0);
 });
 
-test('resource state changes accept up to 2,000 Unicode code points in the reason', async ({ page }, info) => {
-  const { all, m, c, s, errors } = await open(page, info, '/resources');
+test('resource state changes use the selected state and current revision', async ({ page }, info) => {
+  const { m, c, s, errors } = await open(page, info, '/resources');
   await page.getByRole('button', { name: c.manage, exact: true }).click();
   const drawer = page.locator('.ant-drawer-content');
-  const reason = drawer.getByLabel(c.reason, { exact: true });
+  const state = drawer.getByRole('combobox', { name: m.targetState, exact: true });
   const submit = drawer.getByRole('button', { name: m.applyState, exact: true });
-  const acceptedReason = '😀'.repeat(2000);
-  const rejectedReason = `${acceptedReason}😀`;
-  const number = new Intl.NumberFormat(info.project.metadata.locale);
-  const changes = () => s.calls.filter((call) => call.path.endsWith('/state'));
-  await reason.fill(rejectedReason);
-  await expect(reason).toHaveValue(rejectedReason);
-  await expect(reason).toHaveAttribute('aria-invalid', 'true');
-  await expect(drawer.getByText(all.moderation.reasonTooLong.replace('{limit}', number.format(2000)), { exact: true })).toBeVisible();
+  const changes = () => s.calls.filter((call) => call.path.endsWith('/state')).map((call) => call.body);
+  await expect(drawer.getByLabel(c.reason, { exact: true })).toHaveCount(0);
   await expect(submit).toBeDisabled();
-  await reason.evaluate((field) => field.closest('form').requestSubmit());
   expect(changes()).toEqual([]);
-  await reason.fill(acceptedReason);
+  await state.press('ArrowDown');
+  await page.locator('.ant-select-dropdown:visible').getByText(m.state.blocked, { exact: true }).click();
   await submit.click();
-  await expect.poll(() => changes().map((call) => call.body.reason)).toEqual([acceptedReason]);
-  await expect(reason).toHaveValue('');
+  await expect.poll(changes).toEqual([{ state: 'blocked', revision: 2 }]);
+  await expect(drawer.getByRole('status')).toContainText(c.saved);
+  await state.press('ArrowDown');
+  await page.locator('.ant-select-dropdown:visible').getByText(m.state.unlisted, { exact: true }).click();
+  await submit.click();
+  await expect.poll(changes).toEqual([{ state: 'blocked', revision: 2 }, { state: 'unlisted', revision: 3 }]);
+  await expect(submit).toBeDisabled();
   expect(errors).toEqual([]);
 });
 
@@ -301,12 +326,12 @@ test('directory editing saves revision and configured names', async ({ page }, i
 });
 
 test('review keeps its input through reload protection and shows the object in the result', async ({ page }, info) => {
-  const { all, c, s } = await open(page, info, '/resources/reviews');
+  const { all, m, c, s } = await open(page, info, '/resources/reviews');
   await page.getByRole('button', { name: c.open, exact: true }).click();
-  await page.getByLabel(c.reason, { exact: true }).fill('Unsaved reason');
+  await chooseReviewAction(page, m.reviewActions.reject);
   expect(await page.evaluate(() => { const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented; })).toBe(true);
   await page.getByRole('button', { name: all.moderation.applyDecision, exact: true }).click();
-  await expect.poll(() => s.calls.filter((call) => call.path.endsWith('/decisions')).length).toBe(1);
+  await expect.poll(() => s.calls.filter((call) => call.path.endsWith('/decisions')).map((call) => call.body.decision.action)).toEqual(['reject']);
   await expect(page.locator('.ant-alert-success').first()).toContainText('Fixture notes');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
