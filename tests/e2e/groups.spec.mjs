@@ -65,8 +65,7 @@ test('a member is muted from the group page with the duration in seconds', async
   await expect(page.getByText(g.memberStates.grace, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: g.manage, exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.locator('.ant-select-selector').click();
-  await page.getByRole('option', { name: g.commands.mute, exact: true }).click();
+  await dialog.getByLabel(g.command, { exact: true }).selectOption('mute');
   await dialog.getByLabel(g.minutes).fill('30');
   await dialog.getByRole('button', { name: g.send, exact: true }).click();
   await expect(dialog.getByText(fill(g.commandSent, { state: g.states.unknown }), { exact: true })).toBeVisible();
@@ -79,8 +78,7 @@ test('a warning uses the selected member without a reason', async ({ page }, inf
   await page.goto(`${base}/qq/groups/g1?lang=${info.project.metadata.locale}`);
   await page.getByRole('button', { name: g.manage, exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.locator('.ant-select-selector').click();
-  await page.getByRole('option', { name: g.commands.warn, exact: true }).click();
+  await dialog.getByLabel(g.command, { exact: true }).selectOption('warn');
   const send = dialog.getByRole('button', { name: g.send, exact: true });
   await expect(dialog.getByText(member.display_label, { exact: true })).toBeVisible();
   await expect(dialog.getByText(member.owner, { exact: true })).toHaveCount(0);

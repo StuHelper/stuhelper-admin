@@ -6,7 +6,7 @@ import { RouterLink } from 'vue-router';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Form, FormItem, InputNumber, Modal, Select, TabPane, Tabs, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Form, FormItem, InputNumber, Modal, TabPane, Tabs, Tag } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
 import { useAsync, useMutation } from '#/shared/composables/async';
@@ -272,7 +272,11 @@ function finish(value: CommandResult) {
           <bdi>{{ draft.displayLabel || t('page.groups.unnamedAccount') }}</bdi>
         </p>
         <FormItem :label="t('page.groups.command')" html-for="group-command-kind">
-          <Select id="group-command-kind" v-model:value="draft.kind" :disabled="locked" :virtual="false" :options="(memberKinds.includes(draft.kind) ? memberKinds : [draft.kind]).map((value) => ({ value, label: t(`page.groups.commands.${value}`) }))" />
+          <select id="group-command-kind" v-model="draft.kind" class="ant-input w-full" :disabled="locked">
+            <option v-for="kind in memberKinds.includes(draft.kind) ? memberKinds : [draft.kind]" :key="kind" :value="kind">
+              {{ t(`page.groups.commands.${kind}`) }}
+            </option>
+          </select>
         </FormItem>
         <p class="text-muted-foreground text-xs">{{ t(`page.groups.commandHints.${draft.kind}`) }}</p>
         <FormItem v-if="duration" :label="t(draft.kind === 'blacklist' ? 'page.groups.blacklistMinutes' : 'page.groups.minutes')" html-for="group-command-minutes">
