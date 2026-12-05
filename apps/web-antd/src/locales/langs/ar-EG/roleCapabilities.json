@@ -93,5 +93,7 @@
   "verification_teacher_materials_read": "عرض مستندات التحقق للمدرّسين",
   "verification_teacher_review": "مراجعة طلبات التحقق للمدرّسين",
   "verification_teacher_revoke": "إلغاء تحقق المدرّسين",
-  "resources_upload-purpose_manage": "إدارة أغراض رفع المواد"
+  "resources_upload-purpose_manage": "إدارة أغراض رفع المواد",
+  "storage_operations_transfer-policy_manage": "إدارة حدود نقل الحساب السحابي",
+  "platform_ops-alert-policy_manage": "إدارة تهدئة تنبيهات العمليات"
 }
