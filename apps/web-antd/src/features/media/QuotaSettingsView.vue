@@ -18,6 +18,7 @@ import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import LifecyclePolicyCard from './LifecyclePolicyCard.vue';
+import PurposePolicyCard from './PurposePolicyCard.vue';
 import { useMediaQuotaApi } from './quota-api';
 
 const MiB = 1024 * 1024;
@@ -50,6 +51,7 @@ const draft = ref<Record<QuotaName, '' | number>>();
 const saved = ref(false);
 const accessError = ref('');
 const lifecycleEdits = ref<'clean' | 'uncertain' | 'unsaved'>('clean');
+const purposeEdits = ref<'clean' | 'uncertain' | 'unsaved'>('clean');
 const load = useAsync(api.get, { onDenied: revoke });
 const write = useMutation({ onDenied: revoke });
 const conflict = computed(() => write.error.value === 'conflict');
@@ -102,6 +104,7 @@ function clear() {
 function revoke(cause: ApiError) {
   clear();
   lifecycleEdits.value = 'clean';
+  purposeEdits.value = 'clean';
   accessError.value = cause.code;
 }
 
@@ -132,8 +135,12 @@ async function retry() {
 onMounted(reload);
 useLeaveGuard(() => {
   if (accessError.value) return '';
-  if (write.uncertain.value || lifecycleEdits.value === 'uncertain') return t('page.common.leaveUncertain');
-  return dirty.value || write.busy.value || lifecycleEdits.value === 'unsaved' ? t('page.common.leaveUnsaved') : '';
+  if (write.uncertain.value || lifecycleEdits.value === 'uncertain' || purposeEdits.value === 'uncertain') {
+    return t('page.common.leaveUncertain');
+  }
+  return dirty.value || write.busy.value || lifecycleEdits.value === 'unsaved' || purposeEdits.value === 'unsaved'
+    ? t('page.common.leaveUnsaved')
+    : '';
 });
 </script>
 
@@ -190,6 +197,9 @@ useLeaveGuard(() => {
     </Card>
     <div v-if="!accessError" class="mt-4">
       <LifecyclePolicyCard @denied="revoke" @edit-state="lifecycleEdits = $event" />
+    </div>
+    <div v-if="!accessError" class="mt-4">
+      <PurposePolicyCard @denied="revoke" @edit-state="purposeEdits = $event" />
     </div>
   </AdminPage>
 </template>

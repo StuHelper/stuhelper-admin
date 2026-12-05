@@ -176,6 +176,12 @@
     "RES-ADMIN-05": [
       "tests/e2e/commerce.spec.mjs#an unpriced resource is priced from the manage panel"
     ],
+    "RES-UPLOAD-PURPOSE-01": [
+      "tests/e2e/resource-upload-purposes.spec.mjs#switches authorized school resource upload purpose with retry, conflict reload and revocation clear"
+    ],
+    "MEDIA-UPLOAD-PURPOSE-01": [
+      "tests/e2e/media-upload-purposes.spec.mjs#edits non-resource media upload limits with ceiling validation, retry, conflict reload and revocation"
+    ],
     "WP-21": [
       "tests/e2e/billing.spec.mjs#restoring reward quota requires an explicit selection for each revocation"
     ],

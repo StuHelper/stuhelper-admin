@@ -1,10 +1,11 @@
-import type { LifecyclePolicy, OperationalPolicy, QuotaName } from '../features/media/quota-api';
+import type { LifecyclePolicy, OperationalPolicy, PurposePolicy, PurposePolicyView, QuotaName } from '../features/media/quota-api';
 
 import contract from '../../../../contracts/media.openapi.json';
 import { schemaOf } from '../shared/api/schema';
 
 const parsePolicy = schemaOf<OperationalPolicy>(contract.components.schemas, 'OperationalPolicy');
 const parseLifecycle = schemaOf<LifecyclePolicy>(contract.components.schemas, 'LifecyclePolicy');
+const parsePurposePolicy = schemaOf<PurposePolicy>(contract.components.schemas, 'PurposePolicy');
 const limits: Record<QuotaName, number> = {
   max_archive_bytes: 1024 * 1024 * 1024,
   max_archive_files: 100,
@@ -29,10 +30,67 @@ export function createDemoMediaQuotaHandler(csrfToken: string) {
     unreferenced_ttl_seconds: 3600,
     pending_approval_ttl_seconds: 86_400,
   };
-  const replays = new Map<string, { body: string; result: LifecyclePolicy | OperationalPolicy }>();
+  let purposes: PurposePolicyView[] = [
+    {
+      purpose: 'profile_avatar',
+      module: 'profiles',
+      policy: {
+        revision: 1,
+        allowed_types: ['image/jpeg', 'image/png', 'image/webp'],
+        max_size: 4 * 1024 * 1024,
+      },
+      limits: {
+        allowed_types: ['image/gif', 'image/jpeg', 'image/png', 'image/webp'],
+        max_size: 8 * 1024 * 1024,
+      },
+    },
+  ];
+  const replays = new Map<string, { body: string; result: LifecyclePolicy | OperationalPolicy | PurposePolicyView }>();
   const reject = (code: string, status: number) => Response.json({ code }, { status });
 
   return (url: URL, method: string, init?: RequestInit) => {
+    if (url.pathname === '/api/v1/media/admin/upload-purposes' && method === 'GET') {
+      return Response.json({ items: purposes });
+    }
+    const purposeMatch = /^\/api\/v1\/media\/admin\/upload-purposes\/([^/]+)$/.exec(url.pathname);
+    if (purposeMatch) {
+      if (method !== 'PUT') return reject('not_found', 404);
+      const headers = new Headers(init?.headers);
+      if (headers.get('X-CSRF-Token') !== csrfToken || headers.get('Origin') !== url.origin) {
+        return reject('forbidden', 403);
+      }
+      const key = headers.get('Idempotency-Key');
+      const body = init?.body;
+      if (!key || typeof body !== 'string') return reject('invalid_input', 400);
+      const replay = `${url.pathname}:${key}`;
+      const previous = replays.get(replay);
+      if (previous) return previous.body === body ? Response.json(previous.result) : reject('media_conflict', 409);
+
+      const name = decodeURIComponent(purposeMatch[1] ?? '');
+      const target = purposes.find((item) => item.purpose === name);
+      if (!target) return reject('media_not_found', 404);
+
+      let input: PurposePolicy;
+      try {
+        input = parsePurposePolicy(JSON.parse(body));
+      } catch {
+        return reject('invalid_input', 400);
+      }
+      if (input.revision !== target.policy.revision) return reject('media_conflict', 409);
+      if (
+        input.max_size > target.limits.max_size
+        || !input.allowed_types.every((type) => target.limits.allowed_types.includes(type))
+      ) return reject('invalid_input', 400);
+
+      const updated: PurposePolicyView = {
+        ...target,
+        policy: { ...input, revision: target.policy.revision + 1 },
+      };
+      purposes = purposes.map((item) => (item.purpose === name ? updated : item));
+      replays.set(replay, { body, result: updated });
+      return Response.json(updated);
+    }
+
     const isLifecycle = url.pathname === '/api/v1/media/admin/lifecycle-policy';
     if (!isLifecycle && url.pathname !== '/api/v1/media/admin/policy') return;
     if (method === 'GET') return Response.json(isLifecycle ? lifecycle : { policy, limits });

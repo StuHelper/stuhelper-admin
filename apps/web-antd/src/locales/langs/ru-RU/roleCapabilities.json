@@ -92,5 +92,6 @@
   "verification_suggestions": "Просмотр рекомендаций по решениям проверки",
   "verification_teacher_materials_read": "Просмотр документов проверки преподавателей",
   "verification_teacher_review": "Проверка заявок на подтверждение статуса преподавателя",
-  "verification_teacher_revoke": "Отзыв подтверждения статуса преподавателя"
+  "verification_teacher_revoke": "Отзыв подтверждения статуса преподавателя",
+  "resources_upload-purpose_manage": "Настраивать назначения загрузки материалов"
 }

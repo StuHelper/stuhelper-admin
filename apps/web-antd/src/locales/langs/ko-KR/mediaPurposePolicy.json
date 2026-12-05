@@ -1,0 +1,14 @@
+{
+  "title": "자료 외 미디어 업로드 제한",
+  "description": "아바타 등 자료 외 미디어 용도의 새 업로드 허용 형식과 크기 상한을 배포 상한 내에서 조정합니다.",
+  "purpose": "미디어 용도",
+  "allowedTypes": "허용 파일 형식",
+  "maxSize": "최대 파일 크기(MiB)",
+  "ceiling": "배포 상한: {value} MiB",
+  "invalid": "배포에서 허용된 형식을 하나 이상 선택하고 허용 상한 내 크기를 입력하세요.",
+  "empty": "현재 배포에 조정 가능한 자료 외 미디어 용도가 없습니다.",
+  "reloadCurrent": "최신 제한 불러오기",
+  "purposes": {
+    "profile_avatar": "사용자 아바타"
+  }
+}

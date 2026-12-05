@@ -32,6 +32,7 @@ test('saves media lifetime separately from quotas and keeps revocation and order
     json: { api_version: 1, capabilities: ['media.policy.manage'] },
   }));
   let quotaWrites = 0;
+  await page.route('**/api/v1/media/admin/upload-purposes', (route) => route.fulfill({ json: { items: [] } }));
   await page.route('**/api/v1/media/admin/policy', (route) => {
     if (route.request().method() !== 'GET') quotaWrites++;
     return route.fulfill({ json: { policy: quota, limits: {

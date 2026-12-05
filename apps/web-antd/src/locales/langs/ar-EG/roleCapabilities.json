@@ -92,5 +92,6 @@
   "verification_suggestions": "عرض اقتراحات قرارات التحقق",
   "verification_teacher_materials_read": "عرض مستندات التحقق للمدرّسين",
   "verification_teacher_review": "مراجعة طلبات التحقق للمدرّسين",
-  "verification_teacher_revoke": "إلغاء تحقق المدرّسين"
+  "verification_teacher_revoke": "إلغاء تحقق المدرّسين",
+  "resources_upload-purpose_manage": "إدارة أغراض رفع المواد"
 }
