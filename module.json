@@ -20,6 +20,10 @@
     "README.md"
   ],
   "scenario_tests": {
+    "WP-36": [
+      "tests/e2e/billing.spec.mjs#an account lookup shows the wallet and a reward is granted once per event",
+      "tests/e2e/billing.spec.mjs#reward rule settings choose a typed scope and lock legacy mapping"
+    ],
     "SP-31": [
       "tests/e2e/storage-restricted-intake.spec.mjs#requires the deployed guard and retries the same authorized pause",
       "tests/e2e/storage-restricted-intake.spec.mjs#distinguishes deployment closure and removes actions when management is revoked",

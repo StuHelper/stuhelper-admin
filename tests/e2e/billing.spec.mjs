@@ -11,13 +11,15 @@ const points = (all, info, count) => all.billing.pointsAmount.replace('{amount}'
 const target = { issuer: 'https://id.example.invalid', subject: 'user-1' };
 const order = (values) => ({ points: 0, reference: 'topup-1', channel: 'demo-pay', reason: 'Charged by mistake.', created_at: '2026-11-01T00:00:00Z', allocations: [], original_points: 0, original_amount_minor: 0, receipt_reference: '', failure_code: '', ...values });
 const reward = (event_id, occurred_at) => ({ event_id, rule_id: 'review-published', version: 2, points: 5, state: 'granted', occurred_at, lot_id: 'lot', revoked: false });
-const rule = { id: 'review-published', version: 2, effective_at: '2026-10-01T00:00:00Z', enabled: true, points: 5, valid_seconds: 0, period_seconds: 86_400, limit: 3, object_scoped: true };
+const rule = { id: 'review-published', version: 2, effective_at: '2026-10-01T00:00:00Z', enabled: true, points: 5, valid_seconds: 0, period_seconds: 86_400, limit: 3, object_scoped: true, object_type: 'review' };
+const legacyRule = { id: 'legacy-object-rule', version: 1, effective_at: rule.effective_at, enabled: true, points: 8, valid_seconds: 0, period_seconds: 86_400, limit: 3, object_scoped: true };
+const resourceRule = { ...rule, id: 'resource-published', points: 11, object_type: 'resource' };
 
 // Billing server following the billing contract. Writes are recorded with their idempotency keys.
 async function server(page, { loseFirstOfferSave = false } = {}) {
   await schoolSession(page);
   await stubBillingUserSearch(page, target);
-  const state = { refunds: [order({ id: 'r1', kind: 'refund', state: 'submitted', amount_minor: 3000, target }), order({ id: 'r2', kind: 'refund', state: 'awaiting_manual', amount_minor: 1000, receipt_reference: 'rcpt-9', target }), order({ id: 'r3', kind: 'refund', state: 'needs_review', amount_minor: 500, target })], rewards: [reward('review-corrected', '2026-11-01T00:00:00Z'), reward('abuse', '2026-11-02T00:00:00Z')], rules: [rule], offers: [{ id: 'points-120', enabled: true, amount_minor: 1000, points: 120, valid_seconds: 30 * 86_400, version: 3 }], writes: [], reads: [] };
+  const state = { refunds: [order({ id: 'r1', kind: 'refund', state: 'submitted', amount_minor: 3000, target }), order({ id: 'r2', kind: 'refund', state: 'awaiting_manual', amount_minor: 1000, receipt_reference: 'rcpt-9', target }), order({ id: 'r3', kind: 'refund', state: 'needs_review', amount_minor: 500, target })], rewards: [reward('review-corrected', '2026-11-01T00:00:00Z'), reward('abuse', '2026-11-02T00:00:00Z')], rules: [rule, legacyRule, resourceRule], offers: [{ id: 'points-120', enabled: true, amount_minor: 1000, points: 120, valid_seconds: 30 * 86_400, version: 3 }], writes: [], reads: [] };
   await page.route('**/api/v1/billing/admin/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -28,6 +30,16 @@ async function server(page, { loseFirstOfferSave = false } = {}) {
       if (path === '/channels') return route.fulfill({ json: { items: [{ id: 'demo-pay', enabled: false, amounts_minor: [1000, 3000], original_refunds: true }], next: '' } });
       if (path === '/offers') return route.fulfill({ json: { items: state.offers, next: '' } });
       if (path === '/rules') return route.fulfill({ json: { items: state.rules, next: '' } });
+      if (path === '/reward-objects') {
+        const selected = state.rules.find(item => item.id === url.searchParams.get('rule_id'));
+        if (!selected?.object_type) return route.fulfill({ status: 409, json: { code: 'billing_conflict', reason: 'invalid_state' } });
+        const q = url.searchParams.get('q');
+        const candidate = selected.object_type === 'review'
+          ? { id: 'ReviewCode42', title: 'Calculus discussion' }
+          : { id: 'resource-42', title: 'Calculus resource' };
+        const items = q === 'Calculus' ? [candidate] : [];
+        return route.fulfill({ json: { object_type: selected.object_type, items, next: '' } });
+      }
       if (path === '/accounts') return route.fulfill({ json: { target, rewards: { items: state.rewards, next: '' }, wallet: { points: 40, permanent_points: 40, expiring_points: 0, expiring_soon_points: 0, ivory_minor: 2500, frozen_ivory_minor: 0, debt_points: 0, frozen: false }, orders: { items: [order({ id: 'p1', kind: 'purchase', state: 'succeeded', amount_minor: 1000, points: 120, reference: 'points-120' })], next: '' }, ledger: { items: [{ id: 'e1', asset: 'points', kind: 'reward', amount: 5, reference: 'ev', created_at: '2026-11-02T00:00:00Z' }], next: '' } } });
       return route.fulfill({ status: 404, json: { code: 'billing_not_found' } });
     }
@@ -47,7 +59,7 @@ async function server(page, { loseFirstOfferSave = false } = {}) {
         }
         return route.fulfill({ status: 409, json: { code: 'billing_closure_conflict' } });
       }
-      const saved = { ...body, version: body.version + 1 };
+      const saved = { ...body, ...(config[1] === 'rules' ? { effective_at: rule.effective_at } : {}), version: body.version + 1 };
       if (current) list.splice(list.indexOf(current), 1, saved);
       else list.push(saved);
       if (loseFirstOfferSave && config[1] === 'offers' && state.writes.length === 1) return route.abort('failed');
@@ -204,18 +216,63 @@ test('an account lookup shows the wallet and a reward is granted once per event'
   expect(state.reads).toContain(`/accounts?issuer=${encodeURIComponent(target.issuer)}&subject=user-1&orders_limit=50&ledger_limit=50`);
   await expect(page.getByRole('button', { name: a.refundPurchase, exact: true })).toBeVisible();
   await page.getByRole('tab', { name: a.grant, exact: true }).click();
-  await page.locator('.ant-form-item').filter({ hasText: a.rule }).locator('.ant-select-selector').click();
+  const ruleControl = page.locator('.ant-form-item').filter({ hasText: a.rule }).locator('.ant-select-selector');
+  await ruleControl.click();
   const rewardChoice = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option').first();
   await expect(rewardChoice).toContainText(points(all, info, 5));
   await expect(rewardChoice).not.toContainText(rule.id);
+  const legacyChoice = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option').filter({ hasText: points(all, info, 8) });
+  await expect(legacyChoice).toHaveClass(/ant-select-item-option-disabled/);
   await rewardChoice.click();
   const grant = page.getByRole('button', { name: a.grantSubmit, exact: true });
   // The rule counts per item, so the item is required.
   await expect(grant).toBeDisabled();
-  await page.getByLabel(a.object).fill('review-42');
+  const object = page.getByRole('combobox', { name: a.object });
+  await object.fill('Calculus');
+  const option = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').getByTitle('Calculus discussion', { exact: true });
+  await expect(option).toBeVisible();
+  await expect(grant).toBeDisabled();
+  if (['desktop-zh-CN', 'mobile-ar-EG'].includes(info.project.name)) await page.screenshot({ path: info.outputPath('reward-object-select.png'), animations: 'disabled' });
+  await option.click();
+  await expect(grant).toBeEnabled();
+  await ruleControl.click();
+  await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option').filter({ hasText: points(all, info, 11) }).click();
+  await expect(grant).toBeDisabled();
+  await ruleControl.click();
+  await rewardChoice.click();
+  await expect(grant).toBeDisabled();
+  await object.fill('Calculus');
+  await option.click();
   await grant.click();
   await expect(page.getByText(a.rewardState.granted, { exact: true })).toBeVisible();
-  expect(state.writes).toEqual([{ path: '/rewards', key: expect.any(String), body: { target, event: { event_id: expect.stringMatching(/^[0-9a-f-]{36}$/), rule_id: 'review-published', object_id: 'review-42', occurred_at: expect.any(String) } } }]);
+  expect(state.reads).toContain('/reward-objects?rule_id=review-published&q=Calculus&limit=50');
+  expect(state.writes).toEqual([{ path: '/rewards', key: expect.any(String), body: { target, event: { event_id: expect.stringMatching(/^[0-9a-f-]{36}$/), rule_id: 'review-published', object_type: 'review', object_id: 'ReviewCode42', occurred_at: expect.any(String) } } }]);
+});
+
+test('reward rule settings choose a typed scope and lock legacy mapping', async ({ page }, info) => {
+  const all = catalogue(info);
+  const labels = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/billingReward.json`, 'utf8'));
+  const state = await server(page);
+  await page.goto(`${base}/billing/config?lang=${info.project.metadata.locale}`);
+  const drawer = page.locator('.ant-drawer-content');
+  const oldRule = page.getByRole('row').filter({ hasText: points(all, info, 8) });
+  await oldRule.getByRole('button', { name: all.common.edit, exact: true }).click();
+  await expect(drawer.getByRole('combobox', { name: labels.scope, exact: true })).toBeDisabled();
+  await expect(drawer.getByText(labels.legacyNotice, { exact: true })).toBeVisible();
+  await drawer.locator('.ant-drawer-close').click();
+  await page.getByRole('button', { name: all.billing.config.newRule, exact: true }).click();
+  await drawer.locator('#billing-config-points').fill('17');
+  await drawer.locator('.ant-form-item').filter({ hasText: labels.scope }).locator('.ant-select-selector').click();
+  const popup = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)');
+  for (const type of ['resource', 'review', 'course']) {
+    await expect(popup.getByTitle(labels[type], { exact: true })).toBeVisible();
+  }
+  if (['desktop-zh-CN', 'mobile-ar-EG'].includes(info.project.name)) await page.screenshot({ path: info.outputPath('reward-rule-scope.png'), animations: 'disabled' });
+  await popup.getByTitle(labels.course, { exact: true }).click();
+  await drawer.getByRole('button', { name: all.common.save, exact: true }).click();
+  await expect(drawer.getByText(all.common.saved, { exact: true })).toBeVisible();
+  expect(state.writes).toEqual([{ path: '/rules/' + state.writes[0].body.id, key: expect.any(String), body: expect.objectContaining({ points: 17, object_scoped: true, object_type: 'course' }) }]);
+  expect(state.writes[0].body).not.toHaveProperty('effective_at');
 });
 
 test('points-purchase refunds require an explicit eligible category', async ({ page }, info) => {

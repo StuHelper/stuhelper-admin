@@ -1,0 +1,10 @@
+{
+  "scope": "Ámbito del recuento",
+  "account": "Por cuenta",
+  "resource": "Recurso",
+  "review": "Reseña",
+  "course": "Curso",
+  "legacy": "Correspondencia pendiente",
+  "legacyNotice": "La concesión manual de las reglas antiguas está suspendida hasta confirmar sus objetos.",
+  "search": "Buscar y seleccionar un objeto"
+}

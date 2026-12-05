@@ -1740,7 +1740,8 @@
               }
             }
           }
-        }
+        },
+        "description": "新建或改为按对象计次时须指定对象类型。未映射的旧规则继续保留原范围；须先获准迁移该规则的对象映射，才可恢复后台人工发放。"
       }
     },
     "/api/v1/billing/admin/rewards": {
@@ -1973,6 +1974,124 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GrantInput"
+              }
+            }
+          }
+        },
+        "description": "按对象计次时提交规则要求的类型以及选中对象的公开标识，服务端复核当前可见性。未映射历史规则拒绝新人工发放，历史幂等回执和追回沿用原事实。"
+      }
+    },
+    "/api/v1/billing/admin/reward-objects": {
+      "get": {
+        "operationId": "listRewardObjectCandidates",
+        "summary": "管理员搜索当前规则的发放对象候选",
+        "description": "先核对管理权限和规则当前类型，仅返回符合当前范围、业务状态及可见性的候选。",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardObjectCandidates"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "权限不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "规则不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "旧规则尚未确认对象映射",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "授权或候选服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -5982,6 +6101,9 @@
           },
           "object_scoped": {
             "type": "boolean"
+          },
+          "object_type": {
+            "$ref": "#/components/schemas/RewardObjectType"
           }
         },
         "required": [
@@ -6077,6 +6199,9 @@
           "occurred_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "object_type": {
+            "$ref": "#/components/schemas/RewardObjectType"
           }
         },
         "required": [
@@ -7240,6 +7365,9 @@
           },
           "object_scoped": {
             "type": "boolean"
+          },
+          "object_type": {
+            "$ref": "#/components/schemas/RewardObjectType"
           }
         },
         "required": [
@@ -7295,6 +7423,59 @@
           "amount_minor",
           "provider_reference",
           "created_at"
+        ]
+      },
+      "RewardObjectType": {
+        "type": "string",
+        "enum": [
+          "resource",
+          "review",
+          "course"
+        ],
+        "description": "人工发放按其对象类型搜索并选择当前允许读取的业务对象。"
+      },
+      "RewardObjectCandidate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "业务对象的公开标识"
+          },
+          "title": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "RewardObjectCandidates": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "object_type": {
+            "$ref": "#/components/schemas/RewardObjectType"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RewardObjectCandidate"
+            }
+          },
+          "next": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "object_type",
+          "items",
+          "next"
         ]
       }
     }

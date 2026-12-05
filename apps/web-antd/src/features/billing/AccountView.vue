@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Account, MembershipPlan, Order, PurchaseRefundInput, Rule, Target } from './api';
+import type { Account, GrantInput, MembershipPlan, Order, PurchaseRefundInput, Target } from './api';
 
 import type { UserMatch } from '#/features/information-query/api';
 
@@ -14,7 +14,7 @@ import UserSearch from '#/features/information-query/UserSearch.vue';
 import { parseAccountIdentifier, useAccountJump } from '#/shared/account-jump';
 import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
 import { useCapabilities } from '#/shared/capabilities';
-import { useMutation } from '#/shared/composables/async';
+import { useAsync, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { sessionKey } from '#/shared/session';
@@ -26,6 +26,7 @@ import { stateColor } from '#/shared/ui/state-color';
 import { minorText, parseMinor, purchaseRefundCategories, useBillingAdmin } from './api';
 import { useMoney } from './money';
 import PaymentReview from './PaymentReview.vue';
+import RewardObjectSelect from './RewardObjectSelect.vue';
 
 /**
  * One account's wallet, orders and ledger, with the account-level actions:
@@ -139,6 +140,9 @@ function clearAccount(code = '') {
   Object.assign(revokeForm, { event: undefined, restoreQuota: false });
   cursors.orders = '';
   cursors.ledger = '';
+  grantRuleID.value = undefined;
+  grantObject.value = undefined;
+  rules.clear();
   refunding.value = undefined;
   reviewing.value = undefined;
   commerce.value = undefined;
@@ -185,35 +189,41 @@ async function reviewed(_order: Order, action: string) {
   await after(true, t(`page.billing.refunds.done.review.${action}`));
 }
 
-const rules = shallowRef<Rule[]>([]);
-const rulesError = ref('');
-async function loadRules() {
-  if (rules.value.length > 0) return;
-  try {
-    rules.value = await api.rules();
-  } catch (error) {
-    rulesError.value = errorCode(error);
-  }
-}
-const grantForm = reactive({ rule: '', object: '' });
-const grantRule = computed(() => rules.value.find((item) => item.id === grantForm.rule));
+const rules = useAsync((signal) => api.rules(signal), { onDenied: error => clearAccount(errorCode(error)) });
+const grantRuleID = ref<string>();
+const grantObject = ref<string>();
+const grantRule = computed(() => rules.data.value?.find(item => item.id === grantRuleID.value));
+const hasLegacyRules = computed(() => rules.data.value?.some(rule => rule.enabled && rule.object_scoped && !rule.object_type));
+watch(grantRule, () => { grantObject.value = undefined; });
 const billingDays = (seconds: number) => t('page.billing.config.days', { days: format.value.number(seconds / 86_400, { maximumFractionDigits: 2 }) });
-const grantOptions = computed(() => rules.value.map(rule => ({
+const grantOptions = computed(() => (rules.data.value ?? []).map(rule => ({
   value: rule.id,
   label: [
     money.points(rule.points),
     t('page.billing.config.limitText', { limit: format.value.number(rule.limit), period: billingDays(rule.period_seconds) }),
-    ...(rule.object_scoped ? [t('page.billing.config.perObject')] : []),
+    t(`billingReward.${rule.object_scoped ? rule.object_type ?? 'legacy' : 'account'}`),
     format.value.dateTime(rule.effective_at),
   ].join(' · '),
-  disabled: !rule.enabled,
+  disabled: !rule.enabled || (rule.object_scoped && !rule.object_type),
 })));
-const grantReady = computed(() => !!grantRule.value && (!grantRule.value.object_scoped || !!grantForm.object.trim()));
+const grantReady = computed(() => grantRule.value?.enabled && (!grantRule.value.object_scoped || (!!grantRule.value.object_type && !!grantObject.value)));
 async function grant() {
-  if (!target.value || !grantReady.value) return;
+  const rule = grantRule.value;
+  if (!target.value || !rule || !grantReady.value) return;
   success.value = '';
-  const body = { target: target.value, event: { event_id: crypto.randomUUID(), rule_id: grantForm.rule, object_id: grantRule.value?.object_scoped ? grantForm.object.trim() : '', occurred_at: new Date().toISOString() } };
+  const body: GrantInput = {
+    target: target.value,
+    event: {
+      event_id: crypto.randomUUID(),
+      rule_id: rule.id,
+      object_id: grantObject.value ?? '',
+      ...(rule.object_type ? { object_type: rule.object_type } : {}),
+      occurred_at: new Date().toISOString(),
+    },
+  };
   const result = await write.run(`grant:${body.event.event_id}`, body, (value, key) => api.grant(value, key));
+  if (result || write.error.value === 'billing_not_found') grantObject.value = undefined;
+  if (write.error.value === 'billing_conflict') await rules.reload();
   await after(result, result ? t(`page.billing.accounts.rewardState.${result.state}`) : '');
 }
 const revokeForm = reactive({ event: undefined as string | undefined, restoreQuota: false });
@@ -334,7 +344,7 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
         <MutationAlert :busy="write.busy.value" :error="write.error.value" :uncertain="write.uncertain.value" :success="success" @retry="retry" />
         <Card :bordered="false">
           <Alert v-if="ledgerOnly" type="info" show-icon :message="t('page.billing.ledgerOnly')" class="mb-4" />
-          <Tabs @change="(key) => (key === 'grant' ? loadRules() : key === 'membership' && loadPlans())">
+          <Tabs @change="(key) => (key === 'grant' ? rules.reload() : key === 'membership' && loadPlans())">
             <TabPane key="orders" :tab="t('page.billing.accounts.orders')">
               <Table :columns="orderColumns" :data-source="orders" :pagination="false" row-key="id" size="small" :scroll="{ x: 640 }" :locale="{ emptyText: t('page.common.empty') }">
                 <template #bodyCell="{ column, record }">
@@ -363,13 +373,21 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
               <div class="mt-3 flex justify-center"><Button v-if="cursors.ledger" :loading="loading" @click="more('ledger')">{{ t('page.common.loadMore') }}</Button></div>
             </TabPane>
             <TabPane v-if="!ledgerOnly" key="grant" :tab="t('page.billing.accounts.grant')">
-              <Alert v-if="rulesError" class="mb-4" type="error" show-icon :message="errorText(rulesError)" />
+              <Alert v-if="rules.error.value" class="mb-4" type="error" show-icon :message="errorText(rules.error.value)" />
+              <Alert v-if="hasLegacyRules" class="mb-4" type="info" show-icon :message="t('billingReward.legacyNotice')" />
               <Form layout="vertical" class="max-w-2xl" @submit.prevent="grant">
                 <FormItem :label="t('page.billing.accounts.rule')" required html-for="billing-grant-rule">
-                  <Select id="billing-grant-rule" v-model:value="grantForm.rule" :disabled="locked" :options="grantOptions" />
+                  <Select id="billing-grant-rule" v-model:value="grantRuleID" :disabled="locked" :loading="rules.status.value === 'loading'" :options="grantOptions" />
                 </FormItem>
-                <FormItem v-if="grantRule?.object_scoped" :label="t('page.billing.accounts.object')" required :extra="t('page.billing.accounts.objectHint')" html-for="billing-grant-object">
-                  <Input id="billing-grant-object" v-model:value="grantForm.object" :maxlength="256" :disabled="locked" />
+                <FormItem v-if="grantRule?.object_type" :label="t('page.billing.accounts.object')" required html-for="billing-grant-object">
+                  <RewardObjectSelect
+                    :key="`${grantRule.id}:${grantRule.version}`"
+                    v-model="grantObject"
+                    :disabled="locked"
+                    :kind="grantRule.object_type"
+                    :rule="grantRule.id"
+                    @denied="clearAccount"
+                  />
                 </FormItem>
                 <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="!grantReady || write.uncertain.value">{{ t('page.billing.accounts.grantSubmit') }}</Button>
               </Form>
