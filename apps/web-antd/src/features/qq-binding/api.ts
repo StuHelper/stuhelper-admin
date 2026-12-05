@@ -8,6 +8,14 @@ import contract from '../../../../../contracts/qq-binding.openapi.json';
 
 export type Status = components['schemas']['Status'];
 export type Conflict = components['schemas']['ConflictInspection'];
+export type BotReplySettings = components['schemas']['BotReplySettings'];
+export type BotReplySettingsUpdate = components['schemas']['BotReplySettingsUpdate'];
+export type BotReplyTemplates = components['schemas']['BotReplyTemplates'];
+type BotReplySettingsList = components['schemas']['BotReplySettingsList'];
+export type BotReplyLocale = keyof BotReplyTemplates;
+export type BotReplyOutcome = keyof components['schemas']['BotReplyTemplateSet'];
+export const botReplyLocales = Object.keys(contract.components.schemas.BotReplyTemplates.properties) as BotReplyLocale[];
+export const botReplyOutcomes = Object.keys(contract.components.schemas.BotReplyTemplateSet.properties) as BotReplyOutcome[];
 export type CodeGuideBotName = components['schemas']['CodeGuideBotName'];
 type CodeGuideBotNames = components['schemas']['CodeGuideBotNames'];
 export type ConnectSettings = components['schemas']['ConnectSettings'];
@@ -17,6 +25,8 @@ export const parts: Part[] = ['onebot', 'connect'];
 export type NumberSettings = components['schemas']['NumberSettings'];
 
 const parse = {
+  botReplySettings: schemaOf<BotReplySettings>(contract.components.schemas, 'BotReplySettings'),
+  botReplySettingsList: schemaOf<BotReplySettingsList>(contract.components.schemas, 'BotReplySettingsList'),
   codeGuideBotName: schemaOf<CodeGuideBotName>(contract.components.schemas, 'CodeGuideBotName'),
   codeGuideBotNames: schemaOf<CodeGuideBotNames>(contract.components.schemas, 'CodeGuideBotNames'),
   status: schemaOf<Status>(contract.components.schemas, 'Status'),
@@ -29,6 +39,10 @@ export const validConflictReference = (reference: string) => conflictPattern.tes
 
 export class QqBindingAdmin {
   constructor(private readonly http: Http) {}
+
+  botReplySettings(signal?: AbortSignal) {
+    return this.http.json('/api/v1/qq-binding/admin/bot-replies/bots', parse.botReplySettingsList, { signal });
+  }
 
   codeGuideBotNames(signal?: AbortSignal) {
     return this.http.json('/api/v1/qq-binding/admin/code-guide/bots', parse.codeGuideBotNames, { signal });
@@ -48,6 +62,10 @@ export class QqBindingAdmin {
 
   release(owner: string, body: { kind: Part; revision: number }, key: string) {
     return this.http.json(`/api/v1/qq-binding/admin/accounts/${segment(owner)}/release`, parse.status, { method: 'POST', body, key });
+  }
+
+  setBotReplySettings(value: BotReplySettingsUpdate, key: string) {
+    return this.http.json('/api/v1/qq-binding/admin/bot-replies/bots', parse.botReplySettings, { method: 'PATCH', body: value, key });
   }
 
   setCodeGuideBotName(value: CodeGuideBotName, key: string) {

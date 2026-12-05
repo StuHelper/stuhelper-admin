@@ -54,6 +54,7 @@
   "profiles_information-query": "Lire les données de profil pour les recherches",
   "qq-binding_information-query": "Rechercher les registres de liaison QQ",
   "qq-binding_information-resolve": "Retrouver un utilisateur par son numéro QQ",
+  "qq-binding_bot-replies_manage": "Gérer les réponses de vérification",
   "qq-binding_manage": "Gérer les liaisons QQ",
   "resources_account-query": "Consulter les dossiers de ressources par utilisateur",
   "resources_coverage_manage": "Configurer la couverture des ressources",

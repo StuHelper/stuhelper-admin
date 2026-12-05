@@ -54,6 +54,7 @@
   "profiles_information-query": "Leer datos de perfiles para consultas",
   "qq-binding_information-query": "Consultar registros de vinculación de QQ",
   "qq-binding_information-resolve": "Buscar a un usuario por número QQ",
+  "qq-binding_bot-replies_manage": "Gestionar respuestas de verificación",
   "qq-binding_manage": "Gestionar vinculaciones de QQ",
   "resources_account-query": "Consultar registros de materiales por usuario",
   "resources_coverage_manage": "Configurar la cobertura de materiales",

@@ -51,6 +51,11 @@
       "tests/e2e/qq-code-guide.spec.mjs#keeps the draft after an intervening publication and uses the newly loaded revision",
       "tests/e2e/qq-code-guide.spec.mjs#removes configured bot options and clears the draft after authorization is revoked"
     ],
+    "QQB-REPLY-POLICY-01": [
+      "tests/e2e/qq-code-guide.spec.mjs#publishes reply settings for a selected OneBot and retries the original request",
+      "tests/e2e/qq-code-guide.spec.mjs#a reply-policy operator has no binding management controls",
+      "tests/e2e/qq-code-guide.spec.mjs#a reply template conflict preserves other published edits and the current draft"
+    ],
     "QQB-03": [
       "tests/e2e/qq-binding.spec.mjs#checks ownership by reference and keeps account keys out of the interface",
       "tests/e2e/qq-binding.spec.mjs#an administrator can release a Casdoor-only QQ sign-in link"

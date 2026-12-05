@@ -35,6 +35,7 @@ export function routeCapabilityAvailable(path: string, has: (required: string) =
   const required = routeCapability(path);
   if (!required || has(required)) return true;
   if (path === '/storage/custody') return has('storage.custody.operations.policy.manage');
+  if (path === '/qq-binding') return has('qq-binding.bot-replies.manage');
   return path === '/moderation/queue' &&
     [avatarReviewCapability, nicknameReviewCapability, screeningConfigCapability].some((capability) => has(capability));
 }
