@@ -1,6 +1,6 @@
 {
   "repository": "StuHelper/stuhelper-reviews",
-  "revision": "8b35f30dc3e948a3d132606b5e04854738a65843",
+  "revision": "9ca49a8b228ae2938b20a58c7cdeb303b721ff46",
   "version": "0.20.0",
   "files": {
     "contracts/reviews.openapi.json": "contracts/reviews.openapi.json",
