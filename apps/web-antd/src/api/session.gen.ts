@@ -190,6 +190,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/phone-admission-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 读取生效的手机号操作策略，以及部署允许的最宽边界。修订 0 使用部署值。 */
+        get: operations["getPhoneAdmissionPolicy"];
+        /** @description 使用当前修订发布更严格或等同部署边界的策略。写入幂等并自动审计。配置生效后继续沿用已记录的尝试和发送预留。 */
+        put: operations["updatePhoneAdmissionPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sessions/revoke": {
         parameters: {
             query?: never;
@@ -335,6 +353,40 @@ export interface paths {
         get: operations["getOwnProfile"];
         put: operations["updateOwnProfile"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Updates only the current profile avatar selection by revision. A valid owner-uploaded profile_avatar version enters pending until approved and ready. An empty version clears the current and pending avatar. Nickname and other fields are preserved. */
+        patch: operations["changeOwnAvatar"];
+        trace?: never;
+    };
+    "/api/v1/profiles/me/qq-adoption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Applies the selected fields from the current session-bound QQ Connect offer. The selected nickname is saved immediately. The selected avatar must complete the existing media review before activation. Failed avatar submission is reported without discarding a selected valid nickname. Replay the same request with its original key. */
+        post: operations["adoptOwnQQProfile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -495,6 +547,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/admin/screening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProfileScreening"];
+        put: operations["updateProfileScreening"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/admin/nickname-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listNicknameReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/admin/nickname-reviews/{id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decideNicknameReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -517,6 +617,16 @@ export interface components {
             avatar_version_id?: string;
             visibility: components["schemas"]["ProfileVisibility"];
             group_card_consent: components["schemas"]["GroupCardConsent"];
+            /**
+             * @description Private status of the most recent avatar choice that is not active. Pending keeps the previously active avatar visible. Failed means submission could not be completed and may be started again. Omitted after activation or clearing.
+             * @enum {string}
+             */
+            avatar_submission_state?: "pending" | "rejected" | "failed";
+            /**
+             * @description Private result of the most recent nickname proposal. The existing nickname remains active pending manual review or after rejection. Omitted after the new nickname is accepted.
+             * @enum {string}
+             */
+            nickname_submission_state?: "pending" | "rejected";
         };
         /** @description Use consent_required to distinguish the minimal session for consent and account lifecycle actions from the full session. */
         Session: components["schemas"]["FullSession"] | components["schemas"]["ConsentPendingSession"];
@@ -542,7 +652,7 @@ export interface components {
             resources: boolean;
         };
         ProfileUpdate: {
-            /** @description Unicode code points, no leading/trailing whitespace or control/private-use characters. */
+            /** @description Unicode code points, without leading or trailing whitespace or control/private-use characters. An empty string preserves an existing incomplete nickname when editing other fields. */
             nickname: string;
             /** Format: int64 */
             revision: number;
@@ -786,7 +896,7 @@ export interface components {
         FullSession: {
             /** @enum {boolean} */
             authenticated: true;
-            profile: components["schemas"]["Profile"];
+            profile: components["schemas"]["SessionProfile"];
             csrf_token: string;
             phone_bound: boolean;
             administrator: boolean;
@@ -860,6 +970,95 @@ export interface components {
         AdminNavigation: {
             all: boolean;
             paths: string[];
+        };
+        AvatarChange: {
+            /** @description Owner-uploaded profile_avatar media version to use when approved and ready. An empty string clears the current avatar and pending choice. */
+            avatar_version_id: string;
+            /** Format: int64 */
+            revision: number;
+        };
+        QQAdoption: {
+            /** @description Opaque QQ profile offer from the current completed QQ Connect session. */
+            offer_token: string;
+            /** @description Whether to adopt the offered nickname. At least one selection must be true. */
+            use_nickname: boolean;
+            /** @description Whether to submit the offered avatar for review. At least one selection must be true. */
+            use_avatar: boolean;
+            /** Format: int64 */
+            revision: number;
+        };
+        ProfileScreeningRule: {
+            enabled: boolean;
+            /** @enum {string} */
+            local_rule: "pass" | "reject" | "refer";
+        };
+        ProfileScreeningSettings: {
+            /** Format: int64 */
+            revision: number;
+            nickname: components["schemas"]["ProfileScreeningRule"];
+            avatar: components["schemas"]["ProfileScreeningRule"];
+        };
+        NicknameReviewItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            profile_id: string;
+            nickname: string;
+            /** Format: date-time */
+            submitted_at: string;
+        };
+        NicknameReviewPage: {
+            items: components["schemas"]["NicknameReviewItem"][];
+            /** Format: uuid */
+            next_cursor?: string;
+        };
+        NicknameReviewDecision: {
+            /** @enum {string} */
+            decision: "approve" | "reject";
+        };
+        NicknameReviewReceipt: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            decision: "approve" | "reject";
+        };
+        /** @description Saved profile fields included in the session bootstrap. Private edit and review receipts remain on the owner Profiles routes. */
+        SessionProfile: {
+            /** Format: uuid */
+            id: string;
+            /** @description Unicode code points; empty only while nickname_required is true. */
+            nickname: string;
+            nickname_required: boolean;
+            bio: string;
+            /** @description Active media version identifier for profile_avatar usage; omitted when unset. */
+            avatar_version_id?: string;
+            visibility: components["schemas"]["ProfileVisibility"];
+            group_card_consent: components["schemas"]["GroupCardConsent"];
+            /** Format: int64 */
+            revision: number;
+        };
+        PhoneAdmissionSettings: {
+            /** @description 最近验证可用于手机操作的秒数。上限由部署配置确定。 */
+            reauthenticate_seconds: number;
+            /** @description 同一号码两次发送之间的最短秒数。下限由部署配置确定。 */
+            number_interval_seconds: number;
+            /** @description 同一号码每小时可预留的发送数。上限由部署配置确定。 */
+            number_hourly: number;
+            /** @description 同一账号每小时可发起的请求数，含上游预检失败。上限由部署配置确定。 */
+            account_hourly: number;
+            /** @description 当前站点每小时可预留的发送数。上限由部署配置确定。 */
+            global_hourly: number;
+        };
+        PhoneAdmissionPolicy: {
+            effective: components["schemas"]["PhoneAdmissionSettings"];
+            deployment_limits: components["schemas"]["PhoneAdmissionSettings"];
+            /** Format: int64 */
+            version: number;
+        };
+        PhoneAdmissionPolicyUpdate: {
+            settings: components["schemas"]["PhoneAdmissionSettings"];
+            /** Format: int64 */
+            expected_version: number;
         };
     };
     responses: never;
@@ -1861,6 +2060,144 @@ export interface operations {
             };
         };
     };
+    getPhoneAdmissionPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneAdmissionPolicy"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updatePhoneAdmissionPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                Origin: string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneAdmissionPolicyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneAdmissionPolicy"];
+                };
+            };
+            /** @description Invalid input or policy beyond deployment limits (phone_policy_boundary) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version or idempotency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     forceLogout: {
         parameters: {
             query?: never;
@@ -2662,6 +2999,192 @@ export interface operations {
             };
         };
     };
+    changeOwnAvatar: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarChange"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden or invalid CSRF */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Owner-uploaded avatar version unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Revision or idempotency conflict. Current profile lets the caller choose how to resolve it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        current: components["schemas"]["Profile"];
+                    };
+                };
+            };
+            /** @description Capacity exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adoptOwnQQProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QQAdoption"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden or invalid CSRF */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Missing, expired, or unavailable QQ profile offer for the current account and session */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Revision or idempotency conflict. Current profile lets the caller choose how to resolve it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        current: components["schemas"]["Profile"];
+                    };
+                };
+            };
+            /** @description Capacity exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     previewOwnProfile: {
         parameters: {
             query?: never;
@@ -3382,6 +3905,315 @@ export interface operations {
             };
             /** @description Missing separate closure audit read permission */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Capacity exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getProfileScreening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileScreeningSettings"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden or invalid CSRF */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Capacity exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateProfileScreening: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileScreeningSettings"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileScreeningSettings"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden or invalid CSRF */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Configuration revision or idempotency conflict. Current settings let the caller resolve a concurrent update. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        current: components["schemas"]["ProfileScreeningSettings"];
+                    };
+                };
+            };
+            /** @description Capacity exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listNicknameReviews: {
+        parameters: {
+            query?: {
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NicknameReviewPage"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden or invalid CSRF */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Capacity exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    decideNicknameReview: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NicknameReviewDecision"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NicknameReviewReceipt"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden or invalid CSRF */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Nickname proposal unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Proposal no longer pending or idempotency conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
