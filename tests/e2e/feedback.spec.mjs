@@ -178,7 +178,10 @@ test('feedback filters the queue and claims, transfers, unassigns and associates
   });
   await page.goto(base + '/moderation/feedback?lang=' + info.project.metadata.locale);
   async function pick(id, label) {
-    await page.locator(id).press('ArrowDown');
+    const select = page.locator(id);
+    // A filter change or saved edit refreshes the queue and temporarily disables the controls.
+    await expect(select).toBeEnabled();
+    await select.press('ArrowDown');
     await page.locator('.ant-select-dropdown:visible').getByText(label, { exact: true }).click();
   }
   await pick('#feedback-assignee-scope', labels.unassigned);
@@ -193,8 +196,7 @@ test('feedback filters the queue and claims, transfers, unassigns and associates
   await assignee.press('Enter');
   await page.getByRole('button', { name: userSearch.select, exact: true }).click();
   await page.getByRole('button', { name: labels.chooseRelatedTask, exact: true }).click();
-  await page.locator('#feedback-related-task').press('ArrowDown');
-  await page.locator('.ant-select-dropdown:visible').getByText(/Synthetic linking evidence/).click();
+  await pick('#feedback-related-task', /Synthetic linking evidence/);
   await page.getByRole('button', { name: labels.save, exact: true }).click();
   await expect.poll(() => message.assignee).toBe('second-operator');
   await expect(page.getByText('second-operator', { exact: true })).toHaveCount(0);
