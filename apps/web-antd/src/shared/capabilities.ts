@@ -27,6 +27,17 @@ export function useCapabilities() {
   return value;
 }
 
+export const avatarReviewCapability = 'media.avatar-review';
+export const nicknameReviewCapability = 'profiles.nickname-review';
+export const screeningConfigCapability = 'profiles.screening-config';
+
+export function routeCapabilityAvailable(path: string, has: (required: string) => boolean): boolean {
+  const required = routeCapability(path);
+  if (!required || has(required)) return true;
+  return path === '/moderation/queue' &&
+    [avatarReviewCapability, nicknameReviewCapability, screeningConfigCapability].some((capability) => has(capability));
+}
+
 /** The same mapping controls menus, direct URLs and nested group pages. */
 export function routeCapability(path: string): string | undefined {
   if (path === '/billing/refunds' || path === '/billing/memberships') return 'billing.commerce';

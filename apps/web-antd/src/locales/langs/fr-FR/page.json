@@ -1,4 +1,46 @@
 {
+  "profileScreening": {
+    "title": "Paramètres de filtrage du profil",
+    "nickname": "Pseudonyme",
+    "avatar": "Image de profil",
+    "enable": "Activer le filtrage",
+    "rule": "Règle locale",
+    "rules": {
+      "pass": "Accepter",
+      "reject": "Rejeter",
+      "refer": "Soumettre à un modérateur"
+    },
+    "saved": "Paramètres enregistrés.",
+    "stale": "Les paramètres ont changé. La dernière version a été chargée."
+  },
+  "nicknameReview": {
+    "title": "Modération des pseudonymes",
+    "empty": "Aucun pseudonyme en attente",
+    "approve": "Approuver",
+    "reject": "Rejeter",
+    "approved": "Pseudonyme approuvé.",
+    "rejected": "Pseudonyme rejeté.",
+    "stale": "Ce choix de pseudonyme a changé. La file a été actualisée."
+  },
+  "avatarReview": {
+    "title": "Modération des avatars",
+    "contentCategory": "Modération des contenus",
+    "inspect": "Examiner l’avatar",
+    "preview": "Avatar soumis",
+    "receivedAt": "Date d’envoi",
+    "approve": "Approuver",
+    "reject": "Rejeter",
+    "reason": "Motif du rejet",
+    "empty": "Aucun avatar en attente",
+    "imageUnreadable": "Impossible d’afficher l’image.",
+    "approved": "Avatar approuvé.",
+    "rejected": "Avatar rejeté.",
+    "reasons": {
+      "copyright_violation": "Atteinte aux droits d’auteur",
+      "unreadable_content": "Image illisible",
+      "policy_violation": "Non-respect des règles"
+    }
+  },
   "menu": {
     "overview": "Vue d’ensemble",
     "moderation": "Gestion des contenus",

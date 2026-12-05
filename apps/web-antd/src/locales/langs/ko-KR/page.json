@@ -1,4 +1,46 @@
 {
+  "profileScreening": {
+    "title": "프로필 사전 심사 설정",
+    "nickname": "닉네임",
+    "avatar": "아바타",
+    "enable": "사전 심사 사용",
+    "rule": "로컬 규칙",
+    "rules": {
+      "pass": "통과",
+      "reject": "거부",
+      "refer": "검토자에게 보내기"
+    },
+    "saved": "설정을 저장했습니다.",
+    "stale": "설정이 변경되어 최신 버전을 불러왔습니다."
+  },
+  "nicknameReview": {
+    "title": "닉네임 검토",
+    "empty": "검토 대기 중인 닉네임이 없습니다",
+    "approve": "승인",
+    "reject": "반려",
+    "approved": "닉네임을 승인했습니다.",
+    "rejected": "닉네임을 반려했습니다.",
+    "stale": "닉네임 선택이 바뀌어 검토 목록을 새로 고쳤습니다."
+  },
+  "avatarReview": {
+    "title": "아바타 검토",
+    "contentCategory": "콘텐츠 검토",
+    "inspect": "아바타 검토하기",
+    "preview": "제출된 아바타",
+    "receivedAt": "제출 시각",
+    "approve": "승인",
+    "reject": "반려",
+    "reason": "반려 사유",
+    "empty": "검토 대기 중인 아바타가 없습니다",
+    "imageUnreadable": "이미지를 표시할 수 없습니다.",
+    "approved": "아바타를 승인했습니다.",
+    "rejected": "아바타를 반려했습니다.",
+    "reasons": {
+      "copyright_violation": "저작권 침해",
+      "unreadable_content": "판독할 수 없는 이미지",
+      "policy_violation": "정책 위반"
+    }
+  },
   "menu": {
     "overview": "개요",
     "moderation": "콘텐츠 운영",

@@ -1,4 +1,46 @@
 {
+  "profileScreening": {
+    "title": "Profile screening settings",
+    "nickname": "Nickname",
+    "avatar": "Avatar",
+    "enable": "Enable screening",
+    "rule": "Local rule",
+    "rules": {
+      "pass": "Pass",
+      "reject": "Reject",
+      "refer": "Send to a reviewer"
+    },
+    "saved": "Settings saved.",
+    "stale": "Settings changed. The latest version was loaded."
+  },
+  "nicknameReview": {
+    "title": "Nickname review",
+    "empty": "No nicknames are awaiting review",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approved": "Nickname approved.",
+    "rejected": "Nickname rejected.",
+    "stale": "This nickname selection changed. The queue was refreshed."
+  },
+  "avatarReview": {
+    "title": "Avatar review",
+    "contentCategory": "Content review",
+    "inspect": "Review avatar",
+    "preview": "Submitted avatar",
+    "receivedAt": "Submitted",
+    "approve": "Approve",
+    "reject": "Reject",
+    "reason": "Rejection reason",
+    "empty": "No avatars are awaiting review",
+    "imageUnreadable": "The image could not be displayed.",
+    "approved": "Avatar approved.",
+    "rejected": "Avatar rejected.",
+    "reasons": {
+      "copyright_violation": "Copyright infringement",
+      "unreadable_content": "Unreadable image",
+      "policy_violation": "Policy violation"
+    }
+  },
   "menu": {
     "overview": "Overview",
     "moderation": "Content operations",

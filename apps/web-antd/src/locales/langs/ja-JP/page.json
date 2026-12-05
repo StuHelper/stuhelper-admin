@@ -1,4 +1,46 @@
 {
+  "profileScreening": {
+    "title": "プロフィールのスクリーニング設定",
+    "nickname": "ニックネーム",
+    "avatar": "アバター",
+    "enable": "スクリーニングを有効にする",
+    "rule": "ローカルルール",
+    "rules": {
+      "pass": "通過",
+      "reject": "拒否",
+      "refer": "担当者に回す"
+    },
+    "saved": "設定を保存しました。",
+    "stale": "設定が変更されたため、最新版を読み込みました。"
+  },
+  "nicknameReview": {
+    "title": "ニックネーム審査",
+    "empty": "審査待ちのニックネームはありません",
+    "approve": "承認",
+    "reject": "却下",
+    "approved": "ニックネームを承認しました。",
+    "rejected": "ニックネームを却下しました。",
+    "stale": "ニックネームの選択が変わったため、審査一覧を更新しました。"
+  },
+  "avatarReview": {
+    "title": "アバター審査",
+    "contentCategory": "コンテンツ審査",
+    "inspect": "アバターを審査",
+    "preview": "提出されたアバター",
+    "receivedAt": "提出日時",
+    "approve": "承認",
+    "reject": "却下",
+    "reason": "却下理由",
+    "empty": "審査待ちのアバターはありません",
+    "imageUnreadable": "画像を表示できませんでした。",
+    "approved": "アバターを承認しました。",
+    "rejected": "アバターを却下しました。",
+    "reasons": {
+      "copyright_violation": "著作権侵害",
+      "unreadable_content": "判別できない画像",
+      "policy_violation": "規則違反"
+    }
+  },
   "menu": {
     "overview": "概要",
     "moderation": "コンテンツ運営",

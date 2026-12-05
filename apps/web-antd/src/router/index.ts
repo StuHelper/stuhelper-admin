@@ -35,7 +35,7 @@ const children: RouteRecordRaw[] = [
   { name: 'AccountClosures', path: 'system/closures', component: () => import('#/features/closures/ClosuresView.vue'), meta: { title: 'page.closures.title' } },
   { name: 'ClosureAudit', path: 'system/closure-audit', component: () => import('#/features/closures/ClosureAuditView.vue'), meta: { title: 'page.closureAudit.title' } },
   { name: 'Overview', path: '', component: () => import('#/features/overview/OverviewView.vue'), meta: { title: 'page.menu.overview', affixTab: true } },
-  { name: 'ModerationQueue', path: 'moderation/queue', component: academic.moderation, props: { mode: 'queue' }, meta: { title: 'page.menu.moderationQueue' } },
+  { name: 'ModerationQueue', path: 'moderation/queue', component: () => import('#/features/academic/ModerationWorkbench.vue'), meta: { title: 'page.menu.moderationQueue' } },
   { name: 'ReadingCases', path: 'moderation/reading-cases', component: () => import('#/features/guard/ReadingCasesView.vue'), meta: { title: 'page.readingCases.title' } },
   { name: 'ModerationContent', path: 'moderation/content', component: academic.moderation, props: { mode: 'content' }, meta: { title: 'page.menu.moderationContent' } },
   { name: 'ModerationPolicies', path: 'moderation/policies', component: withAdminSchool('moderation.configure', () => import('#/features/academic/PolicyView.vue')), meta: { title: 'page.menu.moderationPolicies' } },

@@ -52,7 +52,7 @@ import { violationCategories } from './violationCategories';
  * Moderation workbench. "queue" lists moderation tasks (reviews, reports,
  * edit and delete requests, appeals); "content" lists review entries by state.
  */
-const props = defineProps<{ mode: 'content' | 'queue' }>();
+const props = defineProps<{ embedded?: boolean; mode: 'content' | 'queue' }>();
 const { t, te } = useI18n();
 const format = useFormat();
 const { invalid, toInstant, zone } = useDateTimeInput();
@@ -328,22 +328,13 @@ const entryColumns = computed(() => [
 </script>
 
 <template>
-  <AdminPage
+  <component
+    :is="embedded ? 'div' : AdminPage"
     class="min-w-0 max-w-full"
-    :title="
-      t(
-        mode === 'queue'
-          ? 'page.moderation.queueTitle'
-          : 'page.moderation.contentTitle',
-      )
-    "
-    :description="
-      t(
-        mode === 'queue'
-          ? 'page.moderation.queueIntro'
-          : 'page.moderation.contentIntro',
-      )
-    "
+    v-bind="embedded ? {} : {
+      title: t(mode === 'queue' ? 'page.moderation.queueTitle' : 'page.moderation.contentTitle'),
+      description: t(mode === 'queue' ? 'page.moderation.queueIntro' : 'page.moderation.contentIntro'),
+    }"
   >
     <div class="flex min-w-0 flex-col gap-3">
       <Alert v-if="lastResult" type="success" show-icon closable :message="lastResult" @close="lastResult = ''" />
@@ -737,7 +728,7 @@ id="moderationview-field-5"
         @changed="refreshQueue"
       />
     </Drawer>
-  </AdminPage>
+  </component>
 </template>
 
 <style scoped>

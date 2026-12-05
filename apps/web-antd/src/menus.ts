@@ -3,7 +3,7 @@ import type { MenuRecordRaw } from '@vben/types';
 import { BadgeCheck, BookOpen, Coins, Database, KeyRound, LayoutDashboard, MessagesSquare, ScrollText, Settings, Shield } from 'lucide-vue-next';
 
 import { pageTitles } from './navigation';
-import { routeCapability } from './shared/capabilities';
+import { routeCapabilityAvailable } from './shared/capabilities';
 
 function page(path: string): MenuRecordRaw {
   return { name: pageTitles[path]!, path };
@@ -67,8 +67,7 @@ export function availableMenus(
 ): MenuRecordRaw[] {
   return items.flatMap((item) => {
     if (item.path.startsWith('/system/legal/') && !legalAccess) return [];
-    const capability = routeCapability(item.path);
-    if ((capability && !has(capability)) || !canShow(item.path)) return [];
+    if (!routeCapabilityAvailable(item.path, has) || !canShow(item.path)) return [];
     if (!item.children) return [item];
     const children = availableMenus(has, legalAccess, item.children, canShow);
     return children.length > 0 ? [{ ...item, children }] : [];
