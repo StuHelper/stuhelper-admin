@@ -190,6 +190,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/phone-admission-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 读取生效的手机号操作策略，以及部署允许的最宽边界。修订 0 使用部署值。 */
+        get: operations["getPhoneAdmissionPolicy"];
+        /** @description 使用当前修订发布更严格或等同部署边界的策略。写入幂等并自动审计。配置生效后继续沿用已记录的尝试和发送预留。 */
+        put: operations["updatePhoneAdmissionPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sessions/revoke": {
         parameters: {
             query?: never;
@@ -1018,6 +1036,29 @@ export interface components {
             group_card_consent: components["schemas"]["GroupCardConsent"];
             /** Format: int64 */
             revision: number;
+        };
+        PhoneAdmissionSettings: {
+            /** @description 最近验证可用于手机操作的秒数。上限由部署配置确定。 */
+            reauthenticate_seconds: number;
+            /** @description 同一号码两次发送之间的最短秒数。下限由部署配置确定。 */
+            number_interval_seconds: number;
+            /** @description 同一号码每小时可预留的发送数。上限由部署配置确定。 */
+            number_hourly: number;
+            /** @description 同一账号每小时可发起的请求数，含上游预检失败。上限由部署配置确定。 */
+            account_hourly: number;
+            /** @description 当前站点每小时可预留的发送数。上限由部署配置确定。 */
+            global_hourly: number;
+        };
+        PhoneAdmissionPolicy: {
+            effective: components["schemas"]["PhoneAdmissionSettings"];
+            deployment_limits: components["schemas"]["PhoneAdmissionSettings"];
+            /** Format: int64 */
+            version: number;
+        };
+        PhoneAdmissionPolicyUpdate: {
+            settings: components["schemas"]["PhoneAdmissionSettings"];
+            /** Format: int64 */
+            expected_version: number;
         };
     };
     responses: never;
@@ -1973,6 +2014,144 @@ export interface operations {
                 };
             };
             /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version or idempotency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPhoneAdmissionPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneAdmissionPolicy"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Version conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updatePhoneAdmissionPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                Origin: string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneAdmissionPolicyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneAdmissionPolicy"];
+                };
+            };
+            /** @description Invalid input or policy beyond deployment limits (phone_policy_boundary) */
             400: {
                 headers: {
                     [name: string]: unknown;

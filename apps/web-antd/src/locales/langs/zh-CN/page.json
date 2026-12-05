@@ -1925,6 +1925,21 @@
       "identity_verified": "已实名认证"
     }
   },
+  "phoneAdmission": {
+    "title": "手机号操作和短信限额",
+    "open": "管理手机号策略",
+    "recent": "重新认证有效期（秒）",
+    "cooldown": "同一号码发送间隔（秒）",
+    "number": "每个号码的发送上限（次／小时）",
+    "account": "每个账号的申请上限（次／小时）",
+    "site": "全站发送上限（次／小时）",
+    "range": "允许范围 {low}–{high}",
+    "save": "保存手机号策略",
+    "saved": "手机号策略已生效",
+    "retry": "重试保存",
+    "boundary": "部署边界已更新，请重新读取当前值。",
+    "settingsHelp": "保存后沿用当前计数。账号限额也计算上游核验失败的申请。"
+  },
   "sessionLifetime": {
     "title": "会话时限和审计保留",
     "configure": "管理时限和保留期",

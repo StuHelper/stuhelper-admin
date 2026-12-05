@@ -1925,6 +1925,21 @@
       "identity_verified": "Identité vérifiée"
     }
   },
+  "phoneAdmission": {
+    "title": "Sécurité du téléphone et limites SMS",
+    "open": "Gérer la politique du téléphone",
+    "recent": "Validité de la réauthentification (secondes)",
+    "cooldown": "Intervalle minimal par numéro (secondes)",
+    "number": "Messages par numéro (par heure)",
+    "account": "Demandes par utilisateur (par heure)",
+    "site": "Messages sur tout le site (par heure)",
+    "range": "Plage autorisée {low}–{high}",
+    "save": "Enregistrer la politique du téléphone",
+    "saved": "La politique du téléphone est active",
+    "retry": "Réessayer l’enregistrement",
+    "boundary": "Les limites de déploiement ont changé. Rechargez les valeurs actuelles.",
+    "settingsHelp": "L’enregistrement conserve les compteurs. Les demandes rejetées par le fournisseur comptent aussi dans le quota par utilisateur."
+  },
   "sessionLifetime": {
     "title": "Durée des sessions et conservation des audits",
     "configure": "Gérer les durées et la conservation",
