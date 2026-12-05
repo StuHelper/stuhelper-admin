@@ -50,7 +50,7 @@ export function routeCapability(path: string): string | undefined {
   if (path === '/qq-binding') return 'qq-binding.manage';
   if (path === '/open-platform' || path === '/open-platform/overdue') return 'open-platform.manage';
   if (path === '/storage/custody') return 'storage.custody.operations';
-  if (path === '/storage/admissions') return 'storage.admissions';
+  if (path === '/storage/admissions' || path === '/storage/restricted-intake') return 'storage.admissions';
   if (path === '/system/information-query-settings') return 'information-query.settings.manage';
   if (path === '/system/notification-settings') return 'notifications.configure';
   if (path === '/system/recommendation-settings') return 'reviews.moderate';

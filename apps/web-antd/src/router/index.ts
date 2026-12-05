@@ -73,6 +73,7 @@ const children: RouteRecordRaw[] = [
   { name: 'StorageCustody', path: 'storage/custody', component: () => import('#/features/storage/CustodyView.vue'), meta: { title: 'page.menu.custody' } },
   { name: 'StorageContributions', path: 'storage/contributions', component: () => import('#/features/storage/ContributionsView.vue'), meta: { title: 'page.menu.contributions' } },
   { name: 'StorageAdmissions', path: 'storage/admissions', component: () => import('#/features/storage/AdmissionsView.vue'), meta: { title: 'page.admissions.title' } },
+  { name: 'StorageRestrictedIntake', path: 'storage/restricted-intake', component: () => import('#/features/storage/RestrictedIntakeView.vue'), meta: { title: 'restrictedIntake.title' } },
 ];
 
 function applyMenuTitles(routes: RouteRecordRaw[], parent = ''): RouteRecordRaw[] {

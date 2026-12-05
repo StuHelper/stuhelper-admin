@@ -37,6 +37,7 @@ export const pageTitles: Record<string, string> = {
   '/storage/custody': 'navigation.custody',
   '/storage/contributions': 'navigation.contribution',
   '/storage/admissions': 'navigation.admission',
+  '/storage/restricted-intake': 'restrictedIntake.title',
   '/system/roles': 'navigation.roles',
   '/system/operations': 'navigation.operations',
   '/system/sessions': 'navigation.sessions',

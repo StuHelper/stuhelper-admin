@@ -1,0 +1,12 @@
+{
+  "title": "Écriture de fichiers à accès restreint",
+  "description": "La pause bloque les nouveaux fichiers à accès restreint et les nouvelles enveloppes de chiffrement. Les fichiers ayant déjà une enveloppe peuvent toujours être téléversés, lus et réparés.",
+  "active": "Nouvelles écritures acceptées",
+  "paused": "Nouvelles écritures suspendues",
+  "deploymentDisabled": "Écritures restreintes désactivées par le déploiement",
+  "pause": "Suspendre les nouvelles écritures",
+  "resume": "Reprendre les nouvelles écritures",
+  "controlUnavailable": "Les vérifications de compatibilité du déploiement sont en attente. Ce paramètre est en lecture seule.",
+  "readOnly": "Vos autorisations permettent de consulter ce paramètre.",
+  "saved": "Paramètre des écritures restreintes enregistré."
+}

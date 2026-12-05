@@ -1,6 +1,6 @@
 {
   "repository": "StuHelper/stuhelper-storage",
-  "revision": "a36c284fd0293887eec102f0bf0d79fa25db6c79",
+  "revision": "e34cdf9470ccda01ad5b1321f4f713d7f3061c93",
   "version": "0.2.0",
   "files": {
     "contracts/storage.openapi.json": "contracts/storage.openapi.json",
@@ -9,8 +9,8 @@
     "sdk/capacity.ts": "apps/web-antd/src/api/capacity.ts"
   },
   "sha256": {
-    "contracts/storage.openapi.json": "85b33a91a9968b86f24a5851cbdba16e696480a38ad95399e2520bfcb9b4614b",
-    "apps/web-antd/src/api/storage.gen.ts": "d893d9a78944be8ac9b61d2526626286c2cd7a75610d99c04591d7080e738e1c",
+    "contracts/storage.openapi.json": "a250fd055339c54a0ea57347a5a18bb4377754ddeab0c29a0a1a04d7e0a39305",
+    "apps/web-antd/src/api/storage.gen.ts": "d5f9548d0da272fc4ca8be345dc2db6009d1f0e5b0fe171d7568f1bf13f6cf70",
     "apps/web-antd/src/api/custody.ts": "4b769d2845d87ec1f2512816d3d2d6a9e04321529c558328e9dfb3c8ed081c8d",
     "apps/web-antd/src/api/capacity.ts": "dea4ccd408ed2fc2c1f96a990f0b7a9246781c99098478ff08cc9d51d657c121"
   }
