@@ -1,0 +1,16 @@
+{
+  "title": "Group governance",
+  "nickname_ads": "Detect profile card advertising",
+  "message_ads": "Detect message advertising",
+  "recall": "Recall messages flagged for removal",
+  "clear_card": "Clear cards flagged for removal",
+  "desiredRevision": "Published revision {revision}",
+  "workerRevision": "Worker revision {revision}",
+  "awaiting": "Waiting for the worker to report the local settings.",
+  "states": {
+    "local": "Using local settings",
+    "pending": "Saved, awaiting worker confirmation",
+    "applied": "Applied by the worker",
+    "stale": "Worker report expired"
+  }
+}

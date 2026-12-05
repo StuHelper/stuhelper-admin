@@ -126,3 +126,58 @@ test('a concurrent change to group settings keeps the draft', async ({ page }, i
   await page.getByRole('button', { name: all.common.reloadCompare, exact: true }).click();
   await expect(page.getByLabel(g.config.welcome)).toHaveValue('Hello again');
 });
+
+test('managed group governance starts from worker values and displays the applied revision', async ({ page }, info) => {
+  const locale = info.project.metadata.locale;
+  const { groups, common } = catalogue(info);
+  const labels = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/groupsGovernance.json`, 'utf8'));
+  await server(page);
+  const local = { nickname_ads: false, message_ads: true, recall: false, clear_card: false };
+  const writes = [];
+  let desired = null;
+  let state = 'local';
+  let revoked = false;
+  await page.route('**/api/v1/groups/g1/governance-policy', route => {
+    if (revoked) return route.fulfill({ status: 403, json: { code: 'groups_forbidden' } });
+    if (route.request().method() === 'GET') {
+      return route.fulfill({
+        json: { configurable: true, clear_card_available: false, desired,
+          local: desired ? null : local, applied_revision: state === 'applied' ? desired.revision : null, state },
+      });
+    }
+    const { expected_revision, ...flags } = route.request().postDataJSON();
+    writes.push({ body: { expected_revision, ...flags }, key: route.request().headers()['idempotency-key'] });
+    if (writes.length === 1) {
+      desired = { ...flags, revision: expected_revision + 1 };
+      state = 'pending';
+      return route.abort('failed');
+    }
+    return route.fulfill({ json: desired });
+  });
+  await page.goto(`${base}/qq/groups/g1?lang=${locale}`);
+  await page.getByRole('link', { name: groups.tabs.config }).click();
+  const card = page.getByTestId('group-governance-policy');
+  await expect(card.getByRole('switch', { name: labels.nickname_ads, exact: true })).not.toBeChecked();
+  await expect(card.getByRole('switch', { name: labels.message_ads, exact: true })).toBeChecked();
+  await expect(card.getByRole('switch', { name: labels.clear_card, exact: true })).toHaveCount(0);
+  const recall = card.getByRole('switch', { name: labels.recall, exact: true });
+  await recall.click();
+  await card.getByRole('button', { name: common.save, exact: true }).click();
+  await card.getByRole('button', { name: common.retryOriginal, exact: true }).click();
+  await expect(card.getByText(labels.states.pending, { exact: true })).toBeVisible();
+  expect(writes[0]).toEqual({ body: { ...local, expected_revision: 0, recall: true }, key: expect.any(String) });
+  expect(writes[1]).toEqual(writes[0]);
+  state = 'applied';
+  await card.getByRole('button', { name: common.refresh, exact: true }).click();
+  await expect(card.getByText(labels.states.applied, { exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar-EG' ? 'rtl' : 'ltr');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const screenshots = process.env.STUHELPER_GROUP_GOVERNANCE_SCREENSHOTS;
+  if (screenshots) {
+    await card.screenshot({ path: `${screenshots}/governance-${info.project.name}.png`, animations: 'disabled' });
+  }
+  revoked = true;
+  await recall.click();
+  await card.getByRole('button', { name: common.save, exact: true }).click();
+  await expect(card).toHaveCount(0);
+});
