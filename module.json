@@ -21,7 +21,8 @@
   ],
   "scenario_tests": {
     "ACAD-40": [
-      "tests/e2e/recommendation-policy.spec.mjs#operates site-wide thresholds from server defaults and checks revision conflicts"
+      "tests/e2e/recommendation-policy.spec.mjs#operates site-wide thresholds from server defaults and checks revision conflicts",
+      "tests/e2e/heat-weights.spec.mjs#loads and saves published heat weights with scope, validation, and revision checks"
     ],
     "MEDIA-19": [
       "tests/e2e/avatar-review.spec.mjs#avatar review is a workbench category and applies scoped review decisions",
