@@ -13,6 +13,10 @@ export type GroupConfigInput = Schemas['GroupConfigInput'];
 export type ArchiveSettings = Schemas['ArchiveSettings'];
 export type ArchiveSettingsInput = Schemas['ArchiveSettingsInput'];
 export type ArchiveSettingsRead = Schemas['ArchiveSettingsRead'];
+export type GovernanceFlags = NonNullable<Schemas['GovernanceFlags']>;
+export type GovernancePolicy = NonNullable<Schemas['GovernancePolicy']>;
+export type GovernancePolicyInput = Schemas['GovernancePolicyInput'];
+export type GovernancePolicyView = Schemas['GovernancePolicyView'];
 export type Member = Schemas['Member'];
 export type Action = Schemas['Action'];
 export type Report = Schemas['Report'];
@@ -44,6 +48,8 @@ const parse = {
   archiveStatus: schemaOf<ArchiveSettingsRead>(schemas, 'ArchiveSettingsRead'),
   blacklist: schemaOf<Schemas['BlacklistPage']>(schemas, 'BlacklistPage'),
   config: schemaOf<GroupConfig>(schemas, 'GroupConfig'),
+  governancePolicy: schemaOf<GovernancePolicy>(schemas, 'GovernancePolicy'),
+  governanceView: schemaOf<GovernancePolicyView>(schemas, 'GovernancePolicyView'),
   groups: schemaOf<Schemas['GroupSummaryPage']>(schemas, 'GroupSummaryPage'),
   hits: schemaOf<Schemas['HitPage']>(schemas, 'HitPage'),
   members: schemaOf<Schemas['MemberPage']>(schemas, 'MemberPage'),
@@ -88,6 +94,10 @@ export class GroupsAdmin {
     return this.http.json(`/api/v1/groups/${segment(group)}`, parse.config, { signal });
   }
 
+  governance(group: string, signal?: AbortSignal) {
+    return this.http.json(`/api/v1/groups/${segment(group)}/governance-policy`, parse.governanceView, { signal });
+  }
+
   async groups(cursor: string, signal?: AbortSignal, search?: string) {
     const page = await this.http.json('/api/v1/groups', parse.groups, {
       query: { cursor: cursor || undefined, limit: pageSize, q: search || undefined },
@@ -115,6 +125,10 @@ export class GroupsAdmin {
   /** Sends the revision the edit started from; a moved revision fails with conflict. */
   saveConfig(group: string, body: GroupConfigInput, key: string) {
     return this.http.json(`/api/v1/groups/${segment(group)}`, parse.config, { method: 'PUT', body, key });
+  }
+
+  saveGovernance(group: string, body: GovernancePolicyInput, key: string) {
+    return this.http.json(`/api/v1/groups/${segment(group)}/governance-policy`, parse.governancePolicy, { method: 'PUT', body, key });
   }
 
   private async list<T>(group: string, collection: string, validate: (value: unknown) => { items: T[]; next_cursor: string }, cursor: string, signal?: AbortSignal) {

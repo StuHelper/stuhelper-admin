@@ -12,6 +12,7 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 
 import { useGroupsAdmin } from './api';
 import ConfigPanel from './ConfigPanel.vue';
+import GovernancePolicyCard from './GovernancePolicyCard.vue';
 
 /** Rules of one group on their own page, apart from the member and action records. */
 const props = defineProps<{ id: string }>();
@@ -38,8 +39,11 @@ watch(
 <template>
   <AdminPage :title="config?.name ?? t('page.groups.tabs.config')" :description="t('page.groups.tabs.config')">
     <RouterLink :to="`/qq/groups/${encodeURIComponent(id)}`" class="mb-3 inline-block">{{ t('page.groups.backToGroup') }}</RouterLink>
-    <Card :bordered="false">
-      <ConfigPanel :key="id" :group="id" @saved="config = $event" />
-    </Card>
+    <div class="flex flex-col gap-4">
+      <GovernancePolicyCard :key="`governance:${id}`" :group="id" />
+      <Card :bordered="false">
+        <ConfigPanel :key="id" :group="id" @saved="config = $event" />
+      </Card>
+    </div>
   </AdminPage>
 </template>

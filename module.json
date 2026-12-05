@@ -66,6 +66,9 @@
       "tests/e2e/groups.spec.mjs#the group list searches the current scope by displayed group number",
       "tests/e2e/groups.spec.mjs#a warning uses the selected member without a reason"
     ],
+    "QQ-GOVERNANCE-01": [
+      "tests/e2e/groups.spec.mjs#managed group governance starts from worker values and displays the applied revision"
+    ],
     "QQ-14": [
       "tests/e2e/group-archive-settings.spec.mjs#archive policy requires a cutoff and shows the observed worker revision",
       "tests/e2e/group-archive-settings.spec.mjs#an archive policy conflict keeps the draft for an explicit resubmission",
