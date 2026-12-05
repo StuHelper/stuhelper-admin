@@ -39,6 +39,7 @@ const demoCapabilities = [
   'qq-binding.manage',
   'open-platform.manage',
   'resources.policy.manage',
+  'resources.upload-purpose.manage',
   'media.policy.manage',
   'information-query.query',
   'information-query.settings.manage',

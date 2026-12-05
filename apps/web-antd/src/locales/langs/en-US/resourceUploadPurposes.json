@@ -1,0 +1,12 @@
+{
+  "title": "Resource upload purposes by school and access",
+  "description": "Choose the verified media purpose used for new resource uploads per school and access level. Existing files keep their original purpose.",
+  "purpose": "Upload purpose",
+  "singleCandidate": "Only the default purpose is registered for this combination.",
+  "empty": "No school upload purposes are available for your current scope.",
+  "reloadCurrent": "Load latest purposes",
+  "access": {
+    "public": "Public resources",
+    "restricted": "School-restricted resources"
+  }
+}

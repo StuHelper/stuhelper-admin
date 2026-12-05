@@ -92,5 +92,6 @@
   "verification_suggestions": "Ver decisiones sugeridas para la verificación",
   "verification_teacher_materials_read": "Ver documentos de verificación de docentes",
   "verification_teacher_review": "Revisar solicitudes de verificación de docentes",
-  "verification_teacher_revoke": "Revocar la verificación de docentes"
+  "verification_teacher_revoke": "Revocar la verificación de docentes",
+  "resources_upload-purpose_manage": "Configurar propósitos de carga de recursos"
 }

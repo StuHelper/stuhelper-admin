@@ -5,15 +5,17 @@ import { computed, onMounted, ref, shallowRef } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Button, Card, Select } from 'ant-design-vue';
+import { Alert, Button, Card, Select } from 'ant-design-vue';
 
 import { useAsync, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
+import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { policyBounds, useResourcePolicyApi } from './policy-api';
+import UploadPurposePolicyCard from './UploadPurposePolicyCard.vue';
 
 const MiB = 1024 * 1024;
 const secondsInMinute = 60;
@@ -52,16 +54,31 @@ const typeNames: Record<string, string> = {
 };
 
 const { t } = useI18n();
+const errorText = useErrorText();
 const api = useResourcePolicyApi();
 const active = shallowRef<UploadPolicy>();
 const draft = ref<Draft>();
 const saved = ref(false);
-const view = useAsync(api.get);
-const save = useMutation({ onDenied: clear });
+const globalDenied = ref('');
+const purposesAllowed = ref<boolean | undefined>(undefined);
+const purposesEdits = ref<'clean' | 'uncertain' | 'unsaved'>('clean');
+const view = useAsync(api.get, {
+  onDenied: (cause) => {
+    clear();
+    globalDenied.value = cause.code;
+  },
+});
+const save = useMutation({
+  onDenied: (cause) => {
+    clear();
+    globalDenied.value = cause.code;
+  },
+});
 const conflict = computed(() => save.error.value === 'conflict');
 const locked = computed(() => save.busy.value || save.uncertain.value || conflict.value);
 const types = computed(() => view.data.value?.limits.allowed_types ?? []);
 const options = computed(() => types.value.map((value) => ({ value, label: typeNames[value] ?? value })));
+const showGlobalCard = computed(() => !globalDenied.value || purposesAllowed.value === false);
 const body = computed<undefined | UploadPolicy>(() => {
   if (!active.value || !draft.value) return;
   const value = draft.value;
@@ -133,6 +150,7 @@ function clear() {
 async function reload() {
   if (save.busy.value || save.uncertain.value) return;
   clear();
+  globalDenied.value = '';
   save.dismiss();
   await view.reload();
   if (view.data.value) adopt(view.data.value);
@@ -158,78 +176,84 @@ async function retry() {
 
 onMounted(reload);
 useLeaveGuard(() => {
-  if (save.uncertain.value) return t('page.common.leaveUncertain');
-  return dirty.value || save.busy.value ? t('page.common.leaveUnsaved') : '';
+  if (save.uncertain.value || purposesEdits.value === 'uncertain') return t('page.common.leaveUncertain');
+  return dirty.value || save.busy.value || purposesEdits.value === 'unsaved' ? t('page.common.leaveUnsaved') : '';
 });
 </script>
 
 <template>
   <AdminPage :title="t('resourcePolicy.title')" :description="t('resourcePolicy.description')">
-    <Card :bordered="false">
-      <LoadState :status="view.status.value" :error="view.error.value" @retry="reload">
-        <form v-if="draft" class="grid min-w-0 max-w-2xl gap-4" novalidate @submit.prevent="submit">
-          <fieldset
-            v-for="group in groups"
-            :key="group.heading"
-            class="grid min-w-0 gap-4 rounded border p-4"
-            :disabled="locked"
-          >
-            <legend class="px-1 font-medium">{{ t(group.heading) }}</legend>
-            <div v-if="group.fields === uploadFields" class="grid min-w-0 gap-1">
-              <label for="resource-policy-types">{{ t('resourcePolicy.allowedTypes') }}</label>
-              <Select
-                id="resource-policy-types"
-                v-model:value="draft.allowed_types"
-                mode="multiple"
-                :options="options"
-                :disabled="locked"
-                :aria-invalid="draft.allowed_types.length === 0"
-                class="w-full min-w-0"
-              />
-            </div>
-            <div
-              class="grid min-w-0 gap-4"
-              :class="{ 'sm:grid-cols-2': group.fields === packageFields }"
+    <Card v-if="showGlobalCard" :bordered="false">
+      <Alert v-if="globalDenied" :message="errorText(globalDenied)" type="error" role="alert" show-icon />
+      <template v-else>
+        <LoadState :status="view.status.value" :error="view.error.value" @retry="reload">
+          <form v-if="draft" class="grid min-w-0 max-w-2xl gap-4" novalidate @submit.prevent="submit">
+            <fieldset
+              v-for="group in groups"
+              :key="group.heading"
+              class="grid min-w-0 gap-4 rounded border p-4"
+              :disabled="locked"
             >
-              <div v-for="field in group.fields" :key="field.key" class="grid min-w-0 gap-1">
-                <label :for="`resource-policy-${field.id}`">{{ t(field.label) }}</label>
-                <input
-                  :id="`resource-policy-${field.id}`"
-                  v-model="draft[field.key]"
+              <legend class="px-1 font-medium">{{ t(group.heading) }}</legend>
+              <div v-if="group.fields === uploadFields" class="grid min-w-0 gap-1">
+                <label for="resource-policy-types">{{ t('resourcePolicy.allowedTypes') }}</label>
+                <Select
+                  id="resource-policy-types"
+                  v-model:value="draft.allowed_types"
+                  mode="multiple"
+                  :options="options"
                   :disabled="locked"
-                  :min="policyBounds[field.key].minimum / field.unit"
-                  :max="maxFor(field) / field.unit"
-                  :step="field.unit === 1 ? 1 : 'any'"
-                  :aria-invalid="!fieldValid(field)"
-                  :aria-describedby="!valid ? 'resource-policy-invalid' : undefined"
-                  class="ant-input w-full min-w-0 disabled:cursor-not-allowed disabled:opacity-60"
-                  type="number"
+                  :aria-invalid="draft.allowed_types.length === 0"
+                  class="w-full min-w-0"
                 />
               </div>
+              <div
+                class="grid min-w-0 gap-4"
+                :class="{ 'sm:grid-cols-2': group.fields === packageFields }"
+              >
+                <div v-for="field in group.fields" :key="field.key" class="grid min-w-0 gap-1">
+                  <label :for="`resource-policy-${field.id}`">{{ t(field.label) }}</label>
+                  <input
+                    :id="`resource-policy-${field.id}`"
+                    v-model="draft[field.key]"
+                    :disabled="locked"
+                    :min="policyBounds[field.key].minimum / field.unit"
+                    :max="maxFor(field) / field.unit"
+                    :step="field.unit === 1 ? 1 : 'any'"
+                    :aria-invalid="!fieldValid(field)"
+                    :aria-describedby="!valid ? 'resource-policy-invalid' : undefined"
+                    class="ant-input w-full min-w-0 disabled:cursor-not-allowed disabled:opacity-60"
+                    type="number"
+                  />
+                </div>
+              </div>
+            </fieldset>
+            <p v-if="!valid" id="resource-policy-invalid" role="alert" class="text-destructive text-sm">
+              {{ t('resourcePolicy.invalid') }}
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <Button type="primary" html-type="submit" :loading="save.busy.value" :disabled="!valid || !dirty || locked">
+                {{ t('page.common.save') }}
+              </Button>
+              <Button v-if="conflict" html-type="button" @click="reload">
+                {{ t('resourcePolicy.reloadCurrent') }}
+              </Button>
             </div>
-          </fieldset>
-          <p v-if="!valid" id="resource-policy-invalid" role="alert" class="text-destructive text-sm">
-            {{ t('resourcePolicy.invalid') }}
-          </p>
-          <div class="flex flex-wrap gap-3">
-            <Button type="primary" html-type="submit" :loading="save.busy.value" :disabled="!valid || !dirty || locked">
-              {{ t('page.common.save') }}
-            </Button>
-            <Button v-if="conflict" html-type="button" @click="reload">
-              {{ t('resourcePolicy.reloadCurrent') }}
-            </Button>
-          </div>
-        </form>
-      </LoadState>
-      <div v-if="save.error.value || saved" class="mt-3 max-w-2xl">
-        <MutationAlert
-          :busy="save.busy.value"
-          :error="save.error.value"
-          :success="saved && !dirty ? t('page.common.saved') : ''"
-          :uncertain="save.uncertain.value"
-          @retry="retry"
-        />
-      </div>
+          </form>
+        </LoadState>
+        <div v-if="save.error.value || saved" class="mt-3 max-w-2xl">
+          <MutationAlert
+            :busy="save.busy.value"
+            :error="save.error.value"
+            :success="saved && !dirty ? t('page.common.saved') : ''"
+            :uncertain="save.uncertain.value"
+            @retry="retry"
+          />
+        </div>
+      </template>
     </Card>
+    <div class="mt-4">
+      <UploadPurposePolicyCard @access="purposesAllowed = $event" @edit-state="purposesEdits = $event" />
+    </div>
   </AdminPage>
 </template>

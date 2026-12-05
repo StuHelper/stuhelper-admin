@@ -92,5 +92,6 @@
   "verification_suggestions": "인증 검토 제안 보기",
   "verification_teacher_materials_read": "교원 인증 자료 보기",
   "verification_teacher_review": "교원 인증 신청 검토",
-  "verification_teacher_revoke": "교원 인증 취소"
+  "verification_teacher_revoke": "교원 인증 취소",
+  "resources_upload-purpose_manage": "자료 업로드 용도 설정"
 }

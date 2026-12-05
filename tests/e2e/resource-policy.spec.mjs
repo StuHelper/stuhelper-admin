@@ -40,6 +40,9 @@ test('edits resource upload and package settings in every language without expos
     package_ttl_seconds: 900,
   };
   const written = [];
+  await page.route('**/api/v1/resources/admin/upload-purposes', (route) => route.fulfill({
+    status: 403, json: { code: 'resources_permission_denied' },
+  }));
   await page.route('**/api/v1/resources/admin/policy', async (route) => {
     const request = route.request();
     if (request.method() === 'GET') return route.fulfill({ json: { ...policy, limits } });

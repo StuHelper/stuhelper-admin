@@ -92,5 +92,6 @@
   "verification_suggestions": "認証審査の提案を表示",
   "verification_teacher_materials_read": "教員の認証資料を表示",
   "verification_teacher_review": "教員の認証申請を審査",
-  "verification_teacher_revoke": "教員認証を取り消す"
+  "verification_teacher_revoke": "教員認証を取り消す",
+  "resources_upload-purpose_manage": "資料アップロード用途を設定"
 }

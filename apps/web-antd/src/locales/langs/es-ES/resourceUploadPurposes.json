@@ -1,0 +1,12 @@
+{
+  "title": "Propósitos de carga de recursos por centro y acceso",
+  "description": "Elige el propósito de medios verificado para nuevas cargas de recursos según el centro y el acceso. Los archivos existentes conservan su propósito.",
+  "purpose": "Propósito de carga",
+  "singleCandidate": "Solo está registrado el propósito predeterminado para esta combinación.",
+  "empty": "No hay propósitos de carga disponibles para tu ámbito actual.",
+  "reloadCurrent": "Cargar propósitos actuales",
+  "access": {
+    "public": "Recursos públicos",
+    "restricted": "Recursos restringidos al centro"
+  }
+}

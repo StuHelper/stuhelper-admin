@@ -82,6 +82,12 @@ async function submit(root: HTMLElement) {
 it('shows current upload and package policy and retries the original reason-free write', async () => {
   const attempts: Write[] = [];
   mock.json.mockImplementation(async (path: string, _parse: unknown, options?: Write) => {
+    if (path === '/api/v1/resources/admin/upload-purposes') {
+      throw new ApiError('forbidden', false, 403);
+    }
+    if (path === '/api/v1/admin/school-options') {
+      return { items: [], default_school_id: '' };
+    }
     expect(path).toBe('/api/v1/resources/admin/policy');
     if (options?.method !== 'PUT') return { ...policy, limits };
     attempts.push(options);
@@ -121,7 +127,13 @@ it('shows current upload and package policy and retries the original reason-free
 it('requires reloading a concurrent policy revision and clears settings after revocation', async () => {
   let revision = 0;
   let denied = false;
-  mock.json.mockImplementation(async (_path: string, _parse: unknown, options?: Write) => {
+  mock.json.mockImplementation(async (path: string, _parse: unknown, options?: Write) => {
+    if (path === '/api/v1/resources/admin/upload-purposes') {
+      throw new ApiError('forbidden', false, 403);
+    }
+    if (path === '/api/v1/admin/school-options') {
+      return { items: [], default_school_id: '' };
+    }
     if (options?.method === 'PUT') {
       if (denied) throw new ApiError('forbidden', false, 403);
       revision++;

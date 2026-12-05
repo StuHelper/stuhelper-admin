@@ -92,5 +92,6 @@
   "verification_suggestions": "查看认证审核建议",
   "verification_teacher_materials_read": "查看教师认证材料",
   "verification_teacher_review": "审核教师认证",
-  "verification_teacher_revoke": "撤销教师认证"
+  "verification_teacher_revoke": "撤销教师认证",
+  "resources_upload-purpose_manage": "配置资料上传用途"
 }

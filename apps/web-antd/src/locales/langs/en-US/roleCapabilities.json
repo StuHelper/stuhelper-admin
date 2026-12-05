@@ -92,5 +92,6 @@
   "verification_suggestions": "View suggested verification decisions",
   "verification_teacher_materials_read": "View teacher verification documents",
   "verification_teacher_review": "Review teacher verification requests",
-  "verification_teacher_revoke": "Revoke teacher verification"
+  "verification_teacher_revoke": "Revoke teacher verification",
+  "resources_upload-purpose_manage": "Manage resource upload purposes"
 }

@@ -33,6 +33,7 @@ async function setup(page, locale) {
   await page.route('**/api/v1/media/admin/lifecycle-policy', (route) => route.fulfill({ json: {
     revision: 1, upload_ttl_seconds: 900, unreferenced_ttl_seconds: 3600, pending_approval_ttl_seconds: 86_400,
   } }));
+  await page.route('**/api/v1/media/admin/upload-purposes', (route) => route.fulfill({ json: { items: [] } }));
   return { messages: read('mediaQuotas'), common: read('page').common };
 }
 
