@@ -37,10 +37,16 @@ const limits = ref<Record<string, string>>({});
 const units = ref<Record<string, QuotaUnit>>({});
 const alerts = ref<Record<string, string>>({});
 const tab = ref('instances');
+const hadOperationsAccess = ref(false);
 const transferPolicyAllowed = ref(false);
 const transferPolicyEdits = ref<'clean' | 'uncertain' | 'unsaved'>('clean');
 const locked = computed(() => loading.value || sending.value || pending.value !== null);
-const showOperationsError = computed(() => !!error.value && !pending.value && !(transferPolicyAllowed.value && error.value === 'forbidden'));
+const showOperationsError = computed(() =>
+  !!error.value && !pending.value && (hadOperationsAccess.value || !transferPolicyAllowed.value || error.value !== 'forbidden'),
+);
+watch(data, (current) => {
+  if (current) hadOperationsAccess.value = true;
+}, { immediate: true });
 useLeaveGuard(() => {
   if (uncertain.value || transferPolicyEdits.value === 'uncertain') return t('page.common.leaveUncertain');
   return sending.value || pending.value !== null || transferPolicyEdits.value === 'unsaved' ? t('page.common.leaveUnsaved') : '';
