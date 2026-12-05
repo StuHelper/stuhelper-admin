@@ -243,6 +243,82 @@
       }
     }
   },
+  "AttemptLimits": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "account_attempts_per_hour",
+      "account_attempts_per_day",
+      "ip_attempts_per_hour"
+    ],
+    "properties": {
+      "account_attempts_per_hour": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      },
+      "account_attempts_per_day": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      "ip_attempts_per_hour": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+      }
+    }
+  },
+  "AttemptPolicy": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "limits",
+      "deployment_ceiling"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "limits": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AttemptLimits"
+          }
+        ],
+        "description": "Active limits after applying the deployment ceilings."
+      },
+      "deployment_ceiling": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AttemptLimits"
+          }
+        ],
+        "description": "Read-only ceilings for the running deployment."
+      }
+    }
+  },
+  "AttemptPolicyInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "limits"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "limits": {
+        "$ref": "#/components/schemas/AttemptLimits"
+      }
+    }
+  },
   "TeacherReviewInput": {
     "type": "object",
     "additionalProperties": false,
