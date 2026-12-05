@@ -346,6 +346,13 @@
     "IQ-SETTINGS-01": [
       "tests/e2e/information-query-settings.spec.mjs#saves information query runtime settings with the current revision and no reason"
     ],
+    "MEDIA-LIFECYCLE-01": [
+      "tests/e2e/media-lifecycle.spec.mjs#saves media lifetime separately from quotas and keeps revocation and ordering safe"
+    ],
+    "MEDIA-POLICY-01": [
+      "tests/e2e/media-quotas.spec.mjs#edits media quotas under operations in every language without internal fields",
+      "tests/e2e/media-quotas.spec.mjs#loads a newer media quota revision after a conflict and clears revoked data"
+    ],
     "RES-POLICY-01": [
       "tests/e2e/resource-policy.spec.mjs#edits resource upload and package settings in every language without exposing internal fields"
     ],

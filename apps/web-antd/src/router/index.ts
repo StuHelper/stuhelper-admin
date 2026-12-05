@@ -22,6 +22,7 @@ const children: RouteRecordRaw[] = [
     ],
   },
   { name: 'RuntimeSettings', path: 'system/operations', component: () => import('#/features/access/RuntimeSettingsView.vue'), meta: { title: 'navigation.operations' } },
+  { name: 'MediaQuotaSettings', path: 'system/media-quotas', component: () => import('#/features/media/QuotaSettingsView.vue'), meta: { title: 'mediaQuotas.title' } },
   { name: 'InformationQuerySettings', path: 'system/information-query-settings', component: () => import('#/features/information-query/SettingsView.vue'), meta: { title: 'informationQuerySettings.title' } },
   { name: 'RecommendationSettings', path: 'system/recommendation-settings', component: () => import('#/features/academic/RecommendationSettings.vue'), meta: { title: 'recommendationSettings.title' } },
   { name: 'HeatWeights', path: 'system/heat-weights', component: () => import('#/features/academic/HeatWeightsView.vue'), meta: { title: 'heatWeights.title' } },

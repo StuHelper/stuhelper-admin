@@ -1,0 +1,10 @@
+{
+  "title": "Durées de conservation des médias",
+  "description": "Les durées enregistrées s’appliquent aux nouvelles versions de fichiers. Les fichiers et téléversements existants conservent leurs échéances initiales.",
+  "upload": "Durée de la session de téléversement (secondes)",
+  "unreferenced": "Conservation des fichiers sans référence (secondes)",
+  "pending": "Conservation des fichiers en attente d’examen (secondes)",
+  "range": "Chaque durée peut aller de 60 à 86 400 secondes (1 minute à 24 heures).",
+  "order": "La durée de session doit être inférieure ou égale à la conservation sans référence, elle-même inférieure ou égale à la conservation en attente d’examen.",
+  "reloadCurrent": "Charger les durées actuelles"
+}
