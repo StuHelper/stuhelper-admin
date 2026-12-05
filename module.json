@@ -32,7 +32,8 @@
     ],
     "ACAD-40": [
       "tests/e2e/recommendation-policy.spec.mjs#operates site-wide thresholds from server defaults and checks revision conflicts",
-      "tests/e2e/heat-weights.spec.mjs#loads and saves published heat weights with scope, validation, and revision checks"
+      "tests/e2e/heat-weights.spec.mjs#loads and saves published heat weights with scope, validation, and revision checks",
+      "tests/e2e/heat-weights.spec.mjs#shortens the displayed window and restores it only with verified coverage"
     ],
     "MEDIA-19": [
       "tests/e2e/avatar-review.spec.mjs#avatar review is a workbench category and applies scoped review decisions",

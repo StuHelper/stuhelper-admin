@@ -6,5 +6,8 @@
   "review_weight": "评价权重",
   "interaction_weight": "互动权重",
   "invalid": "每项权重须为 0 至 1,000,000，浏览、收藏和评价权重中至少一项大于 0。",
-  "reload": "加载最新权重"
+  "reload": "加载最新设置",
+  "windowDays": "热榜展示天数",
+  "windowRange": "可设为 1 至 {maximum} 天，按北京时间计算并包含今天。",
+  "windowUnverified": "当前索引覆盖尚未确认，暂时只能缩短窗口。"
 }
