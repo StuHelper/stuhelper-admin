@@ -72,6 +72,9 @@ test('market identity policy pauses and resumes using the original receipt after
   const save = market.getByRole('button', { name: pageText.common.save, exact: true });
   await expect(market.getByText(labels.accepting, { exact: true })).toBeVisible();
   await expect(save).toBeDisabled();
+  if (['desktop-zh-CN', 'mobile-ar-EG'].includes(info.project.name)) {
+    await market.screenshot({ path: info.outputPath('market-policy.png'), animations: 'disabled' });
+  }
   await pause.click();
   await save.click();
   await expect(pause).toBeDisabled();
@@ -134,6 +137,9 @@ test('school FaceID policy displays the deployment ceiling and resolves a revisi
     const { left, right } = el.getBoundingClientRect();
     return left >= -1 && right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1;
   })).toBe(true);
+  if (['desktop-zh-CN', 'mobile-ar-EG'].includes(info.project.name)) {
+    await faceID.screenshot({ path: info.outputPath('faceid-policy.png'), animations: 'disabled' });
+  }
 });
 
 test('school FaceID policy clears on revocation and leaves the school settings accessible', async ({ page }, info) => {
