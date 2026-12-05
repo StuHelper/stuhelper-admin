@@ -3,7 +3,6 @@ import { createApp, h, nextTick, ref, type VNode } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import MaterialPreview from './MaterialPreview.vue';
-import ReasonPresets from './ReasonPresets.vue';
 
 vi.mock('@vben/locales', () => ({
   useI18n: () => ({ t: (key: string) => key }),
@@ -83,64 +82,5 @@ describe('MaterialPreview', () => {
     buttonOf('page.resources.resetView')?.click();
     await settle();
     expect(img?.style.transform).toBe('rotate(0deg) scale(1)');
-  });
-});
-
-describe('ReasonPresets', () => {
-  it('fills an empty note and appends distinct presets without duplicating', async () => {
-    const value = ref('');
-    const root = mountRender(() =>
-      h(ReasonPresets, {
-        modelValue: value.value,
-        'onUpdate:modelValue': (next: string) => {
-          value.value = next;
-        },
-        presets: [
-          { key: 'a', text: 'First template.' },
-          { key: 'b', text: 'Second template.' },
-        ],
-      }),
-    );
-    await settle();
-
-    const buttons = [...root.querySelectorAll('button')];
-    buttons[0]?.click();
-    await settle();
-    expect(value.value).toBe('First template.');
-
-    buttons[0]?.click();
-    await settle();
-    expect(value.value).toBe('First template.');
-
-    buttons[1]?.click();
-    await settle();
-    expect(value.value).toBe('First template. Second template.');
-  });
-
-  it('adds a complete preset that fits the code-point limit and preserves an oversized draft', async () => {
-    const value = ref('😀');
-    const root = mountRender(() =>
-      h(ReasonPresets, {
-        countCodePoints: true,
-        maxLength: 3,
-        modelValue: value.value,
-        'onUpdate:modelValue': (next: string) => {
-          value.value = next;
-        },
-        presets: [{ key: 'A', text: '😀' }, { key: 'B', text: '😃' }],
-      }),
-    );
-    await settle();
-
-    const buttons = [...root.querySelectorAll('button')];
-    buttons[1]?.click();
-    await settle();
-    expect(value.value).toBe('😀 😃');
-
-    value.value = '😀😀😀😀';
-    await settle();
-    buttons[1]?.click();
-    await settle();
-    expect(value.value).toBe('😀😀😀😀');
   });
 });

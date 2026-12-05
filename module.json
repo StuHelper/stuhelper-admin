@@ -114,6 +114,9 @@
       "tests/e2e/storage-admissions.spec.mjs#admission rule conflicts preserve the draft and require comparing the current revision",
       "tests/e2e/storage-admissions.spec.mjs#edits account and group admissions and retries the original revision"
     ],
+    "STORAGE-ADMISSION-CATALOG-01": [
+      "tests/e2e/storage-admissions.spec.mjs#names storage admission subjects without exposing generated references"
+    ],
     "RES-CLIENT-01": [
       "apps/web-antd/src/features/resources/api.test.ts#retries unknown writes with the frozen nested payload and original key"
     ],

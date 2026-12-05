@@ -6,7 +6,7 @@ import { computed, inject, onMounted, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, AutoComplete, Button, Card, Form, FormItem, Select, Space } from 'ant-design-vue';
+import { Alert, Button, Card, Form, FormItem, Input, Select, Space } from 'ant-design-vue';
 
 import UserSearch from '#/features/information-query/UserSearch.vue';
 import { parseAccountIdentifier } from '#/shared/account-jump';
@@ -28,14 +28,18 @@ type AdmissionOwner = components['schemas']['AdmissionOwner'];
 type AdmissionInstance = components['schemas']['AdmissionInstance'];
 type AdmissionInstancePage = components['schemas']['AdmissionInstancePage'];
 type Rule = Policy['rules'][number];
+type SubjectKind = 'group' | 'role';
+type SubjectCatalog = components['schemas']['ContributionAdmissionSubjectCatalog'];
 const endpoint = '/api/v1/storage/contribution-admission-policy';
+const subjectCatalogQuery = { include: 'subject_catalog' };
+const subjectCatalogLimit = 100;
 const schemas = contract.components.schemas;
 const parser = schemaOf<Policy>(schemas, 'ContributionAdmissionPolicy');
 const parseOwner = schemaOf<AdmissionOwner>(schemas, 'AdmissionOwner');
 const parseInstances = schemaOf<AdmissionInstancePage>(schemas, 'AdmissionInstancePage');
 const id = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/;
 const ownerId = /^owner:[a-f0-9]{64}$/;
-const { t, te } = useI18n();
+const { locale, t, te } = useI18n();
 const errorText = useErrorText();
 const format = useFormat();
 const http = useHttp();
@@ -44,7 +48,7 @@ const draft = ref<Policy>();
 const baseline = shallowRef<Policy>();
 const latest = shallowRef<Policy>();
 const saved = ref(false);
-const policy = useAsync((signal) => http.json(endpoint, parser, { signal }), { onDenied: clearSensitive });
+const policy = useAsync((signal) => http.json(endpoint, parser, { query: subjectCatalogQuery, signal }), { onDenied: clearSensitive });
 const write = useMutation({ onDenied: clearSensitive });
 const instances = usePaged<AdmissionInstance>(async (after, signal) => {
   const page = await http.json(`${endpoint}/instances`, parseInstances, { query: { limit: 50, after: after || undefined }, signal });
@@ -58,6 +62,10 @@ const busy = computed(() => write.busy.value || write.uncertain.value || policy.
 const dirty = computed(() => !!draft.value && JSON.stringify(draft.value) !== JSON.stringify(baseline.value));
 const comparison = computed(() => latest.value?.revision === baseline.value?.revision ? undefined : latest.value);
 const kinds = computed(() => (['contributor', 'role', 'group'] as const).map(value => ({ value, label: t(`page.admissions.${value}`) })));
+const directoryKinds = computed(() => kinds.value.filter(({ value }) => value !== 'contributor'));
+const directoryKind = ref<SubjectKind>('role');
+const directorySubject = ref<string>();
+const directoryName = ref('');
 const levels = computed(() => [
   { value: 'public', label: t('page.admissions.public') },
   { value: 'quarantine', label: t('page.admissions.quarantine') },
@@ -75,20 +83,72 @@ const instanceOptions = computed(() => {
   return [...available].map(([value, label]) => ({ value, label }));
 });
 
-function policyGroups(kind: 'group' | 'role') {
-  const values = new Set<string>();
+function entriesFor(kind: SubjectKind): keyof SubjectCatalog {
+  return kind === 'role' ? 'roles' : 'groups';
+}
+
+function legacySubjectLabel(id: string) {
+  return /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu.test(id)
+    ? t('page.admissions.unnamedSubject', { reference: id.slice(-8) })
+    : id;
+}
+
+function subjectLabel(policy: Policy | undefined, kind: SubjectKind, id: string) {
+  return policy?.subject_catalog?.[entriesFor(kind)].find((entry) => entry.id === id)?.name ?? legacySubjectLabel(id);
+}
+
+function subjectChoices(kind: SubjectKind) {
+  const choices = new Map<string, string>();
   for (const policy of [baseline.value, latest.value, draft.value]) {
     for (const rule of policy?.rules ?? []) {
-      if (rule.subject_kind === kind && rule.subject_id) values.add(rule.subject_id);
+      if (rule.subject_kind === kind && rule.subject_id && !choices.has(rule.subject_id)) choices.set(rule.subject_id, legacySubjectLabel(rule.subject_id));
     }
     for (const member of policy?.memberships ?? []) {
-      for (const id of kind === 'group' ? member.group_ids : member.role_ids) values.add(id);
+      for (const id of kind === 'group' ? member.group_ids : member.role_ids) {
+        if (!choices.has(id)) choices.set(id, legacySubjectLabel(id));
+      }
     }
+    for (const { id, name } of policy?.subject_catalog?.[entriesFor(kind)] ?? []) choices.set(id, name);
   }
-  return [...values].toSorted().map(value => ({ value, label: value }));
+  return [...choices]
+    .map(([value, label]) => ({ value, label }))
+    .toSorted((a, b) => a.label.localeCompare(b.label, locale.value));
 }
-const groupChoices = computed(() => policyGroups('group'));
-const roleChoices = computed(() => policyGroups('role'));
+const groupChoices = computed(() => subjectChoices('group'));
+const roleChoices = computed(() => subjectChoices('role'));
+const directoryChoices = computed(() => directoryKind.value === 'group' ? groupChoices.value : roleChoices.value);
+const directoryEntries = computed(() => draft.value?.subject_catalog?.[entriesFor(directoryKind.value)] ?? []);
+const stagedName = computed(() => directoryName.value.trim());
+const editedEntry = computed(() => directoryEntries.value.find(({ id }) => id === directorySubject.value));
+const pendingName = computed(() => directoryName.value !== (editedEntry.value?.name ?? ''));
+const nameError = computed(() => {
+  if (!stagedName.value) return '';
+  if ([...stagedName.value].length > 128 || /\p{Cc}/u.test(stagedName.value)) return 'subjectNameInvalid';
+  if (directoryEntries.value.some(({ id, name }) => id !== directorySubject.value && name === stagedName.value)) return 'subjectNameDuplicate';
+  if (!editedEntry.value && directoryEntries.value.length >= subjectCatalogLimit) return 'subjectCatalogFull';
+  return '';
+});
+
+function editSubject(id?: string) {
+  directorySubject.value = id;
+  directoryName.value = editedEntry.value?.name ?? '';
+}
+
+function selectDirectoryEntry(kind: SubjectKind, subject?: string) {
+  if (kind === directoryKind.value && subject === directorySubject.value) return;
+  if (pendingName.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
+  directoryKind.value = kind;
+  editSubject(subject);
+}
+
+function applySubjectName() {
+  const catalog = draft.value?.subject_catalog;
+  if (!catalog || busy.value || comparison.value || !pendingName.value || !stagedName.value || nameError.value) return;
+  if (directorySubject.value && !directoryChoices.value.some(({ value }) => value === directorySubject.value)) return;
+  if (editedEntry.value) editedEntry.value.name = stagedName.value;
+  else catalog[entriesFor(directoryKind.value)].push({ id: directorySubject.value ?? crypto.randomUUID(), name: stagedName.value });
+  editSubject();
+}
 
 const savedContributor: UserMatch = { account: '', nickname: '', short_id: '' };
 function selectedContributor(owner: string) {
@@ -147,7 +207,23 @@ function snapshot(value: Policy): Policy {
       ...(rule.instance_id ? { instance_id: rule.instance_id } : {}),
       levels: [...rule.levels],
     })),
+    ...(value.subject_catalog ? { subject_catalog: {
+      groups: value.subject_catalog.groups.map((entry) => ({ ...entry })),
+      roles: value.subject_catalog.roles.map((entry) => ({ ...entry })),
+    } } : {}),
   };
+}
+
+function mergeCatalog(current: SubjectCatalog, previous: SubjectCatalog, original?: SubjectCatalog): SubjectCatalog {
+  function merge(key: keyof SubjectCatalog) {
+    const prior = new Map(original?.[key].map(({ id, name }) => [id, name]));
+    const entries = new Map(current[key].map((entry) => [entry.id, entry]));
+    for (const entry of previous[key]) {
+      if (prior.get(entry.id) !== entry.name) entries.set(entry.id, entry);
+    }
+    return [...entries.values()];
+  }
+  return { groups: merge('groups'), roles: merge('roles') };
 }
 
 function adopt(value: Policy) {
@@ -161,6 +237,7 @@ function clearSensitive() {
   ownerSelections.value.clear();
   ownerError.value = '';
   instances.clear();
+  editSubject();
   draft.value = undefined;
   baseline.value = undefined;
   latest.value = undefined;
@@ -176,12 +253,18 @@ watch(() => session?.state.value, state => {
 });
 useLeaveGuard(() => {
   if (write.uncertain.value) return t('page.common.leaveUncertain');
-  return dirty.value || write.busy.value ? t('page.common.leaveUnsaved') : '';
+  return dirty.value || pendingName.value || write.busy.value ? t('page.common.leaveUnsaved') : '';
 });
 
+const catalogConflict = computed(() => {
+  const catalog = draft.value?.subject_catalog;
+  return [catalog?.groups, catalog?.roles].some((entries) => entries && (
+    entries.length > subjectCatalogLimit || new Set(entries.map(({ name }) => name)).size !== entries.length
+  ));
+});
 const valid = computed(() => {
   const value = draft.value;
-  if (!value) return false;
+  if (!value || catalogConflict.value) return false;
   const keys = value.rules.map(r => JSON.stringify([r.subject_kind, r.subject_id, r.instance_id || '']));
   const owners = value.memberships.map(m => m.owner_domain);
   return new Set(keys).size === keys.length && new Set(owners).size === owners.length &&
@@ -200,24 +283,33 @@ async function reload() {
   saved.value = false;
   await policy.reload();
   if (policy.data.value) {
-    if (dirty.value) latest.value = policy.data.value;
-    else adopt(policy.data.value);
+    if (dirty.value || pendingName.value) latest.value = policy.data.value;
+    else {
+      adopt(policy.data.value);
+      editSubject(directorySubject.value);
+    }
   }
 }
 function acceptRevision(keepDraft: boolean) {
-  const current = comparison.value;
+  const current = comparison.value ?? (catalogConflict.value ? baseline.value : undefined);
   if (!current || !draft.value) return;
   const previous = draft.value;
+  const originalCatalog = baseline.value?.subject_catalog;
   adopt(current);
-  if (keepDraft) draft.value = { ...previous, revision: current.revision };
+  if (keepDraft) {
+    const catalog = current.subject_catalog && previous.subject_catalog
+      ? mergeCatalog(current.subject_catalog, previous.subject_catalog, originalCatalog)
+      : current.subject_catalog;
+    draft.value = snapshot({ ...previous, revision: current.revision, subject_catalog: catalog });
+  } else editSubject();
   write.dismiss();
 }
 async function save() {
-  if (!draft.value || !dirty.value || !valid.value || busy.value || comparison.value || write.error.value === 'conflict') return;
+  if (!draft.value || !dirty.value || pendingName.value || !valid.value || busy.value || comparison.value || write.error.value === 'conflict') return;
   saved.value = false;
   const body = snapshot(draft.value);
   const result = await write.run(`admissions:${body.revision}`, body, (value, key) =>
-    http.json(endpoint, parser, { method: 'PUT', body: value, key }),
+    http.json(endpoint, parser, { method: 'PUT', body: value, key, query: subjectCatalogQuery }),
   );
   if (result) {
     adopt(result);
@@ -253,21 +345,50 @@ v-if="!draft || policy.status.value === 'error'"
           <dl class="my-3 grid gap-2">
             <dt class="font-medium">{{ t('page.admissions.rules') }}</dt>
             <dd v-for="(rule, index) in comparison.rules" :key="index" class="break-all">
-              {{ t(`page.admissions.${rule.subject_kind}`) }} · <bdi>{{ rule.subject_kind === 'contributor' ? contributorLabel(rule.subject_id) : rule.subject_id }}</bdi>
+              {{ t(`page.admissions.${rule.subject_kind}`) }} · <bdi>{{ rule.subject_kind === 'contributor' ? contributorLabel(rule.subject_id) : subjectLabel(comparison, rule.subject_kind, rule.subject_id) }}</bdi>
               <template v-if="rule.instance_id"> · <bdi>{{ rule.instance_id }}</bdi></template>
               · {{ rule.levels.map(level => levels.find(option => option.value === level)?.label ?? level).join(' · ') }}
             </dd>
             <dt class="font-medium">{{ t('page.admissions.memberships') }}</dt>
             <dd v-for="member in comparison.memberships" :key="member.owner_domain" class="break-all">
               <bdi>{{ contributorLabel(member.owner_domain) }}</bdi>
-              <template v-if="member.role_ids.length > 0"> · {{ t('page.admissions.role') }} <bdi>{{ member.role_ids.join(' · ') }}</bdi></template>
-              <template v-if="member.group_ids.length > 0"> · {{ t('page.admissions.group') }} <bdi>{{ member.group_ids.join(' · ') }}</bdi></template>
+              <template v-if="member.role_ids.length > 0"> · {{ t('page.admissions.role') }} <bdi>{{ member.role_ids.map(id => subjectLabel(comparison, 'role', id)).join(' · ') }}</bdi></template>
+              <template v-if="member.group_ids.length > 0"> · {{ t('page.admissions.group') }} <bdi>{{ member.group_ids.map(id => subjectLabel(comparison, 'group', id)).join(' · ') }}</bdi></template>
             </dd>
           </dl>
           <Space wrap>
             <Button :disabled="busy" @click="acceptRevision(true)">{{ t('page.admissions.keepDraftRevision') }}</Button>
             <Button :disabled="busy" @click="acceptRevision(false)">{{ t('page.admissions.replaceDraft') }}</Button>
           </Space>
+        </Card>
+        <Card v-if="draft.subject_catalog" :title="t('page.admissions.subjectCatalog')">
+          <Alert v-if="catalogConflict" class="mb-4" type="error" role="alert" :message="t('page.admissions.subjectCatalogConflict')">
+            <template #action>
+              <Button size="small" :disabled="busy" @click="acceptRevision(false)">{{ t('page.admissions.replaceDraft') }}</Button>
+            </template>
+          </Alert>
+          <div class="grid gap-x-4 md:grid-cols-3">
+            <FormItem :label="t('page.admissions.subject')" html-for="admission-directory-kind">
+              <Select id="admission-directory-kind" :value="directoryKind" :options="directoryKinds" :disabled="busy || !!comparison" @update:value="kind => selectDirectoryEntry(kind as SubjectKind)" />
+            </FormItem>
+            <FormItem :label="t('page.admissions.existingSubject')" html-for="admission-directory-subject">
+              <Select
+                id="admission-directory-subject"
+                :value="directorySubject"
+                :options="directoryChoices"
+                :placeholder="t('page.admissions.newSubject')"
+                :disabled="busy || !!comparison"
+                option-filter-prop="label"
+                show-search
+                allow-clear
+                @update:value="value => selectDirectoryEntry(directoryKind, typeof value === 'string' ? value : undefined)"
+              />
+            </FormItem>
+            <FormItem :label="t('page.admissions.subjectName')" html-for="admission-directory-name" :validate-status="nameError ? 'error' : undefined" :help="nameError ? t(`page.admissions.${nameError}`) : undefined">
+              <Input id="admission-directory-name" v-model:value="directoryName" :aria-invalid="!!nameError" :disabled="busy || !!comparison" @press-enter.prevent="applySubjectName" />
+            </FormItem>
+          </div>
+          <Button :disabled="busy || !!comparison || !pendingName || !stagedName || !!nameError" @click="applySubjectName">{{ t('page.admissions.applySubjectName') }}</Button>
         </Card>
         <Card :title="t('page.admissions.rules')">
           <div v-for="(rule, index) in draft.rules" :key="index" class="mb-4 grid gap-2 rounded border p-3 md:grid-cols-2">
@@ -284,12 +405,15 @@ v-if="!draft || policy.status.value === 'error'"
                 selector
                 @update:model-value="user => selectContributor(user, owner => { rule.subject_id = owner; })"
               />
-              <AutoComplete
+              <Select
                 v-else
                 :id="`admission-subject-id-${index}`"
-                v-model:value="rule.subject_id"
+                :value="rule.subject_id || undefined"
                 :options="rule.subject_kind === 'group' ? groupChoices : roleChoices"
                 :disabled="busy"
+                option-filter-prop="label"
+                show-search
+                @update:value="value => { rule.subject_id = typeof value === 'string' ? value : ''; }"
               />
             </FormItem>
             <FormItem :label="t('page.admissions.instance')" :html-for="`admission-instance-${index}`">
@@ -334,17 +458,17 @@ v-if="!draft || policy.status.value === 'error'"
               />
             </FormItem>
             <FormItem :label="t('page.admissions.role')" :html-for="`admission-role-${index}`">
-              <Select :id="`admission-role-${index}`" v-model:value="member.role_ids" :options="roleChoices" mode="tags" :disabled="busy" />
+              <Select :id="`admission-role-${index}`" v-model:value="member.role_ids" :options="roleChoices" mode="multiple" :disabled="busy" option-filter-prop="label" show-search />
             </FormItem>
             <FormItem :label="t('page.admissions.group')" :html-for="`admission-group-${index}`">
-              <Select :id="`admission-group-${index}`" v-model:value="member.group_ids" :options="groupChoices" mode="tags" :disabled="busy" />
+              <Select :id="`admission-group-${index}`" v-model:value="member.group_ids" :options="groupChoices" mode="multiple" :disabled="busy" option-filter-prop="label" show-search />
             </FormItem>
             <Button class="justify-self-start" danger :disabled="busy" @click="draft.memberships.splice(index, 1)">{{ t('page.admissions.remove') }}</Button>
           </div>
           <Button :disabled="busy || draft.memberships.length === 100" @click="draft.memberships.push({ owner_domain: '', role_ids: [], group_ids: [] })">{{ t('page.admissions.addMember') }}</Button>
         </Card>
         <Space wrap>
-          <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="!dirty || !valid || busy || !!comparison || write.error.value === 'conflict'">{{ t('page.common.save') }}</Button>
+          <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="!dirty || pendingName || !valid || busy || !!comparison || write.error.value === 'conflict'">{{ t('page.common.save') }}</Button>
           <Button :disabled="busy" @click="reload">{{ t('page.common.refresh') }}</Button>
         </Space>
       </Form>
