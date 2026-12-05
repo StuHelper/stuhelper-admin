@@ -1,0 +1,12 @@
+{
+  "market": "Tencent Cloud Market の本人確認",
+  "marketDescription": "一時停止すると、新しいリクエストの受付を停止します。受付済みのリクエストは引き続き処理されます。",
+  "pause": "新規リクエストを一時停止",
+  "paused": "一時停止中",
+  "accepting": "有効",
+  "unavailable": "利用できません",
+  "faceID": "Tencent Cloud FaceID の試行回数制限",
+  "faceIDDescription": "選択した学校の上限を変更できます。現在の期間内に使用した試行回数は引き継がれます。",
+  "attempts_per_hour": "1時間あたりの試行上限",
+  "attempts_per_day": "1日あたりの試行上限"
+}

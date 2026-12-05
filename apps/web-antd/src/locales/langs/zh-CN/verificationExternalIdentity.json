@@ -1,0 +1,12 @@
+{
+  "market": "腾讯云市场实名核验",
+  "marketDescription": "暂停后停止受理新的市场核验请求，已经受理的请求继续处理。",
+  "pause": "暂停新请求",
+  "paused": "已暂停",
+  "accepting": "已启用",
+  "unavailable": "当前不可用",
+  "faceID": "腾讯云 FaceID 尝试限额",
+  "faceIDDescription": "调整所选学校的尝试限额，保留当前时段的已用次数。",
+  "attempts_per_hour": "每小时尝试限额",
+  "attempts_per_day": "每日尝试限额"
+}
