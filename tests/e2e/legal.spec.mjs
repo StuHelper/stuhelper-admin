@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const docsRoute = '/system/legal/documents';
 const varsRoute = '/system/legal/variables';
 const legalApi = '/api/v1/admin/legal';

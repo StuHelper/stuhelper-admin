@@ -1,7 +1,7 @@
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
-const base = process.env.STUHELPER_TEST_PREVIEW_URL ?? 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const paths = ['/moderation/queue', '/moderation/feedback', '/billing/refunds', '/billing/accounts', '/billing/memberships', '/billing/config', '/qq/groups', '/qq/groups/group-1/settings', '/qq-binding', '/open-platform', '/system/lookup', '/storage/custody'];
 const capabilities = ['billing.manage', 'groups.manage', 'qq-binding.manage', 'open-platform.manage', 'information-query.query', 'storage.custody.operations'];
 
