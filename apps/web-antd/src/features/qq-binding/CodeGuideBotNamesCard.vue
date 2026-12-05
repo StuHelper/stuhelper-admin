@@ -125,11 +125,10 @@ useLeaveGuard(() => {
         <Input id="qq-code-guide-name" v-model:value="name" dir="auto" :disabled="locked" :aria-invalid="invalid" :status="invalid ? 'error' : undefined" />
         <p class="mt-1 text-sm" :class="invalid ? 'text-destructive' : 'text-muted-foreground'">{{ t(invalid ? 'qqCodeGuide.invalid' : 'qqCodeGuide.fallback') }}</p>
       </FormItem>
-      <Alert v-if="conflict" class="mb-4" type="warning" :message="t('page.errors.conflict')">
-        <template #action>
-          <Button :disabled="locked" @click="load(true)">{{ t('page.common.reloadCompare') }}</Button>
-        </template>
-      </Alert>
+      <div v-if="conflict" class="mb-4 grid justify-items-start gap-2">
+        <Alert class="w-full" type="warning" :message="t('page.errors.conflict')" />
+        <Button class="h-auto max-w-full whitespace-normal" :disabled="locked" @click="load(true)">{{ t('page.common.reloadCompare') }}</Button>
+      </div>
       <MutationAlert :busy="write.busy.value" :error="conflict ? '' : write.error.value" :uncertain="write.uncertain.value" :success="message" @retry="retry" />
       <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="locked || !changed || invalid || conflict">{{ t('page.common.save') }}</Button>
     </Form>
