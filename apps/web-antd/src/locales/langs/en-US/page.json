@@ -1883,6 +1883,21 @@
       "identity_verified": "Identity verified"
     }
   },
+  "phoneAdmission": {
+    "title": "Phone security and SMS limits",
+    "open": "Manage phone policy",
+    "recent": "Recent sign-in validity (seconds)",
+    "cooldown": "Minimum interval per phone number (seconds)",
+    "number": "Messages per phone number (per hour)",
+    "account": "Requests per user (per hour)",
+    "site": "Messages across the site (per hour)",
+    "range": "Allowed range {low}–{high}",
+    "save": "Save phone policy",
+    "saved": "Phone policy is active",
+    "retry": "Retry saving",
+    "boundary": "The deployment limits have changed. Reload the current values.",
+    "settingsHelp": "Saving keeps the existing counters. Requests that fail provider checks also count toward the user limit."
+  },
   "sessionLifetime": {
     "title": "Session limits and audit retention",
     "configure": "Manage limits and retention",

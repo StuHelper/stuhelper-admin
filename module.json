@@ -216,6 +216,7 @@
     "SESSION-MANAGEMENT-01": [
       "tests/e2e/session-policy.spec.mjs#session settings preserve edits on conflict and revoke only the confirmed subject",
       "tests/e2e/session-policy.spec.mjs#session settings show a retryable outage without losing input",
+      "tests/e2e/session-policy.spec.mjs#phone policy preserves edits and honors the current deployment limits",
       "apps/web-antd/src/features/sessions/SessionSettingsView.test.ts#sends Idempotency-Key, rejects revoke { success: false }, and retries uncertain writes with the original key",
       "tests/manual/e2e/admin-sweep.spec.mjs#session policy persists the saved values and refuses an ordinary member"
     ],
