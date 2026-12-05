@@ -1088,6 +1088,15 @@
       "exit_overdue": "Plazo de salida superado; la migración sigue pendiente."
     }
   },
+  "custodyTermPolicy": {
+    "title": "Límite de duración del almacenamiento gestionado",
+    "maximum": "Duración máxima del almacenamiento",
+    "help": "Este límite se aplica a nuevas altas y renovaciones. Las solicitudes aceptadas conservan su vencimiento original.",
+    "deploymentLimit": "Límite del despliegue {amount} {unit}",
+    "current": "Límite vigente {amount} {unit}",
+    "conflict": "El límite cambió. Revisa el valor actual antes de guardar los cambios.",
+    "invalid": "Introduce un número entero. La duración debe ser de al menos una hora y respetar el límite del despliegue."
+  },
   "custody": {
     "title": "Custodia de credenciales",
     "intro": "Revisa solicitudes y reanuda operaciones existentes. Los administradores no pueden consentir por el usuario ni leer contraseñas.",

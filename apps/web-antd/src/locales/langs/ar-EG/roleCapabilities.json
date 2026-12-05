@@ -67,6 +67,7 @@
   "reviews_moderate": "الإشراف على تقييمات المقررات والمدرّسين",
   "storage_admissions_manage": "ضبط قواعد القبول في التخزين",
   "storage_admissions_read": "عرض قواعد القبول في التخزين",
+  "storage_custody_operations_policy_manage": "إدارة الحد الزمني للتخزين المُدار",
   "storage_custody_operations_read": "عرض مهام التخزين المُدار",
   "storage_custody_operations_resume": "استئناف مهام التخزين المُدار",
   "storage_instances_manage": "إدارة مثيلات التخزين",

@@ -67,6 +67,7 @@
   "reviews_moderate": "Modérer les avis sur les cours et enseignants",
   "storage_admissions_manage": "Configurer les règles d’admission au stockage",
   "storage_admissions_read": "Consulter les règles d’admission au stockage",
+  "storage_custody_operations_policy_manage": "Gérer la durée maximale du stockage géré",
   "storage_custody_operations_read": "Voir les tâches du stockage géré",
   "storage_custody_operations_resume": "Reprendre les tâches du stockage géré",
   "storage_instances_manage": "Gérer les instances de stockage",

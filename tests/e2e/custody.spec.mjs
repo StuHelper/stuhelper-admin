@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 
+import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
@@ -60,4 +61,70 @@ test('custody administration handles unauthenticated and empty states', async ({
   await page.getByRole('button', { name: c.refresh, exact: true }).click();
   await expect(page.getByText(c.empty, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: c.next, exact: true })).toHaveCount(0);
+});
+
+test('custody term policy keeps a draft through a conflict and retries the same revision', async ({ page }, info) => {
+  await schoolSession(page);
+  const messages = catalogue(info);
+  const text = messages.custodyTermPolicy;
+  const errors = watch(page);
+  const day = 86_400;
+  const writes = [];
+  let allowed = true;
+  let policy = { revision: 1, max_term_seconds: day, hard_max_term_seconds: 2 * day };
+  await page.route('**/api/v1/system/capabilities', route => route.fulfill({
+    json: { api_version: 1, capabilities: ['storage.custody.operations', 'storage.custody.operations.policy.manage'] },
+  }));
+  await page.route('**/api/v1/storage/custody/operations?**', route => route.fulfill({
+    json: { items: [], next_cursor: '' },
+  }));
+  await page.route('**/api/v1/storage/custody/operations/policy', async (route) => {
+    if (!allowed) return route.fulfill({ status: 403, json: { code: 'forbidden' } });
+    const request = route.request();
+    if (request.method() === 'PUT') {
+      const body = request.postDataJSON();
+      writes.push({ body, key: request.headers()['idempotency-key'] });
+      if (writes.length === 1) {
+        policy = { ...policy, revision: 2, max_term_seconds: day / 2 };
+        return route.fulfill({ status: 409, json: { code: 'conflict' } });
+      }
+      if (writes.length === 2) {
+        policy = { ...policy, revision: 3, max_term_seconds: body.max_term_seconds };
+        return route.abort('failed');
+      }
+    }
+    return route.fulfill({ json: policy });
+  });
+  await page.goto(`${base}/storage/custody?lang=${info.project.metadata.locale}`);
+  const term = page.getByLabel(text.maximum);
+  const save = page.getByRole('button', { name: messages.common.save, exact: true });
+  await expect(term).toHaveValue('1');
+  await expect(save).toBeDisabled();
+  await term.fill('3');
+  await expect(save).toBeDisabled();
+  await expect(page.getByText(text.invalid, { exact: true })).toBeVisible();
+  await term.fill('2');
+  await save.click();
+  await expect(page.getByText(text.conflict, { exact: true })).toBeVisible();
+  await expect(term).toHaveValue('2');
+  await expect(page.locator('#custody-term-current')).toContainText(new Intl.NumberFormat(info.project.metadata.locale).format(12));
+  await save.click();
+  await page.getByRole('button', { name: messages.common.retryOriginal, exact: true }).click();
+  await expect(page.getByRole('status')).toContainText(messages.common.saved);
+  expect(writes).toHaveLength(3);
+  expect(writes[0].body).toEqual({ expected_revision: 1, max_term_seconds: 2 * day });
+  expect(writes[1].body).toEqual({ expected_revision: 2, max_term_seconds: 2 * day });
+  expect(writes[1].key).not.toBe(writes[0].key);
+  expect(writes[2]).toEqual(writes[1]);
+  await fits(page, info);
+  const screenshots = process.env.STUHELPER_CUSTODY_TERM_SCREENSHOTS;
+  if (screenshots) {
+    await save.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${screenshots}/custody-term-${info.project.name}.png`, animations: 'disabled' });
+  }
+  allowed = false;
+  await term.fill('1');
+  await save.click();
+  await expect(term).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

@@ -67,6 +67,7 @@
   "reviews_moderate": "授業・教員の評価を審査",
   "storage_admissions_manage": "ストレージの利用条件を設定",
   "storage_admissions_read": "ストレージの利用条件を表示",
+  "storage_custody_operations_policy_manage": "管理ストレージの期限上限を設定",
   "storage_custody_operations_read": "マネージドストレージのタスクを表示",
   "storage_custody_operations_resume": "マネージドストレージのタスクを再開",
   "storage_instances_manage": "ストレージインスタンスを管理",

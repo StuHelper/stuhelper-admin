@@ -7,17 +7,20 @@ import { useI18n } from '@vben/locales';
 
 import { Alert, Button, Card, Space, Table, Tag } from 'ant-design-vue';
 
+import { useCapabilities } from '#/shared/capabilities';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
+import CustodyTermPolicyCard from './CustodyTermPolicyCard.vue';
 import { adapterName } from './quota';
 import { useCustody } from './useCustody';
 
 // Custody requests of all users. Administrators may resume an original
 // operation but never consent on a user's behalf or read passwords.
 const { t, te } = useI18n();
+const capabilities = useCapabilities();
 const format = useFormat();
 const errorText = useErrorText();
 const { data, loading, sending, error, recovery, reload, resume, recover } = useCustody();
@@ -40,6 +43,7 @@ const columns = computed(() => [
       <Button :disabled="locked" :loading="loading" @click="reload('')">{{ t('page.common.refresh') }}</Button>
     </template>
     <div class="flex flex-col gap-4">
+      <CustodyTermPolicyCard v-if="capabilities.has('storage.custody.operations.policy.manage')" />
       <div aria-live="polite">
         <Alert v-if="error && !recovery" type="error" show-icon role="alert" :message="errorText(error)" />
         <Alert v-if="recovery" type="warning" show-icon :message="t('page.custody.uncertain')">

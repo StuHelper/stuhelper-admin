@@ -1088,6 +1088,15 @@
       "exit_overdue": "已超过退出目标时间，迁移仍在处理。"
     }
   },
+  "custodyTermPolicy": {
+    "title": "托管最长周期",
+    "maximum": "最长托管期限",
+    "help": "新接入和新续期使用此期限。已接受的申请保留原截止时间。",
+    "deploymentLimit": "部署上限 {amount} {unit}",
+    "current": "当前有效值 {amount} {unit}",
+    "conflict": "期限已更新。请核对当前值，再保存修改。",
+    "invalid": "请输入至少 1 小时且不超过部署上限的整数时长。"
+  },
   "custody": {
     "title": "存储托管管理",
     "intro": "查看托管申请并恢复原操作。管理员不能替用户同意托管，也不能读取账号密码。",

@@ -120,6 +120,9 @@
     "STORAGE-FALLBACK-ALERT-01": [
       "tests/e2e/storage-catalog-ux.spec.mjs#saves the COS warning threshold with the same request on an uncertain result"
     ],
+    "STORAGE-CUSTODY-TERM-01": [
+      "tests/e2e/custody.spec.mjs#custody term policy keeps a draft through a conflict and retries the same revision"
+    ],
     "RES-CLIENT-01": [
       "apps/web-antd/src/features/resources/api.test.ts#retries unknown writes with the frozen nested payload and original key"
     ],

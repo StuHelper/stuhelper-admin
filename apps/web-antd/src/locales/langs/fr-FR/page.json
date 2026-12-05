@@ -1088,6 +1088,15 @@
       "exit_overdue": "Objectif de retrait dépassé ; migration en cours."
     }
   },
+  "custodyTermPolicy": {
+    "title": "Durée maximale du stockage géré",
+    "maximum": "Durée maximale de conservation",
+    "help": "Cette limite s’applique aux nouveaux rattachements et renouvellements. Les demandes acceptées gardent leur échéance initiale.",
+    "deploymentLimit": "Plafond du déploiement {amount} {unit}",
+    "current": "Limite en vigueur {amount} {unit}",
+    "conflict": "La limite a changé. Vérifiez la valeur actuelle avant d’enregistrer vos modifications.",
+    "invalid": "Saisissez un nombre entier. La durée doit être d’au moins une heure et respecter le plafond du déploiement."
+  },
   "custody": {
     "title": "Gestion des identifiants",
     "intro": "Consultez les demandes et reprenez les opérations existantes. Les administrateurs ne peuvent ni consentir à la place des utilisateurs ni lire les mots de passe.",

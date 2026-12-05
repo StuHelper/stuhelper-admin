@@ -67,6 +67,7 @@
   "reviews_moderate": "Модерация отзывов о курсах и преподавателях",
   "storage_admissions_manage": "Настройка правил допуска к хранилищу",
   "storage_admissions_read": "Просмотр правил допуска к хранилищу",
+  "storage_custody_operations_policy_manage": "Управление предельным сроком хранения",
   "storage_custody_operations_read": "Просмотр задач управляемого хранения",
   "storage_custody_operations_resume": "Возобновление задач управляемого хранения",
   "storage_instances_manage": "Управление экземплярами хранилища",
