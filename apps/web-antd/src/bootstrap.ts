@@ -141,8 +141,7 @@ async function bootstrap(namespace: string, fetcher: typeof fetch = sessionFetch
     [
       () => {
         const { matched, path } = router.currentRoute.value;
-        if (path === '/moderation/queue' &&
-          (capabilities.status.value !== 'ready' || !capabilities.has('moderation.tasks'))) {
+        if (path === '/moderation/queue' && !capabilities.has('moderation.tasks')) {
           return '';
         }
         return matched.length > 0 ? path : '';

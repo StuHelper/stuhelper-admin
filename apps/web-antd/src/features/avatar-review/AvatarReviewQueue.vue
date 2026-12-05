@@ -27,6 +27,7 @@ const decoded = ref(false);
 const unreadable = ref(false);
 const success = ref('');
 const onDenied = () => {
+  rows.clear();
   selected.value = undefined;
   emit('denied');
 };
@@ -36,7 +37,7 @@ const image = useAsync(async (signal) => {
   const candidate = selected.value;
   return candidate && api.preview(candidate, signal);
 }, { onDenied });
-const mutation = useMutation();
+const mutation = useMutation({ onDenied });
 const locked = computed(() => mutation.busy.value || mutation.uncertain.value);
 const reasons = computed(() => (['copyright_violation', 'unreadable_content', 'policy_violation'] as const)
   .map((value) => ({ value, label: t(`page.avatarReview.reasons.${value}`) })));

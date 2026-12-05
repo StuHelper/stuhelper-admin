@@ -44,7 +44,7 @@ function reloadAccess() {
   configAccess.clear();
   settingsOpen.value = false;
   category.value = 'content';
-  if (!owner.value || capabilities.status.value !== 'ready') return;
+  if (!owner.value || capabilities.status.value === 'loading') return;
   if (capabilities.has(avatarReviewCapability)) void avatarAccess.reload();
   if (capabilities.has(nicknameReviewCapability)) void nicknameAccess.reload();
   if (capabilities.has(screeningConfigCapability)) void configAccess.reload();

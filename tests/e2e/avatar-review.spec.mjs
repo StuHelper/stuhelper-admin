@@ -132,6 +132,64 @@ test('avatar review category is hidden without permission and makes no reads wit
   await expect(page.getByRole('tab', { name: text.avatarReview.title })).toHaveCount(0);
 });
 
+test('review and screening access falls back to the authorized APIs if capability discovery fails', async ({ page }, info) => {
+  const locale = info.project.metadata.locale;
+  const text = labels(locale);
+  await setUp(page, true);
+  await page.route('**/api/v1/system/capabilities', route =>
+    route.fulfill({ status: 503, json: { code: 'unavailable' } }));
+  await page.route(`**${collection}?**`, route =>
+    route.fulfill({ json: { items: [] } }));
+  let nicknameLookups = 0;
+  await page.route('**/api/v1/profiles/admin/nickname-reviews?**', route => {
+    nicknameLookups++;
+    return route.fulfill({ status: 403, json: { code: 'permission_denied' } });
+  });
+  await page.route('**/api/v1/profiles/admin/screening', route => route.fulfill({ json: {
+    revision: 1,
+    avatar: { enabled: true, local_rule: 'refer' },
+    nickname: { enabled: false, local_rule: 'refer' },
+  } }));
+
+  await page.goto(`${base}/moderation/queue?lang=${locale}`);
+  await expect(page.getByRole('tab', { name: text.avatarReview.title })).toBeVisible();
+  await expect(page.getByRole('button', { name: text.profileScreening.title })).toBeVisible();
+  await expect.poll(() => nicknameLookups).toBe(1);
+  await expect(page.getByRole('tab', { name: text.nicknameReview.title })).toHaveCount(0);
+});
+
+test('a forbidden avatar decision removes the preview and pending queue immediately', async ({ page }, info) => {
+  const locale = info.project.metadata.locale;
+  const text = labels(locale);
+  await setUp(page, true);
+  await page.route(`**${collection}?**`, route => route.fulfill({ json: { items: [
+    { id: first, content_type: 'image/png', size: image.length, created_at: '2026-12-05T00:00:00Z' },
+  ] } }));
+  await page.route('**/api/v1/media/versions/*/review-content', route =>
+    route.fulfill({ body: image, contentType: 'application/octet-stream' }));
+  await page.route('**/api/v1/media/versions/*/approval', route =>
+    route.fulfill({ status: 403, json: { code: 'permission_denied' } }));
+
+  await page.goto(`${base}/moderation/queue?lang=${locale}`);
+  const category = page.getByRole('tab', { name: text.avatarReview.title });
+  await category.click();
+  const queue = page.getByTestId('avatar-review-queue');
+  await queue.getByRole('button', { name: text.avatarReview.inspect }).click();
+  const dialog = page.getByRole('dialog', { name: text.avatarReview.preview });
+  const preview = dialog.getByRole('img', { name: text.avatarReview.preview });
+  await expect(preview).toBeVisible();
+  const previewUrl = await preview.getAttribute('src');
+  expect(previewUrl).toMatch(/^blob:/);
+  const rejected = page.waitForResponse(response => response.url().endsWith(`/${first}/approval`) && response.status() === 403);
+  await dialog.getByRole('button', { name: text.avatarReview.approve }).click();
+  await rejected;
+  await expect(preview).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+  await expect(queue).toHaveCount(0);
+  await expect(category).toHaveCount(0);
+  expect(await page.evaluate(url => fetch(url).then(() => true, () => false), previewUrl)).toBe(false);
+});
+
 test('workbench separates screening settings and sent-for-review nicknames by permission', async ({ page }, info) => {
   const locale = info.project.metadata.locale;
   const text = labels(locale);
