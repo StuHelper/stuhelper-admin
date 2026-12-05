@@ -28,12 +28,17 @@ const session = useSession();
 const http = useHttp();
 const { t } = useI18n();
 const load = useAsync((signal) => http.json(url, statusSchema, { signal }));
-const write = useMutation({ onDenied: () => load.clear() });
 const policy = load.data;
 const actor = computed(() => session.session.value?.profile.id);
-const saved = ref(false);
 const owner = ref<string>();
-const awaitingReceipt = computed(() => write.uncertain.value && owner.value === actor.value);
+const ownsWrite = computed(() => !!actor.value && owner.value === actor.value);
+const write = useMutation({
+  onDenied: () => {
+    if (ownsWrite.value) void load.reload();
+  },
+});
+const saved = ref(false);
+const awaitingReceipt = computed(() => ownsWrite.value && write.uncertain.value);
 const locked = computed(() => write.busy.value || write.uncertain.value || load.status.value === 'loading');
 const gateMessage = computed(() => {
   if (write.error.value === 'restricted_intake_control_unavailable') return 'restrictedIntake.controlUnavailable';
@@ -54,7 +59,7 @@ watch(actor, (current, previous) => {
   if (current) void load.reload();
 });
 onMounted(() => { void load.reload(); });
-useLeaveGuard(() => awaitingReceipt.value ? t('page.common.leaveUncertain') : '');
+useLeaveGuard(() => ownsWrite.value && (write.busy.value || write.uncertain.value) ? t('page.common.leaveUncertain') : '');
 
 function refresh() {
   saved.value = false;
@@ -63,7 +68,7 @@ function refresh() {
 }
 
 async function finish(result: unknown) {
-  if (owner.value !== actor.value) return;
+  if (!ownsWrite.value) return;
   if (result || gateMessage.value) {
     await load.reload();
     saved.value = !!result && load.status.value === 'ready';

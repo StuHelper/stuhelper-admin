@@ -22,7 +22,9 @@
   "scenario_tests": {
     "SP-31": [
       "tests/e2e/storage-restricted-intake.spec.mjs#requires the deployed guard and retries the same authorized pause",
-      "tests/e2e/storage-restricted-intake.spec.mjs#distinguishes deployment closure and removes actions when management is revoked"
+      "tests/e2e/storage-restricted-intake.spec.mjs#distinguishes deployment closure and removes actions when management is revoked",
+      "tests/e2e/storage-restricted-intake.spec.mjs#reloads readable state after management is revoked during a write",
+      "tests/e2e/storage-restricted-intake.spec.mjs#protects navigation during a write and until its lost receipt is recovered"
     ],
     "ACAD-40": [
       "tests/e2e/recommendation-policy.spec.mjs#operates site-wide thresholds from server defaults and checks revision conflicts",
