@@ -1092,8 +1092,8 @@
     "title": "관리형 저장소 기간 한도",
     "maximum": "최대 관리 기간",
     "help": "신규 등록과 갱신에 이 한도가 적용됩니다. 이미 승인된 요청의 만료일은 유지됩니다.",
-    "deploymentLimit": "배포 상한 {amount} {unit}",
-    "current": "현재 한도 {amount} {unit}",
+    "deploymentLimit": "배포 상한 {value}",
+    "current": "현재 한도 {value}",
     "conflict": "기간 한도가 변경되었습니다. 수정 사항을 저장하기 전에 현재 값을 확인하세요.",
     "invalid": "1시간 이상이고 배포 상한을 넘지 않는 기간을 정수로 입력하세요."
   },

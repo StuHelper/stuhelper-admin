@@ -1092,8 +1092,8 @@
     "title": "管理ストレージの期限上限",
     "maximum": "最大管理期間",
     "help": "新規登録と更新にこの上限が適用されます。受理済みの申請は元の有効期限が維持されます。",
-    "deploymentLimit": "構成上限 {amount} {unit}",
-    "current": "現在の上限 {amount} {unit}",
+    "deploymentLimit": "構成上限 {value}",
+    "current": "現在の上限 {value}",
     "conflict": "上限が更新されました。保存する前に現在の値を確認してください。",
     "invalid": "1 時間以上で構成上限を超えない整数を入力してください。"
   },

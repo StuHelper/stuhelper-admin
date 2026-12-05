@@ -1092,8 +1092,8 @@
     "title": "Límite de duración del almacenamiento gestionado",
     "maximum": "Duración máxima del almacenamiento",
     "help": "Este límite se aplica a nuevas altas y renovaciones. Las solicitudes aceptadas conservan su vencimiento original.",
-    "deploymentLimit": "Límite del despliegue {amount} {unit}",
-    "current": "Límite vigente {amount} {unit}",
+    "deploymentLimit": "Límite del despliegue {value}",
+    "current": "Límite vigente {value}",
     "conflict": "El límite cambió. Revisa el valor actual antes de guardar los cambios.",
     "invalid": "Introduce un número entero. La duración debe ser de al menos una hora y respetar el límite del despliegue."
   },

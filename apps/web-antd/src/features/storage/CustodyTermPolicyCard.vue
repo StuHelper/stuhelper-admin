@@ -12,7 +12,6 @@ import { Alert, Button, Card, Form, FormItem, InputNumber, Select } from 'ant-de
 import { schemaOf } from '#/shared/api/schema';
 import { useAsync, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
-import { useFormat } from '#/shared/format';
 import { sessionKey, useHttp } from '#/shared/session';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -25,8 +24,7 @@ type Update = components['schemas']['CustodyTermPolicyUpdate'];
 
 const endpoint = '/api/v1/storage/custody/operations/policy';
 const parse = schemaOf<Policy>(contract.components.schemas, 'CustodyTermPolicy');
-const { t } = useI18n();
-const format = useFormat();
+const { locale, t } = useI18n();
 const http = useHttp();
 const session = inject(sessionKey, undefined);
 const current = shallowRef<Policy>();
@@ -47,7 +45,9 @@ useLeaveGuard(() => write.uncertain.value ? t('page.common.leaveUncertain') :
 
 function durationLabel(value: number) {
   const duration = splitDuration(value);
-  return { amount: format.value.number(duration.amount ?? 0), unit: t(`contributionPolicy.${duration.unit}`) };
+  return new Intl.NumberFormat(locale.value, {
+    style: 'unit', unit: duration.unit.slice(0, -1), unitDisplay: 'long',
+  }).format(duration.amount ?? 0);
 }
 
 function clear() {
@@ -111,7 +111,7 @@ watch(() => session?.state.value, (state) => {
     <LoadState v-if="!draft || load.status.value === 'error'" :status="load.status.value" :error="load.error.value" @retry="refresh(!!draft)" />
     <Form v-if="draft && current" layout="vertical" @submit.prevent="save">
       <p class="mb-2 text-sm text-muted-foreground">{{ t('page.custodyTermPolicy.help') }}</p>
-      <p id="custody-term-current" class="mb-3 text-sm">{{ t('page.custodyTermPolicy.current', durationLabel(current.max_term_seconds)) }}</p>
+      <p id="custody-term-current" class="mb-3 text-sm">{{ t('page.custodyTermPolicy.current', { value: durationLabel(current.max_term_seconds) }) }}</p>
       <Alert v-if="conflicted" class="mb-3" type="info" show-icon :message="t('page.custodyTermPolicy.conflict')" />
       <MutationAlert
         class="mb-3" :busy="write.busy.value" :uncertain="write.uncertain.value" :error="write.error.value"
@@ -119,7 +119,7 @@ watch(() => session?.state.value, (state) => {
       />
       <FormItem
         :label="t('page.custodyTermPolicy.maximum')" html-for="custody-term-limit"
-        :extra="t('page.custodyTermPolicy.deploymentLimit', durationLabel(current.hard_max_term_seconds))"
+        :extra="t('page.custodyTermPolicy.deploymentLimit', { value: durationLabel(current.hard_max_term_seconds) })"
         :help="!valid ? t('page.custodyTermPolicy.invalid') : undefined" :validate-status="!valid ? 'error' : undefined"
       >
         <div class="flex flex-wrap gap-2">
