@@ -1,0 +1,10 @@
+{
+  "title": "Límites de transferencia por cuenta de nube",
+  "description": "Ajusta las transferencias simultáneas y el ancho de banda compartidos por cuenta de nube entre procesos de almacenamiento dentro de los límites de despliegue.",
+  "accountTransfers": "Transferencias simultáneas por cuenta",
+  "accountRate": "Ancho de banda máximo por cuenta (MiB/s)",
+  "transfersCeiling": "Límite de despliegue: {value} ranuras simultáneas",
+  "rateRange": "Rango permitido: de {min} a {max} MiB/s (según el número de ranuras)",
+  "invalid": "Introduce un número de transferencias y un ancho de banda dentro del rango permitido, cumpliendo el mínimo por ranura.",
+  "reloadCurrent": "Cargar límites actuales"
+}

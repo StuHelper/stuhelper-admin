@@ -1,13 +1,13 @@
 {
   "repository": "StuHelper/stuhelper-platform",
-  "revision": "e1cd8d5204ed4cd3d94ca017a9bbaa9af641c172",
+  "revision": "d2693c885d50527190184c2294884bad0e45a6ab",
   "version": "0.6.1",
   "files": {
     "contracts/admin.openapi.json": "contracts/platform-admin.openapi.json",
     "sdk/admin.gen.ts": "apps/web-antd/src/api/platform-admin.gen.ts"
   },
   "sha256": {
-    "contracts/platform-admin.openapi.json": "c640486a81e745e8a69b949733dd6ddd45a1470e1cde4725f6c9a6d2c7b07b0b",
-    "apps/web-antd/src/api/platform-admin.gen.ts": "e253f979cb22c818db5b5c0f23aa36078c73afaff7cccf22d7164befcade8a68"
+    "contracts/platform-admin.openapi.json": "dd10f7d1a7db65175b03f2dc0a420ff67d268a188dafc9bdcaeac3be8c096d3b",
+    "apps/web-antd/src/api/platform-admin.gen.ts": "068e2058439eacc0bfcd55e893cc56ed70c0427ffb00f8d1c68d6471bb3d8b29"
   }
 }

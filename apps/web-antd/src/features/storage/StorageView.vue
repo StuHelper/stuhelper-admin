@@ -17,6 +17,7 @@ import { useErrorText } from '#/shared/ui/messages';
 import { stateColor } from '#/shared/ui/state-color';
 
 import { defaultQuotaUnit, formatQuotaPlaceholder, parseQuotaBytes } from './quota';
+import TransferPolicyCard from './TransferPolicyCard.vue';
 import { useStorage } from './useStorage';
 
 /**
@@ -36,8 +37,20 @@ const limits = ref<Record<string, string>>({});
 const units = ref<Record<string, QuotaUnit>>({});
 const alerts = ref<Record<string, string>>({});
 const tab = ref('instances');
+const hadOperationsAccess = ref(false);
+const transferPolicyAllowed = ref(false);
+const transferPolicyEdits = ref<'clean' | 'uncertain' | 'unsaved'>('clean');
 const locked = computed(() => loading.value || sending.value || pending.value !== null);
-useLeaveGuard(() => (uncertain.value ? t('page.common.leaveUncertain') : (sending.value || pending.value !== null ? t('page.common.leaveUnsaved') : '')));
+const showOperationsError = computed(() =>
+  !!error.value && !pending.value && (hadOperationsAccess.value || !transferPolicyAllowed.value || error.value !== 'forbidden'),
+);
+watch(data, (current) => {
+  if (current) hadOperationsAccess.value = true;
+}, { immediate: true });
+useLeaveGuard(() => {
+  if (uncertain.value || transferPolicyEdits.value === 'uncertain') return t('page.common.leaveUncertain');
+  return sending.value || pending.value !== null || transferPolicyEdits.value === 'unsaved' ? t('page.common.leaveUnsaved') : '';
+});
 const label = (key: string) => (te(key) ? t(key) : t('page.storage.unknown'));
 const confirmation = computed(() => (pending.value ? t('page.storage.confirmAction', { action: t(`page.storage.actions.${pending.value.kind === 'job' ? 'retry' : pending.value.body.action}`) }) : ''));
 const alertCommand = computed(() => pending.value?.kind === 'instance' && pending.value.body.action === 'fallback_alert');
@@ -108,8 +121,9 @@ const failureColumns = computed(() => [
       </Space>
     </template>
     <div class="flex flex-col gap-4">
+      <TransferPolicyCard @access="transferPolicyAllowed = $event" @edit-state="transferPolicyEdits = $event" />
       <div aria-live="polite">
-        <Alert v-if="error && !pending" type="error" show-icon role="alert" :message="errorText(error)" />
+        <Alert v-if="showOperationsError && error" type="error" show-icon role="alert" :message="errorText(error)" />
         <Alert v-else-if="completed" type="success" show-icon role="status" :message="t('page.storage.completed')" />
       </div>
       <Card v-if="loading && !data" :bordered="false" :loading="true" />

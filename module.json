@@ -131,6 +131,12 @@
     "STORAGE-CUSTODY-TERM-01": [
       "tests/e2e/custody.spec.mjs#custody term policy keeps a draft through a conflict and retries the same revision"
     ],
+    "SP-TRANSFER-01": [
+      "tests/e2e/storage-transfer-policy.spec.mjs#edits shared cloud account transfer limits with slot-scaled minimum, retry, conflict reload and revocation"
+    ],
+    "OPS-ALERT-POLICY-01": [
+      "tests/e2e/ops-alert-policy.spec.mjs#publishes ops alert cooldown and tracks executor receipts with retry, conflict reload and revocation"
+    ],
     "RES-CLIENT-01": [
       "apps/web-antd/src/features/resources/api.test.ts#retries unknown writes with the frozen nested payload and original key"
     ],
