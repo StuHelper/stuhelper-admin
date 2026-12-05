@@ -87,9 +87,11 @@ test('approving a teacher application binds the chosen catalog teacher profiles'
   const approve = drawer.getByRole('button', { name: all.verification.approve, exact: true });
   await expect(approve).toBeDisabled();
   await expect(drawer.getByRole('button', { name: all.verification.reject, exact: true })).toBeEnabled();
+  const profiles = drawer.getByRole('combobox', { name: v.profiles, exact: true });
   await drawer.locator('.ant-form-item').filter({ hasText: v.profiles }).locator('.ant-select-selector').click();
   await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').getByTitle('Prof. Lin').click();
-  await drawer.getByText(v.profilesHint, { exact: true }).click();
+  await profiles.press('Escape');
+  await expect(profiles).toHaveAttribute('aria-expanded', 'false');
   await approve.click();
   await expect(page.getByText(v.done.approve, { exact: true })).toBeVisible();
   expect(state.writes).toEqual([{
