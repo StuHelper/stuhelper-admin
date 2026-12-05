@@ -39,7 +39,13 @@ const candidates = useAsync((signal) => loadSchoolCandidates(http, props.capabil
 const schools = computed(() => candidates.data.value?.items ?? []);
 const displayOptions = computed(() => control.options(schools.value));
 const selected = computed(() => displayOptions.value[schools.value.findIndex(({ value }) => value === school.value)]?.value);
-const ready = computed(() => school.value !== '' && candidates.status.value === 'ready');
+const ready = computed(() => !!viewer.value && school.value !== '' && candidates.status.value === 'ready');
+const sessionError = computed(() => {
+  if (session.authenticatedSession.value?.consent_required) return 'consent_required';
+  if (session.state.value === 'guest') return 'unauthenticated';
+  if (session.state.value === 'error') return 'unavailable';
+  return '';
+});
 
 watch(candidates.data, (result) => {
   const remembered = rememberedSchools.get(session);
@@ -54,10 +60,16 @@ watch(
   () => {
     if (rememberedSchools.get(session)?.actor !== viewer.value) rememberedSchools.delete(session);
     control.clear();
-    void candidates.reload();
+    if (viewer.value) void candidates.reload();
+    else candidates.clear();
   },
-  { immediate: true },
+  { immediate: true, flush: 'sync' },
 );
+
+function retry() {
+  if (viewer.value) void candidates.reload();
+  else void session.reload();
+}
 
 function select(value: SelectValue) {
   const target = typeof value === 'string' ? control.identify(value, schools.value) : undefined;
@@ -76,7 +88,7 @@ function select(value: SelectValue) {
 <template>
   <div>
     <div
-      v-if="schools.length > 1"
+      v-if="ready && schools.length > 1"
       class="flex flex-wrap items-center gap-2 px-4 pt-3"
     >
       <label class="font-medium" for="admin-work-school">{{ t('page.common.school') }}</label>
@@ -96,9 +108,9 @@ function select(value: SelectValue) {
     </ScopedCampusContext>
     <div v-else class="p-4">
       <LoadState
-        :status="candidates.status.value"
-        :error="candidates.error.value"
-        @retry="candidates.reload"
+        :status="sessionError ? 'error' : (viewer ? candidates.status.value : 'loading')"
+        :error="sessionError || candidates.error.value"
+        @retry="retry"
       />
     </div>
   </div>
