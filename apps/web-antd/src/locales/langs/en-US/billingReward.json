@@ -1,0 +1,10 @@
+{
+  "scope": "Counting scope",
+  "account": "Per account",
+  "resource": "Resource",
+  "review": "Review",
+  "course": "Course",
+  "legacy": "Object mapping pending",
+  "legacyNotice": "Manual grants for older rules are paused until their objects are confirmed.",
+  "search": "Search and select an object"
+}

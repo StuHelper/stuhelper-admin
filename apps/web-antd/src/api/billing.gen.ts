@@ -277,7 +277,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 管理员：configureRule */
+        /**
+         * 管理员：configureRule
+         * @description 新建或改为按对象计次时须指定对象类型。未映射的旧规则继续保留原范围；须先获准迁移该规则的对象映射，才可恢复后台人工发放。
+         */
         post: operations["configureRule"];
         delete?: never;
         options?: never;
@@ -298,8 +301,31 @@ export interface paths {
          */
         get: operations["listAdminRewards"];
         put?: never;
-        /** 管理员：grantReward */
+        /**
+         * 管理员：grantReward
+         * @description 按对象计次时提交规则要求的类型以及选中对象的公开标识，服务端复核当前可见性。未映射历史规则拒绝新人工发放，历史幂等回执和追回沿用原事实。
+         */
         post: operations["grantReward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/admin/reward-objects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 管理员搜索当前规则的发放对象候选
+         * @description 先核对管理权限和规则当前类型，仅返回符合当前范围、业务状态及可见性的候选。
+         */
+        get: operations["listRewardObjectCandidates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1031,6 +1057,7 @@ export interface components {
             /** Format: int64 */
             limit: number;
             object_scoped: boolean;
+            object_type?: components["schemas"]["RewardObjectType"];
         };
         TopupInput: {
             channel: string;
@@ -1055,6 +1082,7 @@ export interface components {
             object_id: string;
             /** Format: date-time */
             occurred_at: string;
+            object_type?: components["schemas"]["RewardObjectType"];
         };
         Reward: {
             event_id: string;
@@ -1399,6 +1427,7 @@ export interface components {
             /** Format: int64 */
             limit: number;
             object_scoped: boolean;
+            object_type?: components["schemas"]["RewardObjectType"];
         };
         /** @description 已由渠道确认成功、原订单已处于另一终态的支付差异。异常队列只返回待核实记录。 */
         LatePayment: {
@@ -1412,6 +1441,23 @@ export interface components {
             provider_reference: string;
             /** Format: date-time */
             created_at: string;
+        };
+        /**
+         * @description 人工发放按其对象类型搜索并选择当前允许读取的业务对象。
+         * @enum {string}
+         */
+        RewardObjectType: "resource" | "review" | "course";
+        RewardObjectCandidate: {
+            /** @description 业务对象的公开标识 */
+            id: string;
+            title: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        RewardObjectCandidates: {
+            object_type: components["schemas"]["RewardObjectType"];
+            items: components["schemas"]["RewardObjectCandidate"][];
+            next: string;
         };
     };
     responses: never;
@@ -2854,6 +2900,85 @@ export interface operations {
                 };
             };
             /** @description 依赖不可用或结果暂未确认 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listRewardObjectCandidates: {
+        parameters: {
+            query: {
+                rule_id: string;
+                q?: string;
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardObjectCandidates"];
+                };
+            };
+            /** @description 输入无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 未登录 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 规则不可用 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 旧规则尚未确认对象映射 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 授权或候选服务不可用 */
             503: {
                 headers: {
                     [name: string]: unknown;

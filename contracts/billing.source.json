@@ -1,13 +1,13 @@
 {
   "repository": "StuHelper/stuhelper-billing",
-  "revision": "4c687fa4648e2bcb6c7f324533d13cc81c7183a4",
+  "revision": "a7c0726ecaa61bae2b7ae531df654ebb1544a564",
   "version": "0.6.0",
   "files": {
     "contracts/billing.openapi.json": "contracts/billing.openapi.json",
     "sdk/billing.gen.ts": "apps/web-antd/src/api/billing.gen.ts"
   },
   "sha256": {
-    "contracts/billing.openapi.json": "54b318e97e0a00ceba3c068432b6e589eec5b629765c9ca09ffdde9614cd13d6",
-    "apps/web-antd/src/api/billing.gen.ts": "3477d3d71434f930883e364bf0eb40de5a3165e6b9be4c52fbc61a29d86a55b4"
+    "contracts/billing.openapi.json": "e3c657fb1b75d2b5bacc0273d4f9a95e53851a84eb233ad04872ca132d8eb180",
+    "apps/web-antd/src/api/billing.gen.ts": "efe7d64b9355fbfae524fb0689661ac1596af81bffcfbcb766bd4af4459d37a7"
   }
 }

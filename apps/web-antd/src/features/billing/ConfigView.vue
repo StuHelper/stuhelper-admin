@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { Channel, Offer, Rule } from './api';
+import type { Channel, Offer, RewardObjectType, Rule, RuleInput } from './api';
 
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Checkbox, Drawer, Form, FormItem, Input, InputNumber, Switch, Table, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, Drawer, Form, FormItem, Input, InputNumber, Select, Switch, Table, Tag } from 'ant-design-vue';
 
 import { errorCode } from '#/shared/api/errors';
 import { useCapabilities } from '#/shared/capabilities';
@@ -16,7 +16,7 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
-import { minorText, newBillingConfigId, parseMinor, useBillingAdmin } from './api';
+import { minorText, newBillingConfigId, parseMinor, rewardObjectTypes, useBillingAdmin } from './api';
 import { useMoney } from './money';
 
 /**
@@ -26,6 +26,7 @@ import { useMoney } from './money';
  * applies from the moment it is saved.
  */
 type Kind = 'channel' | 'offer' | 'rule';
+type RuleScope = 'account' | 'legacy' | RewardObjectType;
 const { t } = useI18n();
 const format = useFormat();
 const money = useMoney();
@@ -55,7 +56,7 @@ onMounted(load);
 // One drawer edits any of the three kinds; amounts are typed in yuan and days.
 const editing = ref<Kind>();
 const isNew = ref(false);
-const form = reactive({ id: '', enabled: true, amounts: '', originalRefunds: true, amount: '', points: 0, validDays: 0, periodDays: 1, limit: 1, objectScoped: false, version: 0 });
+const form = reactive(snapshotFor('rule'));
 const baseline = ref('');
 const write = useMutation();
 const comparing = ref(false);
@@ -65,7 +66,7 @@ const dirty = computed(() => !!editing.value && JSON.stringify(form) !== baselin
 useLeaveGuard(() => (write.uncertain.value ? t('page.common.leaveUncertain') : (dirty.value || write.busy.value ? t('page.common.leaveUnsaved') : '')));
 
 function snapshotFor(kind: Kind, item?: Channel | Offer | Rule, id = '') {
-  const base = { id, enabled: true, amounts: '', originalRefunds: true, amount: '', points: 0, validDays: 0, periodDays: 1, limit: 1, objectScoped: false, version: 0 };
+  const base = { id, enabled: true, amounts: '', originalRefunds: true, amount: '', points: 0, validDays: 0, periodDays: 1, limit: 1, scope: 'account' as RuleScope, version: 0 };
   if (kind === 'channel' && item) {
     const channel = item as Channel;
     Object.assign(base, { id: channel.id, enabled: channel.enabled, amounts: channel.amounts_minor.map((value) => minorText(value)).join(', '), originalRefunds: channel.original_refunds });
@@ -74,7 +75,7 @@ function snapshotFor(kind: Kind, item?: Channel | Offer | Rule, id = '') {
     Object.assign(base, { id: offer.id, enabled: offer.enabled, amount: minorText(offer.amount_minor), points: offer.points, validDays: offer.valid_seconds / day, version: offer.version });
   } else if (kind === 'rule' && item) {
     const rule = item as Rule;
-    Object.assign(base, { id: rule.id, enabled: rule.enabled, points: rule.points, validDays: rule.valid_seconds / day, periodDays: rule.period_seconds / day, limit: rule.limit, objectScoped: rule.object_scoped, version: rule.version });
+    Object.assign(base, { id: rule.id, enabled: rule.enabled, points: rule.points, validDays: rule.valid_seconds / day, periodDays: rule.period_seconds / day, limit: rule.limit, scope: rule.object_scoped ? rule.object_type ?? 'legacy' : 'account', version: rule.version });
   }
   return base;
 }
@@ -99,6 +100,10 @@ const amounts = computed(() => {
   return values.every((value) => value !== undefined && value > 0) && values.length > 0 && values.length <= 100 && new Set(values).size === values.length ? (values as number[]) : undefined;
 });
 const offerAmount = computed(() => parseMinor(form.amount));
+const ruleScopes = computed(() => {
+  const choices: RuleScope[] = form.scope === 'legacy' ? ['legacy'] : ['account', ...rewardObjectTypes];
+  return choices.map(value => ({ value, label: t(`billingReward.${value}`) }));
+});
 const ready = computed(() => {
   if (editing.value === 'channel') {
     // A payment channel's existing public identity belongs to its provider.
@@ -120,9 +125,13 @@ async function save() {
     const body: Offer = { id: form.id, enabled: form.enabled, amount_minor: offerAmount.value ?? 0, points: form.points, valid_seconds: Math.round(form.validDays * day), version: form.version };
     result = await write.run(`offer:${body.id}:${body.version}`, body, (value, key) => api.saveOffer(value, key));
   } else {
-    // The server sets effective_at to the save time; the value sent is the one that was read.
-    const current = rules.value.find((rule) => rule.id === form.id);
-    const body: Rule = { id: form.id, enabled: form.enabled, points: form.points, valid_seconds: Math.round(form.validDays * day), period_seconds: Math.round(form.periodDays * day), limit: form.limit, object_scoped: form.objectScoped, version: form.version, effective_at: current?.effective_at ?? new Date().toISOString() };
+    const body: RuleInput = {
+      id: form.id, enabled: form.enabled, points: form.points,
+      valid_seconds: Math.round(form.validDays * day),
+      period_seconds: Math.round(form.periodDays * day),
+      limit: form.limit, object_scoped: form.scope !== 'account', version: form.version,
+      ...(form.scope !== 'account' && form.scope !== 'legacy' ? { object_type: form.scope } : {}),
+    };
     result = await write.run(`rule:${body.id}:${body.version}`, body, (value, key) => api.saveRule(value, key));
   }
   if (result) saved(kind, result);
@@ -240,7 +249,10 @@ const ruleColumns = computed(() => [
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
               <template v-else-if="column.key === 'points'">{{ money.points(record.points) }}</template>
-              <template v-else-if="column.key === 'limit'">{{ t('page.billing.config.limitText', { limit: format.number(record.limit), period: days(record.period_seconds) }) }}<template v-if="record.object_scoped"> · {{ t('page.billing.config.perObject') }}</template></template>
+              <template v-else-if="column.key === 'limit'">
+                {{ t('page.billing.config.limitText', { limit: format.number(record.limit), period: days(record.period_seconds) }) }}
+                · {{ t(`billingReward.${record.object_scoped ? record.object_type ?? 'legacy' : 'account'}`) }}
+              </template>
               <template v-else-if="column.key === 'valid'">{{ days(record.valid_seconds) }}</template>
               <template v-else-if="column.key === 'effective'">{{ format.dateTime(record.effective_at) }}</template>
               <template v-else-if="column.key === 'action'"><Button type="link" size="small" @click="edit('rule', record as Rule)">{{ t('page.common.edit') }}</Button></template>
@@ -284,9 +296,10 @@ const ruleColumns = computed(() => [
           <FormItem :label="t('page.billing.config.limit')" required :extra="t('page.billing.config.limitHint')" html-for="billing-config-limit">
             <InputNumber id="billing-config-limit" v-model:value="form.limit" :min="1" :precision="0" :disabled="locked" />
           </FormItem>
-          <FormItem :extra="t('page.billing.config.perObjectHint')">
-            <Checkbox v-model:checked="form.objectScoped" :disabled="locked">{{ t('page.billing.config.perObject') }}</Checkbox>
+          <FormItem :label="t('billingReward.scope')" html-for="billing-config-scope">
+            <Select id="billing-config-scope" v-model:value="form.scope" :aria-label="t('billingReward.scope')" :options="ruleScopes" :disabled="locked || form.scope === 'legacy'" />
           </FormItem>
+          <Alert v-if="form.scope === 'legacy'" class="mb-4" type="info" show-icon :message="t('billingReward.legacyNotice')" />
           <Alert class="mb-4" type="info" show-icon :message="t('page.billing.config.ruleNotice')" />
         </template>
         <MutationAlert :busy="write.busy.value" :error="write.error.value" :uncertain="write.uncertain.value" :success="success" @retry="retry" />
