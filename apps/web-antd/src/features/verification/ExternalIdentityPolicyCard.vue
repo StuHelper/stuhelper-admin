@@ -39,6 +39,7 @@ const faceID = computed(() => current.value && 'limits' in current.value ? curre
 const changed = computed(() => market.value
   ? draftPaused.value !== market.value.paused
   : !!faceID.value && fields.some(field => draftLimits[field] !== faceID.value?.limits[field]));
+defineExpose({ changed });
 const valid = computed(() => !!market.value || !!faceID.value && fields.every(field => {
   const value = draftLimits[field];
   const ceiling = faceID.value?.deployment_ceiling[field];

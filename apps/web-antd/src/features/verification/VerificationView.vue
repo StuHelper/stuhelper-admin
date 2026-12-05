@@ -22,6 +22,7 @@ import {
   reactive,
   ref,
   shallowRef,
+  useTemplateRef,
   watch,
 } from 'vue';
 
@@ -191,6 +192,7 @@ let pendingApply: ((result: unknown) => Promise<void> | void) | undefined;
 
 const activeError = computed(() => error.value || (tab.value === 'credentials' ? credentialOptions.error.value : '') || (tab.value === 'configuration' ? schoolConfig.error.value : currentPaged.value?.error.value));
 const faceIDPolicyBusy = ref(false);
+const faceIDPolicy = useTemplateRef<InstanceType<typeof ExternalIdentityPolicyCard>>('faceIDPolicy');
 const locked = computed(
   () => busy.value || schoolConfig.status.value === 'loading' || currentPaged.value?.status.value === 'loading' || write.busy.value || write.uncertain.value || faceIDPolicyBusy.value,
 );
@@ -678,6 +680,9 @@ const jobColumns = computed(() => [
 ]);
 // Ant Design Vue types table rows as Record<string, any>; each row comes from this page's typed data source.
 function chooseSchool(school: School) {
+  if (locked.value) return;
+  if (school.id !== schoolId.value && faceIDPolicy.value?.changed &&
+    !window.confirm(t('page.common.leaveUnsaved'))) return;
   schools.value = [
     ...new Map([...schools.value, school].map((item) => [item.id, item])).values(),
   ];
@@ -986,6 +991,7 @@ function chooseSchool(school: School) {
             <ExternalIdentityPolicyCard
               v-if="schoolId"
               :key="`${session?.session.value?.profile.id}:faceid:${schoolId}`"
+              ref="faceIDPolicy"
               :active="tab === 'configuration'"
               :school="schoolId"
               @locked-change="faceIDPolicyBusy = $event"

@@ -22,7 +22,7 @@ function localeText(locale, file) {
   return JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/${file}.json`, 'utf8'));
 }
 
-async function verificationSettings(page, locale, global = false) {
+async function verificationSettings(page, locale, global = false, schools = [school]) {
   await page.context().addCookies([{ name: 'stuhelper_csrf', url: base, value: csrf }]);
   await schoolSession(page, 'school', global);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ json: { api_version: 1, capabilities: ['verification.admin'] } }));
@@ -31,7 +31,7 @@ async function verificationSettings(page, locale, global = false) {
   await page.route('**/api/v1/admin/legal/documents?**', route => route.fulfill(forbidden));
   await page.route('**/api/v1/admin/verification/access', route => route.fulfill({ json: { allowed: true } }));
   await page.route('**/api/v1/admin/verification/attempt-policy', route => route.fulfill(forbidden));
-  await page.route('**/api/v1/verification/schools?**', route => route.fulfill({ json: [school] }));
+  await page.route('**/api/v1/verification/schools?**', route => route.fulfill({ json: schools }));
   await page.route('**/api/v1/admin/verification/schools/school/applications?**', route => route.fulfill({ json: [] }));
   await page.route('**/api/v1/admin/verification/schools/school', route => route.fulfill({ json: school }));
   const pageText = localeText(locale, 'page');
@@ -140,6 +140,48 @@ test('school FaceID policy displays the deployment ceiling and resolves a revisi
   if (['desktop-zh-CN', 'mobile-ar-EG'].includes(info.project.name)) {
     await faceID.screenshot({ path: info.outputPath('faceid-policy.png'), animations: 'disabled' });
   }
+});
+
+test('switching schools confirms an unsaved FaceID draft before discarding it', async ({ page }, info) => {
+  const second = { ...school, id: 'school-two', name: 'Second University' };
+  const secondPolicy = { ...initialFaceID, limits: { ...ceiling, attempts_per_hour: 3 } };
+  const prompts = [];
+  let secondReads = 0;
+  await page.route(marketPath, route => route.fulfill(forbidden));
+  await page.route(faceIDPath, route => route.fulfill({ json: initialFaceID }));
+  await page.route('**/api/v1/admin/verification/schools/school-two/faceid-policy', route => {
+    secondReads++;
+    return route.fulfill({ json: secondPolicy });
+  });
+  await page.route('**/api/v1/admin/verification/schools/school-two', route => route.fulfill({ json: second }));
+  await page.route('**/api/v1/admin/verification/schools/school-two/applications?**', route => route.fulfill({ json: [] }));
+  const { pageText, labels } = await verificationSettings(page, info.project.metadata.locale, true, [school, second]);
+  const faceID = page.getByRole('region', { name: labels.faceID, exact: true });
+  const hourly = faceID.getByLabel(labels.attempts_per_hour, { exact: true });
+  await expect(hourly).toHaveValue('6');
+  await hourly.fill('4');
+
+  const picker = page.locator('.ant-form-item').filter({ has: page.locator('#verification-school') }).locator('.ant-select-selector');
+  const option = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').getByTitle(second.name, { exact: true });
+  page.once('dialog', async dialog => {
+    prompts.push(dialog.message());
+    await dialog.dismiss();
+  });
+  await picker.click();
+  await option.click();
+  await expect(hourly).toHaveValue('4');
+  expect(secondReads).toBe(0);
+  expect(prompts).toEqual([pageText.common.leaveUnsaved]);
+
+  page.once('dialog', async dialog => {
+    prompts.push(dialog.message());
+    await dialog.accept();
+  });
+  await picker.click();
+  await option.click();
+  await expect(hourly).toHaveValue('3');
+  expect(secondReads).toBe(1);
+  expect(prompts).toEqual([pageText.common.leaveUnsaved, pageText.common.leaveUnsaved]);
 });
 
 test('school FaceID policy clears on revocation and leaves the school settings accessible', async ({ page }, info) => {
