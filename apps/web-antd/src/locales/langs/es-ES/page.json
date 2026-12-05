@@ -275,7 +275,6 @@
     "unrated": "Sin valorar",
     "action": "Acción de la decisión",
     "reason": "Motivo y respuesta",
-    "reasonTooLong": "El motivo puede contener hasta {limit} puntos de código Unicode.",
     "editedBody": "Texto editado",
     "signedIdentity": "Mostrar con el apodo (desmarca para anónimo)",
     "previewAttribution": "Comprobar la atribución actual",
@@ -441,7 +440,6 @@
     "showDiff": "Resaltar diferencias",
     "showPlain": "Mostrar solo texto nuevo",
     "latestVersions": "Volver a versiones recientes",
-    "presetsLabel": "Plantillas de motivos frecuentes",
     "presets": {
       "approved": "Cumple las normas de la comunidad y queda aprobado.",
       "abuse": "Contiene ataques personales o lenguaje inapropiado.",

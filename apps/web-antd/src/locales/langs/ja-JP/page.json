@@ -275,7 +275,6 @@
     "unrated": "未評価",
     "action": "処理内容",
     "reason": "処理理由とフィードバック",
-    "reasonTooLong": "理由は Unicode コードポイントで {limit} 文字以内にしてください。",
     "editedBody": "修正後の本文",
     "signedIdentity": "ニックネームで表示（外すと匿名）",
     "previewAttribution": "最新の担当帰属を確認",
@@ -441,7 +440,6 @@
     "showDiff": "差分を強調表示",
     "showPlain": "修正後の本文のみ表示",
     "latestVersions": "最新の履歴に戻る",
-    "presetsLabel": "よく使う理由テンプレート",
     "presets": {
       "approved": "コミュニティ規約に適合しているため承認します。",
       "abuse": "個人攻撃または不適切な表現が含まれています。",

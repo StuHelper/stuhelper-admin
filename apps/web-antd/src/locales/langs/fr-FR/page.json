@@ -275,7 +275,6 @@
     "unrated": "Non noté",
     "action": "Action à effectuer",
     "reason": "Motif et retour",
-    "reasonTooLong": "Le motif peut contenir au plus {limit} points de code Unicode.",
     "editedBody": "Texte modifié",
     "signedIdentity": "Afficher avec le pseudo (décocher pour anonyme)",
     "previewAttribution": "Vérifier l’attribution actuelle",
@@ -441,7 +440,6 @@
     "showDiff": "Surligner les écarts",
     "showPlain": "Afficher uniquement le nouveau texte",
     "latestVersions": "Revenir aux versions récentes",
-    "presetsLabel": "Modèles de motifs fréquents",
     "presets": {
       "approved": "Conforme aux règles de la communauté, publication validée.",
       "abuse": "Contient des attaques personnelles ou des propos inappropriés.",

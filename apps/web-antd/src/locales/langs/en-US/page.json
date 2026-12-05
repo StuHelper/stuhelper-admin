@@ -275,7 +275,6 @@
     "unrated": "Not rated",
     "action": "Decision action",
     "reason": "Reason and feedback",
-    "reasonTooLong": "The reason can contain up to {limit} Unicode code points.",
     "editedBody": "Edited text",
     "signedIdentity": "Show with the platform nickname (clear for anonymous)",
     "previewAttribution": "Check current teaching attribution",
@@ -441,7 +440,6 @@
     "showDiff": "Highlight changes",
     "showPlain": "Show proposed text only",
     "latestVersions": "Back to latest versions",
-    "presetsLabel": "Quick reason templates",
     "presets": {
       "approved": "Meets community guidelines and is approved.",
       "abuse": "Contains personal attacks or inappropriate language.",
