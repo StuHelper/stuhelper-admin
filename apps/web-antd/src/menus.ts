@@ -43,7 +43,7 @@ export const menus: MenuRecordRaw[] = [
   },
   {
     name: 'navigation.storage', path: '/storage-group', icon: Database,
-    children: ['/storage', '/storage/custody', '/storage/contributions', '/storage/admissions'].map(path => page(path)),
+    children: ['/storage', '/storage/custody', '/storage/contributions', '/storage/admissions', '/storage/restricted-intake'].map(path => page(path)),
   },
   {
     name: 'navigation.system', path: '/system', icon: Settings,
