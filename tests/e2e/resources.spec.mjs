@@ -294,22 +294,43 @@ test('an older resource review opens its withdrawn receipt after replacement', a
 
 test('resource state changes use the selected state and current revision', async ({ page }, info) => {
   const { m, c, s, errors } = await open(page, info, '/resources');
-  await page.getByRole('button', { name: c.manage, exact: true }).click();
+  const activate = (locator) => info.project.use.hasTouch ? locator.tap() : locator.click();
+  let startWrite;
+  let releaseWrite;
+  const firstWrite = new Promise((resolve) => { startWrite = resolve; });
+  const heldWrite = new Promise((resolve) => { releaseWrite = resolve; });
+  await page.route('**/api/v1/resources/items/*/state', async (route) => {
+    if (route.request().postDataJSON().revision === 2) {
+      startWrite();
+      await heldWrite;
+    }
+    await route.fallback();
+  });
+  await activate(page.getByRole('button', { name: c.manage, exact: true }));
   const drawer = page.locator('.ant-drawer-content');
   const state = drawer.getByRole('combobox', { name: m.targetState, exact: true });
+  const trigger = drawer.locator('.ant-form-item').filter({ hasText: m.targetState }).locator('.ant-select-selector');
   const submit = drawer.getByRole('button', { name: m.applyState, exact: true });
+  const options = page.locator('.ant-select-dropdown:visible');
   const changes = () => s.calls.filter((call) => call.path.endsWith('/state')).map((call) => call.body);
   await expect(drawer.getByLabel(c.reason, { exact: true })).toHaveCount(0);
   await expect(submit).toBeDisabled();
   expect(changes()).toEqual([]);
-  await state.press('ArrowDown');
-  await page.locator('.ant-select-dropdown:visible').getByText(m.state.blocked, { exact: true }).click();
-  await submit.click();
+  try {
+    await activate(trigger);
+    await activate(options.getByText(m.state.blocked, { exact: true }));
+    await activate(submit);
+    await firstWrite;
+    await expect(state).toBeDisabled();
+  } finally {
+    releaseWrite();
+  }
   await expect.poll(changes).toEqual([{ state: 'blocked', revision: 2 }]);
   await expect(drawer.getByRole('status')).toContainText(c.saved);
-  await state.press('ArrowDown');
-  await page.locator('.ant-select-dropdown:visible').getByText(m.state.unlisted, { exact: true }).click();
-  await submit.click();
+  await expect(state).toBeEnabled();
+  await activate(trigger);
+  await activate(options.getByText(m.state.unlisted, { exact: true }));
+  await activate(submit);
   await expect.poll(changes).toEqual([{ state: 'blocked', revision: 2 }, { state: 'unlisted', revision: 3 }]);
   await expect(submit).toBeDisabled();
   expect(errors).toEqual([]);
