@@ -25,7 +25,7 @@ describe('storage provider contract', () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json(example));
     await storageAPI(fetcher).read(new AbortController().signal, 'object-page', 'failure-page');
     const url = new URL(String(fetcher.mock.calls[0]![0]), 'https://fixture.test');
-    expect(Object.fromEntries(url.searchParams)).toEqual({ limit: '25', after: 'object-page', failures_after: 'failure-page' });
+    expect(Object.fromEntries(url.searchParams)).toEqual({ limit: '25', after: 'object-page', failures_after: 'failure-page', include: 'fallback_capacity' });
   });
   it('marks lost command responses as uncertain and never injects credentials', async () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error('private transport details'));

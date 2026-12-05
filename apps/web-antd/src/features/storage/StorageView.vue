@@ -4,7 +4,7 @@ import type { DeepReadonly } from 'vue';
 import type { InstanceHealth, JobFailure } from './api';
 import type { QuotaUnit } from './quota';
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
@@ -21,8 +21,8 @@ import { useStorage } from './useStorage';
 
 /**
  * Storage operations: instance capacity and commands, objects missing
- * replicas, and blocked background jobs. Every command is confirmed first and
- * an unknown outcome can only be retried with the original request.
+ * replicas, and blocked background jobs. A command with an unknown outcome can
+ * only be retried with the original request.
  */
 const instanceTitle = (item: DeepReadonly<InstanceHealth>) => item.adapter === 'cos' ? 'COS' :
   `${item.adapter === 'bhpan' ? 'BHpan' : item.adapter ?? t('page.storage.instances')} · ${item.account_hint || t('page.storage.trust.noHint')}`;
@@ -31,14 +31,16 @@ const quotaUnits: QuotaUnit[] = ['GB', 'TB', 'B'];
 const { t, te } = useI18n();
 const format = useFormat();
 const errorText = useErrorText();
-const { data, loading, sending, error, pending, uncertain, completed, reload, prepareInstance, prepareJob, cancel, submit, nextObjects, nextFailures, firstPage } = useStorage();
+const { data, loading, sending, error, pending, uncertain, completed, reload, prepareInstance, prepareJob, saveFallbackAlert, cancel, submit, nextObjects, nextFailures, firstPage } = useStorage();
 const limits = ref<Record<string, string>>({});
 const units = ref<Record<string, QuotaUnit>>({});
+const alerts = ref<Record<string, string>>({});
 const tab = ref('instances');
 const locked = computed(() => loading.value || sending.value || pending.value !== null);
 useLeaveGuard(() => (uncertain.value ? t('page.common.leaveUncertain') : (sending.value || pending.value !== null ? t('page.common.leaveUnsaved') : '')));
 const label = (key: string) => (te(key) ? t(key) : t('page.storage.unknown'));
 const confirmation = computed(() => (pending.value ? t('page.storage.confirmAction', { action: t(`page.storage.actions.${pending.value.kind === 'job' ? 'retry' : pending.value.body.action}`) }) : ''));
+const alertCommand = computed(() => pending.value?.kind === 'instance' && pending.value.body.action === 'fallback_alert');
 const unitOf = (instance: DeepReadonly<InstanceHealth>): QuotaUnit => units.value[instance.id] ?? defaultQuotaUnit(instance.limit_bytes);
 function editLimit(instance: DeepReadonly<InstanceHealth>, value: string) {
   units.value[instance.id] = unitOf(instance);
@@ -59,6 +61,22 @@ function quotaHintText(instance: DeepReadonly<InstanceHealth>) {
     ? t('page.storage.quotaMinimumOnly', { min })
     : t('page.storage.quotaPreview', { min, value: format.value.bytes(converted) });
 }
+function alertText(instance: DeepReadonly<InstanceHealth>) {
+  return alerts.value[instance.id] ?? String(instance.alert_percent);
+}
+function alertPercent(instance: DeepReadonly<InstanceHealth>) {
+  const text = alertText(instance);
+  const value = Number(text);
+  return /^\d{1,3}$/u.test(text) && value >= 1 && value <= 100 ? value : undefined;
+}
+watch(data, current => {
+  for (const instance of current?.instances ?? []) {
+    if (instance.alert_percent !== undefined && instance.alert_percent === alertPercent(instance)) delete alerts.value[instance.id];
+  }
+});
+watch(error, code => {
+  if (code === 'forbidden' || code === 'unauthenticated') alerts.value = {};
+});
 const pendingInstance = computed(() =>
   pending.value?.kind === 'instance'
     ? data.value?.instances.find((item) => item.id === pending.value?.id)
@@ -131,6 +149,18 @@ const failureColumns = computed(() => [
                     <Statistic :title="t('page.storage.available')" :value="format.bytes(instance.available_bytes)" />
                   </div>
                   <p class="text-muted-foreground mt-3 text-sm">{{ t('page.storage.authorizationExpiry', { time: format.dateTime(instance.authorization_expires_at) }) }}</p>
+                  <Form v-if="instance.alert_percent !== undefined && instance.fallback_limit_bytes !== undefined" layout="vertical" class="mt-3" @submit.prevent="saveFallbackAlert(instance, alertPercent(instance))">
+                    <FormItem
+                      :label="t('page.storage.fallbackAlertInput')"
+                      :html-for="`storage-alert-${instance.id}`"
+                      :extra="t('page.storage.fallbackAlertBudget', { limit: format.bytes(instance.fallback_limit_bytes) })"
+                      :validate-status="alertPercent(instance) === undefined ? 'error' : undefined"
+                      :help="alertPercent(instance) === undefined ? t('page.storage.fallbackAlertInvalid') : undefined"
+                    >
+                      <Input :id="`storage-alert-${instance.id}`" :value="alertText(instance)" inputmode="numeric" :disabled="locked" @update:value="alerts[instance.id] = $event" />
+                    </FormItem>
+                    <Button html-type="submit" :disabled="locked || alertPercent(instance) === undefined || alertPercent(instance) === instance.alert_percent">{{ t('page.storage.actions.fallback_alert') }}</Button>
+                  </Form>
                   <Space class="mt-3" wrap>
                     <Button v-if="instance.adapter === 'bhpan' && instance.state !== 'revoked'" :disabled="locked || (!instance.trusted && (!instance.trust_consent || Date.parse(instance.trust_consent.until) <= Date.now()))" @click="prepareInstance(instance, instance.trusted ? 'untrust' : 'trust')">
                       {{ t(instance.trusted ? 'page.storage.actions.untrust' : 'page.storage.actions.trust') }}
@@ -187,8 +217,8 @@ const failureColumns = computed(() => [
         </Card>
       </template>
     </div>
-    <Modal :open="pending !== null" :title="confirmation" :closable="!sending && !uncertain" :mask-closable="false" :keyboard="!sending && !uncertain" :confirm-loading="sending" :ok-text="t(uncertain ? 'page.common.retryOriginal' : 'page.common.confirm')" :cancel-text="t('page.common.cancel')" :cancel-button-props="{ disabled: sending || uncertain }" @ok="submit" @cancel="cancel">
-      <p class="break-all font-mono text-xs"><bdi>{{ pending?.id }}</bdi></p>
+    <Modal :open="pending !== null && (!alertCommand || uncertain)" :title="confirmation" :closable="!sending && !uncertain" :mask-closable="false" :keyboard="!sending && !uncertain" :confirm-loading="sending" :ok-text="t(uncertain ? 'page.common.retryOriginal' : 'page.common.confirm')" :cancel-text="t('page.common.cancel')" :cancel-button-props="{ disabled: sending || uncertain }" @ok="submit" @cancel="cancel">
+      <p class="break-all font-mono text-xs"><bdi>{{ pendingInstance ? instanceTitle(pendingInstance) : pending?.id }}</bdi></p>
       <p>{{ t('page.storage.confirmHint') }}</p>
       <template v-if="pending?.kind === 'instance' && pending.body.action === 'quota'">
         <p>{{ t('page.storage.newQuota', { value: format.bytes(pending.body.limit_bytes ?? 0) }) }}</p>

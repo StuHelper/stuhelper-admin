@@ -951,6 +951,9 @@
     "available": "Writable now",
     "authorizationExpiry": "Authorization expires: {time}",
     "quotaInput": "New quota",
+    "fallbackAlertInput": "Fallback capacity warning (%)",
+    "fallbackAlertBudget": "The warning counts used and reserved space against the hard allocation of {limit}.",
+    "fallbackAlertInvalid": "Enter a whole number from 1 to 100.",
     "quotaHint": "Enter an integer at least equal to used plus reserved capacity.",
     "newQuota": "New quota: {value}",
     "replicas": "Healthy {healthy} / target {desired}, missing {missing}",
@@ -973,7 +976,8 @@
       "quota": "Change quota",
       "retry": "Retry job",
       "trust": "Mark as trusted",
-      "untrust": "Remove trust"
+      "untrust": "Remove trust",
+      "fallback_alert": "Save warning threshold"
     },
     "states": {
       "active": "Active",

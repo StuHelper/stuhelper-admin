@@ -104,6 +104,78 @@ test('storage quota accepts binary GB and TB units and submits exact byte counts
   await fits(page, info);
 });
 
+test('saves the COS warning threshold with the same request on an uncertain result', async ({ page }, info) => {
+  await schoolSession(page);
+  const all = catalogue(info);
+  const messages = all.storage;
+  const fallback = {
+    ...storageExample.instances[0],
+    id: 'cos-fixture',
+    adapter: 'cos',
+    revision: 3,
+    fallback_limit_bytes: 10_000,
+    limit_bytes: 9000,
+    used_bytes: 5500,
+    reserved_bytes: 1800,
+    alert_percent: 80,
+    capacity_warning: false,
+  };
+  const written = [];
+  const reads = [];
+  let includeThreshold = true;
+  await page.route('**/api/v1/storage/operations**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'POST') {
+      expect(new URL(request.url()).pathname).toBe('/api/v1/storage/operations/instances/cos-fixture/commands');
+      const body = request.postDataJSON();
+      written.push({ body, key: request.headers()['idempotency-key'] });
+      if (written.length === 1) {
+        fallback.alert_percent = body.alert_percent;
+        fallback.capacity_warning = true;
+        fallback.revision++;
+        return route.abort('failed');
+      }
+      return route.fulfill({ json: fallback });
+    }
+    reads.push(new URL(request.url()).searchParams.get('include'));
+    const legacy = { ...fallback };
+    delete legacy.alert_percent;
+    delete legacy.fallback_limit_bytes;
+    return route.fulfill({ json: { ...storageExample, instances: [includeThreshold ? fallback : legacy] } });
+  });
+  await page.goto(`${base}/storage?lang=${info.project.metadata.locale}`);
+  await expect(page.getByRole('heading', { name: 'COS', exact: true })).toBeVisible();
+  const threshold = page.getByLabel(messages.fallbackAlertInput);
+  const save = page.getByRole('button', { name: messages.actions.fallback_alert, exact: true });
+  await expect(threshold).toHaveValue('80');
+  await expect(save).toBeDisabled();
+  await threshold.fill('101');
+  await expect(save).toBeDisabled();
+  await expect(page.getByText(messages.fallbackAlertInvalid, { exact: true })).toBeVisible();
+  await threshold.fill('73');
+  await save.click();
+  const retry = page.getByRole('button', { name: all.common.retryOriginal, exact: true });
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect(page.getByRole('status')).toContainText(messages.completed);
+  await expect(threshold).toHaveValue('73');
+  await expect(save).toBeDisabled();
+  expect(written).toHaveLength(2);
+  expect(written[0]).toEqual({ key: expect.stringMatching(/^[\da-f-]{36}$/iu), body: { revision: 3, action: 'fallback_alert', alert_percent: 73 } });
+  expect(written[0]).toEqual(written[1]);
+  expect(new Set(reads)).toEqual(new Set(['fallback_capacity']));
+  await fits(page, info);
+  const screenshots = process.env.STUHELPER_COS_ALERT_SCREENSHOTS;
+  if (screenshots) {
+    await save.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${screenshots}/cos-alert-${info.project.name}.png`, animations: 'disabled' });
+  }
+  includeThreshold = false;
+  await page.getByRole('button', { name: all.common.refresh, exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'COS', exact: true })).toBeVisible();
+  await expect(threshold).toHaveCount(0);
+});
+
 test('unmatched teacher homepage jumps to catalog teacher search in page state without URL query params', async ({
   page,
 }, info) => {

@@ -951,6 +951,9 @@
     "available": "Disponible para escritura",
     "authorizationExpiry": "La autorización vence: {time}",
     "quotaInput": "Nueva cuota",
+    "fallbackAlertInput": "Umbral de alerta del almacenamiento alternativo (%)",
+    "fallbackAlertBudget": "La alerta compara el espacio usado y reservado con el límite fijo de {limit}.",
+    "fallbackAlertInvalid": "Introduce un número entero del 1 al 100.",
     "quotaHint": "Introduzca un entero igual o superior a la suma de la capacidad utilizada y reservada.",
     "newQuota": "Nueva cuota: {value}",
     "replicas": "Copias válidas {healthy} / objetivo {desired}, faltan {missing}",
@@ -973,7 +976,8 @@
       "quota": "Cambiar cuota",
       "retry": "Reintentar tarea",
       "trust": "Marcar como de confianza",
-      "untrust": "Retirar la confianza"
+      "untrust": "Retirar la confianza",
+      "fallback_alert": "Guardar umbral de alerta"
     },
     "states": {
       "active": "Activo",

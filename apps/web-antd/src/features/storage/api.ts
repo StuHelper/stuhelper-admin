@@ -48,7 +48,14 @@ function instance(value: unknown): InstanceHealth {
     consent = { scope: text(c.scope), until: date(c.until), recorded_at: date(c.recorded_at), source, classes };
   }
   if ((v.trusted !== undefined && typeof v.trusted !== 'boolean') || (v.capacity_warning !== undefined && typeof v.capacity_warning !== 'boolean')) throw new StorageError('incompatible');
+  const alert = v.alert_percent === undefined ? undefined : integer(v.alert_percent);
+  const hardLimit = v.fallback_limit_bytes === undefined ? undefined : integer(v.fallback_limit_bytes);
+  if ((alert === undefined) !== (hardLimit === undefined) ||
+    (alert !== undefined && (v.adapter !== 'cos' || alert < 1 || alert > 100 || !hardLimit))) {
+    throw new StorageError('incompatible');
+  }
   return { adapter: v.adapter === undefined ? undefined : text(v.adapter), account_hint: v.account_hint === undefined ? undefined : text(v.account_hint,128),
+    ...(alert === undefined ? {} : { alert_percent: alert, fallback_limit_bytes: hardLimit }),
     trusted: v.trusted, capacity_warning: v.capacity_warning, trust_consent: consent, id: text(v.id), state: text(v.state), reason: text(v.reason), revision: integer(v.revision), limit_bytes: integer(v.limit_bytes), used_bytes: integer(v.used_bytes), reserved_bytes: integer(v.reserved_bytes), available_bytes: integer(v.available_bytes), authorization_expires_at: date(v.authorization_expires_at), quota_expires_at: date(v.quota_expires_at) };
 }
 function job(value: unknown): JobFailure {
@@ -92,7 +99,7 @@ export function storageAPI(fetcher: typeof fetch = fetch) {
   }
   return {
     async read(signal: AbortSignal, after = '', failuresAfter = ''): Promise<Operations> {
-      const query = new URLSearchParams({ limit: '25', after, failures_after: failuresAfter });
+      const query = new URLSearchParams({ limit: '25', after, failures_after: failuresAfter, include: 'fallback_capacity' });
       return parseOperations(await request(`/api/v1/storage/operations?${query}`, signal));
     },
     async execute(operation: Operation, signal: AbortSignal): Promise<void> {

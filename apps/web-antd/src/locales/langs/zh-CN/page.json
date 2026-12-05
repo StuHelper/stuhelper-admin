@@ -951,6 +951,9 @@
     "available": "当前可写",
     "authorizationExpiry": "授权截止：{time}",
     "quotaInput": "新额度",
+    "fallbackAlertInput": "回退容量预警比例（%）",
+    "fallbackAlertBudget": "预警按已用和预占总量占硬额度 {limit} 的比例计算。",
+    "fallbackAlertInvalid": "请输入 1 到 100 的整数。",
     "quotaHint": "请输入不小于已用与预占之和的整数。",
     "newQuota": "新额度：{value}",
     "replicas": "健康 {healthy} / 目标 {desired}，缺口 {missing}",
@@ -973,7 +976,8 @@
       "quota": "调整额度",
       "retry": "重试任务",
       "trust": "设为可信",
-      "untrust": "设为不可信"
+      "untrust": "设为不可信",
+      "fallback_alert": "保存预警比例"
     },
     "states": {
       "active": "可用",
