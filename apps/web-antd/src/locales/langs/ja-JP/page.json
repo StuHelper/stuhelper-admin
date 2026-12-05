@@ -951,6 +951,9 @@
     "available": "現在の書込可能容量",
     "authorizationExpiry": "認可の期限：{time}",
     "quotaInput": "新しい割当量",
+    "fallbackAlertInput": "代替ストレージの容量警告しきい値（%）",
+    "fallbackAlertBudget": "使用済み容量と予約容量の合計を、容量上限 {limit} と比較します。",
+    "fallbackAlertInvalid": "1 から 100 までの整数を入力してください。",
     "quotaHint": "使用済み容量と予約済み容量の合計以上の整数を入力してください。",
     "newQuota": "新しい上限：{value}",
     "replicas": "正常 {healthy} / 目標 {desired}、不足 {missing}",
@@ -973,7 +976,8 @@
       "quota": "割当量を変更",
       "retry": "タスクを再試行",
       "trust": "信頼済みに設定",
-      "untrust": "信頼設定を解除"
+      "untrust": "信頼設定を解除",
+      "fallback_alert": "警告しきい値を保存"
     },
     "states": {
       "active": "利用可能",

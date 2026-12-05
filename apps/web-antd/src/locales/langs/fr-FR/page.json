@@ -951,6 +951,9 @@
     "available": "Disponible en écriture",
     "authorizationExpiry": "Expiration de l’autorisation : {time}",
     "quotaInput": "Nouveau quota",
+    "fallbackAlertInput": "Seuil d’alerte du stockage de secours (%)",
+    "fallbackAlertBudget": "L’alerte compare l’espace utilisé et réservé à la capacité maximale de {limit}.",
+    "fallbackAlertInvalid": "Saisissez un nombre entier entre 1 et 100.",
     "quotaHint": "Saisissez un entier au moins égal aux capacités utilisée et réservée réunies.",
     "newQuota": "Nouveau quota : {value}",
     "replicas": "Copies valides {healthy} / cible {desired}, manquantes {missing}",
@@ -973,7 +976,8 @@
       "quota": "Modifier le quota",
       "retry": "Réessayer la tâche",
       "trust": "Déclarer de confiance",
-      "untrust": "Retirer la confiance"
+      "untrust": "Retirer la confiance",
+      "fallback_alert": "Enregistrer le seuil d’alerte"
     },
     "states": {
       "active": "Actif",

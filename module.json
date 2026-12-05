@@ -117,6 +117,9 @@
     "STORAGE-ADMISSION-CATALOG-01": [
       "tests/e2e/storage-admissions.spec.mjs#names storage admission subjects without exposing generated references"
     ],
+    "STORAGE-FALLBACK-ALERT-01": [
+      "tests/e2e/storage-catalog-ux.spec.mjs#saves the COS warning threshold with the same request on an uncertain result"
+    ],
     "RES-CLIENT-01": [
       "apps/web-antd/src/features/resources/api.test.ts#retries unknown writes with the frozen nested payload and original key"
     ],

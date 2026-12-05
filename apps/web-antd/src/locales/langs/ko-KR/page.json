@@ -951,6 +951,9 @@
     "available": "현재 쓰기 가능 용량",
     "authorizationExpiry": "권한 만료: {time}",
     "quotaInput": "새 할당량",
+    "fallbackAlertInput": "대체 저장소 용량 경고 기준(%)",
+    "fallbackAlertBudget": "사용량과 예약량의 합계를 고정 한도 {limit}와 비교합니다.",
+    "fallbackAlertInvalid": "1에서 100 사이의 정수를 입력하세요.",
     "quotaHint": "사용한 용량과 예약한 용량의 합 이상인 정수를 입력하세요.",
     "newQuota": "새 한도: {value}",
     "replicas": "정상 {healthy} / 목표 {desired}, 부족 {missing}",
@@ -973,7 +976,8 @@
       "quota": "할당량 변경",
       "retry": "작업 재시도",
       "trust": "신뢰 계정으로 지정",
-      "untrust": "신뢰 지정 해제"
+      "untrust": "신뢰 지정 해제",
+      "fallback_alert": "경고 기준 저장"
     },
     "states": {
       "active": "사용 가능",
