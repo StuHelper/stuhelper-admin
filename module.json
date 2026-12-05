@@ -46,7 +46,10 @@
       "tests/e2e/avatar-review.spec.mjs#workbench separates screening settings and sent-for-review nicknames by permission"
     ],
     "QQB-01": [
-      "tests/e2e/qq-binding.spec.mjs#an administrator can switch the QQ number linking method"
+      "tests/e2e/qq-binding.spec.mjs#an administrator can switch the QQ number linking method",
+      "tests/e2e/qq-code-guide.spec.mjs#edits the selected configured bot name and reloads its published value",
+      "tests/e2e/qq-code-guide.spec.mjs#keeps the draft after an intervening publication and uses the newly loaded revision",
+      "tests/e2e/qq-code-guide.spec.mjs#removes configured bot options and clears the draft after authorization is revoked"
     ],
     "QQB-03": [
       "tests/e2e/qq-binding.spec.mjs#checks ownership by reference and keeps account keys out of the interface",
