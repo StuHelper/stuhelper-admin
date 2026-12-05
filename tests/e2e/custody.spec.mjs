@@ -128,3 +128,23 @@ test('custody term policy keeps a draft through a conflict and retries the same 
   await expect(term).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('a custody policy operator can use the page without custody record access', async ({ page }, info) => {
+  await schoolSession(page);
+  const messages = catalogue(info);
+  await page.route('**/api/v1/system/capabilities', route => route.fulfill({
+    json: { api_version: 1, capabilities: ['storage.custody.operations.policy.manage'] },
+  }));
+  await page.route('**/api/v1/storage/custody/operations?**', route => route.fulfill({
+    status: 403, json: { code: 'forbidden' },
+  }));
+  await page.route('**/api/v1/storage/custody/operations/policy', route => route.fulfill({
+    json: { revision: 1, max_term_seconds: 86_400, hard_max_term_seconds: 172_800 },
+  }));
+  await page.goto(`${base}/storage/custody?lang=${info.project.metadata.locale}`);
+  await expect(page.getByLabel(messages.custodyTermPolicy.maximum)).toHaveValue('1');
+  await expect(page.getByText(messages.errors.forbidden, { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: messages.common.refresh, exact: true })).toHaveCount(0);
+  await fits(page, info);
+});

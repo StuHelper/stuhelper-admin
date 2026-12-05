@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CustodyBinding } from '#/api/custody';
 
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
@@ -24,6 +24,8 @@ const capabilities = useCapabilities();
 const format = useFormat();
 const errorText = useErrorText();
 const { data, loading, sending, error, recovery, reload, resume, recover } = useCustody();
+const policyAllowed = ref(false);
+const showRecords = computed(() => error.value !== 'forbidden' || !policyAllowed.value);
 const locked = computed(() => loading.value || sending.value || !!recovery.value);
 useLeaveGuard(() => (recovery.value ? t('page.common.leaveUncertain') : (sending.value ? t('page.common.leaveUnsaved') : '')));
 const label = (key: string) => (te(key) ? t(key) : t('page.contribution.unknown'));
@@ -40,11 +42,14 @@ const columns = computed(() => [
 <template>
   <AdminPage :title="t('page.custody.title')" :description="t('page.custody.intro')">
     <template #extra>
-      <Button :disabled="locked" :loading="loading" @click="reload('')">{{ t('page.common.refresh') }}</Button>
+      <Button v-if="showRecords" :disabled="locked" :loading="loading" @click="reload('')">{{ t('page.common.refresh') }}</Button>
     </template>
     <div class="flex flex-col gap-4">
-      <CustodyTermPolicyCard v-if="capabilities.has('storage.custody.operations.policy.manage')" />
-      <div aria-live="polite">
+      <CustodyTermPolicyCard
+        v-if="capabilities.has('storage.custody.operations.policy.manage')"
+        @access="policyAllowed = $event"
+      />
+      <div v-if="showRecords" aria-live="polite">
         <Alert v-if="error && !recovery" type="error" show-icon role="alert" :message="errorText(error)" />
         <Alert v-if="recovery" type="warning" show-icon :message="t('page.custody.uncertain')">
           <template #action>
@@ -52,7 +57,7 @@ const columns = computed(() => [
           </template>
         </Alert>
       </div>
-      <Card :bordered="false">
+      <Card v-if="showRecords" :bordered="false">
         <Table :columns="columns" :data-source="[...(data?.items ?? [])]" :pagination="false" row-key="id" size="middle" :loading="loading" :scroll="{ x: 720 }" :locale="{ emptyText: t('page.common.empty') }">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'id'"><span class="me-2">{{ adapterName(record.adapter) }}</span><bdi class="break-all font-mono text-xs">{{ record.id }}</bdi></template>

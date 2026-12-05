@@ -3,7 +3,7 @@ import type { Duration } from './duration';
 
 import type { components } from '#/api/storage.gen';
 
-import { computed, inject, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, inject, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
@@ -21,6 +21,8 @@ import { durationSeconds, durationUnits, splitDuration } from './duration';
 
 type Policy = components['schemas']['CustodyTermPolicy'];
 type Update = components['schemas']['CustodyTermPolicyUpdate'];
+
+const emit = defineEmits<{ access: [allowed: boolean] }>();
 
 const endpoint = '/api/v1/storage/custody/operations/policy';
 const parse = schemaOf<Policy>(contract.components.schemas, 'CustodyTermPolicy');
@@ -56,6 +58,7 @@ function clear() {
   draft.value = undefined;
   saved.value = false;
   revoked.value = true;
+  emit('access', false);
 }
 
 function adopt(policy: Policy) {
@@ -70,6 +73,7 @@ async function refresh(keepDraft = false) {
   const policy = load.data.value;
   if (revoked.value || !policy) return;
   adopt(policy);
+  emit('access', true);
   if (previous) {
     draft.value = previous;
     conflicted.value = true;
@@ -101,6 +105,7 @@ async function retry() {
 }
 
 onMounted(() => refresh());
+onScopeDispose(() => emit('access', false));
 watch(() => session?.state.value, (state) => {
   if (state === 'guest') clear();
 });
