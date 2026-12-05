@@ -4,7 +4,7 @@ import path from 'node:path';
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
-const base = process.env.STUHELPER_HEAT_TEST_ORIGIN ?? 'http://127.0.0.1:18787';
+const base = process.env.STUHELPER_HEAT_TEST_ORIGIN ?? 'http://127.0.0.1:18786';
 
 test('loads and saves published heat weights with scope, validation, and revision checks', async ({ page }, info) => {
   await schoolSession(page);
