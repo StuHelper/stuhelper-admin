@@ -52,6 +52,7 @@ export const pageTitles: Record<string, string> = {
 export const runtimeSettings = [
   { path: '/catalog/directory-projection', title: 'directoryProjection.title' },
   { path: '/resources/upload-settings', title: 'resourcePolicy.title' },
+  { path: '/system/media-quotas', title: 'mediaQuotas.title' },
   { path: '/system/information-query-settings', title: 'informationQuerySettings.title' },
   { path: '/system/notification-settings', title: 'notificationSettings.title' },
   { path: '/system/recommendation-settings', title: 'recommendationSettings.title' },

@@ -11,6 +11,7 @@ import { fromIssuerSubject } from '../shared/account-jump';
 import { schemaOf } from '../shared/api/schema';
 import * as d from './data';
 import { createDemoLegalHandler } from './legal';
+import { createDemoMediaQuotaHandler } from './mediaQuotas';
 import { createDemoResourcePolicyHandler } from './resourcePolicy';
 import {
   handleDemoTeacherHomepage,
@@ -26,6 +27,7 @@ void example;
 const DEMO_CSRF_TOKEN = 'a'.repeat(43);
 const handleLegalRequest = createDemoLegalHandler({ csrfToken: DEMO_CSRF_TOKEN });
 const handleResourcePolicyRequest = createDemoResourcePolicyHandler(DEMO_CSRF_TOKEN);
+const handleMediaQuotaRequest = createDemoMediaQuotaHandler(DEMO_CSRF_TOKEN);
 
 const demoCapabilities = [
   'platform.status',
@@ -37,6 +39,7 @@ const demoCapabilities = [
   'qq-binding.manage',
   'open-platform.manage',
   'resources.policy.manage',
+  'media.policy.manage',
   'information-query.query',
   'information-query.settings.manage',
 ];
@@ -287,6 +290,8 @@ export async function handleDemoRequest(
   if (legal) return legal;
   const resourcePolicy = handleResourcePolicyRequest(u, method, init);
   if (resourcePolicy) return resourcePolicy;
+  const mediaQuota = handleMediaQuotaRequest(u, method, init);
+  if (mediaQuota) return mediaQuota;
   // The demo serves maintenance reads from the same objects as the public catalog.
   const p = u.pathname
     .replace('/api/v1', '')

@@ -1,0 +1,14 @@
+{
+  "title": "Media quotas",
+  "description": "Set limits for media uploads and ZIP downloads. Saved changes apply to new uploads and download packages.",
+  "upload": "Upload quotas",
+  "archive": "ZIP downloads",
+  "openUploads": "Maximum simultaneous uploads per user",
+  "ownerFiles": "Maximum files per user",
+  "fileVersions": "Maximum versions per file",
+  "archiveFiles": "Maximum files per package",
+  "archiveSize": "Maximum package size (MiB)",
+  "ceiling": "Allowed maximum: {value}",
+  "invalid": "Enter a value within the allowed range for each field.",
+  "reloadCurrent": "Load current quotas"
+}

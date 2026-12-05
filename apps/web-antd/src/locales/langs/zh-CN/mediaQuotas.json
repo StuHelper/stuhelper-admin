@@ -1,0 +1,14 @@
+{
+  "title": "媒体额度",
+  "description": "设置媒体上传和 ZIP 下载包的额度。保存后用于新上传和新下载包。",
+  "upload": "上传额度",
+  "archive": "ZIP 下载包",
+  "openUploads": "每位用户同时可进行的上传数",
+  "ownerFiles": "每位用户最多文件数",
+  "fileVersions": "每个文件最多版本数",
+  "archiveFiles": "每个下载包最多文件数",
+  "archiveSize": "每个下载包的最大大小（MiB）",
+  "ceiling": "允许的上限为 {value}",
+  "invalid": "请将各项设在允许范围内。",
+  "reloadCurrent": "加载最新额度"
+}
