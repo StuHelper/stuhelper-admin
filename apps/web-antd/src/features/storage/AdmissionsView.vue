@@ -134,9 +134,11 @@ function editSubject(id?: string) {
   directoryName.value = editedEntry.value?.name ?? '';
 }
 
-function changeDirectoryKind(kind: SubjectKind) {
+function selectDirectoryEntry(kind: SubjectKind, subject?: string) {
+  if (kind === directoryKind.value && subject === directorySubject.value) return;
+  if (pendingName.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
   directoryKind.value = kind;
-  editSubject();
+  editSubject(subject);
 }
 
 function applySubjectName() {
@@ -281,8 +283,11 @@ async function reload() {
   saved.value = false;
   await policy.reload();
   if (policy.data.value) {
-    if (dirty.value) latest.value = policy.data.value;
-    else adopt(policy.data.value);
+    if (dirty.value || pendingName.value) latest.value = policy.data.value;
+    else {
+      adopt(policy.data.value);
+      editSubject(directorySubject.value);
+    }
   }
 }
 function acceptRevision(keepDraft: boolean) {
@@ -364,7 +369,7 @@ v-if="!draft || policy.status.value === 'error'"
           </Alert>
           <div class="grid gap-x-4 md:grid-cols-3">
             <FormItem :label="t('page.admissions.subject')" html-for="admission-directory-kind">
-              <Select id="admission-directory-kind" :value="directoryKind" :options="directoryKinds" :disabled="busy || !!comparison" @update:value="kind => changeDirectoryKind(kind as SubjectKind)" />
+              <Select id="admission-directory-kind" :value="directoryKind" :options="directoryKinds" :disabled="busy || !!comparison" @update:value="kind => selectDirectoryEntry(kind as SubjectKind)" />
             </FormItem>
             <FormItem :label="t('page.admissions.existingSubject')" html-for="admission-directory-subject">
               <Select
@@ -376,7 +381,7 @@ v-if="!draft || policy.status.value === 'error'"
                 option-filter-prop="label"
                 show-search
                 allow-clear
-                @update:value="value => editSubject(typeof value === 'string' ? value : undefined)"
+                @update:value="value => selectDirectoryEntry(directoryKind, typeof value === 'string' ? value : undefined)"
               />
             </FormItem>
             <FormItem :label="t('page.admissions.subjectName')" html-for="admission-directory-name" :validate-status="nameError ? 'error' : undefined" :help="nameError ? t(`page.admissions.${nameError}`) : undefined">

@@ -183,12 +183,22 @@ test('names storage admission subjects without exposing generated references', a
   const save = page.getByRole('button', { name: common.save, exact: true });
   await expect(apply).toBeDisabled();
   await name.fill('存储贡献审核');
+  let prompted = false;
+  page.once('dialog', async (dialog) => {
+    prompted = true;
+    await dialog.dismiss();
+  });
+  await openSelect(page, kind);
+  await page.locator('.ant-select-dropdown:visible').getByTitle(admissions.group, { exact: true }).click();
+  await expect(name).toHaveValue('存储贡献审核');
+  expect(prompted).toBe(true);
   await apply.click();
   await name.fill('存储贡献审核');
   await expect(apply).toBeDisabled();
   await expect(page.getByText(admissions.subjectNameDuplicate, { exact: true })).toBeVisible();
-  await kind.press('ArrowDown');
-  await page.locator('.ant-select-dropdown:visible').getByText(admissions.group, { exact: true }).click();
+  await name.clear();
+  await openSelect(page, kind);
+  await page.locator('.ant-select-dropdown:visible').getByTitle(admissions.group, { exact: true }).click();
   await chooseByName(page, existing, 'legacy-group');
   await name.fill('既有资料组');
   await apply.click();
@@ -204,10 +214,18 @@ test('names storage admission subjects without exposing generated references', a
   await openSelect(page, memberRole);
   await memberRole.fill('unregistered-literal');
   await memberRole.press('Enter');
-  await expect(page.getByText('unregistered-literal', { exact: true })).toHaveCount(0);
+  const roleTags = page.locator('.ant-select').filter({ has: memberRole }).locator('.ant-select-selection-item');
+  await expect(roleTags).toHaveCount(0);
+  await memberRole.fill('存储贡献审核');
+  await memberRole.press('Enter');
+  await expect(roleTags).toContainText('存储贡献审核');
   await memberRole.press('Escape');
-  await chooseByName(page, memberRole, '存储贡献审核');
-  await chooseByName(page, page.locator('#admission-group-0'), '新资料贡献组');
+  const memberGroup = page.locator('#admission-group-0');
+  await openSelect(page, memberGroup);
+  await memberGroup.fill('新资料贡献组');
+  await memberGroup.press('Enter');
+  await expect(page.locator('.ant-select').filter({ has: memberGroup }).locator('.ant-select-selection-item')).toHaveCount(2);
+  await memberGroup.press('Escape');
   await save.click();
   await expect(page.getByRole('status')).toContainText(common.saved);
   expect(writes).toHaveLength(1);
@@ -232,6 +250,14 @@ test('names storage admission subjects without exposing generated references', a
   await expect(page.getByText(role.id, { exact: true })).toHaveCount(0);
   await expect(page.getByText(newGroup.id, { exact: true })).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('dir', info.project.metadata.locale === 'ar-EG' ? 'rtl' : 'ltr');
+  const screenshots = process.env.STUHELPER_ADMISSION_SCREENSHOTS;
+  if (screenshots) {
+    await openSelect(page, existing);
+    await existing.fill('存储');
+    await expect(page.locator('.ant-select-dropdown:visible').getByTitle('存储贡献审核', { exact: true })).toBeVisible();
+    await page.screenshot({ path: `${screenshots}/admission-subjects-${info.project.name}.png`, animations: 'disabled' });
+    await existing.press('Escape');
+  }
   await name.fill('Unsaved private label');
   denied = true;
   await page.getByRole('button', { name: common.refresh, exact: true }).click();
