@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Duration } from './duration';
 import type { QuotaUnit } from './quota';
 
 import type { components } from '#/api/contribution.gen';
@@ -18,14 +19,13 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import contract from '../../../../../contracts/contribution.openapi.json';
+import { durationSeconds, durationUnits, splitDuration } from './duration';
 import { defaultQuotaUnit, formatQuotaPlaceholder, parseQuotaBytes } from './quota';
 
 type Policy = components['schemas']['AdminPolicy'];
 type Revision = components['schemas']['PolicyRevision'];
 type Update = components['schemas']['PolicyUpdate'];
-type TermUnit = 'days' | 'hours' | 'minutes' | 'seconds';
 type Quota = { amount: string; unit: QuotaUnit };
-type Duration = { amount?: number; unit: TermUnit };
 type Draft = {
   adapters: string[];
   exitTarget: Duration;
@@ -42,11 +42,9 @@ const parsePolicy = schemaOf<Policy>(contract.components.schemas, 'AdminPolicy')
 const parseRevision = schemaOf<Revision>(contract.components.schemas, 'PolicyRevision');
 const byteFields = ['minBytes', 'maxBytes'] as const;
 const termFields = ['minTerm', 'maxTerm', 'exitTarget'] as const;
-const factors: Record<TermUnit, number> = { days: 86_400, hours: 3600, minutes: 60, seconds: 1 };
-const units: TermUnit[] = ['days', 'hours', 'minutes', 'seconds'];
 const quotaOptions = ['B', 'GB', 'TB'].map(value => ({ value, label: value }));
 const maxBytes = 2 ** 46;
-const maxSeconds = 366 * factors.days;
+const maxSeconds = 366 * 86_400;
 const { t } = useI18n();
 const format = useFormat();
 const http = useHttp();
@@ -59,7 +57,7 @@ const write = useMutation({ onDenied: clear });
 const locked = computed(() => write.busy.value || write.uncertain.value || load.status.value === 'loading');
 const durationFields = computed(() => baseline.value?.current.settings.renewal_notice_seconds === undefined
   ? termFields : [...termFields, 'renewalNotice'] as const);
-const termOptions = computed(() => units.map(unit => ({ label: t(`contributionPolicy.${unit}`), value: unit })));
+const termOptions = computed(() => durationUnits.map(unit => ({ label: t(`contributionPolicy.${unit}`), value: unit })));
 const adapters = computed(() => baseline.value?.registered_adapters.map((value, index) => ({
   value,
   label: value === 'bhpan' ? 'BHpan' : (value === 'cos' ? t('contributionPolicy.cloudStorage') :
@@ -70,20 +68,13 @@ function quota(bytes: number): Quota {
   const unit = defaultQuotaUnit(bytes);
   return { amount: formatQuotaPlaceholder(bytes, unit), unit };
 }
-function duration(seconds: number): Duration {
-  const unit = units.find(unit => seconds % factors[unit] === 0) ?? 'seconds';
-  return { amount: seconds / factors[unit], unit };
-}
-function seconds(value: Duration) {
-  return typeof value.amount === 'number' ? value.amount * factors[value.unit] : 0;
-}
 function adopt(value: Policy) {
   const settings = value.current.settings;
   baseline.value = value;
   draft.value = {
     adapters: [...settings.adapters], minBytes: quota(settings.min_bytes), maxBytes: quota(settings.max_bytes),
-    minTerm: duration(settings.min_term_seconds), maxTerm: duration(settings.max_term_seconds),
-    exitTarget: duration(settings.exit_target_seconds), renewalNotice: duration(settings.renewal_notice_seconds ?? 0),
+    minTerm: splitDuration(settings.min_term_seconds), maxTerm: splitDuration(settings.max_term_seconds),
+    exitTarget: splitDuration(settings.exit_target_seconds), renewalNotice: splitDuration(settings.renewal_notice_seconds ?? 0),
     ownerLimit: settings.max_per_owner,
   };
   revoked.value = false;
@@ -100,12 +91,12 @@ const payload = computed<undefined | Update>(() => {
   if (!details || !initial) return undefined;
   const min_bytes = parseQuotaBytes(details.minBytes.amount, details.minBytes.unit) ?? 0;
   const max_bytes = parseQuotaBytes(details.maxBytes.amount, details.maxBytes.unit) ?? 0;
-  const min_term_seconds = seconds(details.minTerm);
-  const max_term_seconds = seconds(details.maxTerm);
-  const exit_target_seconds = seconds(details.exitTarget);
+  const min_term_seconds = durationSeconds(details.minTerm);
+  const max_term_seconds = durationSeconds(details.maxTerm);
+  const exit_target_seconds = durationSeconds(details.exitTarget);
   const max_per_owner = details.ownerLimit ?? 0;
   const renewalNotice = initial.current.settings.renewal_notice_seconds === undefined
-    ? undefined : seconds(details.renewalNotice);
+    ? undefined : durationSeconds(details.renewalNotice);
   const terms = [min_term_seconds, max_term_seconds, exit_target_seconds];
   if (renewalNotice !== undefined) terms.push(renewalNotice);
   if (min_bytes < 1 || max_bytes < min_bytes || max_bytes > maxBytes ||

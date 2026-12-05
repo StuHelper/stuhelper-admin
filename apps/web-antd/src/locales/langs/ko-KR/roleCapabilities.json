@@ -67,6 +67,7 @@
   "reviews_moderate": "강의·교원 평가 검토",
   "storage_admissions_manage": "저장공간 이용 조건 설정",
   "storage_admissions_read": "저장공간 이용 조건 보기",
+  "storage_custody_operations_policy_manage": "관리형 저장소 기간 한도 설정",
   "storage_custody_operations_read": "관리형 저장공간 작업 보기",
   "storage_custody_operations_resume": "관리형 저장공간 작업 재개",
   "storage_instances_manage": "저장공간 인스턴스 관리",

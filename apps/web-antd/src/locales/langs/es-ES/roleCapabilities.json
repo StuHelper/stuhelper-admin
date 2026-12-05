@@ -67,6 +67,7 @@
   "reviews_moderate": "Moderar opiniones sobre cursos y docentes",
   "storage_admissions_manage": "Configurar reglas de acceso al almacenamiento",
   "storage_admissions_read": "Ver reglas de acceso al almacenamiento",
+  "storage_custody_operations_policy_manage": "Gestionar el límite de duración del almacenamiento",
   "storage_custody_operations_read": "Ver tareas del almacenamiento gestionado",
   "storage_custody_operations_resume": "Reanudar tareas del almacenamiento gestionado",
   "storage_instances_manage": "Gestionar instancias de almacenamiento",

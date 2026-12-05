@@ -67,6 +67,7 @@
   "reviews_moderate": "Moderate course and teacher reviews",
   "storage_admissions_manage": "Configure storage admission rules",
   "storage_admissions_read": "View storage admission rules",
+  "storage_custody_operations_policy_manage": "Manage the custody term limit",
   "storage_custody_operations_read": "View managed storage jobs",
   "storage_custody_operations_resume": "Resume managed storage jobs",
   "storage_instances_manage": "Manage storage instances",

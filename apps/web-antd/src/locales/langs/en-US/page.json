@@ -1088,6 +1088,15 @@
       "exit_overdue": "Exit target passed; migration is still pending."
     }
   },
+  "custodyTermPolicy": {
+    "title": "Custody term limit",
+    "maximum": "Maximum custody term",
+    "help": "New enrollments and renewals use this limit. Accepted requests keep their original expiry.",
+    "deploymentLimit": "Deployment limit {value}",
+    "current": "Current limit {value}",
+    "conflict": "The term limit changed. Review the current value before saving your edits.",
+    "invalid": "Enter a whole number that represents at least one hour and stays within the deployment limit."
+  },
   "custody": {
     "title": "Storage custody",
     "intro": "Review custody requests and resume existing operations. Administrators cannot consent for users or read passwords.",

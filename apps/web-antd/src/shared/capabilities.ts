@@ -34,6 +34,7 @@ export const screeningConfigCapability = 'profiles.screening-config';
 export function routeCapabilityAvailable(path: string, has: (required: string) => boolean): boolean {
   const required = routeCapability(path);
   if (!required || has(required)) return true;
+  if (path === '/storage/custody') return has('storage.custody.operations.policy.manage');
   return path === '/moderation/queue' &&
     [avatarReviewCapability, nicknameReviewCapability, screeningConfigCapability].some((capability) => has(capability));
 }

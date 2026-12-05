@@ -67,6 +67,7 @@
   "reviews_moderate": "审核课程和教师评价",
   "storage_admissions_manage": "配置存储准入规则",
   "storage_admissions_read": "查看存储准入规则",
+  "storage_custody_operations_policy_manage": "管理托管最长周期",
   "storage_custody_operations_read": "查看存储托管任务",
   "storage_custody_operations_resume": "恢复存储托管任务",
   "storage_instances_manage": "管理存储实例",
