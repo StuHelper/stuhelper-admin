@@ -24,6 +24,7 @@ const children: RouteRecordRaw[] = [
   { name: 'RuntimeSettings', path: 'system/operations', component: () => import('#/features/access/RuntimeSettingsView.vue'), meta: { title: 'navigation.operations' } },
   { name: 'InformationQuerySettings', path: 'system/information-query-settings', component: () => import('#/features/information-query/SettingsView.vue'), meta: { title: 'informationQuerySettings.title' } },
   { name: 'RecommendationSettings', path: 'system/recommendation-settings', component: () => import('#/features/academic/RecommendationSettings.vue'), meta: { title: 'recommendationSettings.title' } },
+  { name: 'HeatWeights', path: 'system/heat-weights', component: () => import('#/features/academic/HeatWeightsView.vue'), meta: { title: 'heatWeights.title' } },
   { name: 'NotificationSettings', path: 'system/notification-settings', component: () => import('#/features/notifications-settings/NotificationSettingsView.vue'), meta: { title: 'notificationSettings.title' } },
   { name: 'ResourcePolicy', path: 'resources/upload-settings', component: () => import('#/features/resources/PolicyView.vue'), meta: { title: 'resourcePolicy.title' } },
   { name: 'CatalogDirectoryProjection', path: 'catalog/directory-projection', component: withAdminSchool('catalog.maintain', () => import('#/features/academic/DirectoryProjectionView.vue')), meta: { title: 'directoryProjection.title' } },
