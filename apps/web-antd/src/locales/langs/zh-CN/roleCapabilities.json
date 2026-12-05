@@ -54,6 +54,7 @@
   "profiles_information-query": "读取个人资料供查询",
   "qq-binding_information-query": "查询 QQ 绑定记录",
   "qq-binding_information-resolve": "按 QQ 号解析用户",
+  "qq-binding_bot-replies_manage": "管理验证码回复",
   "qq-binding_manage": "管理 QQ 绑定",
   "resources_account-query": "按用户查询资料记录",
   "resources_coverage_manage": "配置资料覆盖范围",

@@ -54,6 +54,7 @@
   "profiles_information-query": "Read profile data for lookups",
   "qq-binding_information-query": "Look up QQ link records",
   "qq-binding_information-resolve": "Find a user by QQ number",
+  "qq-binding_bot-replies_manage": "Manage verification replies",
   "qq-binding_manage": "Manage QQ links",
   "resources_account-query": "Look up resource records by user",
   "resources_coverage_manage": "Configure resource coverage",

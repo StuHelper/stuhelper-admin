@@ -54,6 +54,7 @@
   "profiles_information-query": "قراءة بيانات الملف الشخصي لأغراض البحث",
   "qq-binding_information-query": "البحث عن سجلات ربط QQ",
   "qq-binding_information-resolve": "العثور على مستخدم برقم QQ",
+  "qq-binding_bot-replies_manage": "إدارة ردود التحقق",
   "qq-binding_manage": "إدارة روابط حسابات QQ",
   "resources_account-query": "البحث عن سجلات الموارد حسب المستخدم",
   "resources_coverage_manage": "ضبط نطاق تغطية الموارد",

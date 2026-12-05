@@ -11,6 +11,7 @@ import { userFromJump, type UserMatch } from '#/features/information-query/api';
 import UserSearch from '#/features/information-query/UserSearch.vue';
 import { useAccountJump } from '#/shared/account-jump';
 import { errorCode } from '#/shared/api/errors';
+import { useCapabilities } from '#/shared/capabilities';
 import { isDeniedError, useAsync, useLatestRequest, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useSession } from '#/shared/session';
@@ -19,6 +20,7 @@ import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { parts, useQqBindingAdmin, validConflictReference } from './api';
+import BotReplyPolicyCard from './BotReplyPolicyCard.vue';
 import CodeGuideBotNamesCard from './CodeGuideBotNamesCard.vue';
 
 const { t } = useI18n();
@@ -26,6 +28,10 @@ const errorText = useErrorText();
 const api = useQqBindingAdmin();
 const accountJump = useAccountJump();
 const session = useSession();
+const capabilities = useCapabilities();
+const repliesAllowed = ref(false);
+const settingsDenied = ref(false);
+const showBindingTools = computed(() => !settingsDenied.value || !repliesAllowed.value);
 
 const selectedUser = ref<UserMatch>();
 const conflictRole = ref<'holder' | 'requester'>();
@@ -91,8 +97,11 @@ async function loadSettings() {
   try {
     settings.value = await api.settings();
     selectedMode.value = settings.value.number_mode;
+    settingsDenied.value = false;
   } catch (error) {
     settingsError.value = errorCode(error);
+    if (isDeniedError(error)) settings.value = undefined;
+    settingsDenied.value = isDeniedError(error);
   } finally {
     settingsLoading.value = false;
   }
@@ -272,87 +281,95 @@ function cancelRelease() {
 <template>
   <AdminPage :title="t('page.qqBinding.title')" :description="t('page.qqBinding.intro')">
     <div class="flex flex-col gap-4">
-      <Card :bordered="false" :title="t('page.qqBinding.numberMode')" :loading="settingsLoading">
-        <Alert v-if="settingsError" type="error" show-icon role="alert" :message="errorText(settingsError)" />
-        <Form v-if="settings" layout="vertical" @submit.prevent="saveSettings">
-          <FormItem>
-            <RadioGroup :aria-label="t('page.qqBinding.numberMode')" v-model:value="selectedMode" :disabled="writeSettings.busy.value || writeSettings.uncertain.value">
-              <Radio value="code">{{ t('page.qqBinding.modeCode') }}</Radio>
-              <Radio value="manual">{{ t('page.qqBinding.modeManual') }}</Radio>
-            </RadioGroup>
-          </FormItem>
-          <MutationAlert :busy="writeSettings.busy.value" :error="writeSettings.error.value" :uncertain="writeSettings.uncertain.value" @retry="saveSettings" />
-          <Button type="primary" html-type="submit" :loading="writeSettings.busy.value" :disabled="selectedMode === settings.number_mode || writeSettings.uncertain.value">{{ t('page.qqBinding.saveMode') }}</Button>
-          <Alert v-if="settingsSaved" class="mt-4" type="success" show-icon role="status" :message="t('page.qqBinding.modeSaved')" />
-        </Form>
-      </Card>
-      <Card v-if="canEditConnectSettings" :bordered="false" :title="t('qqConnectSettings.title')" :loading="connectRead.status.value === 'loading'">
-        <Alert v-if="connectRead.error.value" type="error" show-icon role="alert" :message="errorText(connectRead.error.value)" />
-        <Form v-if="connectSettings" layout="vertical" @submit.prevent="saveConnectSettings">
-          <p class="text-muted-foreground mb-3 text-sm">{{ t('qqConnectSettings.description') }}</p>
-          <Alert v-if="!connectSettings.available" type="warning" show-icon :message="t('qqConnectSettings.unavailable')" />
-          <FormItem :label="t('qqConnectSettings.enabled')" html-for="qq-connect-enabled">
-            <Switch
-              id="qq-connect-enabled"
-              v-model:checked="connectEnabled"
-              :aria-label="t('qqConnectSettings.enabled')"
-              :disabled="writeConnect.busy.value || writeConnect.uncertain.value || (!connectSettings.available && !connectSettings.enabled)"
-            />
-          </FormItem>
-          <MutationAlert :busy="writeConnect.busy.value" :error="writeConnect.error.value" :uncertain="writeConnect.uncertain.value" @retry="saveConnectSettings" />
-          <Button type="primary" html-type="submit" :loading="writeConnect.busy.value" :disabled="!connectChanged || writeConnect.uncertain.value">{{ t('page.common.save') }}</Button>
-          <Alert v-if="connectSaved" class="mt-4" type="success" show-icon role="status" :message="t('qqConnectSettings.saved')" />
-        </Form>
-      </Card>
-      <CodeGuideBotNamesCard />
-      <Card :bordered="false">
-        <UserSearch class="max-w-2xl" selector input-id="qq-binding-owner" :model-value="selectedUser" :disabled="locked" @update:model-value="selectUser" />
-      </Card>
-      <Card v-if="loading" :bordered="false" loading />
-      <Alert v-if="lookupError" type="error" show-icon role="alert" :message="errorText(lookupError)" />
-      <Card v-if="status" :bordered="false" :title="t(conflictRole ? `qqBindingAudit.${conflictRole}` : 'page.qqBinding.result')">
-        <Alert class="mb-4" :type="status.complete ? 'success' : 'warning'" show-icon :message="t(status.complete ? 'page.qqBinding.complete' : 'page.qqBinding.incomplete')" />
-        <p v-if="status.qq_number" class="mb-4">{{ t('page.qqBinding.number', { number: status.qq_number }) }}</p>
-        <p v-if="loginMessage" class="mb-4">{{ loginMessage }}</p>
-        <List bordered :data-source="parts">
-          <template #renderItem="{ item }">
-            <ListItem>
-              <div class="flex w-full flex-wrap items-center justify-between gap-2">
-                <span class="font-medium">{{ t(`page.qqBinding.parts.${item}`) }}</span>
-                <span class="flex items-center gap-2">
-                  <Tag :color="status[item as Part].bound ? 'green' : undefined">{{ t(status[item as Part].bound ? 'page.qqBinding.bound' : 'page.qqBinding.unbound') }}</Tag>
-                  <Button v-if="canRelease(status, item as Part)" danger size="small" :disabled="locked" @click="startRelease(item as Part)">{{ t('page.qqBinding.release') }}</Button>
-                </span>
-              </div>
-            </ListItem>
-          </template>
-        </List>
-        <Alert
-          v-if="releasedPart" class="mt-4" type="success" show-icon role="status"
-          :message="t('page.qqBinding.released', { part: t(`page.qqBinding.parts.${releasedPart}`) })"
-          :description="releasedPart === 'connect' ? t('qqBindingAudit.connectReleaseHint') : undefined"
-        />
-      </Card>
-      <Card :bordered="false" :title="t('qqBindingAudit.conflictTitle')">
-        <Form layout="vertical" class="max-w-2xl" @submit.prevent="lookupConflict">
-          <FormItem :label="t('qqBindingAudit.reference')" :extra="t('qqBindingAudit.referenceHint')" html-for="qq-conflict-reference">
-            <Input id="qq-conflict-reference" v-model:value="reference" :maxlength="20" dir="ltr" autocomplete="off" allow-clear />
-          </FormItem>
-          <Button type="primary" html-type="submit" :loading="conflict.status.value === 'loading'" :disabled="!validConflictReference(reference.trim())">
-            {{ t('qqBindingAudit.inspectConflict') }}
-          </Button>
-        </Form>
-        <Alert v-if="conflict.error.value" class="mt-4" type="error" show-icon role="alert" :message="errorText(conflict.error.value)" />
-        <dl v-if="conflictInfo" class="mt-4 grid gap-2">
-          <div><dt class="font-medium">{{ t('qqBindingAudit.reference') }}</dt><dd><bdi>{{ conflictInfo.conflict_ref }}</bdi></dd></div>
-          <div><dt class="font-medium">{{ t('qqBindingAudit.binding') }}</dt><dd>{{ t(`page.qqBinding.parts.${conflictInfo.kind}`) }}</dd></div>
-        </dl>
-        <div v-if="conflictInfo" class="mt-3 flex flex-wrap gap-2">
-          <Button :disabled="locked" @click="inspectConflictParty('requester')">{{ t('qqBindingAudit.requester') }}</Button>
-          <Button :disabled="locked" @click="inspectConflictParty('holder')">{{ t('qqBindingAudit.holder') }}</Button>
-        </div>
-        <Alert v-if="conflictInfo && !conflictInfo.holder_bound" class="mt-4" type="info" show-icon :message="t('qqBindingAudit.holderChanged')" />
-      </Card>
+      <template v-if="showBindingTools">
+        <Card :bordered="false" :title="t('page.qqBinding.numberMode')" :loading="settingsLoading">
+          <Alert v-if="settingsError" type="error" show-icon role="alert" :message="errorText(settingsError)" />
+          <Form v-if="settings" layout="vertical" @submit.prevent="saveSettings">
+            <FormItem>
+              <RadioGroup :aria-label="t('page.qqBinding.numberMode')" v-model:value="selectedMode" :disabled="writeSettings.busy.value || writeSettings.uncertain.value">
+                <Radio value="code">{{ t('page.qqBinding.modeCode') }}</Radio>
+                <Radio value="manual">{{ t('page.qqBinding.modeManual') }}</Radio>
+              </RadioGroup>
+            </FormItem>
+            <MutationAlert :busy="writeSettings.busy.value" :error="writeSettings.error.value" :uncertain="writeSettings.uncertain.value" @retry="saveSettings" />
+            <Button type="primary" html-type="submit" :loading="writeSettings.busy.value" :disabled="selectedMode === settings.number_mode || writeSettings.uncertain.value">{{ t('page.qqBinding.saveMode') }}</Button>
+            <Alert v-if="settingsSaved" class="mt-4" type="success" show-icon role="status" :message="t('page.qqBinding.modeSaved')" />
+          </Form>
+        </Card>
+        <Card v-if="canEditConnectSettings" :bordered="false" :title="t('qqConnectSettings.title')" :loading="connectRead.status.value === 'loading'">
+          <Alert v-if="connectRead.error.value" type="error" show-icon role="alert" :message="errorText(connectRead.error.value)" />
+          <Form v-if="connectSettings" layout="vertical" @submit.prevent="saveConnectSettings">
+            <p class="text-muted-foreground mb-3 text-sm">{{ t('qqConnectSettings.description') }}</p>
+            <Alert v-if="!connectSettings.available" type="warning" show-icon :message="t('qqConnectSettings.unavailable')" />
+            <FormItem :label="t('qqConnectSettings.enabled')" html-for="qq-connect-enabled">
+              <Switch
+                id="qq-connect-enabled"
+                v-model:checked="connectEnabled"
+                :aria-label="t('qqConnectSettings.enabled')"
+                :disabled="writeConnect.busy.value || writeConnect.uncertain.value || (!connectSettings.available && !connectSettings.enabled)"
+              />
+            </FormItem>
+            <MutationAlert :busy="writeConnect.busy.value" :error="writeConnect.error.value" :uncertain="writeConnect.uncertain.value" @retry="saveConnectSettings" />
+            <Button type="primary" html-type="submit" :loading="writeConnect.busy.value" :disabled="!connectChanged || writeConnect.uncertain.value">{{ t('page.common.save') }}</Button>
+            <Alert v-if="connectSaved" class="mt-4" type="success" show-icon role="status" :message="t('qqConnectSettings.saved')" />
+          </Form>
+        </Card>
+        <CodeGuideBotNamesCard />
+      </template>
+      <BotReplyPolicyCard
+        v-if="capabilities.has('qq-binding.bot-replies.manage')"
+        @access="repliesAllowed = $event"
+      />
+      <template v-if="showBindingTools">
+        <Card :bordered="false">
+          <UserSearch class="max-w-2xl" selector input-id="qq-binding-owner" :model-value="selectedUser" :disabled="locked" @update:model-value="selectUser" />
+        </Card>
+        <Card v-if="loading" :bordered="false" loading />
+        <Alert v-if="lookupError" type="error" show-icon role="alert" :message="errorText(lookupError)" />
+        <Card v-if="status" :bordered="false" :title="t(conflictRole ? `qqBindingAudit.${conflictRole}` : 'page.qqBinding.result')">
+          <Alert class="mb-4" :type="status.complete ? 'success' : 'warning'" show-icon :message="t(status.complete ? 'page.qqBinding.complete' : 'page.qqBinding.incomplete')" />
+          <p v-if="status.qq_number" class="mb-4">{{ t('page.qqBinding.number', { number: status.qq_number }) }}</p>
+          <p v-if="loginMessage" class="mb-4">{{ loginMessage }}</p>
+          <List bordered :data-source="parts">
+            <template #renderItem="{ item }">
+              <ListItem>
+                <div class="flex w-full flex-wrap items-center justify-between gap-2">
+                  <span class="font-medium">{{ t(`page.qqBinding.parts.${item}`) }}</span>
+                  <span class="flex items-center gap-2">
+                    <Tag :color="status[item as Part].bound ? 'green' : undefined">{{ t(status[item as Part].bound ? 'page.qqBinding.bound' : 'page.qqBinding.unbound') }}</Tag>
+                    <Button v-if="canRelease(status, item as Part)" danger size="small" :disabled="locked" @click="startRelease(item as Part)">{{ t('page.qqBinding.release') }}</Button>
+                  </span>
+                </div>
+              </ListItem>
+            </template>
+          </List>
+          <Alert
+            v-if="releasedPart" class="mt-4" type="success" show-icon role="status"
+            :message="t('page.qqBinding.released', { part: t(`page.qqBinding.parts.${releasedPart}`) })"
+            :description="releasedPart === 'connect' ? t('qqBindingAudit.connectReleaseHint') : undefined"
+          />
+        </Card>
+        <Card :bordered="false" :title="t('qqBindingAudit.conflictTitle')">
+          <Form layout="vertical" class="max-w-2xl" @submit.prevent="lookupConflict">
+            <FormItem :label="t('qqBindingAudit.reference')" :extra="t('qqBindingAudit.referenceHint')" html-for="qq-conflict-reference">
+              <Input id="qq-conflict-reference" v-model:value="reference" :maxlength="20" dir="ltr" autocomplete="off" allow-clear />
+            </FormItem>
+            <Button type="primary" html-type="submit" :loading="conflict.status.value === 'loading'" :disabled="!validConflictReference(reference.trim())">
+              {{ t('qqBindingAudit.inspectConflict') }}
+            </Button>
+          </Form>
+          <Alert v-if="conflict.error.value" class="mt-4" type="error" show-icon role="alert" :message="errorText(conflict.error.value)" />
+          <dl v-if="conflictInfo" class="mt-4 grid gap-2">
+            <div><dt class="font-medium">{{ t('qqBindingAudit.reference') }}</dt><dd><bdi>{{ conflictInfo.conflict_ref }}</bdi></dd></div>
+            <div><dt class="font-medium">{{ t('qqBindingAudit.binding') }}</dt><dd>{{ t(`page.qqBinding.parts.${conflictInfo.kind}`) }}</dd></div>
+          </dl>
+          <div v-if="conflictInfo" class="mt-3 flex flex-wrap gap-2">
+            <Button :disabled="locked" @click="inspectConflictParty('requester')">{{ t('qqBindingAudit.requester') }}</Button>
+            <Button :disabled="locked" @click="inspectConflictParty('holder')">{{ t('qqBindingAudit.holder') }}</Button>
+          </div>
+          <Alert v-if="conflictInfo && !conflictInfo.holder_bound" class="mt-4" type="info" show-icon :message="t('qqBindingAudit.holderChanged')" />
+        </Card>
+      </template>
     </div>
 
     <Modal :open="!!releasing" :closable="!locked" :keyboard="!locked" :title="releasing ? t('page.qqBinding.releaseTitle', { part: t(`page.qqBinding.parts.${releasing}`) }) : ''" :footer="null" :mask-closable="false" @cancel="cancelRelease">

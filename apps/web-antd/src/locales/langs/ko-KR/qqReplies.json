@@ -1,0 +1,24 @@
+{
+  "title": "인증 응답 설정",
+  "description": "등록된 OneBot 계정을 선택하세요. 템플릿을 비우면 기본 응답을 사용합니다.",
+  "bot": "인증 봇",
+  "unnamed": "끝자리가 {suffix}인 봇",
+  "enabled": "인증 응답 보내기",
+  "language": "응답 언어",
+  "outcome": "인증 결과",
+  "message": "응답 템플릿",
+  "invalid": "한 줄로 400자 및 768바이트 이내로 입력하세요.",
+  "reference": "{token}을 사용하면 확인 번호를 표시할 수 있습니다.",
+  "referenceInvalid": "확인 번호가 있는 충돌 응답에서만 {token}을 한 번 사용할 수 있습니다.",
+  "empty": "등록된 OneBot 계정이 없습니다.",
+  "outcomes": {
+    "success": "성공",
+    "invalid": "잘못되었거나 만료된 코드",
+    "already_bound": "이미 연결됨",
+    "conflict": "소유권 충돌",
+    "conflict_with_ref": "확인 번호가 있는 충돌",
+    "rate_limited": "요청 한도 초과",
+    "unavailable": "일시적으로 사용 불가",
+    "notice": "개인정보 안내"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "title": "验证码回复设置",
+  "description": "选择已登记的 OneBot。留空时使用默认回复。",
+  "bot": "验证码机器人",
+  "unnamed": "机器人尾号 {suffix}",
+  "enabled": "发送验证码回复",
+  "language": "回复语言",
+  "outcome": "验证结果",
+  "message": "回复模板",
+  "invalid": "请输入单行文字，最多 400 字符且不超过 768 字节。",
+  "reference": "可用 {token} 显示核查编号。",
+  "referenceInvalid": "仅带核查编号的冲突模板可包含一次 {token}。",
+  "empty": "没有已登记的 OneBot。",
+  "outcomes": {
+    "success": "成功",
+    "invalid": "验证码错误或过期",
+    "already_bound": "已经绑定",
+    "conflict": "归属冲突",
+    "conflict_with_ref": "带核查编号的冲突",
+    "rate_limited": "达到频率限制",
+    "unavailable": "暂不可用",
+    "notice": "隐私提示"
+  }
+}

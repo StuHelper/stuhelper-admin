@@ -1,0 +1,24 @@
+{
+  "title": "Verification replies",
+  "description": "Choose an installed OneBot account. A blank template uses the default reply.",
+  "bot": "Verification bot",
+  "unnamed": "Bot ending in {suffix}",
+  "enabled": "Send verification replies",
+  "language": "Reply language",
+  "outcome": "Verification result",
+  "message": "Reply template",
+  "invalid": "Enter one line with at most 400 characters and 768 bytes.",
+  "reference": "Use {token} to show the case reference.",
+  "referenceInvalid": "Use {token} once in a conflict reply with a case reference.",
+  "empty": "No OneBot accounts are installed.",
+  "outcomes": {
+    "success": "Success",
+    "invalid": "Invalid or expired code",
+    "already_bound": "Already linked",
+    "conflict": "Ownership conflict",
+    "conflict_with_ref": "Conflict with a case reference",
+    "rate_limited": "Rate limit reached",
+    "unavailable": "Unavailable",
+    "notice": "Privacy notice"
+  }
+}

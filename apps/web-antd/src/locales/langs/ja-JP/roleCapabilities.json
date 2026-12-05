@@ -54,6 +54,7 @@
   "profiles_information-query": "照会用のプロフィール情報を読み取る",
   "qq-binding_information-query": "QQ 連携履歴を照会",
   "qq-binding_information-resolve": "QQ 番号から利用者を検索",
+  "qq-binding_bot-replies_manage": "認証の返信を管理",
   "qq-binding_manage": "QQ 連携を管理",
   "resources_account-query": "利用者別の資料記録を照会",
   "resources_coverage_manage": "資料の対象範囲を設定",

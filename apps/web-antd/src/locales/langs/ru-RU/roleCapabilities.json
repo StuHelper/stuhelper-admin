@@ -54,6 +54,7 @@
   "profiles_information-query": "Чтение данных профиля для поиска",
   "qq-binding_information-query": "Поиск записей о привязках QQ",
   "qq-binding_information-resolve": "Поиск пользователя по номеру QQ",
+  "qq-binding_bot-replies_manage": "Управление ответами при проверке",
   "qq-binding_manage": "Управление привязками QQ",
   "resources_account-query": "Поиск записей о материалах по пользователю",
   "resources_coverage_manage": "Настройка охвата материалов",

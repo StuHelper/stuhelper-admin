@@ -54,6 +54,7 @@
   "profiles_information-query": "조회용 프로필 정보 읽기",
   "qq-binding_information-query": "QQ 연동 기록 조회",
   "qq-binding_information-resolve": "QQ 번호로 사용자 찾기",
+  "qq-binding_bot-replies_manage": "인증 응답 관리",
   "qq-binding_manage": "QQ 연동 관리",
   "resources_account-query": "사용자별 자료 기록 조회",
   "resources_coverage_manage": "자료 적용 범위 설정",

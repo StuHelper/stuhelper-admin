@@ -1,0 +1,24 @@
+{
+  "title": "Réponses de vérification",
+  "description": "Choisissez un compte OneBot enregistré. Un modèle vide utilise la réponse par défaut.",
+  "bot": "Robot de vérification",
+  "unnamed": "Robot se terminant par {suffix}",
+  "enabled": "Envoyer les réponses de vérification",
+  "language": "Langue de la réponse",
+  "outcome": "Résultat de la vérification",
+  "message": "Modèle de réponse",
+  "invalid": "Saisissez une ligne de 400 caractères et 768 octets au plus.",
+  "reference": "Utilisez {token} pour afficher la référence du dossier.",
+  "referenceInvalid": "Utilisez {token} une seule fois dans un conflit avec référence.",
+  "empty": "Aucun compte OneBot enregistré.",
+  "outcomes": {
+    "success": "Réussite",
+    "invalid": "Code invalide ou expiré",
+    "already_bound": "Compte déjà associé",
+    "conflict": "Conflit de titulaire",
+    "conflict_with_ref": "Conflit avec référence",
+    "rate_limited": "Limite de fréquence atteinte",
+    "unavailable": "Indisponible",
+    "notice": "Avis de confidentialité"
+  }
+}
