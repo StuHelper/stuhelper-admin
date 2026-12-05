@@ -468,10 +468,11 @@ test('moderation decision panel shows target course and term, highlights propose
   await fits(page, info);
 });
 
-test('student verification filters by status in page state, previews materials, fills presets and advances continuously', async ({
+test('student verification filters by status in page state, previews materials, requests supplements and advances continuously', async ({
   page,
 }, info) => {
   await schoolSession(page);
+  await page.route('**/api/v1/admin/legal/documents?**', route => route.fulfill({ status: 403, json: { code: 'forbidden' } }));
   const all = catalogue(info);
   const pixel = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
@@ -516,6 +517,7 @@ test('student verification filters by status in page state, previews materials, 
   await page.route('**/api/v1/**verification/**', async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
+    const applicationId = path.split('/').at(-2);
     if (req.method() === 'GET') {
       if (path === '/api/v1/admin/verification/access') {
         return route.fulfill({ json: { allowed: true } });
@@ -527,19 +529,19 @@ test('student verification filters by status in page state, previews materials, 
         return route.fulfill({ json: apps });
       }
       if (path.endsWith('/form')) {
-        const isSecond = path.includes('/a2/');
+        const isSecond = applicationId === 'a2';
         if (isSecond && failNextRead) {
           failNextRead = false;
           return route.fulfill({ status: 503, json: { code: 'unavailable' } });
         }
         return route.fulfill({
           json: {
-            student_id: `2026000${path.split('/').at(-2).slice(1)}`,
+            student_id: `2026000${applicationId.slice(1)}`,
             name: isSecond ? 'Bob' : 'Alice',
             department: 'CS',
             email: 'stu@demo.edu',
             material_type: 'student_card',
-            material_ids: ['m1'],
+            material_ids: [`${applicationId}-m1`, `${applicationId}-m2`],
             revision: 1,
           },
         });
@@ -548,35 +550,36 @@ test('student verification filters by status in page state, previews materials, 
         return route.fulfill({
           json: [
             {
-              id: 'm1',
-              application_id: 'a1',
+              id: `${applicationId}-m1`,
+              application_id: applicationId,
               content_type: 'image/png',
               size: pixel.length,
               created_at: '2026-11-01T00:00:00Z',
             },
-            { id: 'm2', application_id: 'a1', content_type: 'application/pdf',
+            { id: `${applicationId}-m2`, application_id: applicationId, content_type: 'application/pdf',
               size: 16 * 1024 * 1024, created_at: '2026-11-01T00:00:00Z' },
           ],
         });
       }
-      if (path === '/api/v1/verification/materials/m2') {
+      if (/^\/api\/v1\/verification\/materials\/a[123]-m2$/.test(path)) {
         downloads.push(req.resourceType());
         return route.fulfill({ body: '%PDF-1.4 sample', contentType: 'application/pdf' });
       }
-      if (path === '/api/v1/verification/materials/m1') {
+      if (/^\/api\/v1\/verification\/materials\/a[123]-m1$/.test(path)) {
         return route.fulfill({ body: pixel, contentType: 'image/png' });
       }
       return route.fulfill({ status: 404, json: { code: 'not_found' } });
     }
-    const applicationId = path.split('/').at(-2);
-    reviewed.push(applicationId);
-    const body = req.postDataJSON();
-    return route.fulfill({
-      json: { ...appRow(applicationId, 'supplement_required'), revision: 2, review_note: body.note },
-    });
+    if (req.method() !== 'POST' || !/^\/api\/v1\/admin\/verification\/applications\/a[123]\/review$/.test(path)) {
+      return route.fulfill({ status: 404, json: { code: 'not_found' } });
+    }
+    reviewed.push({ applicationId, body: req.postDataJSON(), key: req.headers()['idempotency-key'] });
+    return route.fulfill({ json: { ...appRow(applicationId, 'supplement_required'), revision: 2 } });
   });
 
   await page.goto(`${base}/verification?lang=${info.project.metadata.locale}`);
+  const approved = page.getByRole('cell', { name: all.verification.states.approved, exact: true });
+  await expect(approved).toHaveCount(1);
   await page
     .locator('.ant-form-item')
     .filter({ hasText: all.common.status })
@@ -589,9 +592,7 @@ test('student verification filters by status in page state, previews materials, 
   // Filter stays in page state: URL never gains filter query params or hash.
   expect(new URL(page.url()).searchParams.get('state')).toBeNull();
   expect(new URL(page.url()).hash).toBe('');
-  await expect(
-    page.getByRole('cell', { name: all.verification.states.approved, exact: true }),
-  ).toHaveCount(0);
+  await expect(approved).toHaveCount(0);
 
   await page
     .getByRole('button', { name: all.verification.review, exact: true })
@@ -599,6 +600,9 @@ test('student verification filters by status in page state, previews materials, 
     .click();
   const drawer = page.locator('.ant-drawer-content');
   await expect(drawer.getByText('20260001', { exact: true })).toBeVisible();
+  const image = drawer.getByRole('img', { name: all.verification.material.replace('{index}', '1'), exact: true });
+  await expect(image).toBeVisible();
+  await expect(drawer.getByText(all.resources.previewTooLarge, { exact: true })).toBeVisible();
   expect(downloads).toEqual([]);
   const download = page.waitForEvent('download');
   await drawer.getByRole('button', { name: all.resources.downloadFile, exact: true }).click();
@@ -607,21 +611,20 @@ test('student verification filters by status in page state, previews materials, 
   await drawer
     .getByRole('button', { name: all.resources.rotateRight, exact: true })
     .click();
-  await drawer
-    .getByRole('button', { name: all.verification.presets.blurry, exact: true })
-    .click();
-  await drawer
-    .getByRole('button', { name: all.verification.supplement, exact: true })
-    .click();
+  await expect(image).toHaveCSS('transform', 'matrix(0, 1, -1, 0, 0, 0)');
+  await drawer.getByRole('button', { name: all.verification.supplement, exact: true }).click();
   // The first decision remains successful when the next application's read fails.
   await expect(drawer).not.toBeVisible();
   await expect(page.getByText(all.common.saved, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: all.verification.review, exact: true }).first().click();
   await expect(drawer.getByText('20260002', { exact: true })).toBeVisible();
-  expect(reviewed).toEqual(['a1']);
-  await drawer.getByRole('button', { name: all.verification.presets.blurry, exact: true }).click();
+  expect(reviewed).toEqual([{ applicationId: 'a1', body: { decision: 'supplement', revision: 1 }, key: expect.any(String) }]);
+  expect(reviewed[0].key).toBeTruthy();
   await drawer.getByRole('button', { name: all.verification.supplement, exact: true }).click();
   await expect(drawer.getByText('20260003', { exact: true })).toBeVisible();
-  expect(reviewed).toEqual(['a1', 'a2']);
+  expect(reviewed).toHaveLength(2);
+  expect(reviewed[1]).toEqual({ applicationId: 'a2', body: { decision: 'supplement', revision: 1 }, key: expect.any(String) });
+  expect(reviewed[1].key).toBeTruthy();
+  expect(reviewed[1].key).not.toBe(reviewed[0].key);
   await fits(page, info);
 });
