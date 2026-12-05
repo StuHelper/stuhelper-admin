@@ -19,6 +19,7 @@ import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { parts, useQqBindingAdmin, validConflictReference } from './api';
+import CodeGuideBotNamesCard from './CodeGuideBotNamesCard.vue';
 
 const { t } = useI18n();
 const errorText = useErrorText();
@@ -303,6 +304,7 @@ function cancelRelease() {
           <Alert v-if="connectSaved" class="mt-4" type="success" show-icon role="status" :message="t('qqConnectSettings.saved')" />
         </Form>
       </Card>
+      <CodeGuideBotNamesCard />
       <Card :bordered="false">
         <UserSearch class="max-w-2xl" selector input-id="qq-binding-owner" :model-value="selectedUser" :disabled="locked" @update:model-value="selectUser" />
       </Card>

@@ -24,11 +24,12 @@ const { t } = useI18n();
 const http = useHttp();
 const parse = schemaOf<Settings>(contract.components.schemas, 'HeatWeightSettings');
 const path = '/api/v1/reviews/admin/heat-weights';
-const loaded = useAsync((signal) => http.json(path, parse, { signal }));
+const loaded = useAsync((signal) => http.json(`${path}?include_window=true`, parse, { signal }));
 const current = ref<Settings>();
 const fields = ['view_weight', 'favorite_weight', 'review_weight', 'interaction_weight'] as const;
 const maximumWeight = 1_000_000;
 const weights = ref<Partial<Settings['weights']>>({});
+const windowDays = ref<number>();
 const saved = ref(false);
 const update = useMutation({
   onDenied: () => {
@@ -37,7 +38,11 @@ const update = useMutation({
   },
 });
 const busy = computed(() => update.busy.value || update.uncertain.value);
-const changed = computed(() => !!current.value && fields.some((field) => weights.value[field] !== current.value?.weights[field]));
+const maximumWindowDays = computed(() => Math.max(current.value?.window_days ?? 0, current.value?.verified_window_days ?? 0));
+const changedWindow = computed(() => current.value?.window_days !== undefined && windowDays.value !== current.value.window_days);
+const changed = computed(() => !!current.value && (changedWindow.value || fields.some((field) => weights.value[field] !== current.value?.weights[field])));
+const validWindow = computed(() => current.value?.window_days === undefined ||
+  (windowDays.value !== undefined && Number.isInteger(windowDays.value) && windowDays.value >= 1 && windowDays.value <= maximumWindowDays.value));
 const validWeights = computed<Settings['weights'] | undefined>(() => {
   const { view_weight, favorite_weight, review_weight, interaction_weight } = weights.value;
   if (view_weight === undefined || favorite_weight === undefined || review_weight === undefined || interaction_weight === undefined) return undefined;
@@ -56,11 +61,13 @@ function changeField(field: Field, value: null | number | string) {
 function apply(value: Settings) {
   current.value = value;
   weights.value = { ...value.weights };
+  windowDays.value = value.window_days;
 }
 
 async function load() {
   current.value = undefined;
   weights.value = {};
+  windowDays.value = undefined;
   await loaded.reload();
   if (loaded.data.value) apply(loaded.data.value);
 }
@@ -74,22 +81,22 @@ function reload() {
 onMounted(load);
 
 async function save() {
-  if (!current.value || !changed.value || !validWeights.value || busy.value) return;
+  if (!current.value || !changed.value || !validWeights.value || !validWindow.value || busy.value) return;
   const body: Settings = { revision: current.value.revision, weights: validWeights.value };
+  if (changedWindow.value && windowDays.value !== undefined) body.window_days = windowDays.value;
   saved.value = false;
   const result = await update.run('heat-weights', body, (value, key) => http.json(path, parse, { method: 'PUT', body: value, key }));
-  if (result) {
-    apply(result);
-    saved.value = true;
-  }
+  if (result) applySave(result);
+}
+
+function applySave(result: Settings) {
+  apply({ ...current.value, ...result });
+  saved.value = true;
 }
 
 async function retry() {
   const result = await update.retry() as Settings | undefined;
-  if (result) {
-    apply(result);
-    saved.value = true;
-  }
+  if (result) applySave(result);
 }
 </script>
 
@@ -109,13 +116,24 @@ async function retry() {
             />
           </FormItem>
         </div>
+        <FormItem v-if="current.window_days !== undefined" :label="t('heatWeights.windowDays')" html-for="heat-window-days">
+          <InputNumber
+            id="heat-window-days" :value="windowDays" aria-describedby="heat-window-days-help"
+            style="width: 100%" :min="1" :max="maximumWindowDays" :precision="0" :disabled="busy"
+            @update:value="windowDays = typeof $event === 'number' ? $event : undefined"
+          />
+          <div id="heat-window-days-help" class="mt-1 text-sm text-muted-foreground">
+            <p>{{ t('heatWeights.windowRange', { maximum: maximumWindowDays }) }}</p>
+            <p v-if="current.verified_window_days === undefined">{{ t('heatWeights.windowUnverified') }}</p>
+          </div>
+        </FormItem>
         <p v-if="changed && !validWeights" role="status" class="mb-3 text-sm">{{ t('heatWeights.invalid') }}</p>
         <MutationAlert
           :busy="update.busy.value" :error="update.error.value" :uncertain="update.uncertain.value"
           :success="saved ? t('page.common.saved') : ''" @retry="retry"
         />
         <div class="mt-3 flex flex-wrap gap-2">
-          <Button type="primary" html-type="submit" :disabled="busy || !changed || !validWeights">{{ t('page.common.save') }}</Button>
+          <Button type="primary" html-type="submit" :disabled="busy || !changed || !validWeights || !validWindow">{{ t('page.common.save') }}</Button>
           <Button v-if="update.error.value === 'conflict'" :disabled="busy" @click="reload">{{ t('heatWeights.reload') }}</Button>
         </div>
       </Form>

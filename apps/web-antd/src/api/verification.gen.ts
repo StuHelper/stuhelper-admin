@@ -795,6 +795,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/verification/market-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read the installed Tencent Cloud Market identity provider's current admission policy. Requires platform-wide verification.configure. */
+        get: operations["getMarketPolicy"];
+        /** @description Pause or resume admission of new attempts without changing prior reservations or results. Requires platform-wide verification.configure. Audit is recorded automatically. */
+        put: operations["updateMarketPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verification/schools/{id}/faceid-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /** @description Read current Tencent FaceID limits for an installed school integration. Requires verification.configure in the selected school. */
+        get: operations["getSchoolFaceIDPolicy"];
+        /** @description Save positive limits at or below the school's deployment ceilings. Existing hourly and daily counters are preserved. Requires verification.configure in the selected school. Audit is recorded automatically. */
+        put: operations["updateSchoolFaceIDPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/verification/schools/{id}": {
         parameters: {
             query?: never;
@@ -1125,6 +1163,33 @@ export interface components {
             disclosures: components["schemas"]["TeacherDisclosures"];
             /** Format: int64 */
             revision: number;
+        };
+        MarketPolicyInput: {
+            /** Format: int64 */
+            revision: number;
+            paused: boolean;
+        };
+        MarketPolicy: {
+            /** Format: int64 */
+            revision: number;
+            paused: boolean;
+            /** @description Whether the installed provider's local plan window permits admission and the policy is not paused. */
+            available: boolean;
+        };
+        FaceIDLimits: {
+            attempts_per_hour: number;
+            attempts_per_day: number;
+        };
+        FaceIDPolicyInput: {
+            /** Format: int64 */
+            revision: number;
+            limits: components["schemas"]["FaceIDLimits"];
+        };
+        FaceIDPolicy: {
+            /** Format: int64 */
+            revision: number;
+            limits: components["schemas"]["FaceIDLimits"];
+            deployment_ceiling: components["schemas"]["FaceIDLimits"];
         };
         AttemptLimits: {
             account_attempts_per_hour: number;
@@ -3107,6 +3172,116 @@ export interface operations {
             409: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
+        };
+    };
+    getMarketPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current pause state, revision, and whether the deployment and plan permit new attempts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketPolicy"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMarketPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Retry a rolled-back local write after dependency_unavailable with the same key and body. Operations with external attempts retain their outcome. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Saved revision and effective state at save time. Identical replays return the original receipt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketPolicy"];
+                };
+            };
+            202: components["responses"]["Processing"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSchoolFaceIDPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Effective limits, deployment ceilings and latest revision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceIDPolicy"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateSchoolFaceIDPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Retry a rolled-back local write after dependency_unavailable with the same key and body. Operations with external attempts retain their outcome. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FaceIDPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Saved revision and effective limits at save time. Identical replays return the original receipt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceIDPolicy"];
+                };
+            };
+            202: components["responses"]["Processing"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
         };
     };
     getSchoolConfiguration: {

@@ -10,7 +10,7 @@ function fill(text, values) {
   for (const [key, value] of Object.entries(values)) out = out.replaceAll(`{${key}}`, value);
   return out;
 }
-const base = 'http://127.0.0.1:18786';
+const base = `http://127.0.0.1:${process.env.STUHELPER_PREVIEW_PORT ?? '18786'}`;
 const owner = 'aXNzdWVy:c3ViamVjdA';
 const reference = 'QQC-ABCDEFGHIJKLMNOP';
 
@@ -25,6 +25,7 @@ async function server(page) {
       items: query === 'Alice' ? [{ account: owner, nickname: 'Alice', short_id: 'a1' }] : [],
     } });
   });
+  await page.route('**/api/v1/qq-binding/admin/code-guide/bots', route => route.fulfill({ json: { items: [] } }));
   state.connectSettings = { enabled: true, available: true, revision: 1 };
   state.connectWrites = [];
   await page.route('**/api/v1/qq-binding/admin/connect-settings', (route) => {

@@ -243,6 +243,107 @@
       }
     }
   },
+  "MarketPolicyInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "paused"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "paused": {
+        "type": "boolean"
+      }
+    }
+  },
+  "MarketPolicy": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "paused",
+      "available"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "paused": {
+        "type": "boolean"
+      },
+      "available": {
+        "type": "boolean",
+        "description": "Whether the installed provider's local plan window permits admission and the policy is not paused."
+      }
+    }
+  },
+  "FaceIDLimits": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "attempts_per_hour",
+      "attempts_per_day"
+    ],
+    "properties": {
+      "attempts_per_hour": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      "attempts_per_day": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      }
+    }
+  },
+  "FaceIDPolicyInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "limits"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "limits": {
+        "$ref": "#/components/schemas/FaceIDLimits"
+      }
+    }
+  },
+  "FaceIDPolicy": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "limits",
+      "deployment_ceiling"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "limits": {
+        "$ref": "#/components/schemas/FaceIDLimits"
+      },
+      "deployment_ceiling": {
+        "$ref": "#/components/schemas/FaceIDLimits"
+      }
+    }
+  },
   "AttemptLimits": {
     "type": "object",
     "additionalProperties": false,

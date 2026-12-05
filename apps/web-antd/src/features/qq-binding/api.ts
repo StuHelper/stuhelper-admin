@@ -8,6 +8,8 @@ import contract from '../../../../../contracts/qq-binding.openapi.json';
 
 export type Status = components['schemas']['Status'];
 export type Conflict = components['schemas']['ConflictInspection'];
+export type CodeGuideBotName = components['schemas']['CodeGuideBotName'];
+type CodeGuideBotNames = components['schemas']['CodeGuideBotNames'];
 export type ConnectSettings = components['schemas']['ConnectSettings'];
 export type ConnectSettingsInput = components['schemas']['ConnectSettingsInput'];
 export type Part = 'connect' | 'onebot';
@@ -15,6 +17,8 @@ export const parts: Part[] = ['onebot', 'connect'];
 export type NumberSettings = components['schemas']['NumberSettings'];
 
 const parse = {
+  codeGuideBotName: schemaOf<CodeGuideBotName>(contract.components.schemas, 'CodeGuideBotName'),
+  codeGuideBotNames: schemaOf<CodeGuideBotNames>(contract.components.schemas, 'CodeGuideBotNames'),
   status: schemaOf<Status>(contract.components.schemas, 'Status'),
   conflict: schemaOf<Conflict>(contract.components.schemas, 'ConflictInspection'),
   connectSettings: schemaOf<ConnectSettings>(contract.components.schemas, 'ConnectSettings'),
@@ -25,6 +29,10 @@ export const validConflictReference = (reference: string) => conflictPattern.tes
 
 export class QqBindingAdmin {
   constructor(private readonly http: Http) {}
+
+  codeGuideBotNames(signal?: AbortSignal) {
+    return this.http.json('/api/v1/qq-binding/admin/code-guide/bots', parse.codeGuideBotNames, { signal });
+  }
 
   connectSettings(signal?: AbortSignal) {
     return this.http.json('/api/v1/qq-binding/admin/connect-settings', parse.connectSettings, { signal });
@@ -40,6 +48,10 @@ export class QqBindingAdmin {
 
   release(owner: string, body: { kind: Part; revision: number }, key: string) {
     return this.http.json(`/api/v1/qq-binding/admin/accounts/${segment(owner)}/release`, parse.status, { method: 'POST', body, key });
+  }
+
+  setCodeGuideBotName(value: CodeGuideBotName, key: string) {
+    return this.http.json('/api/v1/qq-binding/admin/code-guide/bots', parse.codeGuideBotName, { method: 'PATCH', body: value, key });
   }
 
   setConnectSettings(value: ConnectSettingsInput, key: string) {

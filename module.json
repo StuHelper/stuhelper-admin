@@ -32,7 +32,8 @@
     ],
     "ACAD-40": [
       "tests/e2e/recommendation-policy.spec.mjs#operates site-wide thresholds from server defaults and checks revision conflicts",
-      "tests/e2e/heat-weights.spec.mjs#loads and saves published heat weights with scope, validation, and revision checks"
+      "tests/e2e/heat-weights.spec.mjs#loads and saves published heat weights with scope, validation, and revision checks",
+      "tests/e2e/heat-weights.spec.mjs#shortens the displayed window and restores it only with verified coverage"
     ],
     "MEDIA-19": [
       "tests/e2e/avatar-review.spec.mjs#avatar review is a workbench category and applies scoped review decisions",
@@ -45,7 +46,10 @@
       "tests/e2e/avatar-review.spec.mjs#workbench separates screening settings and sent-for-review nicknames by permission"
     ],
     "QQB-01": [
-      "tests/e2e/qq-binding.spec.mjs#an administrator can switch the QQ number linking method"
+      "tests/e2e/qq-binding.spec.mjs#an administrator can switch the QQ number linking method",
+      "tests/e2e/qq-code-guide.spec.mjs#edits the selected configured bot name and reloads its published value",
+      "tests/e2e/qq-code-guide.spec.mjs#keeps the draft after an intervening publication and uses the newly loaded revision",
+      "tests/e2e/qq-code-guide.spec.mjs#removes configured bot options and clears the draft after authorization is revoked"
     ],
     "QQB-03": [
       "tests/e2e/qq-binding.spec.mjs#checks ownership by reference and keeps account keys out of the interface",
@@ -246,6 +250,7 @@
       "tests/e2e/access.spec.mjs#grants and revokes a selected role in the server default scope without a reason"
     ],
     "AO-04": [
+      "tests/e2e/verification-external-identity.spec.mjs#school FaceID policy clears on revocation and leaves the school settings accessible",
       "tests/e2e/verification-attempt-policy.spec.mjs#verification attempt settings hide the global policy without authorization and clear it after revocation",
       "tests/e2e/account-navigation.spec.mjs#lookup jumps to the selected user in billing without URL query params or exposed account keys",
       "tests/e2e/account-navigation.spec.mjs#handoff uses authorized page destinations and requires confirmation for session logout",
@@ -286,6 +291,9 @@
       "tests/e2e/moderation.spec.mjs#editing the batch action invalidates a pending preview and confirms only the new snapshot"
     ],
     "AO-02": [
+      "tests/e2e/verification-external-identity.spec.mjs#market identity policy pauses and resumes using the original receipt after a lost response",
+      "tests/e2e/verification-external-identity.spec.mjs#school FaceID policy displays the deployment ceiling and resolves a revision conflict",
+      "tests/e2e/verification-external-identity.spec.mjs#switching schools confirms an unsaved FaceID draft before discarding it",
       "tests/e2e/verification-attempt-policy.spec.mjs#verification attempt settings show deployment limits and compare concurrent changes before saving",
       "tests/e2e/verification-attempt-policy.spec.mjs#verification attempt settings retry the original update after a lost response",
       "apps/web-antd/src/features/legal/DocumentEditor.test.ts#requires new confirmation when a different language changes after the eight-language preview",
