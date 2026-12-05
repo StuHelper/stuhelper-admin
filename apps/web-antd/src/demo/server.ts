@@ -1,10 +1,12 @@
 import type { components as Groups } from '../api/groups.gen';
 import type { components as Moderation } from '../api/moderation.gen';
+import type { components as Verification } from '../api/verification.gen';
 
 import example from '../../../../contracts/contribution.example.json';
 import moderationContract from '../../../../contracts/moderation.openapi.json';
 import sessionContract from '../../../../contracts/session.openapi.json';
 import operations from '../../../../contracts/storage-operations.example.json';
+import verificationSchemas from '../api/verification.schemas.json';
 import { fromIssuerSubject } from '../shared/account-jump';
 import { schemaOf } from '../shared/api/schema';
 import * as d from './data';
@@ -42,6 +44,13 @@ const demoCapabilities = [
 let demoQuerySettings = {
   revision: '1', bot_configured: false, bot_enabled: false, retention_months: 24, prune_paused: false,
 };
+type AttemptPolicy = Verification['schemas']['AttemptPolicy'];
+type AttemptPolicyInput = Verification['schemas']['AttemptPolicyInput'];
+const parseAttemptPolicyInput = schemaOf<AttemptPolicyInput>(verificationSchemas, 'AttemptPolicyInput');
+const attemptCeiling = { account_attempts_per_hour: 12, account_attempts_per_day: 48, ip_attempts_per_hour: 72 };
+let demoAttemptPolicy: AttemptPolicy = { revision: 1, limits: { ...attemptCeiling }, deployment_ceiling: attemptCeiling };
+const attemptPolicyReplays = new Map<string, { body: string; receipt: AttemptPolicy }>();
+
 const demoPeople = [
   { account: fromIssuerSubject('https://identity.example.invalid', 'demo-student').principalKey, nickname: '示例学生', short_id: 'demo01', school: d.school.name },
 ];
@@ -588,6 +597,33 @@ export async function handleDemoRequest(
 
   if (p === '/verification/schools') return json([d.verification.school]);
   if (p === '/admin/verification/access') return json({ allowed: true });
+  if (p === '/admin/verification/attempt-policy') {
+    if (method === 'GET') return json(demoAttemptPolicy);
+    if (method !== 'PUT') return nope('not_found', 404);
+    const headers = new Headers(init?.headers);
+    if (headers.get('X-CSRF-Token') !== DEMO_CSRF_TOKEN || headers.get('Origin') !== u.origin) {
+      return nope('forbidden', 403);
+    }
+    const key = headers.get('Idempotency-Key');
+    const serialized = init?.body;
+    if (!key || typeof serialized !== 'string') return nope('invalid_input', 400);
+    const prior = attemptPolicyReplays.get(key);
+    if (prior) return prior.body === serialized ? json(prior.receipt) : nope('conflict', 409);
+
+    let input: AttemptPolicyInput;
+    try {
+      input = parseAttemptPolicyInput(JSON.parse(serialized));
+    } catch {
+      return nope('invalid_input', 400);
+    }
+    if (input.revision !== demoAttemptPolicy.revision) return nope('conflict', 409);
+    if (Object.entries(input.limits).some(([field, value]) => value > attemptCeiling[field as keyof typeof attemptCeiling])) {
+      return nope('invalid_input', 400);
+    }
+    demoAttemptPolicy = { ...demoAttemptPolicy, revision: input.revision + 1, limits: input.limits };
+    attemptPolicyReplays.set(key, { body: serialized, receipt: demoAttemptPolicy });
+    return json(demoAttemptPolicy);
+  }
   // Teacher review in the demo starts with an empty queue; qualifications are looked up by ID.
   if (p.endsWith('/teacher-applications')) return json([]);
   if (p.startsWith('/admin/verification/teacher-credentials/')) {

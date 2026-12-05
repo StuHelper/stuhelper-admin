@@ -695,7 +695,7 @@
       "reviews": "Document review queue",
       "requests": "Revocation and deletion requests",
       "credentials": "Manage credentials",
-      "configuration": "School verification settings",
+      "configuration": "Verification settings",
       "jobs": "Background jobs",
       "suggestions": "School suggestions"
     },

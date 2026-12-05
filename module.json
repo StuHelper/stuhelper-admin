@@ -225,6 +225,7 @@
       "tests/e2e/access.spec.mjs#grants and revokes a selected role in the server default scope without a reason"
     ],
     "AO-04": [
+      "tests/e2e/verification-attempt-policy.spec.mjs#verification attempt settings hide the global policy without authorization and clear it after revocation",
       "tests/e2e/account-navigation.spec.mjs#lookup jumps to the selected user in billing without URL query params or exposed account keys",
       "tests/e2e/account-navigation.spec.mjs#handoff uses authorized page destinations and requires confirmation for session logout",
       "tests/e2e/student-verification.spec.mjs#student verification reviews manual materials and clears private materials immediately on permission revocation",
@@ -264,6 +265,8 @@
       "tests/e2e/moderation.spec.mjs#editing the batch action invalidates a pending preview and confirms only the new snapshot"
     ],
     "AO-02": [
+      "tests/e2e/verification-attempt-policy.spec.mjs#verification attempt settings show deployment limits and compare concurrent changes before saving",
+      "tests/e2e/verification-attempt-policy.spec.mjs#verification attempt settings retry the original update after a lost response",
       "apps/web-antd/src/features/legal/DocumentEditor.test.ts#requires new confirmation when a different language changes after the eight-language preview",
       "tests/e2e/catalog.spec.mjs#catalog paged search appends courses, preserves edits across conflict reload, and merges duplicates after preview",
       "tests/e2e/legal.spec.mjs#legal draft conflict keeps input and uncertain writes replay only the original request"

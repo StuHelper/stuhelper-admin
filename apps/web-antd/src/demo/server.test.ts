@@ -10,6 +10,7 @@ import resourcesContract from '../../../../contracts/resources.openapi.json';
 import reviewsContract from '../../../../contracts/reviews.openapi.json';
 import sessionContract from '../../../../contracts/session.openapi.json';
 import { parseCapabilities, parseModules } from '../features/overview/api';
+import { parseEntity } from '../features/verification/api';
 import { schemaOf } from '../shared/api/schema';
 import { routeCapability } from '../shared/capabilities';
 import { school, SCHOOL } from './data';
@@ -176,6 +177,33 @@ describe('demo server contract alignment', () => {
     const apps = await call('/api/v1/open-platform/admin/apps');
     expect(apps.status).toBe(200);
     expect(schemaOf(openPlatformContract.components.schemas, 'Applications')(await apps.response.json())).toEqual({ items: [] });
+  });
+
+  it('serves editable verification attempt limits and replays the saved receipt', async () => {
+    const path = '/api/v1/admin/verification/attempt-policy';
+    const { response } = await call(path);
+    const initial = parseEntity('AttemptPolicy', await response.json());
+    const input = { revision: initial.revision, limits: { ...initial.limits, ip_attempts_per_hour: 32 } };
+    const denied = await call(path, 'PUT', input);
+    expect(denied.status).toBe(403);
+
+    const session = await call('/api/v1/auth/session');
+    const { csrf_token } = await session.response.json();
+    const headers = { 'X-CSRF-Token': csrf_token, Origin: 'http://127.0.0.1:5174' };
+    const firstKey = { ...headers, 'Idempotency-Key': 'demo-attempt-a' };
+    const first = await call(path, 'PUT', input, firstKey);
+    const receipt = parseEntity('AttemptPolicy', await first.response.json());
+    expect(receipt).toMatchObject({ revision: initial.revision + 1, limits: input.limits });
+    const stale = await call(path, 'PUT', input, { ...headers, 'Idempotency-Key': 'demo-attempt-stale' });
+    expect(stale.status).toBe(409);
+
+    const next = { revision: receipt.revision, limits: { ...receipt.limits, ip_attempts_per_hour: 36 } };
+    const latest = await call(path, 'PUT', next, { ...headers, 'Idempotency-Key': 'demo-attempt-b' });
+    expect(parseEntity('AttemptPolicy', await latest.response.json())).toMatchObject({ revision: receipt.revision + 1, limits: next.limits });
+    const replayed = await call(path, 'PUT', input, firstKey);
+    expect(await replayed.response.json()).toEqual(receipt);
+    const reloaded = await call(path);
+    expect(parseEntity('AttemptPolicy', await reloaded.response.json()).limits).toEqual(next.limits);
   });
 
   it('returns contract-valid policy save and review attribution preview responses', async () => {

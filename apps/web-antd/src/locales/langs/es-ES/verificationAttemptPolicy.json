@@ -1,0 +1,9 @@
+{
+  "title": "Límites de intentos de verificación en todo el sitio",
+  "description": "Los cambios se aplican al guardar. Los intentos ya registrados siguen contando.",
+  "account_attempts_per_hour": "Por cuenta y hora",
+  "account_attempts_per_day": "Por cuenta y día",
+  "ip_attempts_per_hour": "Por IP de origen y hora",
+  "deploymentCeiling": "Límite del despliegue: {limit}",
+  "effectiveValue": "Límite vigente: {value}"
+}
