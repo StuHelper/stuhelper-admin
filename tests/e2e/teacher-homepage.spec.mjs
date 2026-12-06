@@ -20,7 +20,7 @@ import {
   textRequest,
 } from './teacher-homepage-fixture.mjs';
 
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const pages = '/catalog/teacher-sites';
 
 test.beforeEach(async ({ page }) => {
@@ -316,20 +316,21 @@ test('teacher homepage requests preview private photos and submit decisions usin
   const all = labels(info);
   const requests = all.teacherHomepage.requests;
   await open(page, info, `${pages}/requests`);
-  await expect(page.getByRole('cell', { name: photoRequest.teacher_id, exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: teacher.name, exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: photoRequest.teacher_id, exact: true })).toHaveCount(0);
   await button(page, all.common.loadMore).click();
-  await expect(page.getByRole('cell', { name: textRequest.teacher_id, exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: secondTeacher.name, exact: true })).toBeVisible();
   expect(calls.some(({ path, query }) => path === '/requests' && query.after === 'request-cursor-2')).toBe(true);
 
   const drawer = page.locator('.ant-drawer-content:visible');
-  const openRequest = async (request) => {
+  const openRequest = async (request, teacherName) => {
     const row = page.getByRole('row').filter({
-      has: page.getByRole('cell', { name: request.teacher_id, exact: true }),
+      has: page.getByRole('cell', { name: teacherName, exact: true }),
     });
     await button(row, all.common.open).click();
     await expect(drawer.getByText(request.message, { exact: true })).toBeVisible();
   };
-  await openRequest(photoRequest);
+  await openRequest(photoRequest, teacher.name);
   await button(drawer, requests.previewPhoto).click();
   await expect(drawer.getByText(all.errors.unavailable, { exact: true })).toBeVisible();
   await button(drawer, all.common.retry).click();
@@ -340,39 +341,33 @@ test('teacher homepage requests preview private photos and submit decisions usin
   expect(mediaReads.map(request => new URL(request.url).pathname)).toEqual(['/request-portrait']);
   await screenshot(page, info, 'requests');
 
-  const note = 'Portrait and identity checked.';
-  const submit = button(drawer, requests.submit);
-  const noteInput = drawer.getByLabel(requests.note, { exact: true });
-  await drawer.getByRole('radio', { name: requests.actions.approve, exact: true }).check();
-  await noteInput.fill(note);
-  await submit.click();
+  const approve = button(drawer, requests.actions.approve);
+  await expect(drawer.locator('#homepage-request-note')).toHaveCount(0);
+  await approve.click();
   await expect(drawer.getByText(requests.conflict, { exact: true })).toBeVisible();
-  await expect(noteInput).toHaveValue(note);
-  await submit.click();
+  await approve.click();
   const writes = () => calls.filter(({ method }) => method === 'PUT');
   await expect.poll(() => writes().length).toBe(2);
   expect(writes().map(({ body }) => body)).toEqual([
-    { action: 'approve', expected_revision: 3, expected_homepage_revision: 13, note },
-    { action: 'approve', expected_revision: 4, expected_homepage_revision: 14, note },
+    { action: 'approve', expected_revision: 3, expected_homepage_revision: 13 },
+    { action: 'approve', expected_revision: 4, expected_homepage_revision: 14 },
   ]);
   expect(writes()[1].key).toBeTruthy();
   expect(writes()[1].key).not.toBe(writes()[0].key);
 
   await expect(drawer.getByText(requests.states.approved, { exact: true })).toBeVisible();
   await page.locator('.ant-drawer-close:visible').click();
-  await openRequest(textRequest);
-  await drawer.getByRole('radio', { name: requests.actions.reject, exact: true }).check();
-  const rejection = 'Please include a verifiable source.';
-  await noteInput.fill(rejection);
-  await submit.click();
+  await openRequest(textRequest, secondTeacher.name);
+  await button(drawer, requests.actions.reject).click();
   await expect.poll(() => writes().length).toBe(3);
   expect(writes()[2].body).toEqual({
-    action: 'reject', expected_revision: 7, note: rejection,
+    action: 'reject', expected_revision: 7,
   });
 });
 
 test('teacher homepage read-only staff can examine matches and a forbidden route clears private controls', async ({ page }, info) => {
   await schoolSession(page, 'school', false);
+  await page.route('**/api/v1/session/admin/navigation', route => route.fulfill({ json: { all: false, paths: [pages, `${pages}/matching`] } }));
   const calls = await teacherHomepageFixture(page, { permission: 'readonly' });
   const all = labels(info);
   const match = all.teacherHomepage.match;
@@ -384,10 +379,9 @@ test('teacher homepage read-only staff can examine matches and a forbidden route
   await expect(details.getByText(teacher.department, { exact: true })).toBeVisible();
   await expect(button(details, match.action.bind)).toHaveCount(0);
   await expect(button(details, match.action.reject)).toHaveCount(0);
-  if (info.project.name.startsWith('desktop-')) {
-    await expect(page.locator(`a[role="menuitem"][href="${pages}/matching"]`)).toHaveCount(1);
-    await expect(page.locator(`a[role="menuitem"][href="${pages}/settings"]`)).toHaveCount(0);
-  }
+  await open(page, info, pages);
+  await expect(page.locator(`main a[href="${pages}/matching"]`).first()).toBeVisible();
+  await expect(page.locator(`main a[href="${pages}/settings"]`)).toHaveCount(0);
 
   await open(page, info, `${pages}/settings`);
   await expect(page.getByText(all.errors.forbidden, { exact: true }).first()).toBeVisible();
@@ -403,19 +397,34 @@ test('teacher homepage direct routes wait for consent before requesting school d
     csrf_token: 'a'.repeat(43),
     expires_at: '2030-01-01T00:00:00Z',
   } }));
-  const catalogRequests = [];
+  await page.route('**/api/v1/admin/school-options?**', (route) =>
+    route.fulfill({ status: 403, json: { code: 'consent_required' } }),
+  );
+  const schoolRequests = [];
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname;
-    if (path.startsWith('/api/v1/catalog/')) catalogRequests.push(path);
+    if (path === '/api/v1/admin/school-options' || path.startsWith('/api/v1/catalog/')) {
+      schoolRequests.push(path);
+    }
   });
   const all = labels(info);
   await open(page, info, `${pages}/matching`);
   await expect(page.getByText(all.errors.consent_required, { exact: true }).first()).toBeVisible();
-  await expect(page.locator(`a[role="menuitem"][href="${pages}/matching"]`)).toHaveCount(0);
+  await expect(page.locator(`a[role="menuitem"][href="${pages}"]`)).toHaveCount(0);
 
   await open(page, info, `${pages}/profile`, { teacher_id: teacher.teacher_id });
   await expect(page.getByText(all.errors.consent_required, { exact: true }).first()).toBeVisible();
-  expect(catalogRequests).toEqual([]);
+  expect(schoolRequests).toEqual([]);
+
+  await schoolSession(page);
+  const calls = await teacherHomepageFixture(page);
+  await open(page, info, `${pages}/profile`, { teacher_id: teacher.teacher_id });
+  await expect(page.getByText('Head of systems research', { exact: true })).toBeVisible();
+  expect(schoolRequests[0]).toBe('/api/v1/admin/school-options');
+  expect(calls.some(({ path, school, method }) =>
+    path === `/teachers/${teacher.teacher_id}/homepage` && school === 'school' && method === 'GET',
+  )).toBe(true);
+  await fits(page, info);
 });
 
 test('teacher homepage complaints use a server-filtered queue and hide or dismiss each selected item', async ({ page }, info) => {
@@ -480,7 +489,7 @@ test('teacher homepage complaints use a server-filtered queue and hide or dismis
       const body = req.postDataJSON();
       writes.push({ task: task.id, body, key: req.headers()['idempotency-key'] });
       task.state = 'applied';
-      return route.fulfill({ json: { ...task, revision: task.revision + 1, decision: body.decision } });
+      return route.fulfill({ json: { ...task, revision: task.revision + 1, decision: { ...body.decision, id: 'homepage-decision', reason: body.decision.action } } });
     }
     if (task) return route.fulfill({ json: task });
     return route.fallback();
@@ -502,10 +511,9 @@ test('teacher homepage complaints use a server-filtered queue and hide or dismis
   const actionInput = 'teacher-homepage-complaint-action';
   for (const [index, action] of ['hide', 'dismiss'].entries()) {
     const complaint = complaints[index];
-    const note = `Reviewed homepage complaint ${index + 1}.`;
     await expect(drawer.getByText(targets[index].object_id.split(':').at(-1), { exact: true })).toBeVisible();
     await chooseAntOption(page, antSelect(page, actionInput), moderation[action]);
-    await drawer.locator('#teacher-homepage-complaint-reason').fill(note);
+    await expect(drawer.locator('#teacher-homepage-complaint-reason')).toHaveCount(0);
     await button(drawer, all.moderation.applyDecision).click();
     await expect.poll(() => writes.length).toBe(index + 1);
     expect(writes[index]).toMatchObject({
@@ -516,10 +524,11 @@ test('teacher homepage complaints use a server-filtered queue and hide or dismis
           object_id: complaint.submission.object_id,
           revision: complaint.object_revision,
           action,
-          reason: note,
         },
       },
     });
+    expect(writes[index].body.decision).not.toHaveProperty('reason');
+    expect(writes[index].body.decision).not.toHaveProperty('id');
     expect(writes[index].key).toBeTruthy();
   }
   await expect(page.getByText(complaints[0].submission.reason, { exact: true })).toHaveCount(0);

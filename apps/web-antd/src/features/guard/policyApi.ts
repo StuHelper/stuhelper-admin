@@ -34,7 +34,6 @@ const parseCaptcha = schemaOf<Schemas['CaptchaPolicyView']>(schemas, 'CaptchaPol
 const parsePreview = schemaOf<PolicyPreview>(schemas, 'PolicyPreview');
 const parseHistory = schemaOf<Schemas['PolicyHistoryPage']>(schemas, 'PolicyHistoryPage');
 const parseAudit = schemaOf<Schemas['PolicyAuditPage']>(schemas, 'PolicyAuditPage');
-export const maxReasonLength = schemas.PublishPolicyDraftRequest.properties.reason.maxLength;
 
 type Write<Body, Receipt> = (body: Body, key: string) => Promise<Receipt>;
 export interface LaneApi<Configuration> {

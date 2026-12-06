@@ -1,0 +1,13 @@
+{
+  "title": "Pesos de popularidad",
+  "intro": "Ajusta el orden de cursos y docentes en los directorios y las listas de popularidad. El peso de las interacciones solo se usa en las listas de popularidad.",
+  "view_weight": "Peso de las visitas",
+  "favorite_weight": "Peso de los favoritos",
+  "review_weight": "Peso de las valoraciones",
+  "interaction_weight": "Peso de las interacciones",
+  "invalid": "Introduce pesos entre 0 y 1.000.000. Al menos uno de los pesos de visitas, favoritos o valoraciones debe ser mayor que cero.",
+  "reload": "Cargar la configuración actual",
+  "windowDays": "Período de popularidad",
+  "windowRange": "Elige de 1 a {maximum} días, incluido hoy en la hora de Pekín.",
+  "windowUnverified": "La cobertura del índice aún no se ha verificado. Puedes acortar el período."
+}

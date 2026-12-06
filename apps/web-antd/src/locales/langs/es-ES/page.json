@@ -1,4 +1,46 @@
 {
+  "profileScreening": {
+    "title": "Configuración del filtrado de perfiles",
+    "nickname": "Alias",
+    "avatar": "Imagen de perfil",
+    "enable": "Activar filtrado",
+    "rule": "Regla local",
+    "rules": {
+      "pass": "Aceptar",
+      "reject": "Rechazar",
+      "refer": "Enviar a revisión manual"
+    },
+    "saved": "Configuración guardada.",
+    "stale": "La configuración cambió. Se ha cargado la última versión."
+  },
+  "nicknameReview": {
+    "title": "Revisión de alias",
+    "empty": "No hay alias pendientes de revisión",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "approved": "Alias aprobado.",
+    "rejected": "Alias rechazado.",
+    "stale": "La selección de alias ha cambiado. Se actualizó la cola."
+  },
+  "avatarReview": {
+    "title": "Revisión de avatares",
+    "contentCategory": "Revisión de contenido",
+    "inspect": "Revisar avatar",
+    "preview": "Avatar enviado",
+    "receivedAt": "Fecha de envío",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "reason": "Motivo del rechazo",
+    "empty": "No hay avatares pendientes de revisión",
+    "imageUnreadable": "No se pudo mostrar la imagen.",
+    "approved": "Avatar aprobado.",
+    "rejected": "Avatar rechazado.",
+    "reasons": {
+      "copyright_violation": "Infracción de derechos de autor",
+      "unreadable_content": "Imagen ilegible",
+      "policy_violation": "Incumplimiento de las normas"
+    }
+  },
   "menu": {
     "overview": "Resumen",
     "moderation": "Gestión de contenidos",
@@ -233,7 +275,6 @@
     "unrated": "Sin valorar",
     "action": "Acción de la decisión",
     "reason": "Motivo y respuesta",
-    "reasonTooLong": "El motivo puede contener hasta {limit} puntos de código Unicode.",
     "editedBody": "Texto editado",
     "signedIdentity": "Mostrar con el apodo (desmarca para anónimo)",
     "previewAttribution": "Comprobar la atribución actual",
@@ -399,7 +440,6 @@
     "showDiff": "Resaltar diferencias",
     "showPlain": "Mostrar solo texto nuevo",
     "latestVersions": "Volver a versiones recientes",
-    "presetsLabel": "Plantillas de motivos frecuentes",
     "presets": {
       "approved": "Cumple las normas de la comunidad y queda aprobado.",
       "abuse": "Contiene ataques personales o lenguaje inapropiado.",
@@ -695,7 +735,7 @@
       "reviews": "Cola de revisión de documentos",
       "requests": "Solicitudes de revocación y borrado",
       "credentials": "Gestionar acreditaciones",
-      "configuration": "Configuración de verificación",
+      "configuration": "Ajustes de verificación",
       "jobs": "Tareas en segundo plano",
       "suggestions": "Centros propuestos"
     },
@@ -911,6 +951,9 @@
     "available": "Disponible para escritura",
     "authorizationExpiry": "La autorización vence: {time}",
     "quotaInput": "Nueva cuota",
+    "fallbackAlertInput": "Umbral de alerta del almacenamiento alternativo (%)",
+    "fallbackAlertBudget": "La alerta compara el espacio usado y reservado con el límite fijo de {limit}.",
+    "fallbackAlertInvalid": "Introduce un número entero del 1 al 100.",
     "quotaHint": "Introduzca un entero igual o superior a la suma de la capacidad utilizada y reservada.",
     "newQuota": "Nueva cuota: {value}",
     "replicas": "Copias válidas {healthy} / objetivo {desired}, faltan {missing}",
@@ -933,7 +976,8 @@
       "quota": "Cambiar cuota",
       "retry": "Reintentar tarea",
       "trust": "Marcar como de confianza",
-      "untrust": "Retirar la confianza"
+      "untrust": "Retirar la confianza",
+      "fallback_alert": "Guardar umbral de alerta"
     },
     "states": {
       "active": "Activo",
@@ -1044,6 +1088,15 @@
       "exit_overdue": "Plazo de salida superado; la migración sigue pendiente."
     }
   },
+  "custodyTermPolicy": {
+    "title": "Límite de duración del almacenamiento gestionado",
+    "maximum": "Duración máxima del almacenamiento",
+    "help": "Este límite se aplica a nuevas altas y renovaciones. Las solicitudes aceptadas conservan su vencimiento original.",
+    "deploymentLimit": "Límite del despliegue {value}",
+    "current": "Límite vigente {value}",
+    "conflict": "El límite cambió. Revisa el valor actual antes de guardar los cambios.",
+    "invalid": "Introduce un número entero. La duración debe ser de al menos una hora y respetar el límite del despliegue."
+  },
   "custody": {
     "title": "Custodia de credenciales",
     "intro": "Revisa solicitudes y reanuda operaciones existentes. Los administradores no pueden consentir por el usuario ni leer contraseñas.",
@@ -1084,7 +1137,6 @@
     "review": "Revisar",
     "purpose": "Finalidad",
     "redirects": "URI de redirección",
-    "lastNote": "Nota de la revisión anterior",
     "decision": "Decisión",
     "decisions": {
       "approve": "Aprobar",
@@ -1093,7 +1145,7 @@
     },
     "decisionHint": {
       "approve": "La aplicación puede pedir a los usuarios la información seleccionada. Volver a aprobar una aplicación suspendida no restaura las autorizaciones anteriores.",
-      "changes_requested": "El desarrollador ve la nota y vuelve a enviar tras los cambios.",
+      "changes_requested": "El desarrollador verá que se requieren cambios y podrá volver a enviar la solicitud actualizada.",
       "suspend": "Suspende la aplicación al instante y retira todas las autorizaciones; los tokens antiguos dejan de funcionar."
     },
     "approvedScopes": "Información aprobada",
@@ -1108,8 +1160,6 @@
       "empty": "No hay confirmaciones vencidas."
     },
     "dailyQuota": "Cuota diaria de consultas",
-    "noteRequired": "Nota de revisión (obligatoria, visible para el desarrollador)",
-    "noteOptional": "Nota de revisión (opcional, visible para el desarrollador)",
     "submit": {
       "approve": "Aprobar aplicación",
       "changes_requested": "Pedir cambios",
@@ -1281,6 +1331,8 @@
       "payeeAccount": "Número de cuenta"
     },
     "accounts": {
+      "refundType": "Tipo de reembolso",
+      "rewardToRevoke": "Recompensa",
       "title": "Facturación por cuenta",
       "intro": "Consulta el saldo, los pedidos y los movimientos de una cuenta; reembolsa compras de puntos, desbloqueos y membresías; otorga y revoca recompensas; y otorga membresías. Cada consulta se audita.",
       "subjectHint": "Copia el emisor y el ID de usuario de los registros de la cuenta.",
@@ -1302,7 +1354,6 @@
       "revoked": "Se revocó la recompensa.",
       "rule": "Regla de recompensa",
       "object": "Elemento relacionado",
-      "objectHint": "Esta regla cuenta por elemento. Introduce el ID del contenido recompensado.",
       "event": "ID del evento",
       "eventHint": "Cada ID de evento se concede una sola vez; reenviarlo devuelve el primer resultado.",
       "occurred": "Fecha del evento",
@@ -1331,7 +1382,7 @@
       "refundPoints": "Puntos a reembolsar",
       "refundIvory": "Ivory a reembolsar",
       "membership": "Otorgar membresía",
-      "membershipHint": "Otorga una membresía a esta cuenta sin pago. El motivo queda registrado en el pedido y en la auditoría.",
+      "membershipHint": "Otorga una membresía a esta cuenta sin pago.",
       "plan": "Plan de membresía",
       "membershipReasonHint": "Indica el motivo, por ejemplo una recompensa o una compensación.",
       "membershipSubmit": "Otorgar membresía",
@@ -1367,8 +1418,6 @@
       "limitHint": "Cuántas veces puede obtenerla una cuenta dentro de un periodo.",
       "limitColumn": "Tope",
       "limitText": "Hasta {limit} cada {period}",
-      "perObject": "Contar por elemento",
-      "perObjectHint": "Si se activa, el límite se aplica por separado a cada elemento.",
       "effective": "Vigente desde",
       "ruleNotice": "Una regla se aplica en cuanto se guarda. Las recompensas ya concedidas no cambian.",
       "yes": "Admitido",
@@ -1451,7 +1500,7 @@
   },
   "access": {
     "title": "Roles y accesos",
-    "intro": "Concede a los administradores roles limitados a un centro, grupo y módulo. Los administradores de la plataforma tienen todas las capacidades; los demás solo las concedidas. Cada concesión o revocación necesita un motivo y queda registrada.",
+    "intro": "Los administradores de la plataforma tienen acceso a todo el sitio. Tus permisos determinan los ámbitos en los que puedes asignar roles a otros administradores.",
     "administrator": "Acceso de un administrador",
     "subject": "Clave de cuenta",
     "subjectHint": "Introduce la clave completa de la cuenta o el emisor y el identificador separados por {separator}.",
@@ -1493,6 +1542,7 @@
     }
   },
   "audit": {
+    "applyFilters": "Filtrar registros",
     "title": "Registro de operaciones",
     "intro": "Operaciones de administración de todos los módulos que puedes consultar, combinadas por fecha. Si un módulo no responde, la página indica los registros que faltan.",
     "time": "Fecha",
@@ -1530,7 +1580,7 @@
   },
   "lookup": {
     "title": "Consulta de información",
-    "intro": "Busca los registros vinculados a una persona en los módulos de negocio por nombre, número de estudiante, número QQ o ID de cuenta. El servidor comprueba cada dominio, ámbito y campo sensible según tus permisos actuales y registra cada consulta antes de devolver resultados.",
+    "intro": "Busca usuarios y consulta la verificación y las cuentas vinculadas a las que tienes acceso.",
     "queryTab": "Consulta",
     "auditTab": "Registro de consultas",
     "kind": "Buscar por",
@@ -1602,6 +1652,8 @@
       "batch_preview": "Vista previa por lotes"
     },
     "auditActions": {
+      "users_search": "Búsqueda de usuarios",
+      "settings_update": "Actualizar ajustes de consulta de información",
       "query": "Consulta",
       "query_rejected": "Consulta denegada",
       "audit_query": "Lectura de auditoría",
@@ -1648,6 +1700,7 @@
     "title": "Grupos de QQ",
     "intro": "Grupos atendidos por el bot: requisitos de los miembros, acciones de gestión, denuncias e infracciones de reglas. El servidor comprueba cada operación según tus permisos en ese grupo.",
     "name": "Nombre del grupo",
+    "searchGroups": "Buscar por nombre o últimos cuatro dígitos",
     "number": "Número del grupo",
     "members": "Miembros",
     "bot": "Robot",
@@ -1686,6 +1739,7 @@
     "emptyHits": "Aún no hay infracciones.",
     "emptyBlacklist": "La lista negra está vacía.",
     "commandTitle": "Gestionar miembro",
+    "unnamedAccount": "Apodo no disponible",
     "commandTarget": "Destinatario",
     "minutes": "Duración (minutos)",
     "blacklistMinutes": "Duración (minutos, 0 = permanente)",
@@ -1879,6 +1933,40 @@
       "identity_verified": "Identidad verificada"
     }
   },
+  "phoneAdmission": {
+    "title": "Seguridad del teléfono y límites de SMS",
+    "open": "Gestionar política del teléfono",
+    "recent": "Validez de la autenticación reciente (segundos)",
+    "cooldown": "Intervalo mínimo por número (segundos)",
+    "number": "Mensajes por número (por hora)",
+    "account": "Solicitudes por usuario (por hora)",
+    "site": "Mensajes en todo el sitio (por hora)",
+    "range": "Intervalo permitido {low}–{high}",
+    "save": "Guardar política del teléfono",
+    "saved": "La política del teléfono está activa",
+    "retry": "Reintentar el guardado",
+    "boundary": "Los límites del despliegue han cambiado. Vuelve a cargar los valores actuales.",
+    "settingsHelp": "El guardado conserva los contadores. Las solicitudes que fallan la comprobación del proveedor también cuentan para el límite por usuario."
+  },
+  "sessionLifetime": {
+    "title": "Límites de sesión y conservación de auditoría",
+    "configure": "Gestionar límites y conservación",
+    "idle": "Tiempo límite de inactividad",
+    "absolute": "Duración máxima de la sesión",
+    "retention": "Conservación de la auditoría (meses)",
+    "day": "Días",
+    "hour": "Horas",
+    "minute": "Minutos",
+    "second": "Segundos",
+    "idleUnit": "Unidad del límite de inactividad",
+    "absoluteUnit": "Unidad de duración máxima de la sesión",
+    "save": "Guardar política",
+    "saved": "La política está activa",
+    "conflict": "Otro administrador modificó la política. Vuelve a cargar los valores actuales.",
+    "retry": "Reintentar el guardado",
+    "bounds": "El límite de inactividad debe ser de al menos 1 minuto. La duración máxima debe cubrir ese límite y ser de hasta 365 días. La conservación debe ser de 1 a 120 meses.",
+    "impact": "Los límites más cortos pueden cerrar sesiones activas. Reducir el periodo de conservación elimina los registros antiguos en la próxima limpieza."
+  },
   "sessionPolicy": {
     "title": "Gestión de sesiones",
     "description": "Ajusta la frecuencia de revisión de cuentas o revoca todas las sesiones de un usuario en esta aplicación. Solo para administradores de la plataforma.",
@@ -1897,12 +1985,15 @@
     "currentPolicy": "Política guardada actualmente en el servidor"
   },
   "feedback": {
-    "assigneeId": "ID de la persona asignada",
+    "assigned": "Asignado",
     "suspiciousFilter": "Estado de sospecha",
     "notSuspicious": "No sospechoso",
     "claim": "Asignarme esta solicitud",
     "unassign": "Quitar asignación",
-    "relatedTaskId": "ID de la tarea de revisión vinculada",
+    "relatedTask": "Tarea de revisión relacionada",
+    "chooseRelatedTask": "Elegir una tarea de revisión",
+    "linkedTask": "Tarea de revisión vinculada",
+    "unlinkTask": "Desvincular la tarea de revisión",
     "title": "Comentarios",
     "description": "Gestiona los mensajes enviados a {address}. Los expedientes cerrados se conservan 12 meses.",
     "loading": "Cargando…",
@@ -1954,7 +2045,6 @@
     "runFull": "Actualización completa",
     "fullConfirm": "La actualización completa vuelve a descargar todas las páginas y tarda más. ¿Iniciarla?",
     "alreadyRunning": "Ya hay una actualización en curso. Espera a que termine.",
-    "schedule": "Está prevista una actualización incremental mensual. El equipo de operaciones gestiona su activación.",
     "mode": "Tipo",
     "requestedAt": "Inicio",
     "finishedAt": "Fin",
@@ -2075,7 +2165,15 @@
     }
   },
   "closureAudit": {
-    "title": "Auditoría del cierre de cuentas"
+    "title": "Auditoría del cierre de cuentas",
+    "requestFilter": "Solicitud de cierre",
+    "actions": {
+      "request": "Solicitud presentada",
+      "cancel": "Solicitud cancelada",
+      "approve": "Solicitud aprobada",
+      "retry": "Reintento de tramitación",
+      "other": "Otra acción"
+    }
   },
   "accountJump": {
     "copyAccount": "Copiar identificador de cuenta",
@@ -2098,11 +2196,21 @@
     "memberships": "Pertenencia a roles y grupos",
     "subject": "Se aplica a",
     "subjectId": "ID del colaborador, rol o grupo",
-    "instance": "ID de instancia (opcional)",
+    "instance": "Instancia de almacenamiento (opcional)",
     "levels": "Niveles permitidos",
     "contributor": "Colaborador",
     "role": "Rol de admisión de almacenamiento",
     "group": "Grupo de admisión de almacenamiento",
+    "subjectCatalog": "Nombres de roles y grupos de admisión",
+    "existingSubject": "Rol o grupo existente",
+    "newSubject": "Nuevo rol o grupo",
+    "subjectName": "Nombre",
+    "applySubjectName": "Aplicar nombre",
+    "subjectNameInvalid": "Usa hasta 128 caracteres sin caracteres de control.",
+    "subjectNameDuplicate": "Ya existe este nombre para el tipo seleccionado.",
+    "subjectCatalogFull": "Cada tipo admite hasta 100 nombres.",
+    "subjectCatalogConflict": "Hay nombres duplicados tras la fusión o se ha superado el límite. Edita los nombres o usa la revisión actual.",
+    "unnamedSubject": "Sin nombre · {reference}",
     "public": "Materiales públicos",
     "quarantine": "Materiales pendientes o en cuarentena",
     "restricted": "Archivos restringidos (cifrados)",
@@ -2642,6 +2750,45 @@
       "lift": "Levantar la restricción",
       "uphold": "Mantener la decisión",
       "permanent": "Confirmar la restricción permanente"
+    }
+  },
+  "userSearch": {
+    "query": "Buscar usuario",
+    "placeholder": "Introduce un alias, número de QQ o de estudiante, teléfono, correo o ID corto",
+    "submit": "Buscar",
+    "select": "Seleccionar",
+    "change": "Cambiar",
+    "selected": "Usuario seleccionado",
+    "verification": "Verificación",
+    "qq": "Número de QQ",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
+    "bound": "Vinculado",
+    "unbound": "Sin vincular",
+    "more": "Hay más resultados. Concreta la búsqueda.",
+    "advanced": "Registros operativos",
+    "verificationState": {
+      "approved": "Aprobada",
+      "verified": "Verificada",
+      "unverified": "Sin verificar",
+      "pending": "Pendiente",
+      "rejected": "Rechazada",
+      "expired": "Caducada",
+      "revoked": "Revocada"
+    }
+  },
+  "candidates": {
+    "courseMissing": "La información del curso no está disponible temporalmente",
+    "unavailable": "Opción no disponible",
+    "modules": {
+      "campus-adapters": "Integraciones universitarias",
+      "favorites": "Favoritos",
+      "identity": "Identidad y sesiones",
+      "media": "Gestión de archivos",
+      "notifications": "Notificaciones",
+      "profiles": "Perfiles de usuarios",
+      "search": "Búsqueda del sitio",
+      "storage-bhpan": "Almacenamiento de BHpan"
     }
   }
 }

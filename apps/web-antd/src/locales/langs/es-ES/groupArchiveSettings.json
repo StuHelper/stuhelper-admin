@@ -1,0 +1,22 @@
+{
+  "title": "Ajustes de archivo de grupos",
+  "worker": "Servicio de archivado",
+  "reportedAt": "Versión {revision} confirmada a las {time}",
+  "enrollment": "Inclusión automática en el archivo",
+  "enableEnrollment": "Archivar automáticamente los grupos recién incorporados",
+  "platforms": "Canales",
+  "platformQQ": "Bot oficial de QQ",
+  "platformOneBot": "Canal de OneBot",
+  "deadline": "Fin de la inclusión automática",
+  "futureDeadline": "Elige una fecha futura.",
+  "retention": "Conservación del archivo",
+  "enableCleanup": "Eliminar automáticamente los registros caducados",
+  "retentionDays": "Días de conservación",
+  "states": {
+    "unreported": "Esperando al servicio",
+    "awaiting_policy": "Servicio conectado, pendiente del primer guardado",
+    "behind": "Pendiente de confirmación del servicio",
+    "applied": "El servicio ha confirmado la versión de los ajustes",
+    "stale": "Confirmación del servicio no disponible"
+  }
+}

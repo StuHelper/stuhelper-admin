@@ -1,20 +1,27 @@
 <script setup lang="ts">
 import type { components } from '#/api/moderation.gen';
+import type { Task } from '#/features/academic/api';
+import type { UserMatch } from '#/features/information-query/api';
 
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Form, FormItem, Input, Select, Space, Tag, Textarea } from 'ant-design-vue';
+import { Alert, Button, Card, Form, FormItem, Select, Space, Tag, Textarea } from 'ant-design-vue';
 
+import { useAcademicAdmin } from '#/features/academic/api';
+import UserSearch from '#/features/information-query/UserSearch.vue';
+import { parseAccountIdentifier } from '#/shared/account-jump';
 import { saveBlob } from '#/shared/api/http';
 import { schemaOf } from '#/shared/api/schema';
-import { useMutation, useTask } from '#/shared/composables/async';
+import { useAsync, useMutation, usePaged, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { usePagedSearch } from '#/shared/composables/pagination';
 import { useFormat } from '#/shared/format';
 import { useHttp } from '#/shared/session';
+import { loadSchoolCandidates, matchesLabel } from '#/shared/ui/admin-candidates';
 import AdminPage from '#/shared/ui/AdminPage.vue';
+import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
 import contract from '../../../../../contracts/moderation.openapi.json';
@@ -24,6 +31,7 @@ type FeedbackUpdate = components['schemas']['FeedbackUpdate'];
 type UpdateReceipt = components['schemas']['UpdateFeedbackReceipt'];
 const { t } = useI18n();
 const http = useHttp();
+const academic = useAcademicAdmin();
 const contactAddress = 'feedback@stuhelper.com';
 // The detail contains at most 100 replies of 20,000 UTF-8 bytes each. Go's JSON
 // escaping can expand those bytes sixfold; keep a fixed budget for that contract.
@@ -39,11 +47,15 @@ const selected = ref<Feedback>();
 const state = ref<Feedback['state']>('new');
 const filter = ref('');
 const assigneeScope = ref('all');
-const assigneeFilter = ref('');
+const assigneeFilter = shallowRef<UserMatch>();
 const suspicious = ref('');
 const note = ref('');
 const assignee = ref('');
+const assigneeChoice = shallowRef<UserMatch>();
 const relatedTask = ref('');
+const relatedLabel = ref('');
+const pickingTask = ref(false);
+const relatedSchool = ref('');
 const body = ref('');
 const success = ref('');
 const states: Feedback['state'][] = ['new', 'processing', 'resolved', 'spam'];
@@ -57,12 +69,59 @@ const fieldsOf = (message?: Feedback) => ({
   relatedTask: message?.related_task_id ?? '',
 });
 const editBase = ref(fieldsOf());
+const relatedSchools = useAsync(signal => loadSchoolCandidates(http, 'moderation.manage', signal));
+const relatedCandidates = usePaged<Task>(async (after, signal) => {
+  const result = await academic.taskPage({ after, include_teacher_homepage: true, school_id: relatedSchool.value }, signal);
+  return { items: result.items, next: result.next_cursor };
+});
+
+function taskLabel(task: Task) {
+  const label = task.submission.reason === 'content_review'
+    ? t(`page.moderation.taskKind.${task.submission.kind}`)
+    : task.submission.reason;
+  return `${label} · ${format.value.dateTime(task.created_at)}`;
+}
+
+function stopPickingTask() {
+  pickingTask.value = false;
+  relatedSchools.clear();
+  relatedCandidates.clear();
+}
+
+async function startPickingTask() {
+  pickingTask.value = true;
+  await relatedSchools.reload();
+  if (!pickingTask.value || !relatedSchools.data.value) return;
+  relatedSchool.value = relatedSchools.data.value.defaultSchool;
+  void relatedCandidates.reload();
+}
+
+function chooseTask(id: string) {
+  const task = relatedCandidates.items.value.find(item => item.id === id);
+  if (!task) return;
+  relatedTask.value = id;
+  relatedLabel.value = taskLabel(task);
+  stopPickingTask();
+}
+
+const principalKey = (user: UserMatch) => parseAccountIdentifier(user.account).principalKey;
+function chooseAssignee(user?: UserMatch) {
+  assigneeChoice.value = user;
+  if (user) assignee.value = principalKey(user);
+}
+
+function clearAssignee() {
+  assignee.value = '';
+  assigneeChoice.value = undefined;
+}
 
 function clearDetail() {
   selected.value = undefined;
   note.value = '';
-  assignee.value = '';
+  clearAssignee();
   relatedTask.value = '';
+  relatedLabel.value = '';
+  stopPickingTask();
   body.value = '';
   success.value = '';
   editBase.value = fieldsOf();
@@ -74,7 +133,7 @@ const messages = usePagedSearch(
     if (filter.value) query.set('state', filter.value);
     if (suspicious.value) query.set('suspicious', suspicious.value);
     if (assigneeScope.value === 'unassigned') query.set('assignee', '');
-    if (assigneeScope.value === 'specific' && assigneeFilter.value.trim()) query.set('assignee', assigneeFilter.value.trim());
+    if (assigneeScope.value === 'specific' && assigneeFilter.value) query.set('assignee', principalKey(assigneeFilter.value));
     return query;
   },
   async (selection, after, signal) => {
@@ -105,6 +164,7 @@ const busy = computed(
     updateWrite.busy.value ||
     replyWrite.busy.value,
 );
+const editingLocked = computed(() => busy.value || updateWrite.uncertain.value || replyWrite.uncertain.value);
 const activeError = computed(
   () =>
     updateWrite.error.value ||
@@ -131,8 +191,11 @@ function adopt(message: Feedback) {
   const fields = fieldsOf(message);
   state.value = fields.state;
   note.value = fields.note;
+  if (assigneeChoice.value && principalKey(assigneeChoice.value) !== fields.assignee) assigneeChoice.value = undefined;
   assignee.value = fields.assignee;
+  if (relatedTask.value !== fields.relatedTask) relatedLabel.value = '';
   relatedTask.value = fields.relatedTask;
+  stopPickingTask();
   editBase.value = fields;
 }
 
@@ -245,7 +308,7 @@ const stateOptions = computed(() =>
 const assigneeOptions = computed(() => [
   { value: 'all', label: t('page.feedback.all') },
   { value: 'unassigned', label: t('page.feedback.unassigned') },
-  { value: 'specific', label: t('page.feedback.assigneeId') },
+  { value: 'specific', label: t('page.feedback.assignee') },
 ]);
 const suspiciousOptions = computed(() => [
   { value: '', label: t('page.feedback.all') },
@@ -283,8 +346,8 @@ id="feedback-assignee-scope" v-model:value="assigneeScope" class="w-44 max-w-ful
               :aria-label="t('page.feedback.assignee')" :options="assigneeOptions" :disabled="busy" @change="reloadList"
 />
           </FormItem>
-          <FormItem v-if="assigneeScope === 'specific'" :label="t('page.feedback.assigneeId')" html-for="feedback-filter-assignee">
-            <Input id="feedback-filter-assignee" v-model:value="assigneeFilter" :maxlength="256" :disabled="busy" />
+          <FormItem v-if="assigneeScope === 'specific'" :label="t('page.feedback.assignee')" html-for="feedback-filter-assignee">
+            <UserSearch v-model="assigneeFilter" selector input-id="feedback-filter-assignee" :label="t('page.feedback.assignee')" :disabled="editingLocked" @update:model-value="reloadList" />
           </FormItem>
           <FormItem :label="t('page.feedback.suspiciousFilter')" html-for="feedback-suspicious">
             <Select
@@ -341,7 +404,7 @@ id="feedback-suspicious" v-model:value="suspicious" class="w-44 max-w-full"
                 <span v-else>{{ attachment.name }} {{ t('page.feedback.rejected') }}</span>
               </li>
             </ul>
-            <p class="break-all">{{ t('page.feedback.assignee') }}: {{ selected.assignee || t('page.feedback.unassigned') }}</p>
+            <p>{{ selected.assignee ? t('page.feedback.assigned') : t('page.feedback.unassigned') }}</p>
             <Form layout="vertical" @submit.prevent="save()">
               <FormItem :label="t('page.feedback.state')" html-for="feedback-state">
                 <Select
@@ -361,17 +424,41 @@ id="feedback-suspicious" v-model:value="suspicious" class="w-44 max-w-full"
                   :disabled="busy || updateWrite.uncertain.value || replyWrite.uncertain.value"
                 />
               </FormItem>
-              <FormItem :label="t('page.feedback.assigneeId')" html-for="feedback-edit-assignee">
-                <Input
-id="feedback-edit-assignee" v-model:value="assignee" :maxlength="256"
-                  :disabled="busy || updateWrite.uncertain.value || replyWrite.uncertain.value"
-/>
+              <FormItem :label="t('page.feedback.assignee')" html-for="feedback-edit-assignee">
+                <UserSearch :model-value="assigneeChoice" selector input-id="feedback-edit-assignee" :label="t('page.feedback.assignee')" :disabled="editingLocked" @update:model-value="chooseAssignee" />
               </FormItem>
-              <FormItem :label="t('page.feedback.relatedTaskId')" html-for="feedback-related-task">
-                <Input
-id="feedback-related-task" v-model:value="relatedTask" :maxlength="128"
-                  :disabled="busy || updateWrite.uncertain.value || replyWrite.uncertain.value"
-/>
+              <FormItem :label="t('page.feedback.relatedTask')">
+                <Space wrap>
+                  <span v-if="relatedTask" class="break-words">{{ relatedLabel || t('page.feedback.linkedTask') }}</span>
+                  <Button :disabled="editingLocked || pickingTask" @click="startPickingTask">{{ t('page.feedback.chooseRelatedTask') }}</Button>
+                  <Button v-if="relatedTask" :disabled="editingLocked" @click="relatedTask = ''; relatedLabel = ''">{{ t('page.feedback.unlinkTask') }}</Button>
+                </Space>
+                <div v-if="pickingTask" class="mt-3 grid gap-2">
+                  <LoadState :status="relatedSchools.status.value" :error="relatedSchools.error.value" @retry="startPickingTask">
+                    <Select
+                      v-if="relatedSchools.data.value && relatedSchools.data.value.items.length > 1"
+                      v-model:value="relatedSchool"
+                      :aria-label="t('page.common.school')"
+                      :disabled="editingLocked"
+                      :options="relatedSchools.data.value.items"
+                      @change="relatedCandidates.reload()"
+                    />
+                    <LoadState :status="relatedCandidates.status.value" :error="relatedCandidates.error.value" :empty="relatedCandidates.items.value.length === 0" @retry="relatedCandidates.reload()">
+                      <Select
+                        id="feedback-related-task"
+                        show-search
+                        :aria-label="t('page.feedback.relatedTask')"
+                        :disabled="editingLocked"
+                        :filter-option="(value, option) => matchesLabel(String(option?.label ?? ''), value)"
+                        :options="relatedCandidates.items.value.map(task => ({ label: taskLabel(task), value: task.id }))"
+                        :placeholder="t('page.common.choose')"
+                        @change="value => chooseTask(String(value))"
+                      />
+                      <Button v-if="relatedCandidates.next.value" :disabled="editingLocked" @click="relatedCandidates.loadMore()">{{ t('page.feedback.next') }}</Button>
+                    </LoadState>
+                  </LoadState>
+                  <Button :disabled="editingLocked" @click="stopPickingTask">{{ t('page.common.cancel') }}</Button>
+                </div>
               </FormItem>
               <p v-if="updateWrite.uncertain.value" role="status" class="mb-2 text-sm">{{ t('page.feedback.retryPending') }}</p>
               <Space wrap>
@@ -381,14 +468,14 @@ id="feedback-related-task" v-model:value="relatedTask" :maxlength="128"
                 <Button v-if="!selected.assignee && !assignee.trim()" :disabled="busy || updateWrite.uncertain.value || replyWrite.uncertain.value" @click="save(true)">
                   {{ t('page.feedback.claim') }}
                 </Button>
-                <Button v-if="selected.assignee && assignee" :disabled="busy || updateWrite.uncertain.value || replyWrite.uncertain.value" @click="assignee = ''">
+                <Button v-if="assignee" :disabled="editingLocked" @click="clearAssignee">
                   {{ t('page.feedback.unassign') }}
                 </Button>
               </Space>
             </Form>
             <h3 class="font-semibold">{{ t('page.feedback.replies') }}</h3>
             <article v-for="reply in selected.replies" :key="reply.id" class="rounded border p-3">
-              <p class="text-muted-foreground text-xs">{{ t(`page.feedback.${reply.state}`) }} · {{ reply.actor }}</p>
+              <p class="text-muted-foreground text-xs">{{ t(`page.feedback.${reply.state}`) }} · {{ format.dateTime(reply.created_at) }}</p>
               <p class="whitespace-pre-wrap break-words">{{ reply.body }}</p>
             </article>
             <Form layout="vertical" @submit.prevent="send">

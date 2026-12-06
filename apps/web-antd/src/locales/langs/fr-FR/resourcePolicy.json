@@ -1,0 +1,14 @@
+{
+  "title": "Paramètres de téléversement et de téléchargement",
+  "description": "Définissez les formats de fichiers et les limites de taille et d’archives pour tout le site. Les changements s’appliquent aux nouveaux envois et archives.",
+  "upload": "Téléversement de ressources",
+  "download": "Archives de téléchargement",
+  "allowedTypes": "Formats de fichiers autorisés",
+  "maxFile": "Taille maximale par fichier (Mio)",
+  "packageSize": "Taille maximale par partie (Mio)",
+  "packageFiles": "Nombre maximal de fichiers par partie",
+  "packageParts": "Nombre maximal de parties par téléchargement",
+  "packageLifetime": "Durée de validité de l’archive (minutes)",
+  "invalid": "Choisissez au moins un format et respectez les limites. Chaque partie doit pouvoir contenir un fichier de taille maximale.",
+  "reloadCurrent": "Charger les paramètres actuels"
+}

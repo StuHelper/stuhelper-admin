@@ -7,7 +7,7 @@ import { useHttp } from '#/shared/session';
 import contract from '../../../../../contracts/open-platform.openapi.json';
 
 type Schemas = components['schemas'];
-export type Application = Schemas['Application'];
+export type Application = Omit<Schemas['Application'], 'note'>;
 export type ApplicationState = Application['state'];
 export type OverdueApplication = Schemas['OverdueNoticeApplication'];
 export type Scope = Schemas['Scope'];
@@ -16,7 +16,7 @@ export type ReviewInput = Schemas['ReviewInput'];
 
 const schemas = contract.components.schemas;
 const parse = {
-  app: schemaOf<Application>(schemas, 'Application'),
+  app: schemaOf<Schemas['Application']>(schemas, 'Application'),
   adminApp: schemaOf<Schemas['AdminApplication']>(schemas, 'AdminApplication'),
   apps: schemaOf<Schemas['AdminApplications']>(schemas, 'AdminApplications'),
   overdue: schemaOf<Schemas['OverdueNoticeApplications']>(schemas, 'OverdueNoticeApplications'),

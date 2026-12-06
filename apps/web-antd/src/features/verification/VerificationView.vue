@@ -10,6 +10,7 @@ import type {
   Suggestion,
 } from './api';
 
+import type { UserMatch } from '#/features/information-query/api';
 import type { ReadRequest } from '#/shared/composables/async';
 
 import {
@@ -21,6 +22,7 @@ import {
   reactive,
   ref,
   shallowRef,
+  useTemplateRef,
   watch,
 } from 'vue';
 
@@ -48,9 +50,9 @@ import {
   TabPane,
   Tabs,
   Tag,
-  Textarea,
 } from 'ant-design-vue';
 
+import UserSearch from '#/features/information-query/UserSearch.vue';
 import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
 import { useAsync, useMutation, usePaged, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
@@ -60,12 +62,13 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import MaterialPreview from '#/shared/ui/MaterialPreview.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
-import ReasonPresets from '#/shared/ui/ReasonPresets.vue';
 import { stateColor } from '#/shared/ui/state-color';
 import { safeExternalUrl } from '#/shared/url';
 
 import { methods, schoolDataSchoolId, useVerification } from './api';
+import AttemptPolicyCard from './AttemptPolicyCard.vue';
 import CancelPendingRechecks from './CancelPendingRechecks.vue';
+import ExternalIdentityPolicyCard from './ExternalIdentityPolicyCard.vue';
 import { loadReviewPictures, type Picture, revokeReviewPictures } from './material-preview';
 import SchoolDataAuthorization from './SchoolDataAuthorization.vue';
 import SchoolSelect from './SchoolSelect.vue';
@@ -85,7 +88,6 @@ type Tab =
   | 'suggestions';
 
 const applicationStates: Application['state'][] = ['pending_review', 'supplement_required', 'approved', 'rejected', 'in_progress', 'expired', 'deleted'];
-const presetKeys = ['blurry', 'unregistered', 'mismatch', 'wrongType'] as const;
 
 const { t, te } = useI18n();
 const format = useFormat();
@@ -157,12 +159,18 @@ const currentPaged = computed(() => {
 const reviewing = shallowRef<Application>();
 const manual = shallowRef<Schemas['ManualInput']>();
 const pictures = ref<Picture[]>([]);
-const note = ref('');
 const expiry = ref<string>();
-const credentialId = ref('');
+const credentialUser = shallowRef<UserMatch>();
+const credentialOptions = usePaged<Credential>((after, signal) => {
+  const user = credentialUser.value;
+  if (!user) return Promise.resolve({ items: [], next: '' });
+  const school = schools.value.find(item => item.id === user.school || item.name === user.school)?.id ?? schoolId.value;
+  if (!school) return Promise.resolve({ items: [], next: '' });
+  const query = new URLSearchParams({ owner: user.account, school_id: school });
+  return api.list('Credential', `/api/v1/admin/verification/credentials?${query}`, { after, signal });
+}, { onDenied: deniedList });
 const credential = shallowRef<Credential>();
 const studentProfile = shallowRef<StudentProfile>();
-const notes = reactive<Record<string, string>>({});
 const blankSchool = (id: string): School => ({
   id,
   name: '',
@@ -182,15 +190,13 @@ const teacherMaterials = ref('');
 
 let pendingApply: ((result: unknown) => Promise<void> | void) | undefined;
 
-const activeError = computed(() => error.value || (tab.value === 'configuration' ? schoolConfig.error.value : currentPaged.value?.error.value));
+const activeError = computed(() => error.value || (tab.value === 'credentials' ? credentialOptions.error.value : '') || (tab.value === 'configuration' ? schoolConfig.error.value : currentPaged.value?.error.value));
+const faceIDPolicyBusy = ref(false);
+const faceIDPolicy = useTemplateRef<InstanceType<typeof ExternalIdentityPolicyCard>>('faceIDPolicy');
 const locked = computed(
-  () => busy.value || schoolConfig.status.value === 'loading' || currentPaged.value?.status.value === 'loading' || write.busy.value || write.uncertain.value,
+  () => busy.value || schoolConfig.status.value === 'loading' || currentPaged.value?.status.value === 'loading' || write.busy.value || write.uncertain.value || faceIDPolicyBusy.value,
 );
-const dirty = computed(
-  () =>
-    (!!reviewing.value && (!!note.value.trim() || !!expiry.value)) ||
-    Object.values(notes).some((value) => !!value.trim()),
-);
+const dirty = computed(() => Boolean(reviewing.value && expiry.value));
 useLeaveGuard(() => {
   if (write.uncertain.value) return t('page.common.leaveUncertain');
   return dirty.value || locked.value ? t('page.common.leaveUnsaved') : '';
@@ -202,9 +208,6 @@ function label(key: string) {
 
 const visibleApplications = computed(() =>
   stateFilter.value ? applications.items.value.filter((item) => item.state === stateFilter.value) : applications.items.value,
-);
-const studentPresets = computed(() =>
-  presetKeys.map((key) => ({ key, text: t(`page.verification.presets.${key}`) })),
 );
 const stateOptions = computed(() => [
   { value: '', label: t('page.common.all') },
@@ -229,10 +232,11 @@ function clearSensitive() {
   jobs.clear();
   suggestions.clear();
   schoolConfig.clear();
-  note.value = '';
   notice.value = '';
   reviewing.value = undefined;
   manual.value = undefined;
+  credentialUser.value = undefined;
+  credentialOptions.clear();
   credential.value = undefined;
   studentProfile.value = undefined;
   clearPictures();
@@ -347,7 +351,6 @@ async function loadReviewTarget(row: Application, request: ReadRequest) {
   reviewing.value = row;
   manual.value = form;
   pictures.value = items;
-  note.value = '';
   expiry.value = undefined;
 }
 
@@ -363,7 +366,7 @@ function neighbour(step: number) {
 async function moveReview(step: number) {
   const target = neighbour(step);
   if (!target || locked.value) return;
-  if (note.value.trim() && !window.confirm(t('page.common.leaveUnsaved'))) return;
+  if (dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
   await openReview(target);
 }
 async function openReview(row: Application) {
@@ -382,7 +385,6 @@ async function review(decision: Schemas['ReviewInput']['decision']) {
   const following = neighbour(1);
   const body: Schemas['ReviewInput'] = {
     decision,
-    note: note.value,
     revision: row.revision,
     ...(decision === 'approve' && expiry.value
       ? { expires_at: expiry.value }
@@ -407,7 +409,6 @@ async function review(decision: Schemas['ReviewInput']['decision']) {
       reviewing.value = undefined;
       clearPictures();
       notice.value = t('page.common.saved');
-      note.value = '';
       if (!autoNext.value) return;
       await readTask.run(async (request) => {
         let next = following;
@@ -427,7 +428,6 @@ async function review(decision: Schemas['ReviewInput']['decision']) {
 async function decideRemoval(row: RemovalRequest, approve: boolean) {
   const body: Schemas['DecisionInput'] = {
     approve,
-    note: notes[row.id] ?? '',
     revision: row.revision,
   };
   await runWrite(
@@ -452,7 +452,6 @@ async function decideRemoval(row: RemovalRequest, approve: boolean) {
 async function decideSuggestion(row: Suggestion, approve: boolean) {
   const body: Schemas['DecisionInput'] = {
     approve,
-    note: notes[row.id] ?? '',
     revision: row.revision,
   };
   await runWrite(
@@ -509,25 +508,37 @@ async function saveConfig() {
   );
 }
 
-async function lookupCredential() {
+async function openCredential(row: Credential) {
   await readAction(async ({ signal, isCurrent }) => {
-    studentProfile.value = undefined;
     credential.value = undefined;
-    note.value = '';
-    const found = await api.get(
-      'Credential',
-      `/api/v1/admin/verification/credentials/${encodeURIComponent(credentialId.value.trim())}`, signal,
-    );
-    if (isCurrent()) credential.value = found;
+    studentProfile.value = undefined;
+    const found = await api.get('Credential', `/api/v1/admin/verification/credentials/${encodeURIComponent(row.id)}`, signal);
+    if (!isCurrent()) return;
+    credential.value = found;
   });
+}
+
+function selectCredentialUser(user: undefined | UserMatch) {
+  readTask.clear();
+  credentialOptions.clear();
+  credential.value = undefined;
+  profileRead.clear();
+  studentProfile.value = undefined;
+  credentialUser.value = user;
+  if (user) void lookupCredentials(user);
+}
+
+async function lookupCredentials(user: UserMatch) {
+  await credentialOptions.reload();
+  if (credentialUser.value !== user) return;
+  const [only] = credentialOptions.items.value;
+  if (only && credentialOptions.items.value.length === 1 && !credentialOptions.next.value) await openCredential(only);
 }
 
 async function manageCredential(kind: 'graduate' | 'revoke') {
   const current = credential.value;
   if (!current) return;
-  const body: Schemas['DecisionInput'] = {
-    approve: true,
-    note: note.value,
+  const body: Schemas['CredentialActionInput'] = {
     revision: current.revision,
   };
   await runWrite(
@@ -619,6 +630,7 @@ watch(schoolId, () => {
   if (write.uncertain.value) return;
   removals.clear();
   jobs.clear();
+  if (tab.value === 'credentials') selectCredentialUser(undefined);
   if (access.value === 'allowed' && schoolId.value) void load();
 });
 watch(tab, () => {
@@ -627,13 +639,7 @@ watch(tab, () => {
   profileRead.clear();
   if (schoolId.value) void load();
 });
-watch(credentialId, () => {
-  if (write.uncertain.value) return;
-  readTask.clear();
-  profileRead.clear();
-  credential.value = undefined;
-  studentProfile.value = undefined;
-});
+
 
 async function init() {
   access.value = 'checking';
@@ -674,6 +680,9 @@ const jobColumns = computed(() => [
 ]);
 // Ant Design Vue types table rows as Record<string, any>; each row comes from this page's typed data source.
 function chooseSchool(school: School) {
+  if (locked.value) return;
+  if (school.id !== schoolId.value && faceIDPolicy.value?.changed &&
+    !window.confirm(t('page.common.leaveUnsaved'))) return;
   schools.value = [
     ...new Map([...schools.value, school].map((item) => [item.id, item])).values(),
   ];
@@ -809,24 +818,7 @@ function chooseSchool(school: School) {
               :title="label(`page.verification.removalKind.${row.kind}`)"
             >
               <p class="whitespace-pre-wrap">{{ row.reason }}</p>
-              <p class="text-muted-foreground text-xs">
-                {{ t('page.verification.credential') }}:
-                <span class="font-mono">{{ row.credential_id }}</span> ·
-                {{ format.dateTime(row.created_at) }}
-              </p>
-              <FormItem
-                class="mb-2 mt-3"
-                :label="t('page.verification.note')"
-                :html-for="`verification-removal-note-${row.id}`"
-              >
-                <Textarea
-                  :id="`verification-removal-note-${row.id}`"
-                  v-model:value="notes[row.id]"
-                  :rows="2"
-                  :maxlength="500"
-                  :disabled="locked"
-                />
-              </FormItem>
+              <p class="text-muted-foreground text-xs">{{ format.dateTime(row.created_at) }}</p>
               <Space>
                 <Button
                   type="primary"
@@ -850,28 +842,26 @@ function chooseSchool(school: School) {
             :tab="t('page.verification.tabs.credentials')"
             :disabled="locked"
           >
-            <Form layout="inline" class="mb-4" @submit.prevent="lookupCredential">
-              <FormItem
-                :label="t('page.verification.credentialId')"
-                html-for="verificationview-field-3"
-              >
-                <Input
-                  id="verificationview-field-3"
-                  v-model:value="credentialId"
-                  :maxlength="128"
-                  :disabled="locked"
-                  class="w-80 max-w-full"
-                />
-              </FormItem>
-              <FormItem>
-                <Button
-                  html-type="submit"
-                  :disabled="locked || !credentialId.trim()"
-                >
-                  {{ t('page.common.search') }}
+            <UserSearch
+              class="mb-4 max-w-2xl"
+              selector
+              input-id="verificationview-field-3"
+              :model-value="credentialUser"
+              :disabled="locked"
+              @update:model-value="selectCredentialUser"
+            />
+            <p v-if="credentialOptions.status.value === 'loading'" role="status">{{ t('page.common.loading') }}</p>
+            <p v-if="credentialOptions.status.value === 'ready' && credentialOptions.items.value.length === 0" class="text-muted-foreground">{{ t('page.common.empty') }}</p>
+            <ul v-if="credentialOptions.items.value.length > 1 || credentialOptions.next.value" class="mb-4 flex flex-col items-start gap-2">
+              <li v-for="row in credentialOptions.items.value" :key="row.id">
+                <Button :disabled="locked" @click="openCredential(row)">
+                  {{ row.student_display }} · {{ label(`page.verification.stages.${row.stage}`) }} · {{ label(`page.verification.states.${row.state}`) }} · {{ format.dateTime(row.verified_at) }}
                 </Button>
-              </FormItem>
-            </Form>
+              </li>
+            </ul>
+            <Button v-if="credentialOptions.next.value" class="mb-4" :disabled="locked || credentialOptions.appending.value" @click="credentialOptions.loadMore()">
+              {{ t('page.common.loadMore') }}
+            </Button>
             <template v-if="credential">
               <Descriptions
                 :column="{ xs: 1, sm: 2 }"
@@ -962,18 +952,6 @@ function chooseSchool(school: School) {
                 v-if="credential.school_id === schoolDataSchoolId"
                 :credential-id="credential.id"
               />
-              <FormItem
-                :label="t('page.verification.note')"
-                html-for="verificationview-field-4"
-              >
-                <Textarea
-                  id="verificationview-field-4"
-                  v-model:value="note"
-                  :rows="2"
-                  :maxlength="500"
-                  :disabled="locked"
-                />
-              </FormItem>
               <Space wrap>
                 <Button
                   v-if="credential.school_id === schoolDataSchoolId"
@@ -991,7 +969,7 @@ function chooseSchool(school: School) {
                 <Button
                   danger
                   :disabled="
-                    locked || credential.state !== 'active' || !note.trim()
+                    locked || credential.state !== 'active'
                   "
                   @click="manageCredential('revoke')"
                 >
@@ -1005,6 +983,19 @@ function chooseSchool(school: School) {
             :tab="t('page.verification.tabs.configuration')"
             :disabled="locked"
           >
+            <AttemptPolicyCard :key="session?.session.value?.profile.id" :active="tab === 'configuration'" />
+            <ExternalIdentityPolicyCard
+              :key="`${session?.session.value?.profile.id}:market`"
+              :active="tab === 'configuration'"
+            />
+            <ExternalIdentityPolicyCard
+              v-if="schoolId"
+              :key="`${session?.session.value?.profile.id}:faceid:${schoolId}`"
+              ref="faceIDPolicy"
+              :active="tab === 'configuration'"
+              :school="schoolId"
+              @locked-change="faceIDPolicyBusy = $event"
+            />
             <Form layout="vertical" class="max-w-3xl" @submit.prevent="saveConfig">
               <div class="grid gap-4 md:grid-cols-2">
                 <FormItem
@@ -1209,19 +1200,6 @@ function chooseSchool(school: School) {
                 <span v-if="row.note" class="ms-2 text-sm">{{ row.note }}</span>
               </p>
               <template v-if="row.state === 'pending'">
-                <FormItem
-                  class="mb-2 mt-3"
-                  :label="t('page.verification.note')"
-                  :html-for="`verification-suggestion-note-${row.id}`"
-                >
-                  <Textarea
-                    :id="`verification-suggestion-note-${row.id}`"
-                    v-model:value="notes[row.id]"
-                    :rows="2"
-                    :maxlength="500"
-                    :disabled="locked"
-                  />
-                </FormItem>
                 <Space>
                   <Button
                     type="primary"
@@ -1306,19 +1284,6 @@ function chooseSchool(school: School) {
         </div>
         <Form layout="vertical">
           <FormItem
-            :label="t('page.verification.note')"
-            html-for="verificationview-field-13"
-          >
-            <ReasonPresets v-model="note" :presets="studentPresets" :disabled="locked" :max-length="500" />
-            <Textarea
-              id="verificationview-field-13"
-              v-model:value="note"
-              :rows="3"
-              :maxlength="500"
-              :disabled="locked"
-            />
-          </FormItem>
-          <FormItem
             v-if="reviewing.kind === 'newcomer'"
             :label="t('page.verification.expiryOverride')"
             :extra="t('page.verification.expiryOverrideHint')"
@@ -1343,14 +1308,14 @@ function chooseSchool(school: School) {
             {{ t('page.verification.approve') }}
           </Button>
           <Button
-            :disabled="locked || !note.trim()"
+            :disabled="locked"
             @click="review('supplement')"
           >
             {{ t('page.verification.supplement') }}
           </Button>
           <Button
             danger
-            :disabled="locked || !note.trim()"
+            :disabled="locked"
             @click="review('reject')"
           >
             {{ t('page.verification.reject') }}

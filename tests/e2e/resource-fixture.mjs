@@ -406,7 +406,7 @@ export async function routes(page, s) {
         ...s.task,
         revision: s.task.revision + 1,
         state: 'decided',
-        decision: body.decision,
+        decision: { ...body.decision, id: 'resource-decision', reason: body.decision.action },
       };
       return route.fulfill({ json: s.task });
     }

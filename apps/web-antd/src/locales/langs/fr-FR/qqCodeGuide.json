@@ -1,0 +1,10 @@
+{
+  "title": "Robots de vérification",
+  "description": "Définissez le nom du robot affiché dans les instructions du code de vérification QQ.",
+  "empty": "Aucun OneBot n’est configuré pour la vérification par code.",
+  "bot": "Robot de vérification",
+  "name": "Nom dans les instructions",
+  "fallback": "Laissez ce champ vide pour afficher le numéro du robot.",
+  "invalid": "Saisissez jusqu’à 128 caractères sans caractères de contrôle.",
+  "saved": "Nom affiché dans les instructions enregistré."
+}

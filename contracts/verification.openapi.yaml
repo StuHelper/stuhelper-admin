@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: StuHelper Verification
-  version: 0.9.0
+  version: 0.12.0
   description: Private verification API. Authentication supplies issuer and subject. All dates are RFC3339 UTC. Writes require an actor-scoped Idempotency-Key. School administration is authorized on every request.
 servers:
   - url: /
@@ -312,14 +312,14 @@ paths:
       - $ref: '#/components/parameters/ID'
     post:
       operationId: revokeTeacherCredential
-      description: Revoke a teacher qualification and release its active bindings; retain audit and history. Approve must be true.
+      description: Revoke a teacher qualification and release its active bindings. The operation automatically records audit and history.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/DecisionInput' }
+            schema: { $ref: '#/components/schemas/CredentialActionInput' }
       responses:
         '200':
           description: Current result.
@@ -882,6 +882,108 @@ paths:
               schema: { $ref: '#/components/schemas/SchoolDataRecheckReceipt' }
         '202': { $ref: '#/components/responses/Processing' }
         default: { $ref: '#/components/responses/Problem' }
+  /api/v1/admin/verification/attempt-policy:
+    get:
+      operationId: getAttemptPolicy
+      description: Read the active account and source attempt limits. Requires platform-wide verification.configure.
+      responses:
+        '200':
+          description: Effective limits, deployment ceilings and current revision.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttemptPolicy' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: updateAttemptPolicy
+      description: Apply attempt limits for new admissions using the same counters. Requires platform-wide verification.configure. Values must be positive and at most the deployment ceilings.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttemptPolicyInput' }
+      responses:
+        '200':
+          description: Effective limits at the time of the save and the saved revision. Replays return that receipt. Read GET for current values. The operation records an audit automatically.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttemptPolicy' }
+        '202': { $ref: '#/components/responses/Processing' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/admin/verification/market-policy:
+    get:
+      operationId: getMarketPolicy
+      description: Read the installed Tencent Cloud Market identity provider's current admission policy. Requires platform-wide verification.configure.
+      responses:
+        '200':
+          description: Current pause state, revision, and whether the deployment and plan permit new attempts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketPolicy' }
+        '404': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: updateMarketPolicy
+      description: Pause or resume admission of new attempts without changing prior reservations or results. Requires platform-wide verification.configure. Audit is recorded automatically.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MarketPolicyInput' }
+      responses:
+        '200':
+          description: Saved revision and effective state at save time. Identical replays return the original receipt.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketPolicy' }
+        '202': { $ref: '#/components/responses/Processing' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/v1/admin/verification/schools/{id}/faceid-policy:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: getSchoolFaceIDPolicy
+      description: Read current Tencent FaceID limits for an installed school integration. Requires verification.configure in the selected school.
+      responses:
+        '200':
+          description: Effective limits, deployment ceilings and latest revision.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FaceIDPolicy' }
+        '404': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: updateSchoolFaceIDPolicy
+      description: Save positive limits at or below the school's deployment ceilings. Existing hourly and daily counters are preserved. Requires verification.configure in the selected school. Audit is recorded automatically.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FaceIDPolicyInput' }
+      responses:
+        '200':
+          description: Saved revision and effective limits at save time. Identical replays return the original receipt.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FaceIDPolicy' }
+        '202': { $ref: '#/components/responses/Processing' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
   /api/v1/admin/verification/schools/{id}:
     parameters:
       - $ref: '#/components/parameters/ID'
@@ -1004,7 +1106,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/DecisionInput' }
+            schema: { $ref: '#/components/schemas/CredentialActionInput' }
       responses:
         '200':
           description: Revoked credential with preserved history.
@@ -1024,7 +1126,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/DecisionInput' }
+            schema: { $ref: '#/components/schemas/CredentialActionInput' }
       responses:
         '200':
           description: Alumni status preserves eligibility and the original study experience.
@@ -1298,19 +1400,82 @@ components:
           items: { type: string, maxLength: 64 }
         disclosures: { $ref: '#/components/schemas/TeacherDisclosures' }
         revision: { type: integer, format: int64, minimum: 1 }
+    MarketPolicyInput:
+      type: object
+      additionalProperties: false
+      required: [revision, paused]
+      properties:
+        revision: { type: integer, format: int64, minimum: 1 }
+        paused: { type: boolean }
+    MarketPolicy:
+      type: object
+      additionalProperties: false
+      required: [revision, paused, available]
+      properties:
+        revision: { type: integer, format: int64, minimum: 1 }
+        paused: { type: boolean }
+        available: { type: boolean, description: Whether the installed provider's local plan window permits admission and the policy is not paused. }
+    FaceIDLimits:
+      type: object
+      additionalProperties: false
+      required: [attempts_per_hour, attempts_per_day]
+      properties:
+        attempts_per_hour: { type: integer, minimum: 1, maximum: 10000 }
+        attempts_per_day: { type: integer, minimum: 1, maximum: 100000 }
+    FaceIDPolicyInput:
+      type: object
+      additionalProperties: false
+      required: [revision, limits]
+      properties:
+        revision: { type: integer, format: int64, minimum: 1 }
+        limits: { $ref: '#/components/schemas/FaceIDLimits' }
+    FaceIDPolicy:
+      type: object
+      additionalProperties: false
+      required: [revision, limits, deployment_ceiling]
+      properties:
+        revision: { type: integer, format: int64, minimum: 1 }
+        limits: { $ref: '#/components/schemas/FaceIDLimits' }
+        deployment_ceiling: { $ref: '#/components/schemas/FaceIDLimits' }
+    AttemptLimits:
+      type: object
+      additionalProperties: false
+      required: [account_attempts_per_hour, account_attempts_per_day, ip_attempts_per_hour]
+      properties:
+        account_attempts_per_hour: { type: integer, minimum: 1, maximum: 1000 }
+        account_attempts_per_day: { type: integer, minimum: 1, maximum: 10000 }
+        ip_attempts_per_hour: { type: integer, minimum: 1, maximum: 10000 }
+    AttemptPolicy:
+      type: object
+      additionalProperties: false
+      required: [revision, limits, deployment_ceiling]
+      properties:
+        revision: { type: integer, format: int64, minimum: 1 }
+        limits:
+          allOf: [{ $ref: '#/components/schemas/AttemptLimits' }]
+          description: Active limits after applying the deployment ceilings.
+        deployment_ceiling:
+          allOf: [{ $ref: '#/components/schemas/AttemptLimits' }]
+          description: Read-only ceilings for the running deployment.
+    AttemptPolicyInput:
+      type: object
+      additionalProperties: false
+      required: [revision, limits]
+      properties:
+        revision: { type: integer, format: int64, minimum: 1 }
+        limits: { $ref: '#/components/schemas/AttemptLimits' }
     TeacherReviewInput:
       type: object
       additionalProperties: false
-      required: [decision, note, revision, teacher_ids]
+      required: [decision, revision]
       properties:
         decision: { type: string, enum: [approve, reject, supplement] }
-        note: { type: string, minLength: 1, maxLength: 500 }
         revision: { type: integer, format: int64, minimum: 1 }
         teacher_ids:
           type: array
           maxItems: 100
           uniqueItems: true
-          description: Nonempty on approval, otherwise empty. All canonical teacher profiles must belong to the application school.
+          description: Required and nonempty on approval. Omit or leave empty for other decisions. All canonical teacher profiles must belong to the application school.
           items: { type: string, minLength: 1, maxLength: 128 }
         expires_at: { type: string, format: date-time, nullable: true, description: Null means valid until revoked. }
     TeacherCredential:
@@ -1327,7 +1492,7 @@ components:
         verified_at: { type: string, format: date-time }
         expires_at: { type: string, format: date-time, nullable: true }
         source: { type: string, description: Manual approval evidence reference; no raw material. }
-        note: { type: string, description: Approval or revocation explanation. }
+        note: { type: string, description: Historical approval or revocation explanation. Empty for new decisions. }
         disclosures: { $ref: '#/components/schemas/TeacherDisclosures' }
     TeacherDisclosureInput:
       type: object
@@ -1428,7 +1593,7 @@ components:
         expires_at: { type: string, format: date-time }
         credential_id: { type: string }
         result_code: { type: string }
-        review_note: { type: string }
+        review_note: { type: string, description: Historical review feedback when present. }
         material_type: { type: string, maxLength: 64, description: 'Non-sensitive material category selected in manual submission.' }
         material_count: { type: integer, minimum: 0, maximum: 5, description: 'Number of captured images submitted with the manual form.' }
         school_challenge: { $ref: '#/components/schemas/SchoolChallenge' }
@@ -1585,10 +1750,9 @@ components:
     ReviewInput:
       type: object
       additionalProperties: false
-      required: [decision, note, revision]
+      required: [decision, revision]
       properties:
         decision: { type: string, enum: [approve, reject, supplement] }
-        note: { type: string, minLength: 1, maxLength: 500 }
         revision: { type: integer, format: int64, minimum: 1 }
         expires_at: { type: string, format: date-time, nullable: true, description: 'Optional reviewer override, only for newcomers.' }
     Credential:
@@ -1656,10 +1820,15 @@ components:
     DecisionInput:
       type: object
       additionalProperties: false
-      required: [approve, note, revision]
+      required: [approve, revision]
       properties:
         approve: { type: boolean }
-        note: { type: string, minLength: 1, maxLength: 500 }
+        revision: { type: integer, format: int64, minimum: 1 }
+    CredentialActionInput:
+      type: object
+      additionalProperties: false
+      required: [revision]
+      properties:
         revision: { type: integer, format: int64, minimum: 1 }
     SuggestionInput:
       type: object

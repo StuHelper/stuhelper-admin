@@ -1,0 +1,7 @@
+{
+  "title": "QQ Connect 連携",
+  "enabled": "新しい QQ Connect 連携を許可",
+  "description": "一時停止すると未完了の認可は無効になります。既存の連携とログインは引き続き利用できます。",
+  "unavailable": "この環境では QQ Connect が未設定です。",
+  "saved": "QQ Connect の設定を保存しました。"
+}

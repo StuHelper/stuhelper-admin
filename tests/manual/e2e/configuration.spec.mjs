@@ -51,16 +51,28 @@ for(const config of [
     await page.goto(adminPage('/billing/config'));
     await btn(page,labels.billing.config[config.create]).click();
     const drawer=page.locator('.ant-drawer-content:visible');
-    await drawer.locator('#billing-config-id').fill('manual-sweep-'+config.name);
+    const identity = drawer.locator('#billing-config-id');
+    await (config.name === 'channel' ? identity.fill('manual-sweep-channel') : expect(identity).toHaveCount(0));
     for(const [key,value] of Object.entries(config.data)){
       await drawer.locator('#billing-config-'+key).fill(value);
     }
-    const saved=page.waitForResponse(r=>r.request().method()==='POST' && new URL(r.url()).pathname.includes('/billing/'));
+    const collection = '/api/v1/billing/admin/' + config.name + 's';
+    const saved=page.waitForResponse(r=>r.request().method()==='POST' && new URL(r.url()).pathname.startsWith(collection + '/'));
     await btn(drawer,labels.common.save).click();
     const response=await saved; expect(response.ok()).toBe(true);
-    const state=await fixture('configured-data');
-    expect(state[config.name]).toMatchObject(config.expected);
+    const data = await response.json();
+    expect(data).toMatchObject(config.expected);
+    expect(new URL(response.url()).pathname).toBe(collection + '/' + data.id);
+    if (config.name === 'channel') {
+      expect(data.id).toBe('manual-sweep-channel');
+    } else {
+      expect(data.id).toMatch(new RegExp('^' + config.name + '-[0-9a-f-]{36}$'));
+      expect(data.version).toBe(1);
+    }
+    const reloaded = page.waitForResponse(r=>r.request().method()==='GET' && new URL(r.url()).pathname===collection);
     await page.reload();
-    await expect(page.getByRole('row').filter({hasText:'manual-sweep-'+config.name})).toBeVisible();
+    const listResponse = await reloaded;
+    const list = await listResponse.json();
+    expect(list.items).toContainEqual(data);
   });
 }

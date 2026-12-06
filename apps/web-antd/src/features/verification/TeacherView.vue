@@ -8,6 +8,7 @@ import type {
 } from './api';
 
 import type { CatalogObject } from '#/features/academic/api';
+import type { UserMatch } from '#/features/information-query/api';
 import type { ReadRequest } from '#/shared/composables/async';
 
 import {
@@ -34,7 +35,6 @@ import {
   Drawer,
   Form,
   FormItem,
-  Input,
   Result,
   Select,
   Space,
@@ -42,10 +42,10 @@ import {
   TabPane,
   Tabs,
   Tag,
-  Textarea,
 } from 'ant-design-vue';
 
 import { useAcademicAdmin } from '#/features/academic/api';
+import UserSearch from '#/features/information-query/UserSearch.vue';
 import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
 import { useLatestRequest, useMutation, usePaged, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
@@ -55,7 +55,6 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import MaterialPreview from '#/shared/ui/MaterialPreview.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
-import ReasonPresets from '#/shared/ui/ReasonPresets.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
 import { useVerification } from './api';
@@ -70,7 +69,6 @@ import SchoolSelect from './SchoolSelect.vue';
  */
 type Tab = 'credentials' | 'reviews';
 const applicationStates: Application['state'][] = ['pending_review', 'supplement_required', 'approved', 'rejected', 'expired', 'deleted'];
-const presetKeys = ['blurry', 'teacherProof', 'mismatch', 'wrongType'] as const;
 
 const { t } = useI18n();
 const format = useFormat();
@@ -96,7 +94,7 @@ const notice = ref('');
 
 let pendingApply: ((result: unknown) => Promise<void> | void) | undefined;
 
-const activeError = computed(() => error.value || applications.error.value);
+const activeError = computed(() => error.value || (tab.value === 'credentials' ? credentialOptions.error.value : '') || applications.error.value);
 const locked = computed(
   () => busy.value || applications.status.value === 'loading' || write.busy.value || write.uncertain.value,
 );
@@ -118,7 +116,6 @@ const applications = usePaged<Application>(
 const reviewing = shallowRef<Application>();
 const form = shallowRef<TeacherForm>();
 const pictures = ref<Picture[]>([]);
-const note = ref('');
 const expiry = ref<string>();
 const teacherIds = ref<string[]>([]);
 const teacherOptions = ref<CatalogObject[]>([]);
@@ -126,16 +123,20 @@ const searching = ref(false);
 const teacherSearch = useLatestRequest();
 
 // Qualification lookup and revocation.
-const credentialId = ref('');
+const credentialUser = shallowRef<UserMatch>();
+const credentialOptions = usePaged<TeacherCredential>((after, signal) => {
+  const user = credentialUser.value;
+  if (!user) return Promise.resolve({ items: [], next: '' });
+  const school = schools.value.find(item => item.id === user.school || item.name === user.school)?.id ?? schoolId.value;
+  if (!school) return Promise.resolve({ items: [], next: '' });
+  const query = new URLSearchParams({ owner: user.account, school_id: school });
+  return api.list('TeacherCredential', `/api/v1/admin/verification/teacher-credentials?${query}`, { after, signal });
+}, { onDenied: deniedList });
 const credential = shallowRef<TeacherCredential>();
 const credentialNames = ref(new Map<string, CatalogObject>());
-const revokeNote = ref('');
 
 const visibleApplications = computed(() =>
   stateFilter.value ? applications.items.value.filter((item) => item.state === stateFilter.value) : applications.items.value,
-);
-const teacherPresets = computed(() =>
-  presetKeys.map((key) => ({ key, text: t(`page.verification.presets.${key}`) })),
 );
 const stateOptions = computed(() => [
   { value: '', label: t('page.common.all') },
@@ -159,11 +160,11 @@ function clearSensitive() {
   searching.value = false;
   teacherIds.value = [];
   teacherOptions.value = [];
-  revokeNote.value = '';
-  note.value = '';
   notice.value = '';
   reviewing.value = undefined;
   form.value = undefined;
+  credentialUser.value = undefined;
+  credentialOptions.clear();
   credential.value = undefined;
   credentialNames.value = new Map();
   clearPictures();
@@ -258,7 +259,6 @@ async function loadReviewTarget(row: Application, request: ReadRequest) {
   reviewing.value = row;
   form.value = submitted;
   pictures.value = images;
-  note.value = '';
   expiry.value = undefined;
   teacherIds.value = [];
   teacherOptions.value = [];
@@ -311,12 +311,7 @@ async function searchTeachers(query: string) {
   }
 }
 
-const dirty = computed(
-  () =>
-    (!!reviewing.value &&
-      (!!note.value.trim() || teacherIds.value.length > 0)) ||
-    !!revokeNote.value.trim(),
-);
+const dirty = computed(() => Boolean(reviewing.value && (expiry.value || teacherIds.value.length > 0)));
 useLeaveGuard(() => {
   if (write.uncertain.value) return t('page.common.leaveUncertain');
   return dirty.value || locked.value ? t('page.common.leaveUnsaved') : '';
@@ -337,10 +332,8 @@ async function review(decision: Schemas['TeacherReviewInput']['decision']) {
   const following = neighbour(1);
   const body: Schemas['TeacherReviewInput'] = {
     decision,
-    note: note.value.trim(),
     revision: row.revision,
-    teacher_ids: decision === 'approve' ? [...teacherIds.value] : [],
-    ...(decision === 'approve' ? { expires_at: expiry.value ?? null } : {}),
+    ...(decision === 'approve' ? { teacher_ids: [...teacherIds.value], expires_at: expiry.value ?? null } : {}),
   };
   await runWrite(
     `teacher-review:${row.id}:${row.revision}`,
@@ -363,7 +356,6 @@ async function review(decision: Schemas['TeacherReviewInput']['decision']) {
       searching.value = false;
       clearPictures();
       notice.value = t(`page.teacherVerification.done.${decision}`);
-      note.value = '';
       if (!autoNext.value) return;
       await readTask.run(async (request) => {
         let next = following;
@@ -380,28 +372,38 @@ async function review(decision: Schemas['TeacherReviewInput']['decision']) {
   );
 }
 
-async function lookupCredential() {
+async function openCredential(row: TeacherCredential) {
   await readAction(async ({ signal, isCurrent }) => {
     credential.value = undefined;
-    revokeNote.value = '';
-    const found = await api.get(
-      'TeacherCredential',
-      `/api/v1/admin/verification/teacher-credentials/${encodeURIComponent(credentialId.value.trim())}`, signal,
-    );
-    if (!isCurrent()) return;
     credentialNames.value = new Map();
+    const found = await api.get('TeacherCredential', `/api/v1/admin/verification/teacher-credentials/${encodeURIComponent(row.id)}`, signal);
+    if (!isCurrent()) return;
     credential.value = found;
     const names = await catalog.lookup(found.teacher_ids, signal);
     if (isCurrent()) credentialNames.value = names;
   });
 }
 
+function selectCredentialUser(user: undefined | UserMatch) {
+  readTask.clear();
+  credentialOptions.clear();
+  credential.value = undefined;
+  credentialNames.value = new Map();
+  credentialUser.value = user;
+  if (user) void lookupCredentials(user);
+}
+
+async function lookupCredentials(user: UserMatch) {
+  await credentialOptions.reload();
+  if (credentialUser.value !== user) return;
+  const [only] = credentialOptions.items.value;
+  if (only && credentialOptions.items.value.length === 1 && !credentialOptions.next.value) await openCredential(only);
+}
+
 async function revoke() {
   const current = credential.value;
-  if (!current || !revokeNote.value.trim()) return;
-  const body: Schemas['DecisionInput'] = {
-    approve: true,
-    note: revokeNote.value.trim(),
+  if (!current) return;
+  const body: Schemas['CredentialActionInput'] = {
     revision: current.revision,
   };
   await runWrite(
@@ -418,17 +420,12 @@ async function revoke() {
       ),
     (updated) => {
       credential.value = updated;
-      revokeNote.value = '';
       notice.value = t('page.teacherVerification.revoked');
     },
   );
 }
 
-watch(credentialId, () => {
-  if (write.uncertain.value) return;
-  readTask.clear();
-  credential.value = undefined;
-});
+
 
 watch(schoolId, () => {
   clearSensitive();
@@ -588,28 +585,26 @@ function chooseSchool(school: School) {
             :tab="t('page.teacherVerification.tabs.credentials')"
             :disabled="locked"
           >
-            <Form layout="inline" class="mb-4" @submit.prevent="lookupCredential">
-              <FormItem
-                :label="t('page.teacherVerification.credentialId')"
-                html-for="teacher-credential-id"
-              >
-                <Input
-                  id="teacher-credential-id"
-                  v-model:value="credentialId"
-                  :maxlength="128"
-                  :disabled="locked"
-                  class="w-80 max-w-full"
-                />
-              </FormItem>
-              <FormItem>
-                <Button
-                  html-type="submit"
-                  :disabled="locked || !credentialId.trim()"
-                >
-                  {{ t('page.common.search') }}
+            <UserSearch
+              class="mb-4 max-w-2xl"
+              selector
+              input-id="teacher-credential-user"
+              :model-value="credentialUser"
+              :disabled="locked"
+              @update:model-value="selectCredentialUser"
+            />
+            <p v-if="credentialOptions.status.value === 'loading'" role="status">{{ t('page.common.loading') }}</p>
+            <p v-if="credentialOptions.status.value === 'ready' && credentialOptions.items.value.length === 0" class="text-muted-foreground">{{ t('page.common.empty') }}</p>
+            <ul v-if="credentialOptions.items.value.length > 1 || credentialOptions.next.value" class="mb-4 flex flex-col items-start gap-2">
+              <li v-for="row in credentialOptions.items.value" :key="row.id">
+                <Button :disabled="locked" @click="openCredential(row)">
+                  {{ schoolName(row.school_id) }} · {{ t(`page.verification.states.${row.state}`) }} · {{ format.dateTime(row.verified_at) }}
                 </Button>
-              </FormItem>
-            </Form>
+              </li>
+            </ul>
+            <Button v-if="credentialOptions.next.value" class="mb-4" :disabled="locked || credentialOptions.appending.value" @click="credentialOptions.loadMore()">
+              {{ t('page.common.loadMore') }}
+            </Button>
             <template v-if="credential">
               <Descriptions
                 :column="{ xs: 1, sm: 2 }"
@@ -629,7 +624,7 @@ function chooseSchool(school: School) {
                   {{
                     format.list(
                       credential.teacher_ids.map(
-                        (id) => credentialNames.get(id)?.name ?? id,
+                        (id) => credentialNames.get(id)?.name ?? t('page.common.notProvided'),
                       ),
                     )
                   }}
@@ -658,23 +653,10 @@ function chooseSchool(school: School) {
                 <p class="text-muted-foreground mb-2 text-sm">
                   {{ t('page.teacherVerification.revokeHint') }}
                 </p>
-                <FormItem
-                  :label="t('page.common.reason')"
-                  required
-                  html-for="teacher-revoke-note"
-                >
-                  <Textarea
-                    id="teacher-revoke-note"
-                    v-model:value="revokeNote"
-                    :rows="2"
-                    :maxlength="500"
-                    :disabled="locked"
-                  />
-                </FormItem>
                 <Button
                   danger
                   :loading="write.busy.value"
-                  :disabled="locked || !revokeNote.trim()"
+                  :disabled="locked"
                   @click="revoke"
                 >
                   {{ t('page.verification.revoke') }}
@@ -776,20 +758,6 @@ function chooseSchool(school: School) {
               :disabled="locked"
             />
           </FormItem>
-          <FormItem
-            :label="t('page.verification.note')"
-            :extra="t('page.teacherVerification.noteHint')"
-            html-for="teacher-review-note"
-          >
-            <ReasonPresets v-model="note" :presets="teacherPresets" :disabled="locked" :max-length="500" />
-            <Textarea
-              id="teacher-review-note"
-              v-model:value="note"
-              :rows="3"
-              :maxlength="500"
-              :disabled="locked"
-            />
-          </FormItem>
         </Form>
         <Space wrap>
           <Button
@@ -801,14 +769,14 @@ function chooseSchool(school: School) {
             {{ t('page.verification.approve') }}
           </Button>
           <Button
-            :disabled="locked || !note.trim()"
+            :disabled="locked"
             @click="review('supplement')"
           >
             {{ t('page.verification.supplement') }}
           </Button>
           <Button
             danger
-            :disabled="locked || !note.trim()"
+            :disabled="locked"
             @click="review('reject')"
           >
             {{ t('page.verification.reject') }}

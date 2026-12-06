@@ -44,10 +44,14 @@ export function useStorage(api = storageAPI(useHostFetch())) {
       if (error.value === 'unauthenticated') session?.invalidate();
     } finally { clearTimeout(timeout); if (current === controller) loading.value = false; }
   }
-  function prepareInstance(instance: DeepReadonly<InstanceHealth>, action: InstanceCommand['action'], limit?: number) {
-    if (!data.value || pending.value || loading.value) return;
+  function prepareInstance(instance: DeepReadonly<InstanceHealth>, action: InstanceCommand['action'], value?: number) {
+    if (!data.value || pending.value || loading.value) return false;
+    const body: InstanceCommand = { revision: instance.revision, action };
+    if (action === 'quota') body.limit_bytes = value;
+    if (action === 'fallback_alert') body.alert_percent = value;
     error.value = null; completed.value = false;
-    pending.value = { kind: 'instance', id: instance.id, body: { revision: instance.revision, action, ...(action === 'quota' ? { limit_bytes: limit } : {}) }, key: crypto.randomUUID() };
+    pending.value = { kind: 'instance', id: instance.id, body, key: crypto.randomUUID() };
+    return true;
   }
   function prepareJob(job: JobFailure) {
     if (!data.value || pending.value || loading.value) return;
@@ -81,9 +85,13 @@ export function useStorage(api = storageAPI(useHostFetch())) {
     } finally { clearTimeout(timeout); sending.value = false; command = undefined; }
     if (refresh) await reload();
   }
+  async function saveFallbackAlert(instance: DeepReadonly<InstanceHealth>, percent?: number) {
+    if (percent === undefined || percent === instance.alert_percent) return;
+    if (prepareInstance(instance, 'fallback_alert', percent)) await submit();
+  }
   onMounted(() => reload());
   onScopeDispose(() => { disposed = true; current?.abort(); command?.abort(); data.value = null; pending.value = null; });
-  return { data: readonly(data), loading: readonly(loading), sending: readonly(sending), error: readonly(error), pending: readonly(pending), uncertain: readonly(uncertain), completed: readonly(completed), reload, prepareInstance, prepareJob, cancel, submit,
+  return { data: readonly(data), loading: readonly(loading), sending: readonly(sending), error: readonly(error), pending: readonly(pending), uncertain: readonly(uncertain), completed: readonly(completed), reload, prepareInstance, prepareJob, saveFallbackAlert, cancel, submit,
     nextObjects: () => reload(data.value?.next_cursor), nextFailures: () => reload(after, data.value?.failures_next_cursor), firstPage: () => reload('', ''),
   };
 }

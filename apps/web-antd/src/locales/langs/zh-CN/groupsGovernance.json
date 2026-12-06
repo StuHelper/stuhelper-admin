@@ -1,0 +1,16 @@
+{
+  "title": "群治理设置",
+  "nickname_ads": "群名片广告检测",
+  "message_ads": "发言广告检测",
+  "recall": "撤回触发处置的消息",
+  "clear_card": "清空违规群名片",
+  "desiredRevision": "发布修订 {revision}",
+  "workerRevision": "工作进程修订 {revision}",
+  "awaiting": "等待工作进程回报本地设置。",
+  "states": {
+    "local": "使用本地设置",
+    "pending": "已保存，等待工作进程确认",
+    "applied": "工作进程已应用",
+    "stale": "工作进程回报已过期"
+  }
+}

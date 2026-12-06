@@ -1,0 +1,14 @@
+{
+  "title": "Límites de carga para medios no académicos",
+  "description": "Ajusta los formatos permitidos y el tamaño máximo para nuevas cargas de medios no académicos como avatares dentro del límite de despliegue.",
+  "purpose": "Propósito de medios",
+  "allowedTypes": "Formatos permitidos",
+  "maxSize": "Tamaño máximo de archivo (MiB)",
+  "ceiling": "Límite de despliegue: {value} MiB",
+  "invalid": "Selecciona al menos un formato permitido e introduce un tamaño dentro del límite.",
+  "empty": "No hay propósitos de medios no académicos configurables en este despliegue.",
+  "reloadCurrent": "Cargar límites actuales",
+  "purposes": {
+    "profile_avatar": "Avatar de usuario"
+  }
+}

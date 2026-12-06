@@ -243,14 +243,189 @@
       }
     }
   },
+  "MarketPolicyInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "paused"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "paused": {
+        "type": "boolean"
+      }
+    }
+  },
+  "MarketPolicy": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "paused",
+      "available"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "paused": {
+        "type": "boolean"
+      },
+      "available": {
+        "type": "boolean",
+        "description": "Whether the installed provider's local plan window permits admission and the policy is not paused."
+      }
+    }
+  },
+  "FaceIDLimits": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "attempts_per_hour",
+      "attempts_per_day"
+    ],
+    "properties": {
+      "attempts_per_hour": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      "attempts_per_day": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      }
+    }
+  },
+  "FaceIDPolicyInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "limits"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "limits": {
+        "$ref": "#/components/schemas/FaceIDLimits"
+      }
+    }
+  },
+  "FaceIDPolicy": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "limits",
+      "deployment_ceiling"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "limits": {
+        "$ref": "#/components/schemas/FaceIDLimits"
+      },
+      "deployment_ceiling": {
+        "$ref": "#/components/schemas/FaceIDLimits"
+      }
+    }
+  },
+  "AttemptLimits": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "account_attempts_per_hour",
+      "account_attempts_per_day",
+      "ip_attempts_per_hour"
+    ],
+    "properties": {
+      "account_attempts_per_hour": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      },
+      "account_attempts_per_day": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+      },
+      "ip_attempts_per_hour": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+      }
+    }
+  },
+  "AttemptPolicy": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "limits",
+      "deployment_ceiling"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "limits": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AttemptLimits"
+          }
+        ],
+        "description": "Active limits after applying the deployment ceilings."
+      },
+      "deployment_ceiling": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AttemptLimits"
+          }
+        ],
+        "description": "Read-only ceilings for the running deployment."
+      }
+    }
+  },
+  "AttemptPolicyInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision",
+      "limits"
+    ],
+    "properties": {
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      },
+      "limits": {
+        "$ref": "#/components/schemas/AttemptLimits"
+      }
+    }
+  },
   "TeacherReviewInput": {
     "type": "object",
     "additionalProperties": false,
     "required": [
       "decision",
-      "note",
-      "revision",
-      "teacher_ids"
+      "revision"
     ],
     "properties": {
       "decision": {
@@ -261,11 +436,6 @@
           "supplement"
         ]
       },
-      "note": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 500
-      },
       "revision": {
         "type": "integer",
         "format": "int64",
@@ -275,7 +445,7 @@
         "type": "array",
         "maxItems": 100,
         "uniqueItems": true,
-        "description": "Nonempty on approval, otherwise empty. All canonical teacher profiles must belong to the application school.",
+        "description": "Required and nonempty on approval. Omit or leave empty for other decisions. All canonical teacher profiles must belong to the application school.",
         "items": {
           "type": "string",
           "minLength": 1,
@@ -344,7 +514,7 @@
       },
       "note": {
         "type": "string",
-        "description": "Approval or revocation explanation."
+        "description": "Historical approval or revocation explanation. Empty for new decisions."
       },
       "disclosures": {
         "$ref": "#/components/schemas/TeacherDisclosures"
@@ -651,7 +821,8 @@
         "type": "string"
       },
       "review_note": {
-        "type": "string"
+        "type": "string",
+        "description": "Historical review feedback when present."
       },
       "material_type": {
         "type": "string",
@@ -1175,7 +1346,6 @@
     "additionalProperties": false,
     "required": [
       "decision",
-      "note",
       "revision"
     ],
     "properties": {
@@ -1186,11 +1356,6 @@
           "reject",
           "supplement"
         ]
-      },
-      "note": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 500
       },
       "revision": {
         "type": "integer",
@@ -1433,18 +1598,26 @@
     "additionalProperties": false,
     "required": [
       "approve",
-      "note",
       "revision"
     ],
     "properties": {
       "approve": {
         "type": "boolean"
       },
-      "note": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 500
-      },
+      "revision": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1
+      }
+    }
+  },
+  "CredentialActionInput": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "revision"
+    ],
+    "properties": {
       "revision": {
         "type": "integer",
         "format": "int64",

@@ -1,21 +1,23 @@
 <script setup lang="ts">
 import type { Grant, Resource, StateChange } from './api';
 
+import type { UserMatch } from '#/features/information-query/api';
+
 import { computed, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
 import { useTimestamp } from '@vueuse/core';
-import { Alert, Button, DatePicker, Descriptions, DescriptionsItem, Divider, Form, FormItem, Input, List, ListItem, Popconfirm, Select, Space, Tag } from 'ant-design-vue';
+import { Alert, Button, DatePicker, Descriptions, DescriptionsItem, Divider, Form, FormItem, List, ListItem, Popconfirm, Select, Space, Tag } from 'ant-design-vue';
 
 import PricePanel from '#/features/billing/PricePanel.vue';
+import UserSearch from '#/features/information-query/UserSearch.vue';
+import { isDeniedCode } from '#/shared/api/errors';
 import { useCapabilities } from '#/shared/capabilities';
 import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
 import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
-import { isValidModerationReason } from '#/shared/ui/moderation-reason';
-import ModerationReasonField from '#/shared/ui/ModerationReasonField.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
@@ -35,9 +37,10 @@ const { toInstant, invalid, zone } = useDateTimeInput();
 const api = useResourcesApi();
 const changing = useMutation();
 const granting = useMutation();
-const status = ref<StateChange['state']>('unlisted');
-const reason = ref('');
-const subject = ref('');
+const states: StateChange['state'][] = ['published', 'unlisted', 'blocked'];
+const status = ref<StateChange['state']>();
+const subject = shallowRef<UserMatch>();
+const knownUsers = shallowRef<ReadonlyMap<string, UserMatch>>(new Map());
 const expires = ref<string>();
 const invalidExpiry = computed(() => invalid(expires.value));
 const success = ref('');
@@ -54,25 +57,36 @@ watch(
   () => entry.data.value,
   (value) => {
     resource.value = value;
+    status.value = states.find(state => state === value?.state);
   },
 );
 const version = computed(() => resource.value?.current ?? resource.value?.proposal);
 watch(
   () => props.id,
   () => {
+    knownUsers.value = new Map();
+    subject.value = undefined;
     void entry.reload();
     void grants.reload();
   },
   { immediate: true },
 );
 const pricing = ref(false);
-watch([changing.busy, changing.uncertain, granting.busy, granting.uncertain, reason, subject, pricing], () => emit('pending', changing.busy.value || changing.uncertain.value || granting.busy.value || granting.uncertain.value || !!reason.value || !!subject.value || pricing.value));
+const statusChanged = computed(() => Boolean(status.value && status.value !== resource.value?.state));
+watch([changing.busy, changing.uncertain, granting.busy, granting.uncertain, statusChanged, subject, pricing], () => emit('pending', changing.busy.value || changing.uncertain.value || granting.busy.value || granting.uncertain.value || statusChanged.value || !!subject.value || pricing.value));
+watch([grants.error, granting.error], (errors) => {
+  if (errors.some(code => isDeniedCode(code))) {
+    knownUsers.value = new Map();
+    subject.value = undefined;
+  }
+});
 
 async function change() {
   const current = resource.value;
-  if (!current || !isValidModerationReason(reason.value)) return;
+  const state = status.value;
+  if (!current || !state || !statusChanged.value) return;
   success.value = '';
-  const result = await changing.run(`state:${current.id}`, { revision: current.revision, state: status.value, reason: reason.value }, (body, key) => api.changeState(current.id, body, key));
+  const result = await changing.run(`state:${current.id}`, { revision: current.revision, state }, (body, key) => api.changeState(current.id, body, key));
   if (result) changed(result);
 }
 async function retryChange() {
@@ -82,25 +96,28 @@ async function retryChange() {
 }
 function changed(result: Resource) {
   resource.value = result;
-  reason.value = '';
+  status.value = states.find(state => state === result.state);
   success.value = t('page.common.saved');
   emit('changed');
 }
 
 async function grant(existing?: Grant) {
-  if (!existing && [...subject.value.trim()].length < 3) return;
+  const user = subject.value;
+  const key = existing?.subject_key ?? user?.account;
+  if (!key) return;
   const id = existing?.id ?? grantId;
   if (!existing && invalidExpiry.value) return;
   const expiresAt = toInstant(expires.value);
-  const body = existing ? { revision: existing.revision, subject_key: existing.subject_key, revoked: true } : { revision: 0, subject_key: subject.value.trim(), revoked: false, ...(expiresAt ? { expires_at: expiresAt } : {}) };
-  if (await granting.run(`grant:${id}`, body, (value, key) => api.putGrant(props.id, id, value, key))) granted();
+  const body = existing ? { revision: existing.revision, subject_key: existing.subject_key, revoked: true } : { revision: 0, subject_key: key, revoked: false, ...(expiresAt ? { expires_at: expiresAt } : {}) };
+  if (await granting.run(`grant:${id}`, body, (value, requestKey) => api.putGrant(props.id, id, value, requestKey))) granted(existing ? undefined : user);
 }
 async function retryGrant() {
-  if (await granting.retry()) granted();
+  if (await granting.retry()) granted(subject.value);
 }
-function granted() {
+function granted(user?: UserMatch) {
+  if (user) knownUsers.value = new Map(knownUsers.value).set(user.account, user);
   grantId = crypto.randomUUID();
-  subject.value = '';
+  subject.value = undefined;
   expires.value = undefined;
   void grants.reload();
 }
@@ -128,16 +145,10 @@ function grantState(grant: Grant) {
       <Alert type="info" show-icon :message="t('page.resources.stateHint')" />
       <Form layout="vertical" @submit.prevent="change">
         <FormItem :label="t('page.resources.targetState')" html-for="managepanel-field-1">
-          <Select id="managepanel-field-1" v-model:value="status" :disabled="changing.busy.value || changing.uncertain.value" :options="(['published', 'unlisted', 'blocked'] as const).map((value) => ({ value, label: t(`page.resources.state.${value}`) }))" />
+          <Select id="managepanel-field-1" v-model:value="status" :disabled="changing.busy.value || changing.uncertain.value" :options="states.map((value) => ({ value, label: t(`page.resources.state.${value}`) }))" />
         </FormItem>
-        <ModerationReasonField
-          id="managepanel-field-2"
-          v-model="reason"
-          :label="t('page.common.reason')"
-          :disabled="changing.busy.value || changing.uncertain.value"
-        />
         <MutationAlert :busy="changing.busy.value" :error="changing.error.value" :uncertain="changing.uncertain.value" :success="success" @retry="retryChange" />
-        <Button class="mt-3" type="primary" html-type="submit" :loading="changing.busy.value" :disabled="changing.uncertain.value || !isValidModerationReason(reason)">{{ t('page.resources.applyState') }}</Button>
+        <Button class="mt-3" type="primary" html-type="submit" :loading="changing.busy.value" :disabled="changing.uncertain.value || !statusChanged">{{ t('page.resources.applyState') }}</Button>
       </Form>
 
       <Divider v-if="capabilities.has('billing.resource-price')" orientation="left">{{ t('page.resources.price.title') }}</Divider>
@@ -149,7 +160,7 @@ function grantState(grant: Grant) {
         <template #renderItem="{ item }">
           <ListItem>
             <div class="flex min-w-0 flex-col">
-              <span class="break-all font-mono text-xs">{{ item.subject_key }}</span>
+              <span class="break-all">{{ item.subject_label || knownUsers.get(item.subject_key)?.nickname || item.subject_short_id || knownUsers.get(item.subject_key)?.short_id || t('page.common.notProvided') }}</span>
               <span class="text-muted-foreground text-xs">{{ item.expires_at ? t('page.resources.expiresAt', { time: format.dateTime(item.expires_at) }) : t('page.resources.noExpiry') }}</span>
             </div>
             <template #actions>
@@ -163,8 +174,8 @@ function grantState(grant: Grant) {
       </List>
       <Button v-if="grants.next.value" size="small" @click="grants.loadMore">{{ t('page.common.loadMore') }}</Button>
       <Form layout="vertical" @submit.prevent="grant()">
-        <FormItem :label="t('page.resources.subjectKey')" :extra="t('page.resources.subjectKeyHint')" required html-for="managepanel-field-3">
-          <Input id="managepanel-field-3" v-model:value="subject" :maxlength="1024" :disabled="granting.busy.value || granting.uncertain.value" />
+        <FormItem :label="t('page.userSearch.query')" required html-for="managepanel-field-3">
+          <UserSearch v-model="subject" selector input-id="managepanel-field-3" :label="t('page.userSearch.query')" :disabled="granting.busy.value || granting.uncertain.value" />
         </FormItem>
         <FormItem :label="t('page.resources.expiry')" :extra="t('page.common.timeZoneInput', { zone })" html-for="managepanel-field-4">
           <DatePicker id="managepanel-field-4" v-model:value="expires" show-time :value-format="wallTimeFormat" :disabled="granting.busy.value || granting.uncertain.value" />
@@ -172,7 +183,7 @@ function grantState(grant: Grant) {
         <Alert v-if="invalidExpiry" type="warning" show-icon :message="t('page.common.invalidWallTime', { zone })" />
         <MutationAlert :busy="granting.busy.value" :error="granting.error.value" :uncertain="granting.uncertain.value" @retry="retryGrant" />
         <Space class="mt-3">
-          <Button type="primary" html-type="submit" :loading="granting.busy.value" :disabled="invalidExpiry || granting.uncertain.value || [...subject.trim()].length < 3">{{ t('page.resources.grant') }}</Button>
+          <Button type="primary" html-type="submit" :loading="granting.busy.value" :disabled="invalidExpiry || granting.uncertain.value || !subject">{{ t('page.resources.grant') }}</Button>
         </Space>
       </Form>
     </div>

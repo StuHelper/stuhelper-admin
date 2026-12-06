@@ -40,13 +40,18 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let query = '';
 let cursor = '';
 
+function isCandidate(item: CatalogObject) {
+  return item.id !== props.excludeId && item.school_id === props.schoolId &&
+    item.kind === props.kind && (props.includeInactive || !item.inactive);
+}
+
 const mergedItems = computed(() => {
   const map = new Map<string, CatalogObject>();
-  if (chosen.value && chosen.value.id !== props.excludeId) {
+  if (chosen.value && isCandidate(chosen.value)) {
     map.set(chosen.value.id, chosen.value);
   }
   for (const item of results.value) {
-    if (item.id !== props.excludeId) map.set(item.id, item);
+    if (isCandidate(item)) map.set(item.id, item);
   }
   return [...map.values()];
 });
@@ -101,7 +106,7 @@ async function syncChosen(id?: string) {
     emit('selectObject', undefined);
     return;
   }
-  const existing = results.value.find((item) => item.id === id);
+  const existing = results.value.find((item) => item.id === id && isCandidate(item));
   if (existing) {
     chosen.value = existing;
     emit('selectObject', existing);
@@ -110,11 +115,11 @@ async function syncChosen(id?: string) {
   const request = new AbortController();
   lookupController = request;
   try {
-    const found = await api.lookup([id], request.signal);
-    if (lookupController !== request) return;
+    const found = await api.lookup([id], request.signal, props.admin);
+    if (request.signal.aborted || lookupController !== request) return;
     const item = found.get(id);
-    chosen.value = item;
-    emit('selectObject', item);
+    chosen.value = item && isCandidate(item) ? item : undefined;
+    emit('selectObject', chosen.value);
   } catch {
     if (!request.signal.aborted) {
       chosen.value = undefined;
@@ -134,8 +139,8 @@ watch(
 );
 
 watch(
-  () => props.modelValue,
-  (id) => {
+  [() => props.modelValue, () => props.schoolId, () => props.kind, () => props.admin],
+  ([id]) => {
     void syncChosen(id);
   },
   { immediate: true },

@@ -27,6 +27,20 @@ export function useCapabilities() {
   return value;
 }
 
+export const avatarReviewCapability = 'media.avatar-review';
+export const nicknameReviewCapability = 'profiles.nickname-review';
+export const screeningConfigCapability = 'profiles.screening-config';
+
+export function routeCapabilityAvailable(path: string, has: (required: string) => boolean): boolean {
+  const required = routeCapability(path);
+  if (!required || has(required)) return true;
+  if (path === '/storage/custody') return has('storage.custody.operations.policy.manage');
+  if (path === '/qq-binding') return has('qq-binding.bot-replies.manage');
+  if (path === '/resources/upload-settings') return has('resources.upload-purpose.manage');
+  return path === '/moderation/queue' &&
+    [avatarReviewCapability, nicknameReviewCapability, screeningConfigCapability].some((capability) => has(capability));
+}
+
 /** The same mapping controls menus, direct URLs and nested group pages. */
 export function routeCapability(path: string): string | undefined {
   if (path === '/billing/refunds' || path === '/billing/memberships') return 'billing.commerce';
@@ -34,12 +48,18 @@ export function routeCapability(path: string): string | undefined {
   if (path === '/qq/groups' || path.startsWith('/qq/groups/')) return 'groups.manage';
   if (path === '/moderation/feedback') return 'moderation.feedback';
   if (path === '/moderation/queue') return 'moderation.tasks';
-  if (path === '/moderation/reading-cases') return 'guard.reading-cases';
-  if (path === '/system/access-guard') return 'guard.policy';
+  if (path === '/moderation/reading-cases') return 'guard.evidence.read';
+  if (path === '/system/access-guard') return 'guard.view';
   if (path === '/qq-binding') return 'qq-binding.manage';
   if (path === '/open-platform' || path === '/open-platform/overdue') return 'open-platform.manage';
   if (path === '/storage/custody') return 'storage.custody.operations';
-  if (path === '/storage/admissions') return 'storage.admissions';
+  if (path === '/storage/admissions' || path === '/storage/restricted-intake') return 'storage.admissions';
+  if (path === '/system/information-query-settings') return 'information-query.settings.manage';
+  if (path === '/system/notification-settings') return 'notifications.configure';
+  if (path === '/system/recommendation-settings') return 'reviews.moderate';
+  if (path === '/system/heat-weights') return 'reviews.heat-weights';
+  if (path === '/resources/upload-settings') return 'resources.policy.manage';
+  if (path === '/system/media-quotas') return 'media.policy.manage';
   if (path === '/system/lookup') return 'information-query.query';
   if (path === '/system/closure-audit') return 'profiles.manage';
   return undefined;

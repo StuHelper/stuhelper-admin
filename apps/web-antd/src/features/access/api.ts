@@ -1,7 +1,7 @@
 import type { components } from '#/api/platform-admin.gen';
 
 import { type Http, segment } from '#/shared/api/http';
-import { schemaOf } from '#/shared/api/schema';
+import { schemaOf, stringList } from '#/shared/api/schema';
 import { useHttp } from '#/shared/session';
 
 import contract from '../../../../../contracts/platform-admin.openapi.json';
@@ -50,8 +50,8 @@ export class AccessAdmin {
     return this.http.json('/api/v1/platform/admin/roles', parse.role, { method: 'POST', body, key });
   }
 
-  effective(subject: string, scope: Scope = anyScope, signal?: AbortSignal) {
-    return this.http.json(`/api/v1/platform/admin/administrators/${segment(subject)}/effective`, parse.effective, { query: { ...scope }, signal });
+  effective(subject: string, signal?: AbortSignal) {
+    return this.http.json(`/api/v1/platform/admin/administrators/${segment(subject)}/effective`, parse.effective, { signal });
   }
 
   grant(subject: string, body: Mutation, key: string) {
@@ -68,6 +68,10 @@ export class AccessAdmin {
 
   revoke(subject: string, body: Mutation, key: string) {
     return this.http.json(`/api/v1/platform/admin/administrators/${segment(subject)}/grants`, parse.revision, { method: 'DELETE', body, key });
+  }
+
+  roleCapabilities(signal?: AbortSignal) {
+    return this.http.json('/api/v1/platform/admin/role-capabilities', stringList, { signal });
   }
 
   templates(signal?: AbortSignal) {

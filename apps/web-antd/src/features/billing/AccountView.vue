@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import type { Account, MembershipPlan, Order, PurchaseRefundInput, Rule, Target } from './api';
+import type { Account, GrantInput, MembershipPlan, Order, PurchaseRefundInput, Target } from './api';
+
+import type { UserMatch } from '#/features/information-query/api';
 
 import { computed, getCurrentInstance, inject, onMounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Checkbox, DatePicker, Descriptions, DescriptionsItem, Form, FormItem, Input, InputNumber, Modal, Radio, RadioGroup, Select, Table, TabPane, Tabs, Tag, Textarea } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, Descriptions, DescriptionsItem, Form, FormItem, Input, InputNumber, Modal, Radio, RadioGroup, Select, Table, TabPane, Tabs, Tag } from 'ant-design-vue';
 
-import { useAccountJump } from '#/shared/account-jump';
+import { userFromJump } from '#/features/information-query/api';
+import UserSearch from '#/features/information-query/UserSearch.vue';
+import { parseAccountIdentifier, useAccountJump } from '#/shared/account-jump';
 import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
 import { useCapabilities } from '#/shared/capabilities';
-import { useMutation } from '#/shared/composables/async';
+import { useAsync, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { sessionKey } from '#/shared/session';
@@ -19,9 +23,10 @@ import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
-import { minorText, parseMinor, purchaseRefundReasons, useBillingAdmin } from './api';
+import { minorText, parseMinor, purchaseRefundCategories, useBillingAdmin } from './api';
 import { useMoney } from './money';
 import PaymentReview from './PaymentReview.vue';
+import RewardObjectSelect from './RewardObjectSelect.vue';
 
 /**
  * One account's wallet, orders and ledger, with the account-level actions:
@@ -39,89 +44,82 @@ const ledgerOnly = computed(() => capabilities.has('billing.ledger-only') && cap
 const accountJump = useAccountJump();
 const session = getCurrentInstance() ? inject(sessionKey, undefined) : undefined;
 
-const query = reactive({ issuer: '', subject: '' });
-const prefilled = ref(false);
-const usedRecentIssuer = ref(false);
+const selection = shallowRef<UserMatch>();
 const target = shallowRef<Target>();
 const account = shallowRef<Account>();
 const orders = ref<Order[]>([]);
 const ledger = ref<Account['ledger']['items']>([]);
-const cursors = reactive({ orders: '', ledger: '' });
+const rewards = ref<Account['rewards']['items']>([]);
+const cursors = reactive({ orders: '', ledger: '', rewards: '' });
 const loading = ref(false);
 const loadError = ref('');
 
 onMounted(() => {
   const jumped = accountJump.consume('billing');
-  if (jumped) {
-    query.issuer = jumped.issuer || accountJump.recentIssuer.value;
-    query.subject = jumped.subject;
-    prefilled.value = true;
-    return;
-  }
-  if (accountJump.recentIssuer.value) {
-    query.issuer = accountJump.recentIssuer.value;
-    usedRecentIssuer.value = true;
-  }
+  if (jumped?.issuer && jumped.subject) selection.value = userFromJump(jumped);
 });
 
-async function lookup() {
-  const next = { issuer: query.issuer.trim(), subject: query.subject.trim() };
-  if (!next.issuer || !next.subject || loading.value) return;
-  loading.value = true;
+watch(selection, (user, _previous, onCleanup) => {
+  clearAccount();
   loadError.value = '';
+  if (!user) return;
+  const { issuer, subject } = parseAccountIdentifier(user.account);
+  if (!issuer || !subject) return;
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
+  void lookup({ issuer, subject }, controller.signal);
+});
+
+async function lookup(next: Target, signal: AbortSignal) {
+  loading.value = true;
   try {
-    const result = await api.account(next);
-    accountJump.rememberIssuer(next.issuer);
-    prefilled.value = false;
-    usedRecentIssuer.value = false;
-    if (target.value?.issuer !== next.issuer || target.value?.subject !== next.subject) {
-      Object.assign(revokeForm, { event: '', reason: '', restoreQuota: false });
-    }
+    const result = await api.account(next, {}, signal);
+    if (signal.aborted) return;
     target.value = next;
-    show(result, false, false);
+    show(result);
   } catch (error) {
-    clearAccount(errorCode(error));
+    if (!signal.aborted) clearAccount(errorCode(error));
   } finally {
-    loading.value = false;
+    if (!signal.aborted) loading.value = false;
   }
 }
-function show(result: Account, appendOrders: boolean, appendLedger: boolean) {
+function show(result: Account) {
   account.value = result;
-  orders.value = appendOrders ? [...orders.value, ...result.orders.items] : result.orders.items;
-  ledger.value = appendLedger ? [...ledger.value, ...result.ledger.items] : result.ledger.items;
+  orders.value = result.orders.items;
+  ledger.value = result.ledger.items;
+  rewards.value = result.rewards.items;
   cursors.orders = result.orders.next;
   cursors.ledger = result.ledger.next;
+  cursors.rewards = result.rewards.next;
 }
-async function more(kind: 'ledger' | 'orders') {
-  if (!target.value || loading.value) return;
+async function more(kind: 'ledger' | 'orders' | 'rewards') {
+  const current = target.value;
+  if (!current || loading.value) return;
   loading.value = true;
   loadError.value = '';
   try {
-    // Each page request reads the other list's first page again; only the requested list grows.
-    const result = await api.account(target.value, { [kind]: cursors[kind] });
-    const keep = { ledger: ledger.value, orders: orders.value, other: kind === 'orders' ? cursors.ledger : cursors.orders };
-    show(result, kind === 'orders', kind === 'ledger');
-    if (kind === 'orders') {
-      ledger.value = keep.ledger;
-      cursors.ledger = keep.other;
-    } else {
-      orders.value = keep.orders;
-      cursors.orders = keep.other;
-    }
+    const result = await api.account(current, { [kind]: cursors[kind] });
+    if (target.value !== current) return;
+    if (kind === 'orders') orders.value.push(...result.orders.items);
+    else if (kind === 'ledger') ledger.value.push(...result.ledger.items);
+    else rewards.value.push(...result.rewards.items);
+    cursors[kind] = result[kind].next;
   } catch (error) {
+    if (target.value !== current) return;
     loadError.value = errorCode(error);
     if (error instanceof ApiError && error.denied) clearAccount(loadError.value);
   } finally {
-    loading.value = false;
+    if (target.value === current) loading.value = false;
   }
 }
 async function refresh() {
-  if (target.value) {
-    const result = await api.account(target.value).catch((error: unknown) => {
+  const current = target.value;
+  if (current) {
+    const result = await api.account(current).catch((error: unknown) => {
       loadError.value = errorCode(error);
       if (error instanceof ApiError && error.denied) clearAccount(loadError.value);
     });
-    if (result) show(result, false, false);
+    if (result && target.value === current) show(result);
   }
 }
 
@@ -136,8 +134,15 @@ function clearAccount(code = '') {
   target.value = undefined;
   orders.value = [];
   ledger.value = [];
+  rewards.value = [];
+  cursors.rewards = '';
+  loading.value = false;
+  Object.assign(revokeForm, { event: undefined, restoreQuota: false });
   cursors.orders = '';
   cursors.ledger = '';
+  grantRuleID.value = undefined;
+  grantObject.value = undefined;
+  rules.clear();
   refunding.value = undefined;
   reviewing.value = undefined;
   commerce.value = undefined;
@@ -146,7 +151,10 @@ function clearAccount(code = '') {
 }
 
 watch(() => session?.state.value, (state) => {
-  if (state === 'guest') clearAccount();
+  if (state === 'guest') {
+    selection.value = undefined;
+    clearAccount();
+  }
 });
 watch(() => write.error.value, (code) => {
   if (code && isDeniedCode(code)) clearAccount(code);
@@ -158,12 +166,16 @@ async function after(result: unknown, message: string) {
 }
 
 const refunding = shallowRef<Order>();
-const refundReason = ref<PurchaseRefundInput['reason']>('duplicate_charge');
+const refundCategory = ref<PurchaseRefundInput['category']>();
+function openPurchaseRefund(order: Order) {
+  refundCategory.value = undefined;
+  refunding.value = order;
+}
 async function refundPurchase() {
   const order = refunding.value;
-  if (!order || !target.value) return;
+  if (!order || !target.value || !refundCategory.value) return;
   success.value = '';
-  const body: PurchaseRefundInput = { target: target.value, purchase_id: order.id, reason: refundReason.value };
+  const body: PurchaseRefundInput = { target: target.value, purchase_id: order.id, category: refundCategory.value };
   const result = await write.run(`purchase-refund:${order.id}`, body, (value, key) => api.purchaseRefund(value, key));
   if (result) refunding.value = undefined;
   await after(result, t('page.billing.accounts.refunded'));
@@ -177,40 +189,58 @@ async function reviewed(_order: Order, action: string) {
   await after(true, t(`page.billing.refunds.done.review.${action}`));
 }
 
-const rules = shallowRef<Rule[]>([]);
-const rulesError = ref('');
-async function loadRules() {
-  if (rules.value.length > 0) return;
-  try {
-    rules.value = await api.rules();
-  } catch (error) {
-    rulesError.value = errorCode(error);
-  }
-}
-const grantForm = reactive({ rule: '', object: '', event: crypto.randomUUID(), occurred: new Date().toISOString() });
-const grantRule = computed(() => rules.value.find((item) => item.id === grantForm.rule));
-const grantReady = computed(() => !!grantRule.value && !!grantForm.event.trim() && !!grantForm.occurred && (!grantRule.value.object_scoped || !!grantForm.object.trim()));
+const rules = useAsync((signal) => api.rules(signal), { onDenied: error => clearAccount(errorCode(error)) });
+const grantRuleID = ref<string>();
+const grantObject = ref<string>();
+const grantRule = computed(() => rules.data.value?.find(item => item.id === grantRuleID.value));
+const hasLegacyRules = computed(() => rules.data.value?.some(rule => rule.enabled && rule.object_scoped && !rule.object_type));
+watch(grantRule, () => { grantObject.value = undefined; });
+const billingDays = (seconds: number) => t('page.billing.config.days', { days: format.value.number(seconds / 86_400, { maximumFractionDigits: 2 }) });
+const grantOptions = computed(() => (rules.data.value ?? []).map(rule => ({
+  value: rule.id,
+  label: [
+    money.points(rule.points),
+    t('page.billing.config.limitText', { limit: format.value.number(rule.limit), period: billingDays(rule.period_seconds) }),
+    t(`billingReward.${rule.object_scoped ? rule.object_type ?? 'legacy' : 'account'}`),
+    format.value.dateTime(rule.effective_at),
+  ].join(' · '),
+  disabled: !rule.enabled || (rule.object_scoped && !rule.object_type),
+})));
+const grantReady = computed(() => grantRule.value?.enabled && (!grantRule.value.object_scoped || (!!grantRule.value.object_type && !!grantObject.value)));
 async function grant() {
-  if (!target.value || !grantReady.value) return;
+  const rule = grantRule.value;
+  if (!target.value || !rule || !grantReady.value) return;
   success.value = '';
-  const body = { target: target.value, event: { event_id: grantForm.event.trim(), rule_id: grantForm.rule, object_id: grantForm.object.trim(), occurred_at: grantForm.occurred } };
+  const body: GrantInput = {
+    target: target.value,
+    event: {
+      event_id: crypto.randomUUID(),
+      rule_id: rule.id,
+      object_id: grantObject.value ?? '',
+      ...(rule.object_type ? { object_type: rule.object_type } : {}),
+      occurred_at: new Date().toISOString(),
+    },
+  };
   const result = await write.run(`grant:${body.event.event_id}`, body, (value, key) => api.grant(value, key));
-  if (result) grantForm.event = crypto.randomUUID();
+  if (result || write.error.value === 'billing_not_found') grantObject.value = undefined;
+  if (write.error.value === 'billing_conflict') await rules.reload();
   await after(result, result ? t(`page.billing.accounts.rewardState.${result.state}`) : '');
 }
-const revokeForm = reactive({ event: '', reason: '', restoreQuota: false });
+const revokeForm = reactive({ event: undefined as string | undefined, restoreQuota: false });
+const revokeOptions = computed(() => rewards.value.filter(reward => !reward.revoked && reward.state === 'granted')
+  .map(reward => ({ value: reward.event_id, label: `${format.value.dateTime(reward.occurred_at)} · ${money.points(reward.points)}` })));
 async function revoke() {
-  if (!target.value || !revokeForm.event.trim() || !revokeForm.reason.trim()) return;
+  if (!target.value || !revokeForm.event) return;
   success.value = '';
-  const body = { target: target.value, event_id: revokeForm.event.trim(), reason: revokeForm.reason.trim(), restore_quota: revokeForm.restoreQuota };
+  const body = { target: target.value, event_id: revokeForm.event, restore_quota: revokeForm.restoreQuota };
   const result = await write.run(`revoke:${body.event_id}`, body, (value, key) => api.revoke(value, key));
-  if (result) Object.assign(revokeForm, { event: '', reason: '', restoreQuota: false });
+  if (result) Object.assign(revokeForm, { event: undefined, restoreQuota: false });
   await after(result, t('page.billing.accounts.revoked'));
 }
 // Resource unlocks are refunded in full. A membership refund may be partial; it ends
 // the order's remaining period and moves later periods forward.
 const commerce = shallowRef<Order>();
-const commerceForm = reactive({ amount: '', points: undefined as number | undefined, reason: '' });
+const commerceForm = reactive({ amount: '', points: undefined as number | undefined });
 const paidInPoints = (order: Order) => order.account === 'points';
 const isMembershipGrant = (order: Order) => order.kind === 'membership' && !order.account && order.amount_minor === 0;
 function canReverse(order: Order) {
@@ -221,7 +251,7 @@ function openCommerce(order: Order) {
   commerce.value = order;
   success.value = '';
   write.dismiss();
-  Object.assign(commerceForm, { amount: minorText(order.amount_minor), points: order.amount_minor, reason: '' });
+  Object.assign(commerceForm, { amount: minorText(order.amount_minor), points: order.amount_minor });
 }
 const commerceAmount = computed(() => {
   const order = commerce.value;
@@ -233,16 +263,15 @@ const commerceAmount = computed(() => {
 async function refundCommerce() {
   const order = commerce.value;
   const amount = commerceAmount.value;
-  const reason = commerceForm.reason.trim();
-  if (!order || !target.value || amount === undefined || !reason) return;
+  if (!order || !target.value || amount === undefined) return;
   success.value = '';
-  const body = { target: target.value, order_id: order.id, amount, reason };
+  const body = { target: target.value, order_id: order.id, amount };
   const result = await write.run(`commerce-refund:${order.id}`, body, (value, key) => api.commerceRefund(value, key));
   if (result) commerce.value = undefined;
   await after(result, t(isMembershipGrant(order) ? 'page.billing.accounts.membershipGrantRevoked' : 'page.billing.accounts.commerceRefunded'));
 }
 
-// A granted membership is recorded as a zero-price order with the reason.
+// A granted membership is recorded as a zero-price order.
 const plans = shallowRef<MembershipPlan[]>([]);
 const plansError = ref('');
 async function loadPlans() {
@@ -254,13 +283,13 @@ async function loadPlans() {
     plansError.value = errorCode(error);
   }
 }
-const membershipForm = reactive({ plan: undefined as string | undefined, reason: '' });
+const membershipForm = reactive({ plan: undefined as string | undefined });
 async function grantMembership() {
-  if (!target.value || !membershipForm.plan || !membershipForm.reason.trim()) return;
+  if (!target.value || !membershipForm.plan) return;
   success.value = '';
-  const body = { target: target.value, plan_id: membershipForm.plan, reason: membershipForm.reason.trim() };
+  const body = { target: target.value, plan_id: membershipForm.plan };
   const result = await write.run(`membership-grant:${body.plan_id}`, body, (value, key) => api.grantMembership(value, key));
-  if (result) Object.assign(membershipForm, { plan: undefined, reason: '' });
+  if (result) Object.assign(membershipForm, { plan: undefined });
   await after(result, t('page.billing.accounts.membershipGranted'));
 }
 async function retry() {
@@ -294,13 +323,12 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
   <AdminPage :title="t('page.billing.accounts.title')" :description="t('page.billing.accounts.intro')">
     <div class="flex flex-col gap-4">
       <Card :bordered="false">
-        <Alert v-if="prefilled" class="mb-4" type="info" show-icon closable :message="t('page.accountJump.prefilledHint')" @close="prefilled = false" />
-        <p v-else-if="usedRecentIssuer" class="text-muted-foreground mb-3 text-xs">{{ t('page.accountJump.recentIssuerHint') }}</p>
-        <Form layout="vertical" class="max-w-2xl" @submit.prevent="lookup">
-          <FormItem :label="t('page.billing.issuer')" html-for="billing-issuer"><Input id="billing-issuer" v-model:value="query.issuer" :maxlength="512" autocomplete="off" /></FormItem>
-          <FormItem :label="t('page.billing.subject')" :extra="t('page.billing.accounts.subjectHint')" html-for="billing-subject"><Input id="billing-subject" v-model:value="query.subject" :maxlength="512" autocomplete="off" /></FormItem>
-          <Button type="primary" html-type="submit" :loading="loading" :disabled="!query.issuer.trim() || !query.subject.trim()">{{ t('page.common.search') }}</Button>
-        </Form>
+        <UserSearch
+          v-model="selection"
+          selector
+          input-id="billing-user"
+          :disabled="loading || locked || paymentReview?.locked"
+        />
       </Card>
       <Alert v-if="loadError" type="error" show-icon role="alert" :message="errorText(loadError)" />
       <template v-if="account && target">
@@ -316,7 +344,7 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
         <MutationAlert :busy="write.busy.value" :error="write.error.value" :uncertain="write.uncertain.value" :success="success" @retry="retry" />
         <Card :bordered="false">
           <Alert v-if="ledgerOnly" type="info" show-icon :message="t('page.billing.ledgerOnly')" class="mb-4" />
-          <Tabs @change="(key) => (key === 'grant' ? loadRules() : key === 'membership' && loadPlans())">
+          <Tabs @change="(key) => (key === 'grant' ? rules.reload() : key === 'membership' && loadPlans())">
             <TabPane key="orders" :tab="t('page.billing.accounts.orders')">
               <Table :columns="orderColumns" :data-source="orders" :pagination="false" row-key="id" size="small" :scroll="{ x: 640 }" :locale="{ emptyText: t('page.common.empty') }">
                 <template #bodyCell="{ column, record }">
@@ -325,7 +353,7 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
                   <template v-else-if="column.key === 'amount'">{{ money.order(record as Order) }}</template>
                   <template v-else-if="column.key === 'state'"><Tag :color="stateColor(record.state)">{{ t(`page.billing.orderState.${record.state}`) }}</Tag></template>
                   <template v-else-if="column.key === 'action' && !ledgerOnly">
-                    <Button v-if="record.kind === 'purchase' && record.state === 'succeeded'" type="link" size="small" :disabled="locked" @click="refunding = record as Order">{{ t('page.billing.accounts.refundPurchase') }}</Button>
+                    <Button v-if="record.kind === 'purchase' && record.state === 'succeeded'" type="link" size="small" :disabled="locked" @click="openPurchaseRefund(record as Order)">{{ t('page.billing.accounts.refundPurchase') }}</Button>
                     <Button v-else-if="canReverse(record as Order)" type="link" size="small" :disabled="locked" @click="openCommerce(record as Order)">{{ t(isMembershipGrant(record as Order) ? 'page.billing.accounts.revokeMembershipGrant' : 'page.billing.accounts.refundCommerce') }}</Button>
                     <Button v-else-if="record.state === 'needs_review'" type="link" size="small" :disabled="locked" @click="reviewing = record as Order">{{ t('page.billing.review.open') }}</Button>
                   </template>
@@ -345,19 +373,21 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
               <div class="mt-3 flex justify-center"><Button v-if="cursors.ledger" :loading="loading" @click="more('ledger')">{{ t('page.common.loadMore') }}</Button></div>
             </TabPane>
             <TabPane v-if="!ledgerOnly" key="grant" :tab="t('page.billing.accounts.grant')">
-              <Alert v-if="rulesError" class="mb-4" type="error" show-icon :message="errorText(rulesError)" />
+              <Alert v-if="rules.error.value" class="mb-4" type="error" show-icon :message="errorText(rules.error.value)" />
+              <Alert v-if="hasLegacyRules" class="mb-4" type="info" show-icon :message="t('billingReward.legacyNotice')" />
               <Form layout="vertical" class="max-w-2xl" @submit.prevent="grant">
                 <FormItem :label="t('page.billing.accounts.rule')" required html-for="billing-grant-rule">
-                  <Select id="billing-grant-rule" v-model:value="grantForm.rule" :disabled="locked" :options="rules.map((rule) => ({ value: rule.id, label: `${rule.id} · ${money.points(rule.points)}`, disabled: !rule.enabled }))" />
+                  <Select id="billing-grant-rule" v-model:value="grantRuleID" :disabled="locked" :loading="rules.status.value === 'loading'" :options="grantOptions" />
                 </FormItem>
-                <FormItem v-if="grantRule?.object_scoped" :label="t('page.billing.accounts.object')" required :extra="t('page.billing.accounts.objectHint')" html-for="billing-grant-object">
-                  <Input id="billing-grant-object" v-model:value="grantForm.object" :maxlength="256" :disabled="locked" />
-                </FormItem>
-                <FormItem :label="t('page.billing.accounts.event')" :extra="t('page.billing.accounts.eventHint')" html-for="billing-grant-event">
-                  <Input id="billing-grant-event" v-model:value="grantForm.event" :maxlength="256" :disabled="locked" />
-                </FormItem>
-                <FormItem :label="t('page.billing.accounts.occurred')" html-for="billing-grant-occurred">
-                  <DatePicker id="billing-grant-occurred" v-model:value="grantForm.occurred" show-time value-format="YYYY-MM-DDTHH:mm:ssZ" :allow-clear="false" :disabled="locked" />
+                <FormItem v-if="grantRule?.object_type" :label="t('page.billing.accounts.object')" required html-for="billing-grant-object">
+                  <RewardObjectSelect
+                    :key="`${grantRule.id}:${grantRule.version}`"
+                    v-model="grantObject"
+                    :disabled="locked"
+                    :kind="grantRule.object_type"
+                    :rule="grantRule.id"
+                    @denied="clearAccount"
+                  />
                 </FormItem>
                 <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="!grantReady || write.uncertain.value">{{ t('page.billing.accounts.grantSubmit') }}</Button>
               </Form>
@@ -367,23 +397,22 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
               <Alert v-if="plansError" class="mb-4" type="error" show-icon :message="errorText(plansError)" />
               <Form layout="vertical" class="max-w-2xl" @submit.prevent="grantMembership">
                 <FormItem :label="t('page.billing.accounts.plan')" required html-for="billing-membership-plan">
-                  <Select id="billing-membership-plan" v-model:value="membershipForm.plan" :disabled="locked" :options="plans.map((plan) => ({ value: plan.id, label: `${plan.name} · ${plan.id}`, disabled: !plan.enabled }))" />
+                  <Select id="billing-membership-plan" v-model:value="membershipForm.plan" :disabled="locked" :options="plans.map((plan) => ({ value: plan.id, label: `${plan.name} · ${billingDays(plan.valid_seconds)}`, disabled: !plan.enabled }))" />
                 </FormItem>
-                <FormItem :label="t('page.common.reason')" required :extra="t('page.billing.accounts.membershipReasonHint')" html-for="billing-membership-reason">
-                  <Textarea id="billing-membership-reason" v-model:value="membershipForm.reason" :rows="2" :maxlength="512" :disabled="locked" />
-                </FormItem>
-                <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="!membershipForm.plan || !membershipForm.reason.trim() || write.uncertain.value">{{ t('page.billing.accounts.membershipSubmit') }}</Button>
+                <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="!membershipForm.plan || write.uncertain.value">{{ t('page.billing.accounts.membershipSubmit') }}</Button>
               </Form>
             </TabPane>
             <TabPane v-if="!ledgerOnly" key="revoke" :tab="t('page.billing.accounts.revoke')">
               <p class="text-muted-foreground mb-3 text-sm">{{ t('page.billing.accounts.revokeHint') }}</p>
               <Form layout="vertical" class="max-w-2xl" @submit.prevent="revoke">
-                <FormItem :label="t('page.billing.accounts.event')" required html-for="billing-revoke-event"><Input id="billing-revoke-event" v-model:value="revokeForm.event" :maxlength="256" :disabled="locked" /></FormItem>
-                <FormItem :label="t('page.common.reason')" required html-for="billing-revoke-reason"><Textarea id="billing-revoke-reason" v-model:value="revokeForm.reason" :rows="2" :maxlength="500" :disabled="locked" /></FormItem>
+                <FormItem :label="t('page.billing.accounts.rewardToRevoke')" required html-for="billing-revoke-event">
+                  <Select id="billing-revoke-event" v-model:value="revokeForm.event" :options="revokeOptions" :disabled="locked" />
+                  <Button v-if="cursors.rewards" class="mt-2" :loading="loading" @click="more('rewards')">{{ t('page.common.loadMore') }}</Button>
+                </FormItem>
                 <FormItem>
                   <Checkbox v-model:checked="revokeForm.restoreQuota" :disabled="locked">{{ t('page.billing.accounts.restoreQuota') }}</Checkbox>
                 </FormItem>
-                <Button danger type="primary" html-type="submit" :loading="write.busy.value" :disabled="!revokeForm.event.trim() || !revokeForm.reason.trim() || write.uncertain.value">{{ t('page.billing.accounts.revokeSubmit') }}</Button>
+                <Button danger type="primary" html-type="submit" :loading="write.busy.value" :disabled="!revokeForm.event || write.uncertain.value">{{ t('page.billing.accounts.revokeSubmit') }}</Button>
               </Form>
             </TabPane>
           </Tabs>
@@ -399,14 +428,14 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
       <template v-if="refunding">
         <p class="mb-3">{{ t('page.billing.accounts.refundSummary', { amount: money.order(refunding) }) }}</p>
         <Form layout="vertical" @submit.prevent="refundPurchase">
-          <FormItem :label="t('page.common.reason')">
-            <RadioGroup v-model:value="refundReason" :disabled="locked">
-              <Radio v-for="reason in purchaseRefundReasons" :key="reason" :value="reason">{{ t(`page.billing.accounts.refundReason.${reason}`) }}</Radio>
+          <FormItem :label="t('page.billing.accounts.refundType')" required>
+            <RadioGroup v-model:value="refundCategory" :disabled="locked">
+              <Radio v-for="category in purchaseRefundCategories" :key="category" :value="category">{{ t(`page.billing.accounts.refundReason.${category}`) }}</Radio>
             </RadioGroup>
           </FormItem>
           <MutationAlert :busy="write.busy.value" :error="write.error.value" :uncertain="write.uncertain.value" @retry="retry" />
           <div class="mt-4 flex gap-2">
-            <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="write.uncertain.value">{{ t('page.billing.accounts.confirmRefund') }}</Button>
+            <Button type="primary" html-type="submit" :loading="write.busy.value" :disabled="!refundCategory || write.uncertain.value">{{ t('page.billing.accounts.confirmRefund') }}</Button>
             <Button :disabled="locked" @click="refunding = undefined">{{ t('page.common.cancel') }}</Button>
           </div>
         </Form>
@@ -425,12 +454,9 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
               <Input id="commerce-refund-ivory" v-model:value="commerceForm.amount" inputmode="decimal" autocomplete="off" :disabled="locked" />
             </FormItem>
           </template>
-          <FormItem :label="t('page.common.reason')" required html-for="commerce-refund-reason">
-            <Textarea id="commerce-refund-reason" v-model:value="commerceForm.reason" :rows="2" :maxlength="512" :disabled="locked" />
-          </FormItem>
           <MutationAlert :busy="write.busy.value" :error="write.error.value" :uncertain="write.uncertain.value" @retry="retry" />
           <div class="mt-4 flex gap-2">
-            <Button type="primary" danger html-type="submit" :loading="write.busy.value" :disabled="commerceAmount === undefined || !commerceForm.reason.trim() || write.uncertain.value">{{ t(isMembershipGrant(commerce) ? 'page.billing.accounts.confirmGrantRevocation' : 'page.billing.accounts.confirmRefund') }}</Button>
+            <Button type="primary" danger html-type="submit" :loading="write.busy.value" :disabled="commerceAmount === undefined || write.uncertain.value">{{ t(isMembershipGrant(commerce) ? 'page.billing.accounts.confirmGrantRevocation' : 'page.billing.accounts.confirmRefund') }}</Button>
             <Button :disabled="locked" @click="commerce = undefined">{{ t('page.common.cancel') }}</Button>
           </div>
         </Form>

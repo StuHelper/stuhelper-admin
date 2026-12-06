@@ -1,0 +1,9 @@
+{
+  "title": "حدود محاولات التحقق على مستوى الموقع",
+  "description": "تسري التغييرات فور الحفظ. وتظل المحاولات المسجلة محتسبة.",
+  "account_attempts_per_hour": "لكل حساب في الساعة",
+  "account_attempts_per_day": "لكل حساب في اليوم",
+  "ip_attempts_per_hour": "لكل عنوان IP مصدر في الساعة",
+  "deploymentCeiling": "الحد الأقصى لإعداد النشر: {limit}",
+  "effectiveValue": "الحد المطبق حاليًا: {value}"
+}

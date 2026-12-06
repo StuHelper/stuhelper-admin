@@ -7,6 +7,7 @@ import {
   type InjectionKey,
   onScopeDispose,
   readonly,
+  type Ref,
   ref,
   watch,
 } from 'vue';
@@ -28,12 +29,13 @@ const prefix = '/catalog/teacher-sites/';
 export function createTeacherHomepageAccess(
   session: SessionStore,
   fetcher: typeof fetch,
+  selectedSchool?: Ref<string>,
 ) {
   const member = computed(() =>
     session.state.value === 'member' ? session.session.value : null,
   );
   const owner = computed(() => member.value?.profile.id ?? '');
-  const school = computed(() => member.value?.content_school_id ?? '');
+  const school = computed(() => selectedSchool?.value ?? member.value?.content_school_id ?? '');
   const platformAdmin = computed(() => member.value?.administrator === true);
   const http = new Http(fetcher);
   const matching = new TeacherMatchingApi(http);

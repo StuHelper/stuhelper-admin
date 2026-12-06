@@ -1,0 +1,9 @@
+{
+  "title": "全站认证尝试上限",
+  "description": "保存后立即生效，已计入的尝试继续计数。",
+  "account_attempts_per_hour": "每账号每小时",
+  "account_attempts_per_day": "每账号每天",
+  "ip_attempts_per_hour": "每来源 IP 每小时",
+  "deploymentCeiling": "部署上限：{limit}",
+  "effectiveValue": "当前生效：{value}"
+}

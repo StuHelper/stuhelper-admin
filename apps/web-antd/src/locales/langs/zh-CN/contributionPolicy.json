@@ -1,0 +1,23 @@
+{
+  "title": "存储贡献设置",
+  "help": "这里的设置用于后续申请和新发起的退出。移除全部接入渠道可暂停新申请。",
+  "adapters": "接受申请的接入渠道",
+  "cloudStorage": "云对象存储",
+  "adapterNumber": "接入渠道 {position}",
+  "minBytes": "最低申报容量",
+  "maxBytes": "最高申报容量",
+  "minTerm": "最短贡献期限",
+  "maxTerm": "最长贡献期限",
+  "exitTarget": "退出目标时长",
+  "ownerLimit": "单人贡献名额",
+  "sizeUnit": "容量单位",
+  "timeUnit": "时长单位",
+  "days": "天",
+  "hours": "小时",
+  "minutes": "分钟",
+  "seconds": "秒",
+  "reload": "读取当前设置",
+  "conflict": "已有其他管理员保存设置。请读取当前版本后再修改。",
+  "invalid": "请检查最小值、最大值和名额，数值须在可用范围内。",
+  "renewalNotice": "续期提醒提前量"
+}

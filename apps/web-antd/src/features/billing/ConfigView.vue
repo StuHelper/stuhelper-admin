@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { Channel, Offer, Rule } from './api';
+import type { Channel, Offer, RewardObjectType, Rule, RuleInput } from './api';
 
 import { computed, onMounted, reactive, ref, shallowRef } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Checkbox, Drawer, Form, FormItem, Input, InputNumber, Switch, Table, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, Drawer, Form, FormItem, Input, InputNumber, Select, Switch, Table, Tag } from 'ant-design-vue';
 
 import { errorCode } from '#/shared/api/errors';
 import { useCapabilities } from '#/shared/capabilities';
@@ -16,7 +16,7 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
-import { minorText, parseMinor, useBillingAdmin } from './api';
+import { minorText, newBillingConfigId, parseMinor, rewardObjectTypes, useBillingAdmin } from './api';
 import { useMoney } from './money';
 
 /**
@@ -26,6 +26,7 @@ import { useMoney } from './money';
  * applies from the moment it is saved.
  */
 type Kind = 'channel' | 'offer' | 'rule';
+type RuleScope = 'account' | 'legacy' | RewardObjectType;
 const { t } = useI18n();
 const format = useFormat();
 const money = useMoney();
@@ -55,7 +56,7 @@ onMounted(load);
 // One drawer edits any of the three kinds; amounts are typed in yuan and days.
 const editing = ref<Kind>();
 const isNew = ref(false);
-const form = reactive({ id: '', enabled: true, amounts: '', originalRefunds: true, amount: '', points: 0, validDays: 0, periodDays: 1, limit: 1, objectScoped: false, version: 0 });
+const form = reactive(snapshotFor('rule'));
 const baseline = ref('');
 const write = useMutation();
 const comparing = ref(false);
@@ -64,8 +65,8 @@ const locked = computed(() => write.busy.value || write.uncertain.value);
 const dirty = computed(() => !!editing.value && JSON.stringify(form) !== baseline.value);
 useLeaveGuard(() => (write.uncertain.value ? t('page.common.leaveUncertain') : (dirty.value || write.busy.value ? t('page.common.leaveUnsaved') : '')));
 
-function snapshotFor(kind: Kind, item?: Channel | Offer | Rule) {
-  const base = { id: '', enabled: true, amounts: '', originalRefunds: true, amount: '', points: 0, validDays: 0, periodDays: 1, limit: 1, objectScoped: false, version: 0 };
+function snapshotFor(kind: Kind, item?: Channel | Offer | Rule, id = '') {
+  const base = { id, enabled: true, amounts: '', originalRefunds: true, amount: '', points: 0, validDays: 0, periodDays: 1, limit: 1, scope: 'account' as RuleScope, version: 0 };
   if (kind === 'channel' && item) {
     const channel = item as Channel;
     Object.assign(base, { id: channel.id, enabled: channel.enabled, amounts: channel.amounts_minor.map((value) => minorText(value)).join(', '), originalRefunds: channel.original_refunds });
@@ -74,7 +75,7 @@ function snapshotFor(kind: Kind, item?: Channel | Offer | Rule) {
     Object.assign(base, { id: offer.id, enabled: offer.enabled, amount: minorText(offer.amount_minor), points: offer.points, validDays: offer.valid_seconds / day, version: offer.version });
   } else if (kind === 'rule' && item) {
     const rule = item as Rule;
-    Object.assign(base, { id: rule.id, enabled: rule.enabled, points: rule.points, validDays: rule.valid_seconds / day, periodDays: rule.period_seconds / day, limit: rule.limit, objectScoped: rule.object_scoped, version: rule.version });
+    Object.assign(base, { id: rule.id, enabled: rule.enabled, points: rule.points, validDays: rule.valid_seconds / day, periodDays: rule.period_seconds / day, limit: rule.limit, scope: rule.object_scoped ? rule.object_type ?? 'legacy' : 'account', version: rule.version });
   }
   return base;
 }
@@ -85,7 +86,8 @@ function edit(kind: Kind, item?: Channel | Offer | Rule) {
   comparing.value = false;
   success.value = '';
   write.dismiss();
-  Object.assign(form, snapshotFor(kind, item));
+  const id = !item && kind !== 'channel' ? newBillingConfigId(kind) : '';
+  Object.assign(form, snapshotFor(kind, item, id));
   baseline.value = JSON.stringify(form);
 }
 function close() {
@@ -98,10 +100,16 @@ const amounts = computed(() => {
   return values.every((value) => value !== undefined && value > 0) && values.length > 0 && values.length <= 100 && new Set(values).size === values.length ? (values as number[]) : undefined;
 });
 const offerAmount = computed(() => parseMinor(form.amount));
-const idValid = computed(() => /^[\w.-]{1,128}$/u.test(form.id));
+const ruleScopes = computed(() => {
+  const choices: RuleScope[] = form.scope === 'legacy' ? ['legacy'] : ['account', ...rewardObjectTypes];
+  return choices.map(value => ({ value, label: t(`billingReward.${value}`) }));
+});
 const ready = computed(() => {
-  if (!idValid.value) return false;
-  if (editing.value === 'channel') return !!amounts.value;
+  if (editing.value === 'channel') {
+    // A payment channel's existing public identity belongs to its provider.
+    const newChannelIdentityValid = /^[\w.:-]{1,128}$/u.test(form.id) && !channels.value.some(channel => channel.id === form.id);
+    return !!amounts.value && (!isNew.value || newChannelIdentityValid);
+  }
   if (editing.value === 'offer') return !!offerAmount.value && form.points > 0;
   return form.points > 0 && form.periodDays >= 1 && form.limit >= 1;
 });
@@ -117,9 +125,13 @@ async function save() {
     const body: Offer = { id: form.id, enabled: form.enabled, amount_minor: offerAmount.value ?? 0, points: form.points, valid_seconds: Math.round(form.validDays * day), version: form.version };
     result = await write.run(`offer:${body.id}:${body.version}`, body, (value, key) => api.saveOffer(value, key));
   } else {
-    // The server sets effective_at to the save time; the value sent is the one that was read.
-    const current = rules.value.find((rule) => rule.id === form.id);
-    const body: Rule = { id: form.id, enabled: form.enabled, points: form.points, valid_seconds: Math.round(form.validDays * day), period_seconds: Math.round(form.periodDays * day), limit: form.limit, object_scoped: form.objectScoped, version: form.version, effective_at: current?.effective_at ?? new Date().toISOString() };
+    const body: RuleInput = {
+      id: form.id, enabled: form.enabled, points: form.points,
+      valid_seconds: Math.round(form.validDays * day),
+      period_seconds: Math.round(form.periodDays * day),
+      limit: form.limit, object_scoped: form.scope !== 'account', version: form.version,
+      ...(form.scope !== 'account' && form.scope !== 'legacy' ? { object_type: form.scope } : {}),
+    };
     result = await write.run(`rule:${body.id}:${body.version}`, body, (value, key) => api.saveRule(value, key));
   }
   if (result) saved(kind, result);
@@ -151,7 +163,7 @@ async function reloadCompare() {
   else if (kind === 'offer') latest = offers.value.find((item) => item.id === form.id);
   else latest = rules.value.find((item) => item.id === form.id);
   if (latest && 'version' in latest) form.version = latest.version;
-  baseline.value = JSON.stringify(snapshotFor(kind, latest));
+  baseline.value = JSON.stringify(snapshotFor(kind, latest, form.id));
   write.dismiss();
   comparing.value = true;
 }
@@ -175,14 +187,13 @@ const savedSummary = computed(() => {
 
 const days = (seconds: number) => (seconds ? t('page.billing.config.days', { days: format.value.number(seconds / day, { maximumFractionDigits: 2 }) }) : t('page.billing.config.noExpiry'));
 const channelColumns = computed(() => [
-  { key: 'id', title: t('page.billing.config.id') },
+  { key: 'channel', title: t('page.billing.channel') },
   { key: 'enabled', title: t('page.common.status') },
   { key: 'amounts', title: t('page.billing.config.amounts') },
   { key: 'refunds', title: t('page.billing.config.originalRefunds') },
   { key: 'action', title: t('page.common.operation') },
 ]);
 const offerColumns = computed(() => [
-  { key: 'id', title: t('page.billing.config.id') },
   { key: 'enabled', title: t('page.common.status') },
   { key: 'price', title: t('page.billing.config.price') },
   { key: 'points', title: t('page.billing.config.points') },
@@ -191,7 +202,6 @@ const offerColumns = computed(() => [
   { key: 'action', title: t('page.common.operation') },
 ]);
 const ruleColumns = computed(() => [
-  { key: 'id', title: t('page.billing.config.id') },
   { key: 'enabled', title: t('page.common.status') },
   { key: 'points', title: t('page.billing.config.points') },
   { key: 'limit', title: t('page.billing.config.limitColumn') },
@@ -212,7 +222,7 @@ const ruleColumns = computed(() => [
           <Button class="mb-3" @click="edit('channel')">{{ t('page.billing.config.newChannel') }}</Button>
           <Table :columns="channelColumns" :data-source="channels" :pagination="false" row-key="id" size="middle" :scroll="{ x: 640 }" :locale="{ emptyText: t('page.common.empty') }">
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'id'"><code>{{ record.id }}</code></template>
+              <template v-if="column.key === 'channel'"><bdi>{{ record.id }}</bdi></template>
               <template v-else-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
               <template v-else-if="column.key === 'amounts'">{{ format.list(record.amounts_minor.map((value: number) => money.cny(value))) }}</template>
               <template v-else-if="column.key === 'refunds'">{{ t(record.original_refunds ? 'page.billing.config.yes' : 'page.billing.config.no') }}</template>
@@ -224,8 +234,7 @@ const ruleColumns = computed(() => [
           <Button class="mb-3" @click="edit('offer')">{{ t('page.billing.config.newOffer') }}</Button>
           <Table :columns="offerColumns" :data-source="offers" :pagination="false" row-key="id" size="middle" :scroll="{ x: 720 }" :locale="{ emptyText: t('page.common.empty') }">
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'id'"><code>{{ record.id }}</code></template>
-              <template v-else-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
+              <template v-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
               <template v-else-if="column.key === 'price'">{{ money.ivory(record.amount_minor) }}</template>
               <template v-else-if="column.key === 'points'">{{ money.points(record.points) }}</template>
               <template v-else-if="column.key === 'valid'">{{ days(record.valid_seconds) }}</template>
@@ -238,10 +247,12 @@ const ruleColumns = computed(() => [
           <Button class="mb-3" @click="edit('rule')">{{ t('page.billing.config.newRule') }}</Button>
           <Table :columns="ruleColumns" :data-source="rules" :pagination="false" row-key="id" size="middle" :scroll="{ x: 760 }" :locale="{ emptyText: t('page.common.empty') }">
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'id'"><code>{{ record.id }}</code></template>
-              <template v-else-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
+              <template v-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
               <template v-else-if="column.key === 'points'">{{ money.points(record.points) }}</template>
-              <template v-else-if="column.key === 'limit'">{{ t('page.billing.config.limitText', { limit: format.number(record.limit), period: days(record.period_seconds) }) }}<template v-if="record.object_scoped"> · {{ t('page.billing.config.perObject') }}</template></template>
+              <template v-else-if="column.key === 'limit'">
+                {{ t('page.billing.config.limitText', { limit: format.number(record.limit), period: days(record.period_seconds) }) }}
+                · {{ t(`billingReward.${record.object_scoped ? record.object_type ?? 'legacy' : 'account'}`) }}
+              </template>
               <template v-else-if="column.key === 'valid'">{{ days(record.valid_seconds) }}</template>
               <template v-else-if="column.key === 'effective'">{{ format.dateTime(record.effective_at) }}</template>
               <template v-else-if="column.key === 'action'"><Button type="link" size="small" @click="edit('rule', record as Rule)">{{ t('page.common.edit') }}</Button></template>
@@ -253,8 +264,8 @@ const ruleColumns = computed(() => [
     <Drawer :open="!!editing" :width="560" :title="editing ? t(`page.billing.config.edit.${editing}`) : ''" :mask-closable="false" destroy-on-close @close="close">
       <Form v-if="editing" layout="vertical" @submit.prevent="save">
         <Alert v-if="comparing" class="mb-4" type="info" show-icon :message="t('page.common.compareNotice')" :description="savedSummary" />
-        <FormItem :label="t('page.billing.config.id')" required :extra="t('page.billing.config.idHint')" html-for="billing-config-id">
-          <Input id="billing-config-id" v-model:value="form.id" :maxlength="128" :disabled="!isNew || locked" autocomplete="off" />
+        <FormItem v-if="editing === 'channel' && isNew" :label="t('page.billing.channel')" required :extra="t('page.billing.config.idHint')" html-for="billing-config-id">
+          <Input id="billing-config-id" v-model:value="form.id" :maxlength="128" :disabled="locked" autocomplete="off" />
         </FormItem>
         <FormItem>
           <Checkbox v-model:checked="form.enabled" :disabled="locked">{{ t('page.billing.config.enabled') }}</Checkbox>
@@ -285,9 +296,10 @@ const ruleColumns = computed(() => [
           <FormItem :label="t('page.billing.config.limit')" required :extra="t('page.billing.config.limitHint')" html-for="billing-config-limit">
             <InputNumber id="billing-config-limit" v-model:value="form.limit" :min="1" :precision="0" :disabled="locked" />
           </FormItem>
-          <FormItem :extra="t('page.billing.config.perObjectHint')">
-            <Checkbox v-model:checked="form.objectScoped" :disabled="locked">{{ t('page.billing.config.perObject') }}</Checkbox>
+          <FormItem :label="t('billingReward.scope')" html-for="billing-config-scope">
+            <Select id="billing-config-scope" v-model:value="form.scope" :aria-label="t('billingReward.scope')" :options="ruleScopes" :disabled="locked || form.scope === 'legacy'" />
           </FormItem>
+          <Alert v-if="form.scope === 'legacy'" class="mb-4" type="info" show-icon :message="t('billingReward.legacyNotice')" />
           <Alert class="mb-4" type="info" show-icon :message="t('page.billing.config.ruleNotice')" />
         </template>
         <MutationAlert :busy="write.busy.value" :error="write.error.value" :uncertain="write.uncertain.value" :success="success" @retry="retry" />

@@ -1,0 +1,13 @@
+{
+  "title": "Popularity weights",
+  "intro": "Adjust rankings in the course and teacher directories and popularity lists. Interaction weight applies to the popularity lists.",
+  "view_weight": "View weight",
+  "favorite_weight": "Favorite weight",
+  "review_weight": "Review weight",
+  "interaction_weight": "Interaction weight",
+  "invalid": "Enter weights from 0 to 1,000,000. At least one of views, favorites, or reviews must have a positive weight.",
+  "reload": "Load current settings",
+  "windowDays": "Popularity display window",
+  "windowRange": "Choose 1 to {maximum} days, including today in Beijing time.",
+  "windowUnverified": "The current index coverage is unverified. You can shorten the window."
+}

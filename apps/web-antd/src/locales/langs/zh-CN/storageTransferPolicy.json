@@ -1,0 +1,10 @@
+{
+  "title": "每云盘账号传输公平限制",
+  "description": "在部署硬上限内设置每个云盘账号跨进程共享的并发传输数和带宽上限。收紧仅作用于新传输，在途传输继续完成。",
+  "accountTransfers": "每账号并发传输数",
+  "accountRate": "每账号带宽上限（MiB/s）",
+  "transfersCeiling": "部署上限：{value} 个并发槽",
+  "rateRange": "允许范围：{min} 至 {max} MiB/s（按当前并发槽数折算下限）",
+  "invalid": "请在允许范围内填写并发传输数与带宽上限，且带宽须满足每个并发槽的最低速率要求。",
+  "reloadCurrent": "加载最新限制"
+}

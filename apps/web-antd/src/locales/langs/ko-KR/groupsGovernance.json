@@ -1,0 +1,16 @@
+{
+  "title": "그룹 관리 정책",
+  "nickname_ads": "프로필 카드 광고 감지",
+  "message_ads": "메시지 광고 감지",
+  "recall": "처리 대상 메시지 회수",
+  "clear_card": "처리 대상 카드 지우기",
+  "desiredRevision": "게시된 버전 {revision}",
+  "workerRevision": "작업 프로세스 버전 {revision}",
+  "awaiting": "작업 프로세스가 로컬 설정을 보고하기를 기다리는 중입니다.",
+  "states": {
+    "local": "로컬 설정 사용 중",
+    "pending": "저장됨, 작업 프로세스 확인 대기",
+    "applied": "작업 프로세스가 적용함",
+    "stale": "작업 프로세스 보고 만료"
+  }
+}

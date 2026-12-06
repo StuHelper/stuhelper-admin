@@ -1,11 +1,11 @@
 import type { SessionStore } from '#/shared/session';
 
-import { effectScope, onMounted, ref, type Ref, watch } from 'vue';
+import { effectScope, inject, type InjectionKey, onMounted, ref, type Ref, watch } from 'vue';
 
 import { ApiError, errorCode } from '#/shared/api/errors';
 import { useSession } from '#/shared/session';
 
-type CampusStatus = 'error' | 'idle' | 'loading' | 'ready';
+export type CampusStatus = 'error' | 'idle' | 'loading' | 'ready';
 
 interface CampusState {
   campusId: Ref<string>;
@@ -14,6 +14,15 @@ interface CampusState {
   pending?: Promise<void>;
   status: Ref<CampusStatus>;
 }
+
+interface SelectedCampus {
+  failure: Ref<string>;
+  id: Ref<string>;
+  load(): Promise<void>;
+  status: Ref<CampusStatus>;
+}
+
+export const campusKey: InjectionKey<SelectedCampus> = Symbol('selected admin school');
 
 const stores = new WeakMap<SessionStore, CampusState>();
 
@@ -64,7 +73,9 @@ function getCampusState(session: SessionStore): CampusState {
   return created;
 }
 
-export function useCampus() {
+export function useCampus(): SelectedCampus {
+  const selected = inject(campusKey, undefined);
+  if (selected) return selected;
   const session = useSession();
   const state = getCampusState(session);
 

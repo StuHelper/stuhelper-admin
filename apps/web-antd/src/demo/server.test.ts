@@ -8,10 +8,12 @@ import moderationContract from '../../../../contracts/moderation.openapi.json';
 import openPlatformContract from '../../../../contracts/open-platform.openapi.json';
 import resourcesContract from '../../../../contracts/resources.openapi.json';
 import reviewsContract from '../../../../contracts/reviews.openapi.json';
+import sessionContract from '../../../../contracts/session.openapi.json';
 import { parseCapabilities, parseModules } from '../features/overview/api';
+import { parseEntity } from '../features/verification/api';
 import { schemaOf } from '../shared/api/schema';
 import { routeCapability } from '../shared/capabilities';
-import { SCHOOL } from './data';
+import { school, SCHOOL } from './data';
 import { handleDemoRequest } from './server';
 
 const parseResource = schemaOf(
@@ -28,16 +30,26 @@ const parseAttribution = schemaOf(
   'AttributionPreview',
 );
 
-const call = async (path: string, method = 'GET', body?: unknown) => {
+const call = async (path: string, method = 'GET', body?: unknown, headers?: HeadersInit) => {
   const response = await handleDemoRequest(
     new URL(`http://127.0.0.1:5174${path}`),
     method,
-    body ? { body: JSON.stringify(body) } : undefined,
+    body ? { body: JSON.stringify(body), headers } : undefined,
   );
   return { status: response.status, response };
 };
 
 describe('demo server contract alignment', () => {
+  it('lists the same named school and default for scoped demo pages', async () => {
+    const response = await call('/api/v1/admin/school-options?capability=catalog.maintain');
+    expect(response.status).toBe(200);
+    const parse = schemaOf(sessionContract.components.schemas, 'AdminSchoolOptions');
+    expect(parse(await response.response.json())).toEqual({
+      items: [{ id: SCHOOL, name: school.name }],
+      default_school_id: SCHOOL,
+    });
+  });
+
   it('enables all optional module route capabilities and valid module health records', async () => {
     const cap = await call('/api/v1/system/capabilities');
     expect(cap.status).toBe(200);
@@ -118,13 +130,12 @@ describe('demo server contract alignment', () => {
         object_id: selected.submission.object_id,
         revision: selected.object_revision,
         action: 'hide',
-        reason: 'Confirmed harassment',
         category: 'harassment_discrimination',
       },
     });
     expect(result.status).toBe(200);
     const decided = parseTask(await result.response.json());
-    expect(decided).toMatchObject({ state: 'decided', decision: { category: 'harassment_discrimination' } });
+    expect(decided).toMatchObject({ state: 'decided', decision: { category: 'harassment_discrimination', reason: 'hide' } });
     const newCategory = await call(`${tasksPath}&state=decided&category=harassment_discrimination`);
     expect(parseTasks(await newCategory.response.json())).toEqual([decided]);
     const oldCategory = await call(`${tasksPath}&category=personal_attack`);
@@ -142,6 +153,20 @@ describe('demo server contract alignment', () => {
     expect(summary.by_category).toEqual({ copyright: 1 });
   });
 
+  it('opens a content review from the public object and replays the same task', async () => {
+    const path = '/api/v1/moderation/tasks';
+    const request = { kind: 'review', object_id: 'Rv0000000013' };
+    const headers = { 'Idempotency-Key': 'open-demo-review' };
+    const outdated = await call(path, 'POST', { ...request, reason: 'obsolete' }, headers);
+    expect(outdated.status).toBe(400);
+    const created = await call(path, 'POST', request, headers);
+    expect(created.status).toBe(200);
+    const task = parseTask(await created.response.json());
+    expect(task).toMatchObject({ state: 'waiting', submission: { ...request, evidence: [], reason: 'content_review' } });
+    const replay = await call(path, 'POST', request, headers);
+    expect(parseTask(await replay.response.json())).toEqual(task);
+  });
+
   it('serves the empty lists at the contract routes', async () => {
     const audit = await call('/api/v1/information-query/audit/query', 'POST', {});
     expect(audit.status).toBe(200);
@@ -152,6 +177,33 @@ describe('demo server contract alignment', () => {
     const apps = await call('/api/v1/open-platform/admin/apps');
     expect(apps.status).toBe(200);
     expect(schemaOf(openPlatformContract.components.schemas, 'Applications')(await apps.response.json())).toEqual({ items: [] });
+  });
+
+  it('serves editable verification attempt limits and replays the saved receipt', async () => {
+    const path = '/api/v1/admin/verification/attempt-policy';
+    const { response } = await call(path);
+    const initial = parseEntity('AttemptPolicy', await response.json());
+    const input = { revision: initial.revision, limits: { ...initial.limits, ip_attempts_per_hour: 32 } };
+    const denied = await call(path, 'PUT', input);
+    expect(denied.status).toBe(403);
+
+    const session = await call('/api/v1/auth/session');
+    const { csrf_token } = await session.response.json();
+    const headers = { 'X-CSRF-Token': csrf_token, Origin: 'http://127.0.0.1:5174' };
+    const firstKey = { ...headers, 'Idempotency-Key': 'demo-attempt-a' };
+    const first = await call(path, 'PUT', input, firstKey);
+    const receipt = parseEntity('AttemptPolicy', await first.response.json());
+    expect(receipt).toMatchObject({ revision: initial.revision + 1, limits: input.limits });
+    const stale = await call(path, 'PUT', input, { ...headers, 'Idempotency-Key': 'demo-attempt-stale' });
+    expect(stale.status).toBe(409);
+
+    const next = { revision: receipt.revision, limits: { ...receipt.limits, ip_attempts_per_hour: 36 } };
+    const latest = await call(path, 'PUT', next, { ...headers, 'Idempotency-Key': 'demo-attempt-b' });
+    expect(parseEntity('AttemptPolicy', await latest.response.json())).toMatchObject({ revision: receipt.revision + 1, limits: next.limits });
+    const replayed = await call(path, 'PUT', input, firstKey);
+    expect(await replayed.response.json()).toEqual(receipt);
+    const reloaded = await call(path);
+    expect(parseEntity('AttemptPolicy', await reloaded.response.json()).limits).toEqual(next.limits);
   });
 
   it('returns contract-valid policy save and review attribution preview responses', async () => {

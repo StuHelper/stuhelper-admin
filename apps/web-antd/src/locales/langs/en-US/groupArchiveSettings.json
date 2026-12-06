@@ -1,0 +1,22 @@
+{
+  "title": "Group archive settings",
+  "worker": "Archive worker",
+  "reportedAt": "Confirmed revision {revision} at {time}",
+  "enrollment": "Automatic archive enrollment",
+  "enableEnrollment": "Automatically archive newly joined groups",
+  "platforms": "Channels",
+  "platformQQ": "Official QQ bot",
+  "platformOneBot": "OneBot channel",
+  "deadline": "Enrollment cutoff",
+  "futureDeadline": "Choose a future time.",
+  "retention": "Archive retention",
+  "enableCleanup": "Automatically delete expired records",
+  "retentionDays": "Retention days",
+  "states": {
+    "unreported": "Waiting for the worker",
+    "awaiting_policy": "Worker online, waiting for the first save",
+    "behind": "Waiting for worker confirmation",
+    "applied": "Worker confirmed the settings version",
+    "stale": "Worker confirmation unavailable"
+  }
+}

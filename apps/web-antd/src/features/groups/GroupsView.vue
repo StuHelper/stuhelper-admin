@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { GroupSummary } from './api';
 
-import { computed } from 'vue';
+import { computed, onActivated, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { useI18n } from '@vben/locales';
 
-import { Card, Tag } from 'ant-design-vue';
+import { Card, Input, Tag } from 'ant-design-vue';
 
+import { useAsync } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 
@@ -18,6 +19,14 @@ import ListPanel from './ListPanel.vue';
 const { t } = useI18n();
 const format = useFormat();
 const api = useGroupsAdmin();
+const archiveAccess = useAsync((signal) => api.archiveSettings(signal));
+onMounted(archiveAccess.reload);
+onActivated(() => {
+  if (archiveAccess.status.value !== 'loading') void archiveAccess.reload();
+});
+const InputSearch = Input.Search;
+const draftSearch = ref('');
+const search = ref('');
 const columns = computed(() => [
   { key: 'name', title: t('page.groups.name') },
   { key: 'number', title: t('page.groups.number'), width: 120 },
@@ -30,11 +39,24 @@ const columns = computed(() => [
 
 <template>
   <AdminPage :title="t('page.groups.title')" :description="t('page.groups.intro')">
+    <RouterLink v-if="archiveAccess.data.value" to="/qq/groups/operations/archive-settings" class="mb-3 inline-block text-primary hover:underline">
+      {{ t('groupArchiveSettings.title') }}
+    </RouterLink>
     <Card :bordered="false">
-      <ListPanel :columns="columns" :empty-text="t('page.groups.empty')" :loader="(cursor, signal) => api.groups(cursor, signal)" :row-key="(row: GroupSummary) => row.id">
+      <InputSearch
+        v-model:value="draftSearch"
+        allow-clear
+        class="mb-4 w-full sm:max-w-md"
+        :maxlength="180"
+        :aria-label="t('page.groups.searchGroups')"
+        :placeholder="t('page.groups.searchGroups')"
+        :enter-button="t('page.common.search')"
+        @search="(value) => (search = value.trim())"
+      />
+      <ListPanel :key="search" :columns="columns" :empty-text="t(search ? 'page.common.empty' : 'page.groups.empty')" :loader="(cursor, signal) => api.groups(cursor, signal, search)" :row-key="(row: GroupSummary) => row.id">
         <template #cell="{ column, record }">
-          <RouterLink v-if="column.key === 'name'" :to="`/qq/groups/${encodeURIComponent(record.id)}`">{{ record.name }}</RouterLink>
-          <code v-else-if="column.key === 'number'" class="text-xs">{{ record.number }}</code>
+          <RouterLink v-if="column.key === 'name'" :to="`/qq/groups/${encodeURIComponent(record.id)}`"><bdi>{{ record.name }}</bdi></RouterLink>
+          <bdi v-else-if="column.key === 'number'" dir="ltr">{{ record.number }}</bdi>
           <template v-else-if="column.key === 'members'">{{ format.number(record.member_count) }}</template>
           <Tag v-else-if="column.key === 'bot'" :color="record.bot_enabled ? 'green' : 'default'">{{ t(record.bot_enabled ? 'page.groups.on' : 'page.groups.off') }}</Tag>
           <Tag v-else-if="column.key === 'student'" :color="record.require_student ? 'blue' : 'default'">{{ t(record.require_student ? 'page.groups.required' : 'page.groups.notRequired') }}</Tag>

@@ -1,5 +1,9 @@
-import { onBeforeUnmount, onMounted } from 'vue';
+import type { InjectionKey } from 'vue';
+
+import { inject, onBeforeUnmount, onMounted } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
+
+export const scopeLeaveChecks: InjectionKey<Set<() => boolean>> = Symbol('scope leave checks');
 
 /**
  * Ask before leaving a page with unsaved input or a write whose outcome is not
@@ -10,6 +14,9 @@ export function useLeaveGuard(message: () => string) {
     const question = message();
     return !question || window.confirm(question);
   };
+  const scopeChecks = inject(scopeLeaveChecks, undefined);
+  scopeChecks?.add(allow);
+  onBeforeUnmount(() => scopeChecks?.delete(allow));
   onBeforeRouteLeave(allow);
   onBeforeRouteUpdate((to, from) => (to.path === from.path ? true : allow()));
   const beforeUnload = (event: BeforeUnloadEvent) => {

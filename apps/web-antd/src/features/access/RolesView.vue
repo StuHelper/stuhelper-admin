@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import type { Effective, Grant, Role, Scope } from './api';
 
+import type { UserMatch } from '#/features/information-query/api';
+
 import { computed, getCurrentInstance, inject, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Alert, Button, Card, Descriptions, DescriptionsItem, Drawer, Form, FormItem, Input, Modal, Select, Table, Tag, Textarea } from 'ant-design-vue';
+import { Alert, Button, Card, Descriptions, DescriptionsItem, Drawer, Form, FormItem, Input, Modal, Select, Table, Tag } from 'ant-design-vue';
 
-import { parseAccountIdentifier, useAccountJump } from '#/shared/account-jump';
+import { userFromJump } from '#/features/information-query/api';
+import UserSearch from '#/features/information-query/UserSearch.vue';
+import { useAccountJump } from '#/shared/account-jump';
 import { isDeniedCode } from '#/shared/api/errors';
 import { useAsync, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
-import { sessionKey } from '#/shared/session';
+import { sessionKey, useHttp } from '#/shared/session';
+import { loadCandidates, loadSchoolCandidates } from '#/shared/ui/admin-candidates';
+import AdminCandidateSelect from '#/shared/ui/AdminCandidateSelect.vue';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
@@ -19,12 +25,6 @@ import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { anyScope, useAccessAdmin } from './api';
 
-/**
- * Role definitions and grants. Templates are starting points and grant nothing by
- * themselves. A grant gives one administrator a role within a school, group and
- * module scope; platform administrators already hold every capability. Nobody can
- * grant themselves more, and every change needs a reason and is recorded.
- */
 const { t, te } = useI18n();
 const errorText = useErrorText();
 const api = useAccessAdmin();
@@ -32,7 +32,12 @@ const accountJump = useAccountJump();
 const session = getCurrentInstance() ? inject(sessionKey, undefined) : undefined;
 
 const templates = useAsync((signal) => api.templates(signal));
-const prefilled = ref(false);
+const http = useHttp();
+const schoolChoices = useAsync((signal) => loadSchoolCandidates(http, 'platform.authorization.manage', signal));
+const groupChoices = useAsync((signal) => loadCandidates(http, 'group', '', '', signal, () => undefined));
+const roleCapabilities = useAsync((signal) => api.roleCapabilities(signal));
+const capabilityLabel = (value: string) => te(`roleCapabilities.${value.replaceAll('.', '_')}`) ? t(`roleCapabilities.${value.replaceAll('.', '_')}`) : t('roleCapabilities.unknown');
+const capabilityOptions = computed(() => roleCapabilities.data.value?.map(value => ({ value, label: capabilityLabel(value) })) ?? []);
 const platformAdmin = computed(() => session?.session.value?.administrator === true);
 const templateName = (role: Role) => {
   const key = role.label_key && `page.access.roleTemplate.${role.label_key.split('.').at(-1)}`;
@@ -42,29 +47,28 @@ const templateName = (role: Role) => {
 onMounted(() => {
   const jumped = accountJump.consume('roles');
   if (jumped) {
-    subject.value = jumped.principalKey;
-    prefilled.value = true;
+    selectedUser.value = userFromJump(jumped);
   }
   void templates.reload();
 });
 
-// Creating a role: start from a template or from scratch; the ID cannot be reused.
 const creating = ref(false);
-const roleForm = reactive({ id: '', name: '', capabilities: [] as string[], reason: '' });
+const roleForm = reactive({ name: '', capabilities: [] as string[] });
 const createWrite = useMutation();
 const created = shallowRef<Role>();
 function startRole(template?: Role) {
   creating.value = true;
   created.value = undefined;
   createWrite.dismiss();
-  Object.assign(roleForm, { id: template ? `${template.id}.custom` : '', name: template ? templateName(template) : '', capabilities: [...(template?.capabilities ?? [])], reason: '' });
+  Object.assign(roleForm, { name: template ? templateName(template) : '', capabilities: [...(template?.capabilities ?? [])] });
+  if (roleCapabilities.status.value !== 'ready') void roleCapabilities.reload();
 }
-const idPattern = /^[a-z][\d._a-z-]*$/;
-const roleReady = computed(() => idPattern.test(roleForm.id) && !!roleForm.name.trim() && roleForm.capabilities.length > 0 && roleForm.capabilities.length <= 64 && roleForm.capabilities.every((item) => item.length <= 128 && /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9_-]*)+$/.test(item)) && !!roleForm.reason.trim());
+const roleReady = computed(() => Boolean(roleForm.name.trim()) && roleForm.capabilities.length > 0 && roleForm.capabilities.length <= 64 &&
+  roleForm.capabilities.every(value => capabilityOptions.value.some(option => option.value === value)));
 async function createRole() {
   if (!roleReady.value) return;
-  const body = { role: { id: roleForm.id, name: roleForm.name.trim(), capabilities: [...new Set(roleForm.capabilities)] }, reason: roleForm.reason.trim() };
-  const result = await createWrite.run(`role:${body.role.id}`, body, (value, key) => api.createRole(value, key));
+  const body = { role: { name: roleForm.name.trim(), capabilities: [...new Set(roleForm.capabilities)] } };
+  const result = await createWrite.run('create-role', body, (value, key) => api.createRole(value, key));
   if (result) created.value = result;
 }
 async function retryRole() {
@@ -72,83 +76,65 @@ async function retryRole() {
   if (result) created.value = result;
 }
 
-// The applied scope is both the read scope and the target scope for a new grant.
-const subject = ref('');
-const requestedScope = reactive<Scope>({ ...anyScope });
-const account = computed(() => parseAccountIdentifier(subject.value));
-const query = computed(() => ({
-  target: account.value.principalKey,
-  scope: {
-    school: requestedScope.school.trim() || anyScope.school,
-    group: requestedScope.group.trim() || anyScope.group,
-    module: requestedScope.module.trim() || anyScope.module,
-  },
-}));
-const applied = shallowRef<{ scope: Scope; target: string; }>();
+const selectedUser = shallowRef<UserMatch>();
+const chosenScope = ref(0);
 const lookupResult = useAsync(async (signal) => {
-  const request = applied.value;
-  if (!request) return;
-  const effective = await api.effective(request.target, request.scope, signal);
-  return { ...request, effective };
+  const target = selectedUser.value?.account;
+  if (!target) return;
+  return { target, effective: await api.effective(target, signal) };
 });
 const effective = computed(() => lookupResult.data.value?.effective);
+const grantScopes = computed(() => effective.value?.grant_scopes ?? []);
+const requestedScope = computed(() => grantScopes.value[chosenScope.value]);
 const scopeEquals = (left: Scope, right: Scope) => left.school === right.school && left.group === right.group && left.module === right.module;
-const matchesForm = computed(() => {
-  const current = lookupResult.data.value;
-  return current?.target === query.value.target &&
-    scopeEquals(current.scope, query.value.scope);
-});
+const matchesForm = computed(() => lookupResult.data.value?.target === selectedUser.value?.account);
 function lookup() {
-  if (!account.value.issuer || busy.value || pending.value || revoking.value) return;
-  prefilled.value = false;
+  if (!selectedUser.value) return;
   grantSuccess.value = '';
-  grantForm.reason = '';
   grantWrite.dismiss();
-  applied.value = query.value;
+  chosenScope.value = 0;
   void lookupResult.reload();
 }
-
-const grantForm = reactive({ role: '', reason: '' });
+const grantForm = reactive({ role: '' });
 const grantWrite = useMutation();
 const grantSuccess = ref('');
 const grantReady = computed(() =>
   matchesForm.value && !!effective.value?.can_grant &&
-  idPattern.test(grantForm.role) && !!grantForm.reason.trim(),
+  Boolean(grantForm.role && requestedScope.value),
 );
 async function grant() {
   const current = lookupResult.data.value;
-  if (!current || !grantReady.value || busy.value || pending.value) return;
+  const scope = requestedScope.value;
+  if (!current || !scope || !grantReady.value || busy.value || pending.value) return;
   grantSuccess.value = '';
-  const { target, scope } = current;
+  const { target } = current;
   const body = {
-    role_id: grantForm.role, scope, expected_revision: current.effective.revision, reason: grantForm.reason.trim(),
+    role_id: grantForm.role, scope, expected_revision: current.effective.revision,
   };
   if (await grantWrite.run(`grant:${target}`, body, (value, key) => api.grant(target, value, key))) {
     await granted(t('page.access.granted'));
   }
 }
 async function granted(message: string) {
-  if (!applied.value) return;
+  if (!selectedUser.value) return;
   grantSuccess.value = message;
-  grantForm.reason = '';
+  grantForm.role = '';
   await lookupResult.reload();
 }
 
 const revoking = shallowRef<{ revision: Effective['revision']; role: Role; scope: Scope; target: string; }>();
-const revokeReason = ref('');
 const revokeWrite = useMutation();
 function confirmRevoke(row: Grant) {
   const current = lookupResult.data.value;
   if (!current || !matchesForm.value || !row.can_revoke || busy.value || pending.value) return;
-  revokeReason.value = '';
   revokeWrite.dismiss();
   revoking.value = { target: current.target, role: row.role, scope: row.scope, revision: current.effective.revision };
 }
 async function revoke() {
   const request = revoking.value;
-  if (!request || !revokeReason.value.trim()) return;
+  if (!request) return;
   const { target, role, scope, revision } = request;
-  const body = { role_id: role.id, scope, expected_revision: revision, reason: revokeReason.value.trim() };
+  const body = { role_id: role.id, scope, expected_revision: revision };
   if (await revokeWrite.run(`revoke:${target}`, body, (value, key) => api.revoke(target, value, key))) await revoked();
 }
 async function retryRevoke() {
@@ -156,7 +142,6 @@ async function retryRevoke() {
 }
 async function revoked() {
   revoking.value = undefined;
-  revokeReason.value = '';
   await granted(t('page.access.revoked'));
 }
 async function retryGrant() {
@@ -165,24 +150,24 @@ async function retryGrant() {
 
 const busy = computed(() => createWrite.busy.value || grantWrite.busy.value || revokeWrite.busy.value);
 const pending = computed(() => createWrite.uncertain.value || grantWrite.uncertain.value || revokeWrite.uncertain.value);
-useLeaveGuard(() => (pending.value ? t('page.common.leaveUncertain') : (busy.value || (creating.value && roleForm.reason.trim()) || grantForm.reason.trim() ? t('page.common.leaveUnsaved') : '')));
+useLeaveGuard(() => (pending.value ? t('page.common.leaveUncertain') : (busy.value || (creating.value && !created.value && roleForm.name.trim()) || grantForm.role ? t('page.common.leaveUnsaved') : '')));
 
 function clearGrantData() {
-  applied.value = undefined;
   lookupResult.clear();
   revoking.value = undefined;
-  revokeReason.value = '';
-  grantForm.reason = '';
+  grantForm.role = '';
   grantSuccess.value = '';
 }
 
 watch(() => session?.session.value?.profile.id, (id, previous) => {
   if (!previous || id === previous) return;
   clearGrantData();
-  subject.value = '';
+  selectedUser.value = undefined;
   creating.value = false;
   created.value = undefined;
   templates.clear();
+  schoolChoices.clear();
+  groupChoices.clear();
   if (id) void templates.reload();
 }, { flush: 'sync' });
 watch([createWrite.error, grantWrite.error, revokeWrite.error], (codes) => {
@@ -192,7 +177,24 @@ watch([createWrite.error, grantWrite.error, revokeWrite.error], (codes) => {
     created.value = undefined;
   }
 }, { flush: 'sync' });
-const scopeText = (scope: Scope) => [`${t('page.access.school')}: ${scope.school}`, `${t('page.access.group')}: ${scope.group}`, `${t('page.access.module')}: ${scope.module}`].join(' · ');
+watch(selectedUser, (person) => {
+  clearGrantData();
+  if (person) lookup();
+}, { flush: 'sync' });
+const needsSchoolChoices = computed(() => [...grantScopes.value, ...(effective.value?.grants.map(grant => grant.scope) ?? [])].some(scope => scope.school !== '*'));
+const needsGroupChoices = computed(() => [...grantScopes.value, ...(effective.value?.grants.map(grant => grant.scope) ?? [])].some(scope => scope.group !== '*'));
+watch(needsSchoolChoices, needed => { if (needed) void schoolChoices.reload(); });
+watch(needsGroupChoices, needed => { if (needed) void groupChoices.reload(); });
+function scopeText(scope: Scope) {
+  const school = schoolChoices.data.value?.items.find(item => item.value === scope.school)?.label;
+  const group = groupChoices.data.value?.items.find(item => item.value === scope.group)?.label;
+  const moduleKey = `page.audit.sources.${scope.module}`;
+  return [
+    scope.school !== '*' && (school || t('page.access.school')),
+    scope.group !== '*' && (group || t('page.access.group')),
+    scope.module !== '*' && (te(moduleKey) ? t(moduleKey) : t('page.access.module')),
+  ].filter(Boolean).join(' · ');
+}
 const isAny = (scope: Scope) => scopeEquals(scope, anyScope);
 const templateColumns = computed(() => [
   { key: 'name', title: t('page.access.role') },
@@ -210,19 +212,8 @@ const grantColumns = computed(() => [
   <AdminPage :title="t('page.access.title')" :description="t('page.access.intro')">
     <div class="flex flex-col gap-4">
       <Card :bordered="false" :title="t('page.access.administrator')">
-        <Alert v-if="prefilled" class="mb-4" type="info" show-icon closable :message="t('page.accountJump.prefilledHint')" @close="prefilled = false" />
-        <Form layout="vertical" class="max-w-2xl" @submit.prevent="lookup()">
-          <FormItem :label="t('page.access.subject')" :extra="t('page.access.subjectHint', { separator: '|' })" html-for="access-subject">
-            <Input id="access-subject" v-model:value="subject" :maxlength="2048" :disabled="busy || pending || !!revoking" autocomplete="off" />
-          </FormItem>
-          <div class="grid gap-3 sm:grid-cols-3">
-            <FormItem :label="t('page.access.school')" html-for="access-school"><Input id="access-school" v-model:value="requestedScope.school" :maxlength="128" :disabled="busy || pending || !!revoking" /></FormItem>
-            <FormItem :label="t('page.access.group')" html-for="access-group"><Input id="access-group" v-model:value="requestedScope.group" :maxlength="128" :disabled="busy || pending || !!revoking" /></FormItem>
-            <FormItem :label="t('page.access.module')" html-for="access-module"><Input id="access-module" v-model:value="requestedScope.module" :maxlength="128" :disabled="busy || pending || !!revoking" /></FormItem>
-          </div>
-          <p class="text-muted-foreground mb-3 text-sm">{{ t('page.access.scopeHint') }}</p>
-          <Button type="primary" html-type="submit" :loading="lookupResult.status.value === 'loading'" :disabled="!account.issuer || busy || pending || !!revoking">{{ t('page.common.search') }}</Button>
-        </Form>
+        <UserSearch v-model="selectedUser" selector input-id="access-person" :disabled="busy || pending || !!revoking" />
+        <LoadState v-if="lookupResult.status.value === 'loading'" class="mt-4" status="loading" />
         <Alert v-if="lookupResult.error.value" class="mt-4" type="error" show-icon role="alert" :message="errorText(lookupResult.error.value)" />
         <Alert v-if="grantSuccess" class="mt-4" show-icon type="success" :message="grantSuccess" />
         <Alert v-else-if="grantWrite.error.value && !effective" class="mt-4" show-icon type="error" :message="errorText(grantWrite.error.value)" />
@@ -230,18 +221,18 @@ const grantColumns = computed(() => [
           <Alert v-if="effective.authorization_mode === 'platform_admin_all'" class="mt-4" type="info" show-icon :message="t('page.access.platformAdmin')" />
           <Table class="mt-4" :columns="grantColumns" :data-source="effective.grants" :pagination="false" :row-key="(row: Grant) => `${row.role.id}:${JSON.stringify(row.scope)}`" size="small" :scroll="{ x: 560 }" :locale="{ emptyText: t('page.access.noGrants') }">
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'role'"><b>{{ templateName(record.role as Role) }}</b> <code class="text-xs">{{ record.role.id }}</code></template>
+              <template v-if="column.key === 'role'"><b>{{ templateName(record.role as Role) }}</b></template>
               <template v-else-if="column.key === 'scope'"><Tag v-if="isAny(record.scope)">{{ t('page.access.everywhere') }}</Tag><span v-else>{{ scopeText(record.scope) }}</span></template>
               <template v-else-if="column.key === 'action' && record.can_revoke"><Button type="link" danger size="small" :disabled="busy || pending" @click="confirmRevoke(record as Grant)">{{ t('page.access.revoke') }}</Button></template>
             </template>
           </Table>
           <Form v-if="effective.can_grant" layout="vertical" class="mt-4 max-w-2xl" @submit.prevent="grant">
             <h3 class="mb-2 font-medium">{{ t('page.access.grantTitle') }}</h3>
-            <FormItem :label="t('page.access.roleId')" required :extra="t('page.access.roleIdHint')" html-for="access-grant-role">
-              <Input id="access-grant-role" v-model:value="grantForm.role" :maxlength="128" :disabled="grantWrite.uncertain.value" autocomplete="off" />
+            <FormItem :label="t('page.access.role')" required html-for="access-grant-role">
+              <AdminCandidateSelect v-model="grantForm.role" input-id="access-grant-role" kind="role" :disabled="grantWrite.uncertain.value" />
             </FormItem>
-            <FormItem :label="t('page.common.reason')" required html-for="access-grant-reason">
-              <Textarea id="access-grant-reason" v-model:value="grantForm.reason" :rows="2" :maxlength="512" :disabled="grantWrite.uncertain.value" />
+            <FormItem v-if="grantScopes.length > 1" :label="t('page.access.scope')" html-for="access-grant-scope">
+              <Select id="access-grant-scope" v-model:value="chosenScope" :options="grantScopes.map((scope, value) => ({ value, label: isAny(scope) ? t('page.access.everywhere') : scopeText(scope) }))" :disabled="grantWrite.uncertain.value" />
             </FormItem>
             <MutationAlert :busy="grantWrite.busy.value" :error="grantWrite.error.value" :uncertain="grantWrite.uncertain.value" @retry="retryGrant" />
             <Button class="mt-3" type="primary" html-type="submit" :loading="grantWrite.busy.value" :disabled="!grantReady || grantWrite.uncertain.value">{{ t('page.access.grant') }}</Button>
@@ -255,8 +246,8 @@ const grantColumns = computed(() => [
         <LoadState v-if="templates.status.value !== 'ready'" :status="templates.status.value" :error="templates.error.value" @retry="templates.reload" />
         <Table v-else :columns="templateColumns" :data-source="templates.data.value" :pagination="false" row-key="id" size="small" :scroll="{ x: 560 }">
           <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'name'"><b>{{ templateName(record as Role) }}</b><div><code class="text-xs">{{ record.id }}</code></div></template>
-            <template v-else-if="column.key === 'capabilities'"><Tag v-for="item in record.capabilities" :key="item" class="mb-1"><code>{{ item }}</code></Tag></template>
+            <template v-if="column.key === 'name'"><b>{{ templateName(record as Role) }}</b></template>
+            <template v-else-if="column.key === 'capabilities'"><Tag v-for="item in record.capabilities" :key="item" class="mb-1">{{ capabilityLabel(item) }}</Tag></template>
             <template v-else-if="column.key === 'action'"><Button type="link" size="small" @click="startRole(record as Role)">{{ t('page.access.useTemplate') }}</Button></template>
           </template>
         </Table>
@@ -265,16 +256,13 @@ const grantColumns = computed(() => [
 
     <Drawer :open="creating" :width="560" :title="t('page.access.newRole')" :mask-closable="false" destroy-on-close @close="!createWrite.busy.value && !createWrite.uncertain.value && (creating = false)">
       <Descriptions v-if="created" :column="1" size="small" bordered class="mb-4">
-        <DescriptionsItem :label="t('page.access.roleId')"><code>{{ created.id }}</code></DescriptionsItem>
         <DescriptionsItem :label="t('page.access.role')">{{ created.name }}</DescriptionsItem>
       </Descriptions>
       <Form v-else layout="vertical" @submit.prevent="createRole">
-        <FormItem :label="t('page.access.roleId')" required :extra="t('page.access.newRoleIdHint')" html-for="access-role-id"><Input id="access-role-id" v-model:value="roleForm.id" :maxlength="128" :disabled="createWrite.uncertain.value" autocomplete="off" /></FormItem>
         <FormItem :label="t('page.access.roleName')" required html-for="access-role-name"><Input id="access-role-name" v-model:value="roleForm.name" :maxlength="128" :disabled="createWrite.uncertain.value" /></FormItem>
-        <FormItem :label="t('page.access.capabilities')" required :extra="t('page.access.capabilitiesHint')" html-for="access-role-capabilities">
-          <Select id="access-role-capabilities" v-model:value="roleForm.capabilities" mode="tags" :token-separators="[',', ' ']" :disabled="createWrite.uncertain.value" />
+        <FormItem :label="t('page.access.capabilities')" required html-for="access-role-capabilities">
+          <Select id="access-role-capabilities" v-model:value="roleForm.capabilities" mode="multiple" :virtual="false" option-filter-prop="label" :options="capabilityOptions" :disabled="createWrite.uncertain.value" />
         </FormItem>
-        <FormItem :label="t('page.common.reason')" required html-for="access-role-reason"><Textarea id="access-role-reason" v-model:value="roleForm.reason" :rows="2" :maxlength="512" :disabled="createWrite.uncertain.value" /></FormItem>
         <Button type="primary" html-type="submit" :loading="createWrite.busy.value" :disabled="!roleReady || createWrite.uncertain.value">{{ t('page.access.createRole') }}</Button>
       </Form>
       <MutationAlert class="mt-3" :busy="createWrite.busy.value" :error="createWrite.error.value" :uncertain="createWrite.uncertain.value" :success="created ? t('page.access.created') : ''" @retry="retryRole" />
@@ -282,13 +270,12 @@ const grantColumns = computed(() => [
 
     <Modal :open="!!revoking" :title="t('page.access.revokeTitle')" :footer="null" :mask-closable="false" @cancel="!revokeWrite.busy.value && !revokeWrite.uncertain.value && (revoking = undefined)">
       <template v-if="revoking">
-        <p class="mb-2 break-all">{{ t('page.access.subject') }} <bdi>{{ revoking.target }}</bdi></p>
+        <p class="mb-2 break-all">{{ t('page.access.administrator') }} <bdi>{{ selectedUser?.nickname || selectedUser?.short_id || t('page.userSearch.selected') }}</bdi></p>
         <p class="mb-3">{{ templateName(revoking.role) }} · {{ isAny(revoking.scope) ? t('page.access.everywhere') : scopeText(revoking.scope) }}</p>
         <Form layout="vertical" @submit.prevent="revoke">
-          <FormItem :label="t('page.common.reason')" required html-for="access-revoke-reason"><Textarea id="access-revoke-reason" v-model:value="revokeReason" :rows="2" :maxlength="512" :disabled="revokeWrite.uncertain.value" /></FormItem>
           <MutationAlert :busy="revokeWrite.busy.value" :error="revokeWrite.error.value" :uncertain="revokeWrite.uncertain.value" @retry="retryRevoke" />
           <div class="mt-3 flex gap-2">
-            <Button danger type="primary" html-type="submit" :loading="revokeWrite.busy.value" :disabled="!revokeReason.trim() || revokeWrite.uncertain.value">{{ t('page.access.confirmRevoke') }}</Button>
+            <Button danger type="primary" html-type="submit" :loading="revokeWrite.busy.value" :disabled="revokeWrite.uncertain.value">{{ t('page.access.confirmRevoke') }}</Button>
             <Button :disabled="revokeWrite.busy.value || revokeWrite.uncertain.value" @click="revoking = undefined">{{ t('page.common.cancel') }}</Button>
           </div>
         </Form>

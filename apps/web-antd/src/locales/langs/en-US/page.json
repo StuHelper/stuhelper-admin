@@ -1,4 +1,46 @@
 {
+  "profileScreening": {
+    "title": "Profile screening settings",
+    "nickname": "Nickname",
+    "avatar": "Avatar",
+    "enable": "Enable screening",
+    "rule": "Local rule",
+    "rules": {
+      "pass": "Pass",
+      "reject": "Reject",
+      "refer": "Send to a reviewer"
+    },
+    "saved": "Settings saved.",
+    "stale": "Settings changed. The latest version was loaded."
+  },
+  "nicknameReview": {
+    "title": "Nickname review",
+    "empty": "No nicknames are awaiting review",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approved": "Nickname approved.",
+    "rejected": "Nickname rejected.",
+    "stale": "This nickname selection changed. The queue was refreshed."
+  },
+  "avatarReview": {
+    "title": "Avatar review",
+    "contentCategory": "Content review",
+    "inspect": "Review avatar",
+    "preview": "Submitted avatar",
+    "receivedAt": "Submitted",
+    "approve": "Approve",
+    "reject": "Reject",
+    "reason": "Rejection reason",
+    "empty": "No avatars are awaiting review",
+    "imageUnreadable": "The image could not be displayed.",
+    "approved": "Avatar approved.",
+    "rejected": "Avatar rejected.",
+    "reasons": {
+      "copyright_violation": "Copyright infringement",
+      "unreadable_content": "Unreadable image",
+      "policy_violation": "Policy violation"
+    }
+  },
   "menu": {
     "overview": "Overview",
     "moderation": "Content operations",
@@ -233,7 +275,6 @@
     "unrated": "Not rated",
     "action": "Decision action",
     "reason": "Reason and feedback",
-    "reasonTooLong": "The reason can contain up to {limit} Unicode code points.",
     "editedBody": "Edited text",
     "signedIdentity": "Show with the platform nickname (clear for anonymous)",
     "previewAttribution": "Check current teaching attribution",
@@ -399,7 +440,6 @@
     "showDiff": "Highlight changes",
     "showPlain": "Show proposed text only",
     "latestVersions": "Back to latest versions",
-    "presetsLabel": "Quick reason templates",
     "presets": {
       "approved": "Meets community guidelines and is approved.",
       "abuse": "Contains personal attacks or inappropriate language.",
@@ -695,7 +735,7 @@
       "reviews": "Document review queue",
       "requests": "Revocation and deletion requests",
       "credentials": "Manage credentials",
-      "configuration": "School verification settings",
+      "configuration": "Verification settings",
       "jobs": "Background jobs",
       "suggestions": "School suggestions"
     },
@@ -911,6 +951,9 @@
     "available": "Writable now",
     "authorizationExpiry": "Authorization expires: {time}",
     "quotaInput": "New quota",
+    "fallbackAlertInput": "Fallback capacity warning (%)",
+    "fallbackAlertBudget": "The warning counts used and reserved space against the hard allocation of {limit}.",
+    "fallbackAlertInvalid": "Enter a whole number from 1 to 100.",
     "quotaHint": "Enter an integer at least equal to used plus reserved capacity.",
     "newQuota": "New quota: {value}",
     "replicas": "Healthy {healthy} / target {desired}, missing {missing}",
@@ -933,7 +976,8 @@
       "quota": "Change quota",
       "retry": "Retry job",
       "trust": "Mark as trusted",
-      "untrust": "Remove trust"
+      "untrust": "Remove trust",
+      "fallback_alert": "Save warning threshold"
     },
     "states": {
       "active": "Active",
@@ -1044,6 +1088,15 @@
       "exit_overdue": "Exit target passed; migration is still pending."
     }
   },
+  "custodyTermPolicy": {
+    "title": "Custody term limit",
+    "maximum": "Maximum custody term",
+    "help": "New enrollments and renewals use this limit. Accepted requests keep their original expiry.",
+    "deploymentLimit": "Deployment limit {value}",
+    "current": "Current limit {value}",
+    "conflict": "The term limit changed. Review the current value before saving your edits.",
+    "invalid": "Enter a whole number that represents at least one hour and stays within the deployment limit."
+  },
   "custody": {
     "title": "Storage custody",
     "intro": "Review custody requests and resume existing operations. Administrators cannot consent for users or read passwords.",
@@ -1084,7 +1137,6 @@
     "review": "Review",
     "purpose": "Purpose",
     "redirects": "Redirect URIs",
-    "lastNote": "Previous review note",
     "decision": "Decision",
     "decisions": {
       "approve": "Approve",
@@ -1093,7 +1145,7 @@
     },
     "decisionHint": {
       "approve": "The app can ask users for the selected scopes. Approving a suspended app again does not restore earlier user grants.",
-      "changes_requested": "The developer sees the note and resubmits after changes.",
+      "changes_requested": "The developer sees that changes are required and can resubmit the updated application.",
       "suspend": "Suspends the app at once and revokes every user grant; old tokens stop working."
     },
     "approvedScopes": "Approved scopes",
@@ -1108,8 +1160,6 @@
       "empty": "No overdue acknowledgements."
     },
     "dailyQuota": "Daily query quota",
-    "noteRequired": "Review note (required, visible to the developer)",
-    "noteOptional": "Review note (optional, visible to the developer)",
     "submit": {
       "approve": "Approve app",
       "changes_requested": "Request changes",
@@ -1281,6 +1331,8 @@
       "payeeAccount": "Account number"
     },
     "accounts": {
+      "refundType": "Refund type",
+      "rewardToRevoke": "Reward",
       "title": "Account billing",
       "intro": "Look up an account's balance, orders and ledger; refund points purchases, resource unlocks and memberships; grant and revoke rewards; and grant memberships. Every lookup is audited.",
       "subjectHint": "Copy the issuer and user ID from the account’s records.",
@@ -1302,7 +1354,6 @@
       "revoked": "The reward was revoked.",
       "rule": "Reward rule",
       "object": "Related item",
-      "objectHint": "This rule counts per item. Enter the ID of the content that earned the reward.",
       "event": "Event ID",
       "eventHint": "Each event ID is granted once; sending it again returns the first result.",
       "occurred": "Occurred at",
@@ -1331,7 +1382,7 @@
       "refundPoints": "Points to refund",
       "refundIvory": "Ivory to refund",
       "membership": "Grant membership",
-      "membershipHint": "Grant a membership to this account without payment. The reason is recorded in the order and the audit log.",
+      "membershipHint": "Grant a membership to this account without payment.",
       "plan": "Membership plan",
       "membershipReasonHint": "State why, for example an event reward or compensation.",
       "membershipSubmit": "Grant membership",
@@ -1367,8 +1418,6 @@
       "limitHint": "How many times one account can earn it within a period.",
       "limitColumn": "Limit",
       "limitText": "Up to {limit} per {period}",
-      "perObject": "Count per item",
-      "perObjectHint": "When on, the limit applies separately to each item.",
       "effective": "Effective from",
       "ruleNotice": "A rule takes effect as soon as it is saved. Rewards already granted are not changed.",
       "yes": "Supported",
@@ -1451,7 +1500,7 @@
   },
   "access": {
     "title": "Roles",
-    "intro": "Grant administrators roles within a school, group and module scope. Platform administrators hold every capability automatically; other administrators hold only what is granted. Every grant and revocation needs a reason and is recorded.",
+    "intro": "Platform administrators have site-wide access. When you grant a role to another administrator, your permissions determine the available scopes.",
     "administrator": "Administrator access",
     "subject": "Account key",
     "subjectHint": "Enter the full account key or the issuer and subject separated by {separator}.",
@@ -1493,6 +1542,7 @@
     }
   },
   "audit": {
+    "applyFilters": "Filter records",
     "title": "Operation log",
     "intro": "Administration records from every module you may read, merged by time. When a module cannot be queried, the page lists the missing records.",
     "time": "Time",
@@ -1530,7 +1580,7 @@
   },
   "lookup": {
     "title": "Information lookup",
-    "intro": "Find records linked to a person across business modules by name, student number, QQ number or account ID. The server checks each domain, scope and sensitive field against your current grants and records every query before returning results.",
+    "intro": "Find users and view verification and linked accounts within your access.",
     "queryTab": "Query",
     "auditTab": "Query log",
     "kind": "Search by",
@@ -1602,6 +1652,8 @@
       "batch_preview": "Batch preview"
     },
     "auditActions": {
+      "users_search": "User search",
+      "settings_update": "Update information query settings",
       "query": "Lookup",
       "query_rejected": "Lookup denied",
       "audit_query": "Audit read",
@@ -1648,6 +1700,7 @@
     "title": "QQ groups",
     "intro": "Groups served by the bot. Handle member eligibility, management actions, reports and rule hits. The server checks each operation against your permissions in that group.",
     "name": "Group name",
+    "searchGroups": "Search by group name or last four digits",
     "number": "Group number",
     "members": "Members",
     "bot": "Bot",
@@ -1686,6 +1739,7 @@
     "emptyHits": "No rule hits yet.",
     "emptyBlacklist": "The blacklist is empty.",
     "commandTitle": "Manage member",
+    "unnamedAccount": "Nickname unavailable",
     "commandTarget": "Target",
     "minutes": "Duration (minutes)",
     "blacklistMinutes": "Duration (minutes, 0 for permanent)",
@@ -1879,6 +1933,40 @@
       "identity_verified": "Identity verified"
     }
   },
+  "phoneAdmission": {
+    "title": "Phone security and SMS limits",
+    "open": "Manage phone policy",
+    "recent": "Recent sign-in validity (seconds)",
+    "cooldown": "Minimum interval per phone number (seconds)",
+    "number": "Messages per phone number (per hour)",
+    "account": "Requests per user (per hour)",
+    "site": "Messages across the site (per hour)",
+    "range": "Allowed range {low}–{high}",
+    "save": "Save phone policy",
+    "saved": "Phone policy is active",
+    "retry": "Retry saving",
+    "boundary": "The deployment limits have changed. Reload the current values.",
+    "settingsHelp": "Saving keeps the existing counters. Requests that fail provider checks also count toward the user limit."
+  },
+  "sessionLifetime": {
+    "title": "Session limits and audit retention",
+    "configure": "Manage limits and retention",
+    "idle": "Idle timeout",
+    "absolute": "Maximum session lifetime",
+    "retention": "Audit retention (months)",
+    "day": "Days",
+    "hour": "Hours",
+    "minute": "Minutes",
+    "second": "Seconds",
+    "idleUnit": "Idle timeout unit",
+    "absoluteUnit": "Maximum session lifetime unit",
+    "save": "Save policy",
+    "saved": "Policy is active",
+    "conflict": "Another administrator changed the policy. Reload its current values.",
+    "retry": "Retry save",
+    "bounds": "The idle timeout must be at least 1 minute. The maximum lifetime must cover the idle timeout and stay within 365 days. Retention must be 1–120 months.",
+    "impact": "Shorter limits may end existing sessions. A shorter retention period removes older audit records during the next cleanup batch."
+  },
   "sessionPolicy": {
     "title": "Session management",
     "description": "Set the account review frequency or revoke all of a user’s sessions in this application. Platform administrators only.",
@@ -1897,12 +1985,15 @@
     "currentPolicy": "Policy currently saved on the server"
   },
   "feedback": {
-    "assigneeId": "Assignee ID",
+    "assigned": "Assigned",
     "suspiciousFilter": "Suspicion status",
     "notSuspicious": "Not suspicious",
     "claim": "Claim this ticket",
     "unassign": "Unassign",
-    "relatedTaskId": "Related review task ID",
+    "relatedTask": "Related review task",
+    "chooseRelatedTask": "Choose a review task",
+    "linkedTask": "Review task linked",
+    "unlinkTask": "Unlink review task",
     "title": "Feedback",
     "description": "Manage mail sent to {address}. Closed case materials are retained for 12 months.",
     "loading": "Loading…",
@@ -1954,7 +2045,6 @@
     "runFull": "Full refresh",
     "fullConfirm": "A full refresh fetches every teacher homepage again and takes longer. Start it?",
     "alreadyRunning": "A refresh is already running. Wait for it to finish.",
-    "schedule": "Monthly incremental refresh is planned. Operations manages whether the schedule is active.",
     "mode": "Type",
     "requestedAt": "Started",
     "finishedAt": "Finished",
@@ -2075,7 +2165,15 @@
     }
   },
   "closureAudit": {
-    "title": "Account closure audit"
+    "title": "Account closure audit",
+    "requestFilter": "Closure request",
+    "actions": {
+      "request": "Request submitted",
+      "cancel": "Request canceled",
+      "approve": "Request approved",
+      "retry": "Processing retried",
+      "other": "Other action"
+    }
   },
   "accountJump": {
     "copyAccount": "Copy account identifier",
@@ -2098,11 +2196,21 @@
     "memberships": "Role and group membership",
     "subject": "Applies to",
     "subjectId": "Contributor, role, or group ID",
-    "instance": "Instance ID (optional)",
+    "instance": "Storage instance (optional)",
     "levels": "Allowed levels",
     "contributor": "Contributor",
     "role": "Storage admission role",
     "group": "Storage admission group",
+    "subjectCatalog": "Admission role and group names",
+    "existingSubject": "Existing role or group",
+    "newSubject": "New role or group",
+    "subjectName": "Name",
+    "applySubjectName": "Apply name",
+    "subjectNameInvalid": "Use up to 128 characters with no control characters.",
+    "subjectNameDuplicate": "This name already exists for the selected type.",
+    "subjectCatalogFull": "Each type can have up to 100 names.",
+    "subjectCatalogConflict": "The merged names include duplicates or exceed the limit. Edit the names or use the current revision.",
+    "unnamedSubject": "Unnamed · {reference}",
     "public": "Public material",
     "quarantine": "Pending or quarantined material",
     "restricted": "Restricted files (encrypted)",
@@ -2642,6 +2750,45 @@
       "lift": "Lift restriction",
       "uphold": "Uphold decision",
       "permanent": "Confirm permanent restriction"
+    }
+  },
+  "userSearch": {
+    "query": "Find a user",
+    "placeholder": "Enter a nickname, QQ number, student number, phone, email, or short ID",
+    "submit": "Find",
+    "select": "Select",
+    "change": "Change",
+    "selected": "Selected user",
+    "verification": "Verification",
+    "qq": "QQ",
+    "phone": "Phone",
+    "email": "Email",
+    "bound": "Linked",
+    "unbound": "Unlinked",
+    "more": "More matches found. Enter a more specific search.",
+    "advanced": "Business records",
+    "verificationState": {
+      "approved": "Approved",
+      "verified": "Verified",
+      "unverified": "Unverified",
+      "pending": "Pending",
+      "rejected": "Rejected",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    }
+  },
+  "candidates": {
+    "courseMissing": "Course information is temporarily unavailable",
+    "unavailable": "Option unavailable",
+    "modules": {
+      "campus-adapters": "Campus integrations",
+      "favorites": "Favorites",
+      "identity": "Identity and sessions",
+      "media": "File management",
+      "notifications": "Notifications",
+      "profiles": "User profiles",
+      "search": "Site search",
+      "storage-bhpan": "BHpan storage"
     }
   }
 }

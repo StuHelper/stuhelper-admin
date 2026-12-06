@@ -5,7 +5,7 @@ import { computed, reactive } from 'vue';
 
 import { useI18n } from '@vben/locales';
 
-import { Button, Form, FormItem, Input, Radio, RadioGroup, Textarea } from 'ant-design-vue';
+import { Button, Form, FormItem, Input, Radio, RadioGroup } from 'ant-design-vue';
 
 import { useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
@@ -23,9 +23,8 @@ const pendingActions = ['retry_query', 'confirm_succeeded', 'confirm_failed'] as
 const lateActions = ['confirm_late_settled', 'confirm_late_returned'] as const satisfies readonly Action[];
 const { t } = useI18n();
 const api = useBillingAdmin();
-const form = reactive<{ action?: Action; evidence: string; providerReference: string; reason: string; }>({
+const form = reactive<{ action?: Action; evidence: string; providerReference: string; }>({
   action: props.latePayment ? undefined : 'retry_query',
-  reason: '',
   evidence: '',
   providerReference: '',
 });
@@ -36,16 +35,16 @@ const actions = computed(() => props.latePayment ? lateActions : pendingActions)
 const canProvideReference = computed(() => props.order.kind === 'topup'
   && props.latePayment?.provider_reference === '' && form.action === 'confirm_late_settled');
 const providerReference = computed(() => canProvideReference.value ? form.providerReference.trim() : '');
-const ready = computed(() => !!form.action && validBillingText(form.reason, 1000) && validBillingText(form.evidence, 256)
+const requiresEvidence = computed(() => !!form.action && form.action !== 'retry_query');
+const ready = computed(() => !!form.action && (!requiresEvidence.value || validBillingText(form.evidence, 256))
   && (!providerReference.value || validBillingText(providerReference.value, 256)));
-useLeaveGuard(() => (write.uncertain.value ? t('page.common.leaveUncertain') : (form.reason.trim() || form.evidence.trim() || form.providerReference.trim() ? t('page.common.leaveUnsaved') : '')));
+useLeaveGuard(() => (write.uncertain.value ? t('page.common.leaveUncertain') : ((requiresEvidence.value && form.evidence.trim()) || form.providerReference.trim() ? t('page.common.leaveUnsaved') : '')));
 
 async function submit() {
   if (!ready.value || !form.action) return;
   const body: PaymentReviewInput = {
     action: form.action,
-    evidence_reference: form.evidence.trim(),
-    reason: form.reason.trim(),
+    ...(requiresEvidence.value ? { evidence_reference: form.evidence.trim() } : {}),
     target: props.target,
     ...(providerReference.value ? { provider_reference: providerReference.value } : {}),
   };
@@ -68,11 +67,8 @@ async function retry() {
         <Radio v-for="action in actions" :key="action" :value="action">{{ t(`page.billing.review.${latePayment ? 'late.' : ''}${action}`) }}</Radio>
       </RadioGroup>
     </FormItem>
-    <FormItem :label="t('page.billing.review.evidence')" required :extra="t('page.billing.review.evidenceHint')" html-for="billing-review-evidence">
+    <FormItem v-if="requiresEvidence" :label="t('page.billing.review.evidence')" required :extra="t('page.billing.review.evidenceHint')" html-for="billing-review-evidence">
       <Input id="billing-review-evidence" v-model:value="form.evidence" :maxlength="256" :disabled="locked" autocomplete="off" />
-    </FormItem>
-    <FormItem :label="t('page.common.reason')" required html-for="billing-review-reason">
-      <Textarea id="billing-review-reason" v-model:value="form.reason" :rows="2" :maxlength="1000" :disabled="locked" />
     </FormItem>
     <FormItem v-if="canProvideReference" :label="t('page.billing.review.late.channelReference')" html-for="billing-review-provider-reference">
       <Input id="billing-review-provider-reference" v-model:value="form.providerReference" :maxlength="256" :disabled="locked" autocomplete="off" />

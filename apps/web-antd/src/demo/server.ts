@@ -1,12 +1,18 @@
+import type { components as Groups } from '../api/groups.gen';
 import type { components as Moderation } from '../api/moderation.gen';
+import type { components as Verification } from '../api/verification.gen';
 
 import example from '../../../../contracts/contribution.example.json';
 import moderationContract from '../../../../contracts/moderation.openapi.json';
+import sessionContract from '../../../../contracts/session.openapi.json';
 import operations from '../../../../contracts/storage-operations.example.json';
+import verificationSchemas from '../api/verification.schemas.json';
+import { fromIssuerSubject } from '../shared/account-jump';
 import { schemaOf } from '../shared/api/schema';
-import { isValidModerationReason } from '../shared/ui/moderation-reason';
 import * as d from './data';
 import { createDemoLegalHandler } from './legal';
+import { createDemoMediaQuotaHandler } from './mediaQuotas';
+import { createDemoResourcePolicyHandler } from './resourcePolicy';
 import {
   handleDemoTeacherHomepage,
   hideDemoTeacherHomepageTarget,
@@ -20,6 +26,8 @@ void example;
 
 const DEMO_CSRF_TOKEN = 'a'.repeat(43);
 const handleLegalRequest = createDemoLegalHandler({ csrfToken: DEMO_CSRF_TOKEN });
+const handleResourcePolicyRequest = createDemoResourcePolicyHandler(DEMO_CSRF_TOKEN);
+const handleMediaQuotaRequest = createDemoMediaQuotaHandler(DEMO_CSRF_TOKEN);
 
 const demoCapabilities = [
   'platform.status',
@@ -30,9 +38,26 @@ const demoCapabilities = [
   'groups.configure',
   'qq-binding.manage',
   'open-platform.manage',
+  'resources.policy.manage',
+  'resources.upload-purpose.manage',
+  'media.policy.manage',
   'information-query.query',
+  'information-query.settings.manage',
 ];
 
+let demoQuerySettings = {
+  revision: '1', bot_configured: false, bot_enabled: false, retention_months: 24, prune_paused: false,
+};
+type AttemptPolicy = Verification['schemas']['AttemptPolicy'];
+type AttemptPolicyInput = Verification['schemas']['AttemptPolicyInput'];
+const parseAttemptPolicyInput = schemaOf<AttemptPolicyInput>(verificationSchemas, 'AttemptPolicyInput');
+const attemptCeiling = { account_attempts_per_hour: 12, account_attempts_per_day: 48, ip_attempts_per_hour: 72 };
+let demoAttemptPolicy: AttemptPolicy = { revision: 1, limits: { ...attemptCeiling }, deployment_ceiling: attemptCeiling };
+const attemptPolicyReplays = new Map<string, { body: string; receipt: AttemptPolicy }>();
+
+const demoPeople = [
+  { account: fromIssuerSubject('https://identity.example.invalid', 'demo-student').principalKey, nickname: '示例学生', short_id: 'demo01', school: d.school.name },
+];
 const statusOf = (r: Record<string, any>) => r.state;
 const entries: Record<string, any>[] = (d.reviews as Record<string, any>[]).map(
   (r) => ({
@@ -67,6 +92,7 @@ type DemoTask = TaskView & {
 type DemoTaskDecision = Moderation['schemas']['Decide'];
 const moderationSchemas = moderationContract.components.schemas;
 const parseDecide = schemaOf<DemoTaskDecision>(moderationSchemas, 'Decide');
+const parseReviewSubmission = schemaOf<Moderation['schemas']['ReviewSubmission']>(moderationSchemas, 'ReviewSubmission');
 const taskCategory = (row: TaskView) => row.decision?.category ?? row.submission.category;
 
 const task = (
@@ -101,6 +127,7 @@ const tasks = [
   task('m8', 'teacher-homepage:p3', 'report', '主页展示了不应公开的联系方式。', 'teacher_homepage', 'waiting', 1, 'privacy_leak'),
 ];
 const complaintReplays = new Map<string, { body: string; result: DemoTask }>();
+const reviewSubmissionReplays = new Map<string, { body: string; result: DemoTask }>();
 const policies: Record<string, any> = {};
 const application = (id: string, state: string, stage: string, days: number) => ({
   ...d.verification.application,
@@ -223,7 +250,7 @@ function decideDemoTeacherComplaint(row: DemoTask, request: DemoTaskDecision, in
   }
   row.state = 'applied';
   row.revision++;
-  row.decision = { ...decision, id: `demo-decision:${row.id}` };
+  row.decision = { ...decision, id: `demo-decision:${row.id}`, reason: decision.action };
   row.updated_at = d.ago(0);
   const result = structuredClone(row);
   complaintReplays.set(replayKey, { body: serialized, result });
@@ -262,6 +289,10 @@ export async function handleDemoRequest(
 ): Promise<Response> {
   const legal = await handleLegalRequest(u, method, init);
   if (legal) return legal;
+  const resourcePolicy = handleResourcePolicyRequest(u, method, init);
+  if (resourcePolicy) return resourcePolicy;
+  const mediaQuota = handleMediaQuotaRequest(u, method, init);
+  if (mediaQuota) return mediaQuota;
   // The demo serves maintenance reads from the same objects as the public catalog.
   const p = u.pathname
     .replace('/api/v1', '')
@@ -334,6 +365,14 @@ export async function handleDemoRequest(
   }
   if (p === '/system/capabilities') {
     return json({ api_version: 1, capabilities: demoCapabilities });
+  }
+  if (p === '/admin/school-options' && method === 'GET') {
+    const capability = u.searchParams.get('capability');
+    const allowed = sessionContract.paths['/api/v1/admin/school-options'].get.parameters[0]!.schema.enum;
+    if (u.searchParams.size !== 1 || !capability || !allowed.includes(capability)) {
+      return json({ code: 'invalid_input' }, 400);
+    }
+    return json({ items: [{ id: d.SCHOOL, name: d.school.name }], default_school_id: d.SCHOOL });
   }
   if (p === '/admin/modules') {
     return json(
@@ -414,6 +453,27 @@ export async function handleDemoRequest(
     }
     return json(items);
   }
+  if (p === '/moderation/tasks' && method === 'POST') {
+    const key = new Headers(init?.headers).get('Idempotency-Key');
+    if (!key) return nope('invalid_input', 400);
+    let input: Moderation['schemas']['ReviewSubmission'];
+    try {
+      input = parseReviewSubmission(await body(init));
+    } catch {
+      return nope('invalid_input', 400);
+    }
+    const serialized = JSON.stringify(input);
+    const replay = reviewSubmissionReplays.get(key);
+    if (replay) return replay.body === serialized ? json(replay.result) : nope('conflict', 409);
+    const entry = entries.find((item) => item.id === input.object_id);
+    if (!entry) return nope('not_found', 404);
+    const row = task(crypto.randomUUID(), input.object_id, 'review', 'content_review', entry.input.kind, 'waiting', 0, input.category);
+    row.object_revision = entry.revision;
+    row.submission.evidence = input.evidence ?? [];
+    tasks.unshift(row);
+    reviewSubmissionReplays.set(key, { body: serialized, result: structuredClone(row) });
+    return json(row);
+  }
   const complaintTarget = /^\/moderation\/teacher-homepage-complaints\/([^/]+)\/target$/.exec(p);
   if (complaintTarget?.[1] && method === 'GET') {
     const teacherId = decodeURIComponent(complaintTarget[1]);
@@ -434,7 +494,6 @@ export async function handleDemoRequest(
       } catch {
         return nope('invalid_input', 400);
       }
-      if (!isValidModerationReason(input.decision.reason)) return nope('invalid_input', 400);
       if (row.content_kind === 'teacher_homepage') return decideDemoTeacherComplaint(row, input, init);
       if (input.revision !== row.revision) return nope('conflict', 409);
       if (input.decision.object_id !== row.submission.object_id) return nope('invalid_input', 400);
@@ -450,7 +509,7 @@ export async function handleDemoRequest(
       }
       row.state = 'decided';
       row.revision++;
-      row.decision = { ...input.decision, id: `demo-decision-${row.id}-${row.revision}` };
+      row.decision = { ...input.decision, id: `demo-decision-${row.id}-${row.revision}`, reason: input.decision.action };
       row.updated_at = d.ago(0);
       return json(row);
     }
@@ -544,6 +603,33 @@ export async function handleDemoRequest(
 
   if (p === '/verification/schools') return json([d.verification.school]);
   if (p === '/admin/verification/access') return json({ allowed: true });
+  if (p === '/admin/verification/attempt-policy') {
+    if (method === 'GET') return json(demoAttemptPolicy);
+    if (method !== 'PUT') return nope('not_found', 404);
+    const headers = new Headers(init?.headers);
+    if (headers.get('X-CSRF-Token') !== DEMO_CSRF_TOKEN || headers.get('Origin') !== u.origin) {
+      return nope('forbidden', 403);
+    }
+    const key = headers.get('Idempotency-Key');
+    const serialized = init?.body;
+    if (!key || typeof serialized !== 'string') return nope('invalid_input', 400);
+    const prior = attemptPolicyReplays.get(key);
+    if (prior) return prior.body === serialized ? json(prior.receipt) : nope('conflict', 409);
+
+    let input: AttemptPolicyInput;
+    try {
+      input = parseAttemptPolicyInput(JSON.parse(serialized));
+    } catch {
+      return nope('invalid_input', 400);
+    }
+    if (input.revision !== demoAttemptPolicy.revision) return nope('conflict', 409);
+    if (Object.entries(input.limits).some(([field, value]) => value > attemptCeiling[field as keyof typeof attemptCeiling])) {
+      return nope('invalid_input', 400);
+    }
+    demoAttemptPolicy = { ...demoAttemptPolicy, revision: input.revision + 1, limits: input.limits };
+    attemptPolicyReplays.set(key, { body: serialized, receipt: demoAttemptPolicy });
+    return json(demoAttemptPolicy);
+  }
   // Teacher review in the demo starts with an empty queue; qualifications are looked up by ID.
   if (p.endsWith('/teacher-applications')) return json([]);
   if (p.startsWith('/admin/verification/teacher-credentials/')) {
@@ -590,8 +676,37 @@ export async function handleDemoRequest(
   if ((p === '/open-platform/admin/apps' || p === '/open-platform/admin/notices/overdue') && method === 'GET') {
     return json({ items: [] });
   }
+  if (p === '/information-query/users/search' && method === 'POST') {
+    const requested = await body(init);
+    const query = typeof requested.query === 'string' ? requested.query.trim().toLowerCase() : '';
+    if (!query) return nope('invalid_input', 400);
+    const items = demoPeople.filter(person => person.nickname.includes(query) ||
+      person.short_id.includes(query) || ['21000000', '123456789', '15500000000', 'student@example.invalid'].includes(query));
+    return json({
+      items: requested.mode === 'selector' ? items : items.map(person => ({
+        ...person, verification_status: 'verified', qq: '12*****89', phone_bound: true, email_bound: true, qq_bound: true,
+      })),
+      has_more: false,
+    });
+  }
+  if (p === '/information-query/admin/settings') {
+    if (method === 'GET') return json(demoQuerySettings);
+    if (method === 'PUT') {
+      const requested = await body(init);
+      if (requested.expected_revision !== demoQuerySettings.revision) return nope('conflict', 409);
+      if (requested.bot_enabled !== false || !Number.isInteger(requested.retention_months) ||
+          requested.retention_months < 12 || requested.retention_months > 120 || typeof requested.prune_paused !== 'boolean') {
+        return nope('invalid_input', 400);
+      }
+      demoQuerySettings = {
+        ...demoQuerySettings, revision: String(Number(demoQuerySettings.revision) + 1),
+        retention_months: requested.retention_months, prune_paused: requested.prune_paused,
+      };
+      return json(demoQuerySettings);
+    }
+  }
   if (p === '/information-query/capabilities' && method === 'POST') {
-    const { scope } = await body(init);
+    const { scope = { school: '*', group: '*', module: '*' } } = await body(init);
     const domains = ['profiles', 'reviews', 'resources'];
     return json({
       scope, allowed_domains: domains, available_domains: domains,
@@ -608,7 +723,25 @@ export async function handleDemoRequest(
 
   const billing = billingRoute(p, method, u);
   if (billing) return billing;
-  const groups = groupsRoute(p, method);
+  if (p === '/groups/operations/archive-settings') {
+    if (method === 'GET') {
+      return json({
+        ...archiveSettings,
+        worker: { state: 'unreported', reported_at: null, reported_revision: null },
+      });
+    }
+    if (method === 'PUT') {
+      const input = (await body(init)) as Groups['schemas']['ArchiveSettingsInput'];
+      if (input.expected_revision !== archiveSettings.revision) return nope('groups_conflict', 409);
+      archiveSettings = {
+        automatic_enrollment: input.automatic_enrollment,
+        retention_days: input.retention_days,
+        revision: input.expected_revision + 1,
+      };
+      return json(archiveSettings);
+    }
+  }
+  const groups = groupsRoute(p, method, u.searchParams.get('q') ?? '');
   if (groups) return groups;
 
   if (p.startsWith('/storage/operations')) return json(operations);
@@ -668,8 +801,14 @@ const groupList = [
   groupConfig('g1', '2026 秋 数据结构答疑群', '****4821'),
   groupConfig('g2', 'StuHelper 反馈群', '****7109'),
 ];
-const member = (owner: string, state: string, hours: number) => ({
+let archiveSettings: Groups['schemas']['ArchiveSettings'] = {
+  automatic_enrollment: { enabled: false, platforms: [], until: null },
+  retention_days: null,
+  revision: 0,
+};
+const member = (owner: string, displayLabel: string, state: string, hours: number) => ({
   owner,
+  display_label: displayLabel,
   state,
   deadline: hours ? new Date(Date.now() + hours * 3_600_000).toISOString() : zero,
   reminder: zero,
@@ -682,11 +821,12 @@ const member = (owner: string, state: string, hours: number) => ({
   id: owner,
   joined: state !== 'removed',
 });
-function groupsRoute(p: string, method: string) {
+function groupsRoute(p: string, method: string, query: string) {
   if (!p.startsWith('/groups')) return undefined;
   if (p === '/groups') {
+    const keyword = query.trim().toLocaleLowerCase();
     return json({
-      items: groupList.map((g, i) => ({
+      items: groupList.filter((g) => g.name.toLocaleLowerCase().includes(keyword) || g.number.includes(keyword)).map((g, i) => ({
         id: g.id,
         school: g.school,
         name: g.name,
@@ -722,27 +862,31 @@ function groupsRoute(p: string, method: string) {
   if (collection === 'members') {
     return json({
       items: [
-        member('user-1024', 'grace', 30),
-        member('user-2048', 'joined', 0),
-        member('user-4096', 'exempt', 0),
+        member('user-1024', '林同学', 'grace', 30),
+        member('user-2048', '阿青', 'restored', 0),
+        member('user-4096', '陈同学', 'exempt', 0),
       ],
       next_cursor: '',
     });
   }
   if (collection === 'actions') {
+    const action = {
+      id: 'a1',
+      group: id,
+      actor: billingTarget,
+      actor_display_label: '值班管理员',
+      capability: 'groups.manage',
+      command: { kind: 'warn', target: 'user-2048' },
+      state: 'unknown',
+      result: '',
+      created: d.ago(1),
+      target_display_label: '阿青',
+    };
+    if (parts[4]) {
+      return parts[4] === action.id ? json(action) : nope('groups_not_found', 404);
+    }
     return json({
-      items: [
-        {
-          id: 'a1',
-          group: id,
-          actor: billingTarget,
-          capability: 'groups.manage',
-          command: { kind: 'warn', target: 'user-2048' },
-          state: 'unknown',
-          result: '',
-          created: d.ago(1),
-        },
-      ],
+      items: [action],
       next_cursor: '',
     });
   }
@@ -752,6 +896,7 @@ function groupsRoute(p: string, method: string) {
         {
           id: 'r1',
           reporter: 'user-1024',
+          reporter_display_label: '林同学',
           message: 'm1',
           reason: '广告',
           state: 'suggested',
@@ -768,6 +913,7 @@ function groupsRoute(p: string, method: string) {
         {
           id: 'h1',
           owner: 'user-2048',
+          display_label: '阿青',
           message: 'm2',
           rules: ['keyword'],
           state: 'noncompliant',

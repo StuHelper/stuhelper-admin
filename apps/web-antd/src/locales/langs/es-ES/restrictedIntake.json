@@ -1,0 +1,12 @@
+{
+  "title": "Escritura de archivos restringidos",
+  "description": "Al pausar se bloquean los archivos restringidos nuevos y los sobres de cifrado nuevos. Los archivos con un sobre ya creado aún se pueden subir, leer y reparar.",
+  "active": "Se aceptan nuevas escrituras",
+  "paused": "Nuevas escrituras en pausa",
+  "deploymentDisabled": "El despliegue tiene desactivadas las escrituras restringidas",
+  "pause": "Pausar las nuevas escrituras",
+  "resume": "Reanudar las nuevas escrituras",
+  "controlUnavailable": "Las comprobaciones de compatibilidad del despliegue están pendientes. El ajuste es de solo lectura.",
+  "readOnly": "Tus permisos permiten consultar este ajuste.",
+  "saved": "Se ha guardado el ajuste de escritura restringida."
+}

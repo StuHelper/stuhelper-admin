@@ -1,0 +1,10 @@
+{
+  "scope": "Périmètre du décompte",
+  "account": "Par compte",
+  "resource": "Ressource",
+  "review": "Avis",
+  "course": "Cours",
+  "legacy": "Correspondance à confirmer",
+  "legacyNotice": "L’attribution manuelle des anciennes règles est suspendue jusqu’à confirmation des objets concernés.",
+  "search": "Rechercher et sélectionner un objet"
+}

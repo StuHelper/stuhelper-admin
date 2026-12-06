@@ -1,0 +1,7 @@
+{
+  "title": "QQ Connect 연결",
+  "enabled": "새 QQ Connect 연결 허용",
+  "description": "일시 중지하면 완료되지 않은 승인이 무효화됩니다. 기존 연결과 로그인은 계속 사용할 수 있습니다.",
+  "unavailable": "이 배포 환경에는 QQ Connect가 설정되어 있지 않습니다.",
+  "saved": "QQ Connect 설정을 저장했습니다."
+}

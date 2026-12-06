@@ -202,7 +202,7 @@ test('catalog paged search appends courses, preserves edits across conflict relo
     .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
     .getByTitle('Algorithms Lab (CS102)', { exact: true })
     .click();
-  await drawer.getByLabel(c.reason, { exact: true }).fill('Duplicate course code');
+  await expect(drawer.locator('#catalogview-field-9')).toHaveCount(0);
   await drawer
     .getByRole('button', { name: c.previewMerge, exact: true })
     .click();
@@ -210,9 +210,12 @@ test('catalog paged search appends courses, preserves edits across conflict relo
     .getByRole('button', { name: c.confirmMerge, exact: true })
     .click();
   await expect(drawer.getByText(c.merged, { exact: true })).toBeVisible();
-  expect(writes.find((w) => w.path.endsWith('/merge'))?.body.preview_token).toBe(
-    'merge-tok-1',
-  );
+  expect(writes.find((w) => w.path.endsWith('/merge-preview'))?.body).toEqual({
+    target_id: 'c-2', source_revision: 4, target_revision: 1,
+  });
+  expect(writes.find((w) => w.path.endsWith('/merge'))?.body).toEqual({
+    target_id: 'c-2', source_revision: 4, target_revision: 1, preview_token: 'merge-tok-1',
+  });
 });
 
 test('catalog import previews normalized JSON and retries an uncertain confirmation with the original key', async ({

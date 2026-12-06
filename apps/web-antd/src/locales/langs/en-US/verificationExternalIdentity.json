@@ -1,0 +1,12 @@
+{
+  "market": "Tencent Cloud Market identity verification",
+  "marketDescription": "Pausing stops new requests. Requests already admitted can finish.",
+  "pause": "Pause new requests",
+  "paused": "Paused",
+  "accepting": "Enabled",
+  "unavailable": "Unavailable",
+  "faceID": "Tencent Cloud FaceID attempt limits",
+  "faceIDDescription": "Adjust limits for the selected school. Attempts already used in the current period still count.",
+  "attempts_per_hour": "Hourly attempt limit",
+  "attempts_per_day": "Daily attempt limit"
+}

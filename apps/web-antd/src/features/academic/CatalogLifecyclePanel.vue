@@ -12,7 +12,6 @@ import {
   Form,
   FormItem,
   Space,
-  Textarea,
 } from 'ant-design-vue';
 
 import { errorCode } from '#/shared/api/errors';
@@ -42,13 +41,13 @@ const api = useAcademicAdmin();
 const lifecycle = useMutation({ onDenied: () => emit('denied') });
 
 const target = ref('');
-const reason = ref('');
 const plan = shallowRef<MergePreview>();
 const planError = ref('');
+const previewing = ref(false);
 const intent = ref<'merge' | 'state'>('merge');
 
 const busy = computed(
-  () => !!props.externalBusy || lifecycle.busy.value || lifecycle.uncertain.value,
+  () => !!props.externalBusy || previewing.value || lifecycle.busy.value || lifecycle.uncertain.value,
 );
 const targetObject = shallowRef<CatalogObject>();
 
@@ -57,23 +56,23 @@ watch(
   () => {
     target.value = '';
     targetObject.value = undefined;
-    reason.value = '';
     plan.value = undefined;
     planError.value = '';
     lifecycle.dismiss();
   },
 );
-watch([target, reason], () => {
+watch([target, () => props.entry.revision], () => {
   plan.value = undefined;
+  planError.value = '';
 });
 watch(
-  [() => lifecycle.busy.value, () => lifecycle.uncertain.value, reason],
+  [() => lifecycle.busy.value, () => lifecycle.uncertain.value, target, previewing],
   () =>
     emit(
       'state',
-      lifecycle.busy.value,
+      lifecycle.busy.value || previewing.value,
       lifecycle.uncertain.value,
-      !!reason.value,
+      !!target.value,
     ),
   { immediate: true },
 );
@@ -83,20 +82,23 @@ function mergeInput(): MergeInput {
     target_id: target.value,
     source_revision: props.entry.revision,
     target_revision: targetObject.value?.revision ?? 0,
-    reason: reason.value,
   };
 }
 
 async function previewMerge() {
+  if (busy.value || !targetObject.value) return;
+  const id = props.entry.id;
+  const input = mergeInput();
   planError.value = '';
+  previewing.value = true;
   try {
-    plan.value = await api.previewMerge(
-      props.entry.id,
-      mergeInput(),
-      crypto.randomUUID(),
-    );
+    const preview = await api.previewMerge(id, input, crypto.randomUUID());
+    if (props.entry.id === id && props.entry.revision === input.source_revision)
+      plan.value = preview;
   } catch (error) {
-    planError.value = errorCode(error);
+    if (props.entry.id === id) planError.value = errorCode(error);
+  } finally {
+    previewing.value = false;
   }
 }
 
@@ -115,7 +117,6 @@ async function apply(action: 'merge' | 'state') {
           {
             revision: object.revision,
             inactive: !object.inactive,
-            reason: reason.value,
           },
           (value, key) => api.setState(object.id, value, key),
         );
@@ -128,7 +129,8 @@ async function retryLifecycle() {
 }
 
 function done(result: CatalogObject) {
-  reason.value = '';
+  target.value = '';
+  targetObject.value = undefined;
   plan.value = undefined;
   emit('applied', result, intent.value === 'merge' ? 'page.catalog.merged' : 'page.common.saved');
 }
@@ -156,15 +158,6 @@ function done(result: CatalogObject) {
           include-inactive
           @update:model-value="target = $event ?? ''"
           @select-object="targetObject = $event"
-        />
-      </FormItem>
-      <FormItem :label="t('page.catalog.reason')" required html-for="catalogview-field-9">
-        <Textarea
-          id="catalogview-field-9"
-          v-model:value="reason"
-          :rows="3"
-          :maxlength="2000"
-          :disabled="busy"
         />
       </FormItem>
     </Form>
@@ -208,7 +201,8 @@ function done(result: CatalogObject) {
     />
     <Space class="mt-4" wrap>
       <Button
-        :disabled="busy || !targetObject || !reason.trim()"
+        :loading="previewing"
+        :disabled="busy || !targetObject"
         @click="previewMerge"
       >
         {{ t('page.catalog.previewMerge') }}
@@ -217,7 +211,7 @@ function done(result: CatalogObject) {
         v-if="plan"
         type="primary"
         :loading="lifecycle.busy.value"
-        :disabled="lifecycle.uncertain.value"
+        :disabled="busy"
         @click="apply('merge')"
       >
         {{ t('page.catalog.confirmMerge') }}
@@ -225,7 +219,7 @@ function done(result: CatalogObject) {
       <Button
         :danger="!entry.inactive"
         :loading="lifecycle.busy.value"
-        :disabled="lifecycle.uncertain.value || !reason.trim()"
+        :disabled="busy"
         @click="apply('state')"
       >
         {{

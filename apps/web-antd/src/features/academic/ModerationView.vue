@@ -37,8 +37,6 @@ import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
-import { isValidModerationReason } from '#/shared/ui/moderation-reason';
-import ModerationReasonField from '#/shared/ui/ModerationReasonField.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
@@ -54,7 +52,7 @@ import { violationCategories } from './violationCategories';
  * Moderation workbench. "queue" lists moderation tasks (reviews, reports,
  * edit and delete requests, appeals); "content" lists review entries by state.
  */
-const props = defineProps<{ mode: 'content' | 'queue' }>();
+const props = defineProps<{ embedded?: boolean; mode: 'content' | 'queue' }>();
 const { t, te } = useI18n();
 const format = useFormat();
 const { invalid, toInstant, zone } = useDateTimeInput();
@@ -224,7 +222,6 @@ function pending(busy: boolean, dirty: boolean, uncertain = false) {
 const batch = useMutation();
 const chosen = ref<string[]>([]);
 const batchAction = ref<Decision['action']>('hide');
-const batchReason = ref('');
 interface BatchTarget {
   action: Decision['action'];
   title: string;
@@ -234,7 +231,6 @@ function describeBatch(result: BatchPreview, targets: Map<string, BatchTarget>) 
 }
 const completed = shallowRef<ReturnType<typeof describeBatch>>();
 const preview = useAsync(async (signal) => {
-  const { value: reason } = batchReason;
   const { value: action } = batchAction;
   const selection = chosen.value.map((id) => {
     const task = tasks.value.find((item) => item.id === id);
@@ -251,11 +247,11 @@ const preview = useAsync(async (signal) => {
     items.push({
       id,
       revision,
-      decision: { id: '', object_id: entry.id, revision: entry.revision, action, reason },
+      decision: { object_id: entry.id, revision: entry.revision, action },
     });
     targets.set(id, { action, title: entry.input.title || entry.id });
   }
-  const result = await api.previewBatch({ items, preview_token: '' }, crypto.randomUUID(), signal);
+  const result = await api.previewBatch({ items }, crypto.randomUUID(), signal);
   return {
     request: { items, preview_token: result.preview_token },
     rows: describeBatch(result, targets),
@@ -264,7 +260,7 @@ const preview = useAsync(async (signal) => {
 });
 const previewing = computed(() => preview.status.value === 'loading');
 const batchRows = computed(() => completed.value ?? preview.data.value?.rows);
-watch([chosen, batchAction, batchReason], () => {
+watch([chosen, batchAction], () => {
   preview.clear();
   completed.value = undefined;
   batch.dismiss();
@@ -295,10 +291,6 @@ async function applyBatch() {
 function label(key: string) {
   return te(key) ? t(key) : (key.split('.').at(-1) ?? '');
 }
-const presetKeys = ['approved', 'abuse', 'spam', 'privacy', 'unsubstantiated'] as const;
-const reasonPresets = computed(() =>
-  presetKeys.map((key) => ({ key, text: t(`page.moderation.presets.${key}`) })),
-);
 const stateOptions = computed(() =>
   (props.mode === 'queue'
     ? ['waiting', 'decided', 'applied', 'failed']
@@ -336,22 +328,13 @@ const entryColumns = computed(() => [
 </script>
 
 <template>
-  <AdminPage
+  <component
+    :is="embedded ? 'div' : AdminPage"
     class="min-w-0 max-w-full"
-    :title="
-      t(
-        mode === 'queue'
-          ? 'page.moderation.queueTitle'
-          : 'page.moderation.contentTitle',
-      )
-    "
-    :description="
-      t(
-        mode === 'queue'
-          ? 'page.moderation.queueIntro'
-          : 'page.moderation.contentIntro',
-      )
-    "
+    v-bind="embedded ? {} : {
+      title: t(mode === 'queue' ? 'page.moderation.queueTitle' : 'page.moderation.contentTitle'),
+      description: t(mode === 'queue' ? 'page.moderation.queueIntro' : 'page.moderation.contentIntro'),
+    }"
   >
     <div class="flex min-w-0 flex-col gap-3">
       <Alert v-if="lastResult" type="success" show-icon closable :message="lastResult" @close="lastResult = ''" />
@@ -643,13 +626,6 @@ id="moderationview-field-5"
               "
             />
           </FormItem>
-          <ModerationReasonField
-            id="moderationview-field-6"
-            v-model="batchReason"
-            :label="t('page.moderation.reason')"
-            :presets="reasonPresets"
-            :disabled="batch.busy.value || batch.uncertain.value"
-          />
         </Form>
         <p v-if="preview.error.value" class="text-destructive mb-2" role="alert">
           {{ errorText(preview.error.value) }}
@@ -691,8 +667,7 @@ id="moderationview-field-5"
             :disabled="
               batch.busy.value ||
               batch.uncertain.value ||
-              chosen.length === 0 ||
-              !isValidModerationReason(batchReason)
+              chosen.length === 0
             "
             @click="preview.reload"
             >
@@ -709,10 +684,7 @@ id="moderationview-field-5"
 </Button>
           <Button
             :disabled="batch.busy.value || batch.uncertain.value"
-            @click="
-              chosen = [];
-              batchReason = '';
-            "
+            @click="chosen = []"
             >
 {{ t('page.common.cancel') }}
 </Button>
@@ -756,7 +728,7 @@ id="moderationview-field-5"
         @changed="refreshQueue"
       />
     </Drawer>
-  </AdminPage>
+  </component>
 </template>
 
 <style scoped>

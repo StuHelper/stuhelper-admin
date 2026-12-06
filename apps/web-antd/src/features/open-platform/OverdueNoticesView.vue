@@ -48,7 +48,7 @@ const columns = computed(() => [
       />
       <Table v-else :columns="columns" :data-source="notices.items.value" :pagination="false" row-key="app_id" size="small" :scroll="{ x: 640 }">
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'name'">{{ record.app_name }} <code class="text-xs">{{ record.app_id }}</code></template>
+          <template v-if="column.key === 'name'">{{ record.app_name }}</template>
           <template v-else-if="column.key === 'state'">{{ t(`page.openPlatform.state.${record.state}`) }}</template>
           <template v-else-if="column.key === 'count'">{{ format.number(record.overdue_notices) }}</template>
           <template v-else-if="column.key === 'oldest'">{{ format.dateTime(record.oldest_notice_at) }}</template>

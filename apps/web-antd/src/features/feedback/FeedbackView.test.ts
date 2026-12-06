@@ -8,7 +8,10 @@ import { ApiError } from '#/shared/api/errors';
 import FeedbackView from './FeedbackView.vue';
 
 const mock = vi.hoisted(() => ({ json: vi.fn() }));
-vi.mock('#/shared/session', () => ({ useHttp: () => ({ json: mock.json }) }));
+vi.mock('#/shared/session', async importOriginal => ({
+  ...await importOriginal<typeof import('#/shared/session')>(),
+  useHttp: () => ({ json: mock.json }),
+}));
 vi.mock('@vben/locales', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock('#/shared/format', () => ({ useFormat: () => ({ dateTime: (value: string) => value, bytes: String }) }));
 vi.mock('#/shared/ui/messages', () => ({ useErrorText: () => (value: string) => value }));
@@ -104,4 +107,25 @@ it('clears mail rows and pagination after access to a detail is denied', async (
   expect(root.textContent).toContain('forbidden');
   expect(root.textContent).not.toContain('Synthetic');
   expect(root.textContent).not.toContain('page.feedback.next');
+});
+
+it('keeps stored assignee and task keys out of the interface while editing the note', async () => {
+  const existing = { ...message(), assignee: 'opaque-account-key', related_task_id: 'opaque-task-key' };
+  const updates: unknown[] = [];
+  mock.json.mockImplementation(async (path, _validate, options) => {
+    if (options?.method === 'PATCH') {
+      updates.push(options.body);
+      return { id: existing.id, revision: 2, state: 'new' };
+    }
+    return path.endsWith('/case') ? existing : { items: [existing], next_cursor: '' };
+  });
+  const { root } = await mount();
+  expect(root.textContent).toContain('page.feedback.assigned');
+  expect(root.textContent).toContain('page.feedback.linkedTask');
+  expect(root.textContent).not.toContain(existing.assignee);
+  expect(root.textContent).not.toContain(existing.related_task_id);
+  const note = root.querySelector<HTMLTextAreaElement>('#feedback-note')!;
+  await input(note, 'Operator note');
+  await submit(note.closest('form')!);
+  expect(updates).toEqual([{ note: 'Operator note', revision: 1, state: 'new' }]);
 });

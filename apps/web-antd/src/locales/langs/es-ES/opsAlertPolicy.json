@@ -1,0 +1,19 @@
+{
+  "title": "Enfriamiento de alertas de operaciones",
+  "description": "Publica el tiempo de espera global entre alertas repetidas de comprobación de salud. Los ejecutores consultan y confirman la revisión durante cada revisión periódica.",
+  "publishedRevision": "Revisión publicada {revision}",
+  "unpublished": "Aún sin publicar; usando la configuración del host",
+  "cooldownSeconds": "Tiempo de espera de alerta (segundos)",
+  "placeholder": "p. ej., 3600",
+  "range": "Rango permitido: de 60 a 86 400 segundos (1 minuto a 24 horas).",
+  "invalid": "Introduce un número entero de segundos entre 60 y 86 400.",
+  "reloadCurrent": "Cargar política actual",
+  "executorsTitle": "Confirmaciones de ejecutores",
+  "noExecutors": "No hay ejecutores de alertas registrados en este despliegue.",
+  "appliedRevision": "Revisión aplicada {revision}",
+  "states": {
+    "applied": "Aplicado",
+    "pending": "Pendiente de sincronización",
+    "unreported": "Sin informe"
+  }
+}

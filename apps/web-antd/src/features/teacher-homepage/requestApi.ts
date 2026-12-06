@@ -16,8 +16,6 @@ export type RequestFilter = NonNullable<
 >;
 export type RequestDecision = CatalogSchemas['TeacherHomepageRequestDecisionInput'];
 
-export const decisionNoteLimit = 2000;
-
 const parseRequest = parseCatalog('TeacherHomepageRequest');
 const parsePage = parseCatalog('TeacherHomepageRequestPage');
 
@@ -79,27 +77,16 @@ export function useTeacherHomepageRequests() {
 export function buildRequestDecision(
   request: HomepageRequest,
   action: RequestDecision['action'] | undefined,
-  note: string,
   homepageRevision?: number,
 ): RequestDecision | undefined {
-  const value = note.trim();
-  if (
-    request.status !== 'pending' ||
-    !action ||
-    !value ||
-    [...value].length > decisionNoteLimit ||
-    value.includes('\0')
-  ) {
-    return undefined;
-  }
+  if (request.status !== 'pending' || !action) return undefined;
   if (action === 'reject') {
-    return { action, expected_revision: request.revision, note: value };
+    return { action, expected_revision: request.revision };
   }
   if (homepageRevision === undefined) return undefined;
   return {
     action,
     expected_revision: request.revision,
     expected_homepage_revision: homepageRevision,
-    note: value,
   };
 }

@@ -1,4 +1,46 @@
 {
+  "profileScreening": {
+    "title": "资料筛查设置",
+    "nickname": "昵称",
+    "avatar": "头像",
+    "enable": "启用筛查",
+    "rule": "本地规则",
+    "rules": {
+      "pass": "通过",
+      "reject": "拒绝",
+      "refer": "转人工"
+    },
+    "saved": "设置已保存。",
+    "stale": "设置已变化，已载入最新版本。"
+  },
+  "nicknameReview": {
+    "title": "昵称审核",
+    "empty": "暂无待审昵称",
+    "approve": "批准",
+    "reject": "驳回",
+    "approved": "昵称已批准。",
+    "rejected": "昵称已驳回。",
+    "stale": "这项昵称选择已变更，已刷新审核队列。"
+  },
+  "avatarReview": {
+    "title": "头像审核",
+    "contentCategory": "内容审核",
+    "inspect": "查看头像",
+    "preview": "送审头像",
+    "receivedAt": "提交时间",
+    "approve": "批准",
+    "reject": "驳回",
+    "reason": "驳回原因",
+    "empty": "暂无待审头像",
+    "imageUnreadable": "图片无法显示。",
+    "approved": "头像已批准。",
+    "rejected": "头像已驳回。",
+    "reasons": {
+      "copyright_violation": "侵犯版权",
+      "unreadable_content": "图片无法辨认",
+      "policy_violation": "违反规则"
+    }
+  },
   "menu": {
     "overview": "概览",
     "moderation": "内容运营",
@@ -233,7 +275,6 @@
     "unrated": "未评价",
     "action": "处理动作",
     "reason": "处理说明与反馈",
-    "reasonTooLong": "处理说明最多可填写 {limit} 个 Unicode 码点。",
     "editedBody": "修改后的正文",
     "signedIdentity": "以平台昵称署名展示（取消则匿名）",
     "previewAttribution": "核对最新任课归属",
@@ -399,7 +440,6 @@
     "showDiff": "差异高亮",
     "showPlain": "仅看新文本",
     "latestVersions": "返回最新版本",
-    "presetsLabel": "常用说明模板",
     "presets": {
       "approved": "内容符合社区规范，予以通过。",
       "abuse": "包含人身攻击或不当言辞，请文明客观交流。",
@@ -695,7 +735,7 @@
       "reviews": "待审核材料",
       "requests": "撤销与删除申请",
       "credentials": "资格管理",
-      "configuration": "学校认证配置",
+      "configuration": "认证设置",
       "jobs": "后台任务",
       "suggestions": "学校建议"
     },
@@ -911,6 +951,9 @@
     "available": "当前可写",
     "authorizationExpiry": "授权截止：{time}",
     "quotaInput": "新额度",
+    "fallbackAlertInput": "回退容量预警比例（%）",
+    "fallbackAlertBudget": "预警按已用和预占总量占硬额度 {limit} 的比例计算。",
+    "fallbackAlertInvalid": "请输入 1 到 100 的整数。",
     "quotaHint": "请输入不小于已用与预占之和的整数。",
     "newQuota": "新额度：{value}",
     "replicas": "健康 {healthy} / 目标 {desired}，缺口 {missing}",
@@ -933,7 +976,8 @@
       "quota": "调整额度",
       "retry": "重试任务",
       "trust": "设为可信",
-      "untrust": "设为不可信"
+      "untrust": "设为不可信",
+      "fallback_alert": "保存预警比例"
     },
     "states": {
       "active": "可用",
@@ -1044,6 +1088,15 @@
       "exit_overdue": "已超过退出目标时间，迁移仍在处理。"
     }
   },
+  "custodyTermPolicy": {
+    "title": "托管最长周期",
+    "maximum": "最长托管期限",
+    "help": "新接入和新续期使用此期限。已接受的申请保留原截止时间。",
+    "deploymentLimit": "部署上限 {value}",
+    "current": "当前有效值 {value}",
+    "conflict": "期限已更新。请核对当前值，再保存修改。",
+    "invalid": "请输入至少 1 小时且不超过部署上限的整数时长。"
+  },
   "custody": {
     "title": "存储托管管理",
     "intro": "查看托管申请并恢复原操作。管理员不能替用户同意托管，也不能读取账号密码。",
@@ -1084,7 +1137,6 @@
     "review": "审核",
     "purpose": "用途说明",
     "redirects": "回调地址",
-    "lastNote": "上次审核说明",
     "decision": "审核结果",
     "decisions": {
       "approve": "批准",
@@ -1093,7 +1145,7 @@
     },
     "decisionHint": {
       "approve": "应用可以按所选范围请求用户授权。重新批准停用的应用不会恢复原有用户授权。",
-      "changes_requested": "开发者会看到说明，修改后重新提交审核。",
+      "changes_requested": "开发者会看到「需要修改」状态，更新申请后可重新提交。",
       "suspend": "立即停用应用并撤销全部用户授权，旧令牌失效。"
     },
     "approvedScopes": "批准的信息范围",
@@ -1108,8 +1160,6 @@
       "empty": "没有逾期回执。"
     },
     "dailyQuota": "每日查询配额",
-    "noteRequired": "审核说明（必填，开发者可见）",
-    "noteOptional": "审核说明（可选，开发者可见）",
     "submit": {
       "approve": "批准应用",
       "changes_requested": "要求修改",
@@ -1281,6 +1331,8 @@
       "payeeAccount": "账号"
     },
     "accounts": {
+      "refundType": "退款类型",
+      "rewardToRevoke": "奖励",
       "title": "账号账务",
       "intro": "按账号查询余额、订单和明细，并处理积分购买退款、资料与会员退款、奖励发放与撤销以及会员授予。每次查询都会记录审计。",
       "subjectHint": "签发方和用户标识可从账号相关记录中复制。",
@@ -1302,7 +1354,6 @@
       "revoked": "奖励已撤销。",
       "rule": "奖励规则",
       "object": "关联对象",
-      "objectHint": "该规则按对象计数，请填写获得奖励的内容编号。",
       "event": "事件编号",
       "eventHint": "同一事件编号只会发放一次，重复提交返回原结果。",
       "occurred": "发生时间",
@@ -1331,7 +1382,7 @@
       "refundPoints": "退回积分",
       "refundIvory": "退回 Ivory 金额",
       "membership": "授予会员",
-      "membershipHint": "直接为该账号授予会员，不收取费用。原因会记录在订单和审计中。",
+      "membershipHint": "为该账号免费授予会员。",
       "plan": "会员套餐",
       "membershipReasonHint": "请说明授予原因，例如活动奖励或补偿。",
       "membershipSubmit": "授予会员",
@@ -1367,8 +1418,6 @@
       "limitHint": "同一账号在一个统计周期内最多获得的次数。",
       "limitColumn": "发放上限",
       "limitText": "每 {period} 最多 {limit} 次",
-      "perObject": "按对象分别计数",
-      "perObjectHint": "开启后，同一账号对不同对象分别计算上限。",
       "effective": "生效时间",
       "ruleNotice": "规则保存后立即生效，已发放的奖励不受影响。",
       "yes": "支持",
@@ -1451,7 +1500,7 @@
   },
   "access": {
     "title": "角色授权",
-    "intro": "为管理员授予角色及学校、群、业务范围。平台管理员自动拥有全部能力；其他管理员只拥有被授予的能力。每次授予和撤销都要填写原因并记入操作记录。",
+    "intro": "平台管理员拥有全站权限。为其他管理员选择角色后，系统按你的权限确定可授权的范围。",
     "administrator": "管理员授权",
     "subject": "账号键",
     "subjectHint": "输入完整账号键，或用 {separator} 分隔签发方与账号标识。",
@@ -1493,6 +1542,7 @@
     }
   },
   "audit": {
+    "applyFilters": "筛选记录",
     "title": "操作记录",
     "intro": "查看有权查询的各模块管理操作，按时间合并。某个模块暂时无法查询时，页面会标明缺少哪些记录。",
     "time": "时间",
@@ -1530,7 +1580,7 @@
   },
   "lookup": {
     "title": "信息查询",
-    "intro": "按姓名、学号、QQ 或账号标识查找各业务模块中与某人关联的记录。服务端按当前授权逐项检查业务、范围和敏感字段，每次查询都会先记录再返回结果。",
+    "intro": "查找用户并查看有权访问的认证和绑定信息。",
     "queryTab": "查询",
     "auditTab": "查询记录",
     "kind": "查询依据",
@@ -1602,6 +1652,8 @@
       "batch_preview": "批量预览"
     },
     "auditActions": {
+      "users_search": "查找用户",
+      "settings_update": "更新信息查询设置",
       "query": "执行查询",
       "query_rejected": "拒绝查询",
       "audit_query": "读取审计",
@@ -1648,6 +1700,7 @@
     "title": "QQ 群管理",
     "intro": "查看机器人服务的群，处理成员入群资格、管理操作、举报和规则命中。每项操作由服务端按你在该群的权限检查。",
     "name": "群名称",
+    "searchGroups": "按群名称或群号末四位搜索",
     "number": "群号",
     "members": "成员",
     "bot": "机器人",
@@ -1686,6 +1739,7 @@
     "emptyHits": "还没有规则命中。",
     "emptyBlacklist": "黑名单为空。",
     "commandTitle": "处理成员",
+    "unnamedAccount": "昵称暂缺",
     "commandTarget": "对象",
     "minutes": "时长（分钟）",
     "blacklistMinutes": "时长（分钟，0 表示永久）",
@@ -1879,6 +1933,40 @@
       "identity_verified": "已实名认证"
     }
   },
+  "phoneAdmission": {
+    "title": "手机号操作和短信限额",
+    "open": "管理手机号策略",
+    "recent": "重新认证有效期（秒）",
+    "cooldown": "同一号码发送间隔（秒）",
+    "number": "每个号码的发送上限（次／小时）",
+    "account": "每个账号的申请上限（次／小时）",
+    "site": "全站发送上限（次／小时）",
+    "range": "允许范围 {low}–{high}",
+    "save": "保存手机号策略",
+    "saved": "手机号策略已生效",
+    "retry": "重试保存",
+    "boundary": "部署边界已更新，请重新读取当前值。",
+    "settingsHelp": "保存后沿用当前计数。账号限额也计算上游核验失败的申请。"
+  },
+  "sessionLifetime": {
+    "title": "会话时限和审计保留",
+    "configure": "管理时限和保留期",
+    "idle": "空闲时限",
+    "absolute": "最长会话时限",
+    "retention": "审计保留期（月）",
+    "day": "天",
+    "hour": "小时",
+    "minute": "分钟",
+    "second": "秒",
+    "idleUnit": "空闲时限单位",
+    "absoluteUnit": "最长会话时限单位",
+    "save": "保存策略",
+    "saved": "策略已生效",
+    "conflict": "策略已由其他管理员更新，请重新读取当前值。",
+    "retry": "重试保存",
+    "bounds": "空闲时限至少 1 分钟，最长时限至多 365 天且不短于空闲时限，审计保留期为 1 至 120 个月。",
+    "impact": "缩短会话时限可能使现有会话到期。减少审计保留期后，系统会在下一批清理中移除超期记录。"
+  },
   "sessionPolicy": {
     "title": "会话管理",
     "description": "调整账号状态复核频率，或撤销用户在本应用的全部会话。仅平台管理员可操作。",
@@ -1897,12 +1985,15 @@
     "currentPolicy": "服务端当前策略"
   },
   "feedback": {
-    "assigneeId": "处理人账号标识",
+    "assigned": "已分配",
     "suspiciousFilter": "可疑状态",
     "notSuspicious": "非可疑",
     "claim": "认领工单",
     "unassign": "取消认领",
-    "relatedTaskId": "关联审核任务编号",
+    "relatedTask": "关联审核任务",
+    "chooseRelatedTask": "选择审核任务",
+    "linkedTask": "已关联审核任务",
+    "unlinkTask": "解除关联",
     "title": "反馈",
     "description": "统一处理发送到 {address} 的来信。结案材料保存 12 个月。",
     "loading": "加载中…",
@@ -1954,7 +2045,6 @@
     "runFull": "全量刷新",
     "fullConfirm": "全量刷新会重新抓取全部教师主页，耗时较长。确定开始吗？",
     "alreadyRunning": "已有刷新正在进行，请等它结束。",
-    "schedule": "自动刷新计划为每月一次增量更新。启用状态由运维管理。",
     "mode": "类型",
     "requestedAt": "开始时间",
     "finishedAt": "结束时间",
@@ -2075,7 +2165,15 @@
     }
   },
   "closureAudit": {
-    "title": "注销审计"
+    "title": "注销审计",
+    "requestFilter": "注销申请",
+    "actions": {
+      "request": "提交申请",
+      "cancel": "撤销申请",
+      "approve": "批准申请",
+      "retry": "重试处理",
+      "other": "其他操作"
+    }
   },
   "accountJump": {
     "copyAccount": "复制账号标识",
@@ -2098,11 +2196,21 @@
     "memberships": "角色与分组成员",
     "subject": "匹配主体",
     "subjectId": "贡献者、角色或分组 ID",
-    "instance": "实例 ID（可选）",
+    "instance": "存储实例（可选）",
     "levels": "允许级别",
     "contributor": "贡献者",
     "role": "存储准入角色",
     "group": "存储准入分组",
+    "subjectCatalog": "准入角色与分组名称",
+    "existingSubject": "现有角色或分组",
+    "newSubject": "新建角色或分组",
+    "subjectName": "名称",
+    "applySubjectName": "应用名称",
+    "subjectNameInvalid": "名称最多 128 个字符，且不能包含控制字符。",
+    "subjectNameDuplicate": "同类名称已存在。",
+    "subjectCatalogFull": "每类最多可保存 100 个名称。",
+    "subjectCatalogConflict": "合并后的名称存在重复或超过数量限制。请调整名称，或采用当前修订。",
+    "unnamedSubject": "未命名 · {reference}",
     "public": "公开资料",
     "quarantine": "待审或隔离资料",
     "restricted": "受限文件（已加密）",
@@ -2642,6 +2750,45 @@
       "lift": "解除禁读",
       "uphold": "维持处置",
       "permanent": "确认永久禁读"
+    }
+  },
+  "userSearch": {
+    "query": "查找用户",
+    "placeholder": "输入昵称、QQ 号、学号、手机号、邮箱或短 ID",
+    "submit": "查找",
+    "select": "选择",
+    "change": "更换",
+    "selected": "已选择的用户",
+    "verification": "认证状态",
+    "qq": "QQ 号",
+    "phone": "手机号",
+    "email": "邮箱",
+    "bound": "已绑定",
+    "unbound": "未绑定",
+    "more": "还有更多匹配，请输入更完整的信息。",
+    "advanced": "业务记录",
+    "verificationState": {
+      "approved": "已通过",
+      "verified": "已认证",
+      "unverified": "未认证",
+      "pending": "审核中",
+      "rejected": "已驳回",
+      "expired": "已过期",
+      "revoked": "已撤销"
+    }
+  },
+  "candidates": {
+    "courseMissing": "课程信息暂缺",
+    "unavailable": "选项暂不可用",
+    "modules": {
+      "campus-adapters": "校园服务接入",
+      "favorites": "收藏",
+      "identity": "身份与会话",
+      "media": "文件管理",
+      "notifications": "通知",
+      "profiles": "用户资料",
+      "search": "站内搜索",
+      "storage-bhpan": "BHpan 存储"
     }
   }
 }

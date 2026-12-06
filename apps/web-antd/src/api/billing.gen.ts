@@ -277,7 +277,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 管理员：configureRule */
+        /**
+         * 管理员：configureRule
+         * @description 新建或改为按对象计次时须指定对象类型。未映射的旧规则继续保留原范围；须先获准迁移该规则的对象映射，才可恢复后台人工发放。
+         */
         post: operations["configureRule"];
         delete?: never;
         options?: never;
@@ -298,8 +301,31 @@ export interface paths {
          */
         get: operations["listAdminRewards"];
         put?: never;
-        /** 管理员：grantReward */
+        /**
+         * 管理员：grantReward
+         * @description 按对象计次时提交规则要求的类型以及选中对象的公开标识，服务端复核当前可见性。未映射历史规则拒绝新人工发放，历史幂等回执和追回沿用原事实。
+         */
         post: operations["grantReward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/admin/reward-objects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 管理员搜索当前规则的发放对象候选
+         * @description 先核对管理权限和规则当前类型，仅返回符合当前范围、业务状态及可见性的候选。
+         */
+        get: operations["listRewardObjectCandidates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -950,6 +976,7 @@ export interface components {
             points: number;
             reference: string;
             channel: string;
+            /** @description 用户提交的退款说明、购买积分异常退款类型或历史操作记录中的说明，其他情况为空。 */
             reason: string;
             /** Format: date-time */
             created_at: string;
@@ -1030,6 +1057,7 @@ export interface components {
             /** Format: int64 */
             limit: number;
             object_scoped: boolean;
+            object_type?: components["schemas"]["RewardObjectType"];
         };
         TopupInput: {
             channel: string;
@@ -1054,6 +1082,7 @@ export interface components {
             object_id: string;
             /** Format: date-time */
             occurred_at: string;
+            object_type?: components["schemas"]["RewardObjectType"];
         };
         Reward: {
             event_id: string;
@@ -1068,7 +1097,7 @@ export interface components {
             occurred_at: string;
             lot_id: string;
             revoked: boolean;
-            /** @description 管理员追回该笔奖励时填写的原因 */
+            /** @description 历史奖励追回记录中的说明。 */
             revoke_reason?: string;
             /**
              * Format: date-time
@@ -1134,7 +1163,6 @@ export interface components {
         RevokeInput: {
             target: components["schemas"]["Target"];
             event_id: string;
-            reason: string;
             /**
              * @description 为 true 时（如复审纠错撤销奖励）同步回退原奖励占用的周期配额
              * @default false
@@ -1144,27 +1172,26 @@ export interface components {
         PurchaseRefundInput: {
             target: components["schemas"]["Target"];
             purchase_id: string;
-            /** @enum {string} */
-            reason: "duplicate_charge" | "under_delivery";
+            /**
+             * @description 购买积分异常退款的适用情形：重复扣费或未足额到账。
+             * @enum {string}
+             */
+            category: "duplicate_charge" | "under_delivery";
         };
         ReviewInput: {
             target: components["schemas"]["Target"];
             approve: boolean;
-            /** @description 必填原因。去除首尾空白后须有正文，UTF-8 最多 1000 字节，不接受控制字符。 */
-            reason: string;
             manual: boolean;
         };
         ReceiptInput: {
             receipt_reference: string;
         };
-        /** @description 所有付款结果都记录渠道和原因。succeeded 为 true 时 payment_reference 必填且须有非空白正文。 */
+        /** @description 所有付款结果都记录实际付款渠道。succeeded 为 true 时 payment_reference 必填且须有非空白正文。 */
         ManualInput: {
             target: components["schemas"]["Target"];
             succeeded: boolean;
             /** @description 付款成功必须填写真实渠道流水。失败时可以省略或留空，提供的失败流水也不占用成功流水。UTF-8 最多 256 字节。 */
             payment_reference?: string;
-            /** @description 必填原因。去除首尾空白后须有正文，UTF-8 最多 1000 字节，不接受控制字符。 */
-            reason: string;
             /** @description 实际人工付款渠道的稳定标识。只有付款成功才唯一占用该渠道的流水号。 */
             payment_channel: string;
         };
@@ -1227,6 +1254,7 @@ export interface components {
             points: number;
             reference: string;
             channel: string;
+            /** @description 用户提交的退款说明、购买积分异常退款类型或历史操作记录中的说明，其他情况为空。 */
             reason: string;
             /** Format: date-time */
             created_at: string;
@@ -1311,9 +1339,8 @@ export interface components {
             target: components["schemas"]["Target"];
             /** @enum {string} */
             action: "retry_query" | "confirm_succeeded" | "confirm_failed" | "confirm_late_settled" | "confirm_late_returned";
-            reason: string;
-            /** @description 渠道核实依据编号；仅保存引用，不提交支付载荷。 */
-            evidence_reference: string;
+            /** @description 渠道核实依据编号。确认渠道结果时必填，只读重查可省略。仅保存引用，不提交支付载荷。 */
+            evidence_reference?: string;
             /** @description 核实充值成功时确认的原渠道交易号，可为无已知交易号的晚到充值补充。 */
             provider_reference?: string;
         };
@@ -1400,6 +1427,7 @@ export interface components {
             /** Format: int64 */
             limit: number;
             object_scoped: boolean;
+            object_type?: components["schemas"]["RewardObjectType"];
         };
         /** @description 已由渠道确认成功、原订单已处于另一终态的支付差异。异常队列只返回待核实记录。 */
         LatePayment: {
@@ -1413,6 +1441,23 @@ export interface components {
             provider_reference: string;
             /** Format: date-time */
             created_at: string;
+        };
+        /**
+         * @description 人工发放按其对象类型搜索并选择当前允许读取的业务对象。
+         * @enum {string}
+         */
+        RewardObjectType: "resource" | "review" | "course";
+        RewardObjectCandidate: {
+            /** @description 业务对象的公开标识 */
+            id: string;
+            title: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        RewardObjectCandidates: {
+            object_type: components["schemas"]["RewardObjectType"];
+            items: components["schemas"]["RewardObjectCandidate"][];
+            next: string;
         };
     };
     responses: never;
@@ -2855,6 +2900,85 @@ export interface operations {
                 };
             };
             /** @description 依赖不可用或结果暂未确认 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listRewardObjectCandidates: {
+        parameters: {
+            query: {
+                rule_id: string;
+                q?: string;
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardObjectCandidates"];
+                };
+            };
+            /** @description 输入无效 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 未登录 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 权限不足 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 规则不可用 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 旧规则尚未确认对象映射 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 授权或候选服务不可用 */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -5032,7 +5156,6 @@ export interface operations {
                 "application/json": {
                     target: components["schemas"]["Principal"];
                     plan_id: string;
-                    reason: string;
                 };
             };
         };
@@ -5121,7 +5244,6 @@ export interface operations {
                      * @description 退款额度；付费订单须为正整数，撤回管理员免费授予的会员期限时传 0
                      */
                     amount: number;
-                    reason: string;
                 };
             };
         };

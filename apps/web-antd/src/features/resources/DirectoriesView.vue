@@ -83,7 +83,7 @@ async function refreshCourseNames() {
     for (const [key, item] of lookedUp) merged.set(key, item);
     courseNames.value = merged;
   } catch {
-    // Keep falling back to raw course IDs if catalog lookup is unavailable.
+    // Keep the folder visible when current course metadata is unavailable.
   }
 }
 
@@ -165,7 +165,7 @@ function close() {
 }
 
 async function submit() {
-  if (!form.value) return;
+  if (!form.value?.names['zh-CN']?.trim()) return;
   const result = await save.run(
     `directory:${id.value}`,
     form.value,
@@ -190,7 +190,7 @@ function saved(result: Directory) {
 
 const courseName = (value?: string) =>
   value
-    ? (courseNames.value.get(value)?.name ?? value)
+    ? (courseNames.value.get(value)?.name ?? t('page.candidates.courseMissing'))
     : t('page.resources.allCourses');
 
 const columns = computed(() => [
@@ -303,17 +303,6 @@ const columns = computed(() => [
           class="flex flex-col gap-2"
           :disabled="save.busy.value || save.uncertain.value"
         >
-          <FormItem
-            :label="t('page.resources.identifier')"
-            html-for="directoriesview-field-1"
-          >
-            <Input
-              id="directoriesview-field-1"
-              v-model:value="id"
-              :maxlength="128"
-              :readonly="existing"
-            />
-          </FormItem>
           <NamesInput v-model="form.names" />
           <FormItem
             :label="t('page.resources.course')"
@@ -371,7 +360,7 @@ const columns = computed(() => [
             type="primary"
             html-type="submit"
             :loading="save.busy.value"
-            :disabled="save.uncertain.value || !form.names['zh-CN']"
+            :disabled="save.uncertain.value || !form.names['zh-CN']?.trim()"
           >
             {{ t('page.common.save') }}
           </Button>

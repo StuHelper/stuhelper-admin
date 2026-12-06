@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 
+import { selectBillingUser, stubBillingUserSearch } from '../billing-user-fixture.mjs';
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 import { fixture, routes } from './resource-fixture.mjs';
@@ -29,6 +30,7 @@ async function fits(page, info) {
 async function server(page, options = {}) {
   const s = fixture();
   await routes(page, s);
+  await stubBillingUserSearch(page, target);
   const state = {
     plans: [
       { id: 'semester', name: 'Semester pass', valid_seconds: 120 * 86_400, enabled: true, points: 300, ivory_minor: 1500, version: 2 },
@@ -75,7 +77,7 @@ async function server(page, options = {}) {
       return route.fulfill({ json: body });
     }
     if (path === '/admin/memberships/grants') {
-      const granted = order({ id: 'g1', kind: 'membership', state: 'succeeded', plan_id: body.plan_id, reason: body.reason });
+      const granted = order({ id: 'g1', kind: 'membership', state: 'succeeded', plan_id: body.plan_id });
       state.orders.push(granted);
       return route.fulfill({ json: granted });
     }
@@ -104,12 +106,12 @@ async function server(page, options = {}) {
 test('a plan is saved with the version that was read, and a plan without coverage is marked', async ({ page }, info) => {
   const all = catalogue(info); const m = all.billing.memberships; const errors = watch(page); const state = await server(page);
   await page.goto(`${base}/billing/memberships?lang=${info.project.metadata.locale}`);
-  const semester = page.getByRole('row').filter({ hasText: 'semester' });
+  const semester = page.getByRole('row').filter({ hasText: 'Semester pass' });
   await expect(semester.getByText(fill(m.ruleCount, { count: new Intl.NumberFormat(info.project.metadata.locale).format(1) }), { exact: true })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Draft plan' }).getByText(m.noCoverage, { exact: true })).toBeVisible();
   await semester.getByRole('button', { name: all.common.edit, exact: true }).click();
   const drawer = page.locator('.ant-drawer-content');
-  await expect(drawer.locator('#plan-id')).toBeDisabled();
+  await expect(drawer.locator('#plan-id')).toHaveCount(0);
   await drawer.locator('#plan-name').fill('Semester pass plus');
   await drawer.locator('#plan-ivory').fill('0');
   await expect(drawer.getByText(m.ivoryInvalid, { exact: true })).toBeVisible();
@@ -122,10 +124,39 @@ test('a plan is saved with the version that was read, and a plan without coverag
   expect(errors).toEqual([]);
 });
 
+test('a new membership plan is created and edited by name without typing an ID', async ({ page }, info) => {
+  const all = catalogue(info); const m = all.billing.memberships; const state = await server(page);
+  await page.goto(`${base}/billing/memberships?lang=${info.project.metadata.locale}`);
+  await page.getByRole('button', { name: m.new, exact: true }).click();
+  const drawer = page.locator('.ant-drawer-content:visible');
+  await expect(drawer.locator('#plan-id')).toHaveCount(0);
+  await drawer.locator('#plan-name').fill('Community access');
+  await drawer.locator('#plan-points').fill('45');
+  await drawer.getByRole('button', { name: all.common.save, exact: true }).click();
+  await expect(drawer.getByText(all.common.saved, { exact: true })).toBeVisible();
+  const created = state.writes[0].body;
+  expect(created.id).toMatch(/^membership-[0-9a-f-]{36}$/u);
+  expect(state.writes[0]).toMatchObject({
+    path: '/admin/membership-plans/' + created.id, body: { name: 'Community access', points: 45, version: 0 },
+  });
+
+  await page.reload();
+  const row = page.getByRole('row').filter({ hasText: 'Community access' });
+  await expect(row).not.toContainText(created.id);
+  await row.getByRole('button', { name: all.common.edit, exact: true }).click();
+  await expect(drawer.locator('#plan-id')).toHaveCount(0);
+  await drawer.locator('#plan-points').fill('50');
+  await drawer.getByRole('button', { name: all.common.save, exact: true }).click();
+  await expect(drawer.getByText(all.common.saved, { exact: true })).toBeVisible();
+  expect(state.writes[1]).toMatchObject({
+    path: '/admin/membership-plans/' + created.id, body: { id: created.id, points: 50, version: 1 },
+  });
+});
+
 test('coverage rules are saved with the revision that was read', async ({ page }, info) => {
   const all = catalogue(info); const m = all.billing.memberships; const errors = watch(page); const state = await server(page);
   await page.goto(`${base}/billing/memberships?lang=${info.project.metadata.locale}`);
-  await page.getByRole('row').filter({ hasText: 'semester' }).getByRole('button', { name: m.editCoverage, exact: true }).click();
+  await page.getByRole('row').filter({ hasText: 'Semester pass' }).getByRole('button', { name: m.editCoverage, exact: true }).click();
   const drawer = page.locator('.ant-drawer-content');
   await expect(drawer.getByRole('group', { name: fill(m.rule, { index: new Intl.NumberFormat(info.project.metadata.locale).format(1) }) })).toBeVisible();
   await drawer.getByRole('button', { name: m.addRule, exact: true }).click();
@@ -138,14 +169,14 @@ test('coverage rules are saved with the revision that was read', async ({ page }
   await expect(drawer.getByText(all.common.saved, { exact: true })).toBeVisible();
   expect(state.writes).toEqual([{ method: 'PUT', path: '/coverage/semester', key: expect.any(String), body: { plan_id: 'semester', revision: 3, rules: [{ school_id: 'school' }, { school_id: 'school', directory_id: 'folder', category_id: 'custom-category' }] } }]);
   await drawer.locator('.ant-drawer-close').click();
-  await expect(page.getByRole('row').filter({ hasText: 'semester' }).getByText(fill(m.ruleCount, { count: new Intl.NumberFormat(info.project.metadata.locale).format(2) }), { exact: true })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Semester pass' }).getByText(fill(m.ruleCount, { count: new Intl.NumberFormat(info.project.metadata.locale).format(2) }), { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('stopping sales asks for confirmation and keeps the plan listed as not on sale', async ({ page }, info) => {
   const all = catalogue(info); const m = all.billing.memberships; const state = await server(page);
   await page.goto(`${base}/billing/memberships?lang=${info.project.metadata.locale}`);
-  const semester = page.getByRole('row').filter({ hasText: 'semester' });
+  const semester = page.getByRole('row').filter({ hasText: 'Semester pass' });
   await semester.getByRole('button', { name: m.stop, exact: true }).click();
   await page.locator('.ant-popconfirm .ant-btn-primary').click();
   await expect(semester.getByText(all.billing.config.disabled, { exact: true })).toBeVisible();
@@ -155,9 +186,7 @@ test('stopping sales asks for confirmation and keeps the plan listed as not on s
 test('an administrator grants a membership and refunds a resource unlock in full', async ({ page }, info) => {
   const all = catalogue(info); const a = all.billing.accounts; const errors = watch(page); const state = await server(page);
   await page.goto(`${base}/billing/accounts?lang=${info.project.metadata.locale}`);
-  await page.locator('#billing-issuer').fill(target.issuer);
-  await page.locator('#billing-subject').fill(target.subject);
-  await page.getByRole('button', { name: all.common.search, exact: true }).click();
+  await selectBillingUser(page, all);
   await expect(page.getByText(all.billing.kind.resource_unlock, { exact: true })).toBeVisible();
   await expect(page.getByText(all.billing.orderState.fulfilled, { exact: true })).toBeVisible();
 
@@ -167,11 +196,11 @@ test('an administrator grants a membership and refunds a resource unlock in full
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('#commerce-refund-points')).toHaveCount(0);
   const confirm = dialog.getByRole('button', { name: a.confirmRefund });
-  await expect(confirm).toBeDisabled();
-  await dialog.locator('#commerce-refund-reason').fill('File was corrupted.');
+  await expect(dialog.locator('#commerce-refund-reason')).toHaveCount(0);
+  await expect(confirm).toBeEnabled();
   await confirm.click();
   await expect(page.getByText(a.commerceRefunded, { exact: true })).toBeVisible();
-  expect(state.writes[0]).toEqual({ method: 'POST', path: '/admin/commerce-refunds', key: expect.any(String), body: { target, order_id: 'u1', amount: 80, reason: 'File was corrupted.' } });
+  expect(state.writes[0]).toEqual({ method: 'POST', path: '/admin/commerce-refunds', key: expect.any(String), body: { target, order_id: 'u1', amount: 80 } });
   await expect(unlock.getByText(all.billing.orderState.refunded, { exact: true })).toBeVisible();
   await expect(refund).toHaveCount(0);
 
@@ -183,11 +212,11 @@ test('an administrator grants a membership and refunds a resource unlock in full
   }).toPass();
   await page.locator('.ant-form-item').filter({ hasText: a.plan }).locator('.ant-select-selector').click();
   await expect(page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option-disabled')).toHaveCount(1);
-  await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').getByTitle('Semester pass · semester').click();
-  await page.locator('#billing-membership-reason').fill('Event reward.');
+  await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').getByTitle(/^Semester pass · /u).click();
+  await expect(page.locator('#billing-membership-reason')).toHaveCount(0);
   await page.getByRole('button', { name: a.membershipSubmit, exact: true }).last().click();
   await expect(page.getByText(a.membershipGranted, { exact: true })).toBeVisible();
-  expect(state.writes[1]).toEqual({ method: 'POST', path: '/admin/memberships/grants', key: expect.any(String), body: { target, plan_id: 'semester', reason: 'Event reward.' } });
+  expect(state.writes[1]).toEqual({ method: 'POST', path: '/admin/memberships/grants', key: expect.any(String), body: { target, plan_id: 'semester' } });
   await fits(page, info);
   expect(errors).toEqual([]);
 });
@@ -195,18 +224,15 @@ test('an administrator grants a membership and refunds a resource unlock in full
 test('a membership refund may be partial but not above the price paid', async ({ page }, info) => {
   const all = catalogue(info); const a = all.billing.accounts; const state = await server(page);
   await page.goto(`${base}/billing/accounts?lang=${info.project.metadata.locale}`);
-  await page.locator('#billing-issuer').fill(target.issuer);
-  await page.locator('#billing-subject').fill(target.subject);
-  await page.getByRole('button', { name: all.common.search, exact: true }).click();
+  await selectBillingUser(page, all);
   await page.getByRole('row').filter({ hasText: all.billing.kind.membership }).getByRole('button', { name: a.refundCommerce, exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.locator('#commerce-refund-reason').fill('Service outage.');
   await dialog.locator('#commerce-refund-ivory').fill('15.01');
   await expect(dialog.getByRole('button', { name: a.confirmRefund })).toBeDisabled();
   await dialog.locator('#commerce-refund-ivory').fill('7.50');
   await dialog.getByRole('button', { name: a.confirmRefund }).click();
   await expect.poll(() => state.writes.length).toBe(1);
-  expect(state.writes[0].body).toEqual({ target, order_id: 'm1', amount: 750, reason: 'Service outage.' });
+  expect(state.writes[0].body).toEqual({ target, order_id: 'm1', amount: 750 });
 });
 
 async function chooseRefundState(page, label) {
@@ -276,8 +302,7 @@ test('payee details and refund queue clear immediately when permission is revoke
   await drawer.getByLabel(r.paymentChannel).fill('bank-a-corporate');
   await drawer.getByLabel(r.paymentReference).fill('bank-999');
   const record = drawer.getByRole('button', { name: r.record, exact: true });
-  await expect(record).toBeDisabled();
-  await drawer.locator('#refund-manual-reason').fill('Matched the payout receipt.');
+  await expect(drawer.locator('#refund-manual-reason')).toHaveCount(0);
   await record.click();
   await expect(page.getByRole('alert')).toContainText(all.errors.billing_forbidden);
   await expect(page.getByText('Li Hua', { exact: true })).toHaveCount(0);

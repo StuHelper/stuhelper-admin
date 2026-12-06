@@ -1,0 +1,22 @@
+{
+  "title": "群归档设置",
+  "worker": "归档工作进程",
+  "reportedAt": "确认版本 {revision}，时间 {time}",
+  "enrollment": "自动加入归档名单",
+  "enableEnrollment": "允许新加入的群自动归档",
+  "platforms": "适用通道",
+  "platformQQ": "QQ 官方机器人",
+  "platformOneBot": "OneBot 通道",
+  "deadline": "自动加入截止时间",
+  "futureDeadline": "请选择未来时间。",
+  "retention": "归档留存",
+  "enableCleanup": "自动清理到期记录",
+  "retentionDays": "留存天数",
+  "states": {
+    "unreported": "等待工作进程连接",
+    "awaiting_policy": "工作进程在线，等待首次保存",
+    "behind": "等待工作进程确认",
+    "applied": "工作进程已确认版本",
+    "stale": "工作进程确认暂不可用"
+  }
+}

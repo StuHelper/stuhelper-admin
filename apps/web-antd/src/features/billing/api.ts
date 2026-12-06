@@ -12,7 +12,10 @@ export type Order = Schemas['Order'];
 export type Channel = Schemas['Channel'];
 export type Offer = Schemas['Offer'];
 export type Rule = Schemas['Rule'];
+export type RuleInput = Schemas['RuleInput'];
 export type Reward = Schemas['Reward'];
+export type RewardObjectType = Schemas['RewardObjectType'];
+export type RewardObjectCandidate = Schemas['RewardObjectCandidate'];
 export type Target = Schemas['Target'];
 export type Account = Schemas['AdminAccount'];
 export type ReviewInput = Schemas['ReviewInput'];
@@ -38,6 +41,7 @@ const parse = {
   orders: schemaOf<Schemas['AdminOrderPage']>(schemas, 'AdminOrderPage'),
   refunds: schemaOf<Schemas['AdminRefundPage']>(schemas, 'AdminRefundPage'),
   reward: schemaOf<Reward>(schemas, 'Reward'),
+  rewardObjects: schemaOf<Schemas['RewardObjectCandidates']>(schemas, 'RewardObjectCandidates'),
   rule: schemaOf<Rule>(schemas, 'Rule'),
   rules: schemaOf<Schemas['AdminRulePage']>(schemas, 'AdminRulePage'),
   plan: schemaOf<MembershipPlan>(schemas, 'MembershipPlan'),
@@ -48,8 +52,13 @@ const parse = {
 
 /** Refund states an administrator filters by; the server lists submitted refunds by default. */
 export const refundStates = ['submitted', 'awaiting_manual', 'needs_review', 'review_query_pending', 'awaiting_details', 'processing', 'succeeded', 'failed', 'rejected'] as const;
-export const purchaseRefundReasons: PurchaseRefundInput['reason'][] = ['duplicate_charge', 'under_delivery'];
+export const purchaseRefundCategories: PurchaseRefundInput['category'][] = ['duplicate_charge', 'under_delivery'];
 export const pageSize = 50;
+export const rewardObjectTypes: RewardObjectType[] = ['resource', 'review', 'course'];
+
+export function newBillingConfigId(kind: 'membership' | 'offer' | 'rule') {
+  return `${kind}-${crypto.randomUUID()}`;
+}
 
 // Billing limits these fields in UTF-8 bytes and rejects control characters.
 export function validBillingText(value: string, limit: number) {
@@ -78,9 +87,9 @@ export function parseMinor(text: string): number | undefined {
 export class BillingAdmin {
   constructor(private readonly http: Http) {}
 
-  account(target: Target, pages: { ledger?: string; orders?: string; } = {}, signal?: AbortSignal) {
+  account(target: Target, pages: { ledger?: string; orders?: string; rewards?: string; } = {}, signal?: AbortSignal) {
     return this.http.json('/api/v1/billing/admin/accounts', parse.account, {
-      query: { issuer: target.issuer, subject: target.subject, orders_after: pages.orders || undefined, orders_limit: pageSize, ledger_after: pages.ledger || undefined, ledger_limit: pageSize },
+      query: { issuer: target.issuer, subject: target.subject, orders_after: pages.orders || undefined, orders_limit: pageSize, ledger_after: pages.ledger || undefined, ledger_limit: pageSize, rewards_after: pages.rewards || undefined },
       signal,
     });
   }
@@ -90,7 +99,7 @@ export class BillingAdmin {
   }
 
   /** Refund a resource unlock or membership order to the account it was paid from. */
-  commerceRefund(body: { amount: number; order_id: string; reason: string; target: Principal }, key: string) {
+  commerceRefund(body: { amount: number; order_id: string; target: Principal }, key: string) {
     return this.http.json('/api/v1/billing/admin/commerce-refunds', parse.order, { method: 'POST', body, key });
   }
 
@@ -103,8 +112,8 @@ export class BillingAdmin {
     return this.http.json('/api/v1/billing/admin/rewards', parse.reward, { method: 'POST', body, key });
   }
 
-  /** Give a membership without payment; the reason is recorded with the order. */
-  grantMembership(body: { plan_id: string; reason: string; target: Principal }, key: string) {
+  /** Give a membership without payment. The server records the operation. */
+  grantMembership(body: { plan_id: string; target: Principal }, key: string) {
     return this.http.json('/api/v1/billing/admin/memberships/grants', parse.order, { method: 'POST', body, key });
   }
 
@@ -157,6 +166,13 @@ export class BillingAdmin {
     return this.http.json('/api/v1/billing/admin/revocations', parse.reward, { method: 'POST', body, key });
   }
 
+  rewardObjects(rule: string, query: string, after: string, signal?: AbortSignal) {
+    return this.http.json('/api/v1/billing/admin/reward-objects', parse.rewardObjects, {
+      query: { rule_id: rule, q: query || undefined, after: after || undefined, limit: pageSize },
+      signal,
+    });
+  }
+
   rules(signal?: AbortSignal) {
     return this.all('/api/v1/billing/admin/rules', parse.rules, signal);
   }
@@ -178,7 +194,7 @@ export class BillingAdmin {
     return this.http.json(`/api/v1/billing/admin/resource-prices/${segment(body.resource_id)}`, parse.price, { method: 'PUT', body, key });
   }
 
-  saveRule(body: Rule, key: string) {
+  saveRule(body: RuleInput, key: string) {
     return this.http.json(`/api/v1/billing/admin/rules/${segment(body.id)}`, parse.rule, { method: 'POST', body, key });
   }
 

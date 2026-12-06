@@ -8,7 +8,16 @@ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'stuhelper-admin-academic-'));
 try{
   for(const module of ['catalog','reviews','guard','moderation','resources','media','favorites','profiles','open-platform','billing','qq-binding','platform-admin','platform-eligibility','information-query','groups','legal']){
     const source=JSON.parse(fs.readFileSync(`contracts/${module}.source.json`,'utf8'));
-    const provider = { legal: 'backend', 'platform-admin': 'platform', 'platform-eligibility': 'platform' }[module] ?? module;
+    const provider = {
+      legal: 'backend',
+      'platform-admin': 'platform',
+      'platform-eligibility': 'platform',
+      media: 'storage',
+      moderation: 'services',
+      favorites: 'services',
+      'information-query': 'services',
+      'qq-binding': 'verification',
+    }[module] ?? module;
     assert.equal(source.repository,`StuHelper/stuhelper-${provider}`);
     assert.match(source.revision,/^[0-9a-f]{40}$/);
     const contract=`contracts/${module}.openapi.json`; const generated=`apps/web-antd/src/api/${module}.gen.ts`;

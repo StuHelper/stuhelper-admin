@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
-const base = 'http://127.0.0.1:18786';
+const base = process.env.STUHELPER_CONTRIB_PREVIEW ?? 'http://127.0.0.1:18786';
 function watch(page) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -79,4 +79,53 @@ test('operator login boundary recovers to an empty page', async ({ page }, info)
   await page.getByRole('button', { name: c.refresh, exact: true }).click();
   await expect(page.getByText(c.empty, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: c.next, exact: true })).toHaveCount(0);
+});
+
+test('an operator publishes the live contribution policy without a manual reason', async ({ page }, info) => {
+  const locale = info.project.metadata.locale;
+  const labels = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/contributionPolicy.json`, 'utf8'));
+  const common = catalogue(info).common;
+  const errors = watch(page);
+  const requests = [];
+  await page.route('**/api/v1/system/capabilities', (route) => route.fulfill({
+    json: { api_version: 1, capabilities: ['contributions.policy.manage'] },
+  }));
+  await page.route('**/api/v1/storage-contributions/operations?*', (route) => route.fulfill({
+    json: { items: [], next_cursor: '' },
+  }));
+  const settings = {
+    adapters: ['bhpan'], min_bytes: 1_073_741_824, max_bytes: 1_099_511_627_776,
+    min_term_seconds: 3600, max_term_seconds: 86_400, exit_target_seconds: 7200,
+    max_per_owner: 4, renewal_notice_seconds: 604_800,
+  };
+  await page.route('**/api/v1/storage-contributions/admin/policy**', async (route) => {
+    if (route.request().method() === 'GET') {
+      expect(new URL(route.request().url()).searchParams.get('include')).toBe('renewal_notice');
+      return route.fulfill({ json: { current: { revision: 0, settings }, registered_adapters: ['bhpan'], max_per_owner_ceiling: 10 } });
+    }
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { revision: 1, settings: requests.at(-1).settings } });
+  });
+  await page.goto(`${base}/storage/contributions?lang=${locale}`);
+  const card = page.locator('#policy');
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(labels.title);
+  await expect(card.locator('#contribution-policy-owner-limit')).toHaveValue('4');
+  for (const field of ['minBytes', 'maxBytes', 'minTerm', 'maxTerm', 'exitTarget', 'renewalNotice']) {
+    const amount = card.locator(`#contribution-policy-${field}`);
+    await expect(amount).toBeVisible();
+    const bounds = await amount.boundingBox();
+    expect(bounds?.width).toBeGreaterThan(72);
+  }
+  await card.locator('#contribution-policy-owner-limit').fill('3');
+  await expect(card.locator('#contribution-policy-renewalNotice')).toHaveValue('7');
+  await card.locator('#contribution-policy-renewalNotice').fill('5');
+  await card.getByRole('button', { name: common.save, exact: true }).click();
+  await expect(card.getByRole('status')).toContainText(common.saved);
+  expect(requests).toEqual([{ expected_revision: 0, settings: { ...settings, max_per_owner: 3, renewal_notice_seconds: 432_000 } }]);
+  await fits(page, info);
+  expect(errors).toEqual([]);
+  if (process.env.STUHELPER_CONTRIB_SCREENSHOTS && ['ar-EG', 'zh-CN'].includes(locale)) {
+    await card.screenshot({ path: `${process.env.STUHELPER_CONTRIB_SCREENSHOTS}/${info.project.name}.png` });
+  }
 });

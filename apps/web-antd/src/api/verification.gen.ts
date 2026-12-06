@@ -272,7 +272,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Revoke a teacher qualification and release its active bindings; retain audit and history. Approve must be true. */
+        /** @description Revoke a teacher qualification and release its active bindings. The operation automatically records audit and history. */
         post: operations["revokeTeacherCredential"];
         delete?: never;
         options?: never;
@@ -777,6 +777,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/verification/attempt-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read the active account and source attempt limits. Requires platform-wide verification.configure. */
+        get: operations["getAttemptPolicy"];
+        /** @description Apply attempt limits for new admissions using the same counters. Requires platform-wide verification.configure. Values must be positive and at most the deployment ceilings. */
+        put: operations["updateAttemptPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verification/market-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read the installed Tencent Cloud Market identity provider's current admission policy. Requires platform-wide verification.configure. */
+        get: operations["getMarketPolicy"];
+        /** @description Pause or resume admission of new attempts without changing prior reservations or results. Requires platform-wide verification.configure. Audit is recorded automatically. */
+        put: operations["updateMarketPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/verification/schools/{id}/faceid-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /** @description Read current Tencent FaceID limits for an installed school integration. Requires verification.configure in the selected school. */
+        get: operations["getSchoolFaceIDPolicy"];
+        /** @description Save positive limits at or below the school's deployment ceilings. Existing hourly and daily counters are preserved. Requires verification.configure in the selected school. Audit is recorded automatically. */
+        put: operations["updateSchoolFaceIDPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/verification/schools/{id}": {
         parameters: {
             query?: never;
@@ -1108,14 +1164,58 @@ export interface components {
             /** Format: int64 */
             revision: number;
         };
+        MarketPolicyInput: {
+            /** Format: int64 */
+            revision: number;
+            paused: boolean;
+        };
+        MarketPolicy: {
+            /** Format: int64 */
+            revision: number;
+            paused: boolean;
+            /** @description Whether the installed provider's local plan window permits admission and the policy is not paused. */
+            available: boolean;
+        };
+        FaceIDLimits: {
+            attempts_per_hour: number;
+            attempts_per_day: number;
+        };
+        FaceIDPolicyInput: {
+            /** Format: int64 */
+            revision: number;
+            limits: components["schemas"]["FaceIDLimits"];
+        };
+        FaceIDPolicy: {
+            /** Format: int64 */
+            revision: number;
+            limits: components["schemas"]["FaceIDLimits"];
+            deployment_ceiling: components["schemas"]["FaceIDLimits"];
+        };
+        AttemptLimits: {
+            account_attempts_per_hour: number;
+            account_attempts_per_day: number;
+            ip_attempts_per_hour: number;
+        };
+        AttemptPolicy: {
+            /** Format: int64 */
+            revision: number;
+            /** @description Active limits after applying the deployment ceilings. */
+            limits: components["schemas"]["AttemptLimits"];
+            /** @description Read-only ceilings for the running deployment. */
+            deployment_ceiling: components["schemas"]["AttemptLimits"];
+        };
+        AttemptPolicyInput: {
+            /** Format: int64 */
+            revision: number;
+            limits: components["schemas"]["AttemptLimits"];
+        };
         TeacherReviewInput: {
             /** @enum {string} */
             decision: "approve" | "reject" | "supplement";
-            note: string;
             /** Format: int64 */
             revision: number;
-            /** @description Nonempty on approval, otherwise empty. All canonical teacher profiles must belong to the application school. */
-            teacher_ids: string[];
+            /** @description Required and nonempty on approval. Omit or leave empty for other decisions. All canonical teacher profiles must belong to the application school. */
+            teacher_ids?: string[];
             /**
              * Format: date-time
              * @description Null means valid until revoked.
@@ -1136,7 +1236,7 @@ export interface components {
             expires_at: string | null;
             /** @description Manual approval evidence reference; no raw material. */
             source: string;
-            /** @description Approval or revocation explanation. */
+            /** @description Historical approval or revocation explanation. Empty for new decisions. */
             note: string;
             disclosures: components["schemas"]["TeacherDisclosures"];
         };
@@ -1219,6 +1319,7 @@ export interface components {
             expires_at: string;
             credential_id: string;
             result_code: string;
+            /** @description Historical review feedback when present. */
             review_note?: string;
             /** @description Non-sensitive material category selected in manual submission. */
             material_type?: string;
@@ -1376,7 +1477,6 @@ export interface components {
         ReviewInput: {
             /** @enum {string} */
             decision: "approve" | "reject" | "supplement";
-            note: string;
             /** Format: int64 */
             revision: number;
             /**
@@ -1457,7 +1557,10 @@ export interface components {
         };
         DecisionInput: {
             approve: boolean;
-            note: string;
+            /** Format: int64 */
+            revision: number;
+        };
+        CredentialActionInput: {
             /** Format: int64 */
             revision: number;
         };
@@ -2090,7 +2193,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecisionInput"];
+                "application/json": components["schemas"]["CredentialActionInput"];
             };
         };
         responses: {
@@ -3014,6 +3117,173 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getAttemptPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Effective limits, deployment ceilings and current revision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptPolicy"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    updateAttemptPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Retry a rolled-back local write after dependency_unavailable with the same key and body. Operations with external attempts retain their outcome. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttemptPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Effective limits at the time of the save and the saved revision. Replays return that receipt. Read GET for current values. The operation records an audit automatically. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptPolicy"];
+                };
+            };
+            202: components["responses"]["Processing"];
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    getMarketPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current pause state, revision, and whether the deployment and plan permit new attempts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketPolicy"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMarketPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Retry a rolled-back local write after dependency_unavailable with the same key and body. Operations with external attempts retain their outcome. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Saved revision and effective state at save time. Identical replays return the original receipt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketPolicy"];
+                };
+            };
+            202: components["responses"]["Processing"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSchoolFaceIDPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Effective limits, deployment ceilings and latest revision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceIDPolicy"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateSchoolFaceIDPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Retry a rolled-back local write after dependency_unavailable with the same key and body. Operations with external attempts retain their outcome. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FaceIDPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Saved revision and effective limits at save time. Identical replays return the original receipt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceIDPolicy"];
+                };
+            };
+            202: components["responses"]["Processing"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     getSchoolConfiguration: {
         parameters: {
             query?: never;
@@ -3213,7 +3483,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecisionInput"];
+                "application/json": components["schemas"]["CredentialActionInput"];
             };
         };
         responses: {
@@ -3244,7 +3514,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecisionInput"];
+                "application/json": components["schemas"]["CredentialActionInput"];
             };
         };
         responses: {

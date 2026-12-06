@@ -1,0 +1,14 @@
+{
+  "title": "Ajustes de carga y descarga",
+  "description": "Define los formatos, los tamaños y los límites de los paquetes para todo el sitio. Los cambios se aplican a las nuevas cargas y paquetes.",
+  "upload": "Carga de recursos",
+  "download": "Paquetes de descarga",
+  "allowedTypes": "Formatos de archivo permitidos",
+  "maxFile": "Tamaño máximo por archivo (MiB)",
+  "packageSize": "Tamaño máximo por parte (MiB)",
+  "packageFiles": "Máximo de archivos por parte",
+  "packageParts": "Máximo de partes por descarga",
+  "packageLifetime": "Vigencia del paquete (minutos)",
+  "invalid": "Elige al menos un formato y respeta los límites. Cada parte debe admitir un archivo del tamaño máximo.",
+  "reloadCurrent": "Cargar los ajustes actuales"
+}

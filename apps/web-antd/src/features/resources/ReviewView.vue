@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Decision, Task } from '../academic/api';
+import type { DecisionInput, Task } from '../academic/api';
 import type { Resource, ResourceFile } from './api';
 
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
@@ -18,8 +18,6 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MaterialPreview from '#/shared/ui/MaterialPreview.vue';
 import { useErrorText } from '#/shared/ui/messages';
-import { isValidModerationReason } from '#/shared/ui/moderation-reason';
-import ModerationReasonField from '#/shared/ui/ModerationReasonField.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
@@ -39,7 +37,6 @@ import { attributeText, localName, pageSize, reviewPreviewLimit, useResourcesApi
  */
 const PdfPreview = defineAsyncComponent(() => import('./PdfPreview.vue'));
 const previewTypes = new Set(['application/pdf', 'image/gif', 'image/jpeg', 'image/png', 'image/webp']);
-const presetKeys = ['approved', 'copyright', 'corrupted', 'duplicate', 'mismatch'] as const;
 
 const { t, te, locale } = useI18n();
 const format = useFormat();
@@ -63,8 +60,8 @@ const entry = shallowRef<Resource>();
 const superseded = ref(false);
 const drawerOpen = computed(() => !!selected.value && (superseded.value || !!entry.value));
 const openError = ref('');
-const action = ref<Decision['action']>();
-const actions: Record<Task['submission']['kind'], Decision['action'][]> = {
+const action = ref<DecisionInput['action']>();
+const actions: Record<Task['submission']['kind'], DecisionInput['action'][]> = {
   appeal: ['restore', 'dismiss'],
   delete_request: ['delete', 'dismiss'],
   edit_request: [],
@@ -72,7 +69,6 @@ const actions: Record<Task['submission']['kind'], Decision['action'][]> = {
   review: ['publish', 'reject'],
 };
 const allowedActions = computed(() => selected.value ? actions[selected.value.submission.kind] : []);
-const reason = ref('');
 const success = ref('');
 const lastResult = ref('');
 const autoNext = ref(true);
@@ -90,8 +86,8 @@ function taskCategory(task: Task) {
 
 const hasDraft = computed(
   () =>
-    !!reason.value ||
-    (selected.value?.state === 'waiting' &&
+    selected.value?.state === 'waiting' &&
+    (action.value !== allowedActions.value[0] ||
       category.value !== taskCategory(selected.value)),
 );
 
@@ -119,7 +115,6 @@ const previewFile = computed(() => attachments.value.find((file) => file.version
 function previewable(file: ResourceFile) {
   return previewTypes.has(file.content_type);
 }
-const reasonPresets = computed(() => presetKeys.map((key) => ({ key, text: t(`page.resources.presets.${key}`) })));
 const busy = computed(() => deciding.busy.value || deciding.uncertain.value || retrying.busy.value || retrying.uncertain.value);
 
 useLeaveGuard(() => {
@@ -156,7 +151,6 @@ function clearSelection() {
   selected.value = undefined;
   entry.value = undefined;
   superseded.value = false;
-  reason.value = '';
   category.value = undefined;
   success.value = '';
 }
@@ -274,8 +268,13 @@ async function decide() {
   const task = selected.value;
   const current = entry.value;
   const choice = action.value;
-  if (!task || !current || !choice || !allowedActions.value.includes(choice) || !isValidModerationReason(reason.value)) return;
-  const body = { revision: task.revision, decision: { id: '', object_id: task.submission.object_id, revision: current.revision, action: choice, signed: false, reason: reason.value, ...(category.value ? { category: category.value } : {}) } };
+  if (!task || !current || !choice || !allowedActions.value.includes(choice)) return;
+  const body = { revision: task.revision, decision: {
+      object_id: task.submission.object_id,
+      revision: current.revision,
+      action: choice,
+      ...(category.value ? { category: category.value } : {}),
+    } };
   const result = await deciding.run(`decide:${task.id}`, body, (value, key) => moderation.decide(task.id, value, key));
   if (result) await decided(result);
 }
@@ -301,7 +300,6 @@ async function decided(task: Task) {
   const following = neighbour(1);
   selected.value = task;
   poller.resetPolls();
-  reason.value = '';
   lastResult.value = `${version.value?.metadata.title ?? ''} · ${label(`page.moderation.taskState.${task.state}`)}`;
   success.value = lastResult.value;
   void categoryCounts.value?.reload();
@@ -413,7 +411,10 @@ const columns = computed(() => [
         <Alert type="info" show-icon :message="t('page.resources.reviewVersionSuperseded')" />
         <Space wrap>
           <Tag :color="stateColor(selected.state)">{{ label(`page.moderation.taskState.${selected.state}`) }}</Tag>
-          <span v-if="selected.decision">{{ t('page.moderation.decisionNote', { reason: selected.decision.reason }) }}</span>
+          <span v-if="selected.decision">{{ label(`page.resources.reviewActions.${selected.decision.action}`) }}
+            <template v-if="selected.decision.reason && selected.decision.reason !== selected.decision.action">
+              · {{ t('page.moderation.decisionNote', { reason: selected.decision.reason }) }}
+            </template></span>
         </Space>
       </div>
       <div v-if="selected && entry && version" class="flex flex-col gap-4">
@@ -456,7 +457,10 @@ const columns = computed(() => [
         </Alert>
         <Space wrap>
           <Tag :color="stateColor(selected.state)">{{ label(`page.moderation.taskState.${selected.state}`) }}</Tag>
-          <span v-if="selected.decision" class="text-sm">{{ t('page.moderation.decisionNote', { reason: selected.decision.reason }) }}</span>
+          <span v-if="selected.decision" class="text-sm">{{ label(`page.resources.reviewActions.${selected.decision.action}`) }}
+            <template v-if="selected.decision.reason && selected.decision.reason !== selected.decision.action">
+              · {{ t('page.moderation.decisionNote', { reason: selected.decision.reason }) }}
+            </template></span>
         </Space>
         <MaterialPreview
           v-if="previewFile && attachments.length === 1 && previewable(previewFile) && previewFile.size > reviewPreviewLimit"
@@ -492,15 +496,8 @@ const columns = computed(() => [
               :disabled="busy"
             />
           </FormItem>
-          <ModerationReasonField
-            id="reviewview-field-3"
-            v-model="reason"
-            :label="t('page.common.reason')"
-            :presets="reasonPresets"
-            :disabled="busy"
-          />
           <MutationAlert :busy="deciding.busy.value" :error="deciding.error.value" :uncertain="deciding.uncertain.value" :success="success" @retry="retryDecision" />
-          <Button class="mt-3" type="primary" html-type="submit" :loading="deciding.busy.value" :disabled="deciding.uncertain.value || !action || !isValidModerationReason(reason)">{{ t('page.moderation.applyDecision') }}</Button>
+          <Button class="mt-3" type="primary" html-type="submit" :loading="deciding.busy.value" :disabled="deciding.uncertain.value || !action">{{ t('page.moderation.applyDecision') }}</Button>
         </Form>
         <template v-else>
           <MutationAlert :busy="retrying.busy.value" :error="retrying.error.value" :uncertain="retrying.uncertain.value" :success="success" @retry="retryOriginalDelivery" />

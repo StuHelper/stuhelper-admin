@@ -1740,7 +1740,8 @@
               }
             }
           }
-        }
+        },
+        "description": "新建或改为按对象计次时须指定对象类型。未映射的旧规则继续保留原范围；须先获准迁移该规则的对象映射，才可恢复后台人工发放。"
       }
     },
     "/api/v1/billing/admin/rewards": {
@@ -1973,6 +1974,124 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/GrantInput"
+              }
+            }
+          }
+        },
+        "description": "按对象计次时提交规则要求的类型以及选中对象的公开标识，服务端复核当前可见性。未映射历史规则拒绝新人工发放，历史幂等回执和追回沿用原事实。"
+      }
+    },
+    "/api/v1/billing/admin/reward-objects": {
+      "get": {
+        "operationId": "listRewardObjectCandidates",
+        "summary": "管理员搜索当前规则的发放对象候选",
+        "description": "先核对管理权限和规则当前类型，仅返回符合当前范围、业务状态及可见性的候选。",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardObjectCandidates"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "权限不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "规则不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "旧规则尚未确认对象映射",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "授权或候选服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -4905,15 +5024,11 @@
                   },
                   "plan_id": {
                     "type": "string"
-                  },
-                  "reason": {
-                    "type": "string"
                   }
                 },
                 "required": [
                   "target",
-                  "plan_id",
-                  "reason"
+                  "plan_id"
                 ]
               }
             }
@@ -5029,16 +5144,12 @@
                     "minimum": 0,
                     "maximum": 9007199254740991,
                     "description": "退款额度；付费订单须为正整数，撤回管理员免费授予的会员期限时传 0"
-                  },
-                  "reason": {
-                    "type": "string"
                   }
                 },
                 "required": [
                   "target",
                   "order_id",
-                  "amount",
-                  "reason"
+                  "amount"
                 ]
               }
             }
@@ -5753,7 +5864,8 @@
             "type": "string"
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "description": "用户提交的退款说明、购买积分异常退款类型或历史操作记录中的说明，其他情况为空。"
           },
           "created_at": {
             "type": "string",
@@ -5989,6 +6101,9 @@
           },
           "object_scoped": {
             "type": "boolean"
+          },
+          "object_type": {
+            "$ref": "#/components/schemas/RewardObjectType"
           }
         },
         "required": [
@@ -6084,6 +6199,9 @@
           "occurred_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "object_type": {
+            "$ref": "#/components/schemas/RewardObjectType"
           }
         },
         "required": [
@@ -6137,7 +6255,7 @@
           "revoke_reason": {
             "type": "string",
             "maxLength": 1000,
-            "description": "管理员追回该笔奖励时填写的原因"
+            "description": "历史奖励追回记录中的说明。"
           },
           "revoked_at": {
             "type": "string",
@@ -6319,9 +6437,6 @@
           "event_id": {
             "type": "string"
           },
-          "reason": {
-            "type": "string"
-          },
           "restore_quota": {
             "type": "boolean",
             "default": false,
@@ -6330,8 +6445,7 @@
         },
         "required": [
           "target",
-          "event_id",
-          "reason"
+          "event_id"
         ]
       },
       "PurchaseRefundInput": {
@@ -6344,18 +6458,19 @@
           "purchase_id": {
             "type": "string"
           },
-          "reason": {
+          "category": {
             "type": "string",
             "enum": [
               "duplicate_charge",
               "under_delivery"
-            ]
+            ],
+            "description": "购买积分异常退款的适用情形：重复扣费或未足额到账。"
           }
         },
         "required": [
           "target",
           "purchase_id",
-          "reason"
+          "category"
         ]
       },
       "ReviewInput": {
@@ -6368,12 +6483,6 @@
           "approve": {
             "type": "boolean"
           },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1000,
-            "description": "必填原因。去除首尾空白后须有正文，UTF-8 最多 1000 字节，不接受控制字符。"
-          },
           "manual": {
             "type": "boolean"
           }
@@ -6381,7 +6490,6 @@
         "required": [
           "target",
           "approve",
-          "reason",
           "manual"
         ]
       },
@@ -6413,12 +6521,6 @@
             "maxLength": 256,
             "description": "付款成功必须填写真实渠道流水。失败时可以省略或留空，提供的失败流水也不占用成功流水。UTF-8 最多 256 字节。"
           },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1000,
-            "description": "必填原因。去除首尾空白后须有正文，UTF-8 最多 1000 字节，不接受控制字符。"
-          },
           "payment_channel": {
             "type": "string",
             "minLength": 1,
@@ -6429,10 +6531,9 @@
         "required": [
           "target",
           "succeeded",
-          "reason",
           "payment_channel"
         ],
-        "description": "所有付款结果都记录渠道和原因。succeeded 为 true 时 payment_reference 必填且须有非空白正文。"
+        "description": "所有付款结果都记录实际付款渠道。succeeded 为 true 时 payment_reference 必填且须有非空白正文。"
       },
       "Callback": {
         "type": "object",
@@ -6659,7 +6760,8 @@
             "type": "string"
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "description": "用户提交的退款说明、购买积分异常退款类型或历史操作记录中的说明，其他情况为空。"
           },
           "created_at": {
             "type": "string",
@@ -6933,16 +7035,11 @@
               "confirm_late_returned"
             ]
           },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1000
-          },
           "evidence_reference": {
             "type": "string",
             "minLength": 1,
             "maxLength": 256,
-            "description": "渠道核实依据编号；仅保存引用，不提交支付载荷。"
+            "description": "渠道核实依据编号。确认渠道结果时必填，只读重查可省略。仅保存引用，不提交支付载荷。"
           },
           "provider_reference": {
             "type": "string",
@@ -6953,9 +7050,7 @@
         },
         "required": [
           "target",
-          "action",
-          "reason",
-          "evidence_reference"
+          "action"
         ]
       },
       "ResourcePrice": {
@@ -7270,6 +7365,9 @@
           },
           "object_scoped": {
             "type": "boolean"
+          },
+          "object_type": {
+            "$ref": "#/components/schemas/RewardObjectType"
           }
         },
         "required": [
@@ -7325,6 +7423,59 @@
           "amount_minor",
           "provider_reference",
           "created_at"
+        ]
+      },
+      "RewardObjectType": {
+        "type": "string",
+        "enum": [
+          "resource",
+          "review",
+          "course"
+        ],
+        "description": "人工发放按其对象类型搜索并选择当前允许读取的业务对象。"
+      },
+      "RewardObjectCandidate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "业务对象的公开标识"
+          },
+          "title": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "RewardObjectCandidates": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "object_type": {
+            "$ref": "#/components/schemas/RewardObjectType"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RewardObjectCandidate"
+            }
+          },
+          "next": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "object_type",
+          "items",
+          "next"
         ]
       }
     }

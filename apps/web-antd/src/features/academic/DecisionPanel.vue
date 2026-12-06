@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AttributionPreview, CatalogObject, Decision, Task } from './api';
+import type { AttributionPreview, CatalogObject, DecisionInput, Task } from './api';
 
 import {
   computed,
@@ -33,8 +33,6 @@ import { ApiError, errorCode } from '#/shared/api/errors';
 import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
-import { isValidModerationReason } from '#/shared/ui/moderation-reason';
-import ModerationReasonField from '#/shared/ui/ModerationReasonField.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
@@ -58,7 +56,6 @@ const emit = defineEmits<{
   decided: [message: string];
   pending: [busy: boolean, dirty: boolean];
 }>();
-const presetKeys = ['approved', 'abuse', 'spam', 'privacy', 'unsubstantiated'] as const;
 
 const { t, te } = useI18n();
 const format = useFormat();
@@ -67,9 +64,8 @@ const opening = useMutation();
 const deciding = useMutation();
 const retrying = useMutation();
 const task = shallowRef<Task>();
-const action = ref<Decision['action']>();
+const action = ref<DecisionInput['action']>();
 const body = ref('');
-const reason = ref('');
 // The moderator's category takes precedence; it starts from the first category the reporter chose.
 const category = ref<'' | ViolationCategory>('');
 const categoryOptions = computed(() => violationCategories.map((value) => ({ value, label: t(`page.moderation.categories.${value}`) })));
@@ -86,7 +82,6 @@ const form = () =>
   JSON.stringify([
     action.value,
     body.value,
-    reason.value,
     category.value,
     signed.value,
     teachers.value,
@@ -159,9 +154,6 @@ const proposedSegments = computed(() => {
   if (!current || !proposed) return [];
   return diffText(current.input.body, proposed);
 });
-const reasonPresets = computed(() =>
-  presetKeys.map((key) => ({ key, text: t(`page.moderation.presets.${key}`) })),
-);
 
 const related = useAsync(async (signal) =>
   entry.value
@@ -203,18 +195,17 @@ async function load(preserve = false) {
   retrying.dismiss();
   action.value = undefined;
   body.value = result.task?.submission.proposed_body || result.entry.input.body;
-  reason.value = '';
   category.value = result.task?.decision?.category ?? result.task?.submission.category ?? '';
   signed.value = !result.entry.anonymous;
   teachers.value = [...(result.entry.input.teacher_ids ?? [])];
   baseline.value = form();
 }
 
-const actions = computed<Decision['action'][]>(() => {
+const actions = computed<DecisionInput['action'][]>(() => {
   const current = entry.value;
   if (!current) return [];
   if (task.value?.submission.append_id) return ['approve_append', 'reject_append'];
-  const values: Decision['action'][] = [];
+  const values: DecisionInput['action'][] = [];
   if (current.state === 'pending' || current.review_requested) values.push('publish');
   if (current.state === 'published')
     values.push('hide', current.featured ? 'unfeature' : 'feature');
@@ -291,13 +282,7 @@ async function inspectAttribution() {
 async function decide() {
   const current = entry.value;
   const chosen = action.value;
-  if (
-    !current ||
-    !chosen ||
-    !isValidModerationReason(reason.value) ||
-    (chosen === 'reassign' && !attribution.value)
-  )
-    return;
+  if (!current || !chosen || !canSubmit.value || busy.value) return;
   success.value = '';
   // A direct content action first opens a review task that records the decision.
   if (!task.value) {
@@ -306,8 +291,6 @@ async function decide() {
       {
         object_id: current.id,
         kind: 'review' as const,
-        reason: reason.value,
-        evidence: [],
       },
       (value, key) => api.submitTask(value, key),
     );
@@ -315,17 +298,14 @@ async function decide() {
     task.value = opened;
   }
   const open = task.value;
-  const decision: Decision = {
-    id: '',
+  const decision: DecisionInput = {
     object_id: current.id,
     ...(open.submission.append_id ? { append_id: open.submission.append_id } : {}),
     revision: current.revision,
     action: chosen,
-    signed: signed.value,
-    reason: reason.value,
     ...(category.value ? { category: category.value } : {}),
     ...(chosen === 'edit' ? { body: body.value } : {}),
-    ...(chosen === 'identity' ? { author_handle: current.author_handle } : {}),
+    ...(chosen === 'identity' ? { author_handle: current.author_handle, signed: signed.value } : {}),
     ...(chosen === 'reassign'
       ? {
           teacher_ids: [...teachers.value],
@@ -340,6 +320,13 @@ async function decide() {
   );
   if (result) decided(result);
 }
+
+const canSubmit = computed(() => {
+  const chosen = action.value;
+  return !!chosen && !uncertain.value
+    && (chosen !== 'edit' || !!body.value.trim())
+    && (chosen !== 'reassign' || !!attribution.value);
+});
 
 async function retryOriginal() {
   if (opening.uncertain.value) {
@@ -552,11 +539,10 @@ v-if="data.data.value?.teachers === undefined" type="warning" show-icon
               {{ label(`page.moderation.taskState.${task.state}`) }}
             </p>
             <p v-if="task.decision">
-              {{
-                t('page.moderation.decisionNote', {
-                  reason: task.decision.reason,
-                })
-              }}
+              {{ label(`page.moderation.actions.${task.decision.action}`) }}
+              <template v-if="task.decision.reason && task.decision.reason !== task.decision.action">
+                · {{ t('page.moderation.decisionNote', { reason: task.decision.reason }) }}
+              </template>
             </p>
             <Button
               v-if="task.state === 'failed'"
@@ -653,13 +639,6 @@ v-if="data.data.value?.teachers === undefined" type="warning" show-icon
               :disabled="busy || uncertain"
             />
           </FormItem>
-          <ModerationReasonField
-            id="decisionpanel-field-4"
-            v-model="reason"
-            :label="t('page.moderation.reason')"
-            :presets="reasonPresets"
-            :disabled="busy || uncertain"
-          />
           <MutationAlert
             :busy="busy"
             :error="opening.error.value || deciding.error.value"
@@ -672,12 +651,7 @@ v-if="data.data.value?.teachers === undefined" type="warning" show-icon
               type="primary"
               html-type="submit"
               :loading="busy"
-              :disabled="
-                uncertain ||
-                !action ||
-                !isValidModerationReason(reason) ||
-                (action === 'reassign' && !attribution)
-              "
+              :disabled="!canSubmit"
             >
               {{ t('page.moderation.applyDecision') }}
             </Button>
@@ -721,10 +695,11 @@ v-if="data.data.value?.teachers === undefined" type="warning" show-icon
                   </p>
                   <p class="text-muted-foreground text-sm">
                     {{
-                      item.decision?.reason ??
-                      (item.submission.reason === 'content_review'
-                        ? ''
-                        : item.submission.reason)
+                      item.decision
+                        ? (item.decision.reason && item.decision.reason !== item.decision.action
+                          ? item.decision.reason
+                          : label(`page.moderation.actions.${item.decision.action}`))
+                        : (item.submission.reason === 'content_review' ? '' : item.submission.reason)
                     }}
                   </p>
                 </TimelineItem>
