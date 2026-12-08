@@ -1,12 +1,12 @@
----
-updated: 2026-12-05
----
-
 # stuhelper-admin
 
-StuHelper 管理端基于 Vben Admin v5.7.0 的 web-antd 应用，使用 Ant Design Vue。工作台汇总有权查看的待办和系统状态，业务页面按当前部署能力和服务端授权提供管理操作。
+更新日期：2026-12-09。
 
-系统管理的注销队列支持按状态、阻断原因和到期条件筛选，翻页沿用相同条件。信息查询可按同一类型预览最多 20 条线索，显示候选及各业务域的计数。
+StuHelper 管理端是面向高校校园平台的企业级全景运营系统。按 [ADR-0006](https://github.com/StuHelper/stuhelper/blob/develop/docs/adr/0006-standard-stack-and-admin-architecture.md)，本仓目标架构为轻量化单包 `Vue 3 + Ant Design Vue + @tanstack/vue-query + AdminShell`（剥离 Vben v5.7.0 重壳与多 TS 编译器混装）。
+
+顶栏常驻 `Cmd+K` 全局搜索、全局学校作用域切换器（`?school=`）以及风控潮汐与系统健康胶囊。系统管理注销队列支持按状态、阻断原因和到期条件筛选，信息查询直接支持按 QQ 号、学号、手机号检索用户。
+
+管理端围绕四大核心工作台组织：后端聚合态势大盘（严禁前端循环翻页计算待办）、User 360° 全景检视台（`/users/:principal`）、主从双栏全键盘流审核台（`J/K/A/R/Space`）与 Schema-Driven 统一配置中心（参数零硬编码，带单位换算、Diff、变更理由与一键回滚）。
 
 ## 本地开发
 
@@ -20,9 +20,7 @@ make dev
 
 默认监听 `http://127.0.0.1:5174`。开发和预览将同源 `/api` 代理到 `http://127.0.0.1:8080`，可用 `STUHELPER_API_TARGET` 指定其他本地后端。缺少应用的 `.env` 时，`make setup` 会从 `apps/web-antd/.env.example` 初始化。
 
-布局、主题、表单适配和共享组件沿用 Vben 的工作区结构。上游 tag 与提交记录见 [vendor/vben.json](vendor/vben.json)，框架改动见 [Vben 上游差异](vendor/VBEN-UPSTREAM.md)，上游 MIT 许可见 [LICENSES/Vben-MIT.txt](LICENSES/Vben-MIT.txt)。
-
-界面默认跟随系统外观，也可在顶栏切换。主题由 `apps/web-antd/src/styles/theme.css`、`preferences.ts` 和 `app.vue` 的 Ant Design token 配置，导航图标随应用打包。需要离线原型时，使用 `VITE_DEMO=1 make dev` 加载本地合成响应。
+重构批次移除遗留壳层前，当前目录仍暂留原上游许可证声明 [LICENSES/Vben-MIT.txt](LICENSES/Vben-MIT.txt) 与来源清单 [vendor/vben.json](vendor/vben.json)，代码重构批次剥离后同步清理。开发离线原型统一转向 `MSW`（Mock Service Worker），界面默认跟随系统外观并支持顶栏切换。
 
 ## 会话、学校与权限
 
@@ -58,7 +56,7 @@ make dev
 
 `/catalog` 提供按学校查询课程与教师，并更正名称、简介、院系及课程分类。缺失学分可保持未知。版本冲突保留输入，加载当前版本后再由管理员确认保存。
 
-`/catalog/imports` 与目录管理还提供合并预览、停用和规范化数据导入，未匹配教师主页可一键跳至目录检索（通过内存状态传递，不写入 URL）。导入在浏览器内读取文件，支持按变更状态筛选预览差异后携带令牌确认。
+`/catalog/imports` 与目录管理还提供合并预览、停用和规范化数据导入，未匹配教师主页可通过规范化 URL `?query` 参数一键跳至目录检索。导入在浏览器内读取文件，支持按变更状态筛选预览差异后携带令牌确认。
 
 在「目录与教务」中打开「教师站点匹配」，可按名称、状态查找学校官网站点和目录教师，核对候选后绑定、标记不对应或撤销。查看两侧列表需要本校 `catalog.teacher-sites.read`，保存决定需要 `catalog.maintain`。
 
@@ -135,7 +133,7 @@ make dev
 
 ## 国际化
 
-默认简体中文，另有英文、法文、俄文、日文、韩文、西班牙文和阿拉伯文。应用消息位于 `apps/web-antd/src/locales/langs`，Vben 共享消息位于 `packages/locales/src/langs`。
+默认简体中文，另有英文、法文、俄文、日文、韩文、西班牙文和阿拉伯文。全部管理端消息将随单包架构收口至应用单一多语言目录（遗留壳层迁移期间仍由国际化检查器统一核对键完整度与裸文本）。
 
 新增可见文案和可访问名称使用翻译键，为八种语言提供一致的键与占位参数。复数按语言规则写全分支，数字、金额、日期和容量使用公共格式化接口。默认时区为 `Asia/Shanghai`，阿拉伯语页面及组件使用 RTL。
 
@@ -145,7 +143,7 @@ make dev
 
 ## 契约与检查
 
-`make generate` 从 `contracts/` 中的提供方 OpenAPI 生成 TypeScript 类型。`contracts/*.source.json` 记录来源版本、提交、摘要与文件映射。提供方与消费方的组合兼容性由架构仓库核对。
+协议与客户端类型统一收敛至锁定版本的 `@stuhelper/sdk`（提供方更新 OpenAPI 后同步 `@stuhelper/sdk`，废止向本仓重复复制 `contracts/` 快照）。在代码重构批次完成全量切换前，现存 `contracts/*.source.json` 仍由跨仓契约检查核对一致性。
 
 `make check` 执行仓库和工作流检查、契约摘要与生成结果校验、八语言检查、类型检查、ESLint、Vitest 和生产构建。文档检查可单独运行 `pnpm run check:docs`，国际化检查可单独运行 `pnpm run check:i18n`。
 
