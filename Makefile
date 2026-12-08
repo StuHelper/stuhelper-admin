@@ -6,6 +6,7 @@ check:
 	node scripts/check-platform-contract.mjs
 	node scripts/check-contribution-contract.mjs
 	pnpm exec stuhelper-check repository
+	pnpm run check:docs
 	node scripts/check-storage-contract.mjs
 	pnpm --dir scripts/contracts check
 	pnpm check
