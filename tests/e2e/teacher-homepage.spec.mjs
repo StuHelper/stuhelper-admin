@@ -119,7 +119,10 @@ test('teacher homepage matching searches both lists, appends candidates and safe
 
   async function decide(action) {
     await button(detail, match.action[action]).click();
-    await button(page, all.common.confirm).click();
+    const popover = page.locator('.ant-popover:not(.ant-popover-hidden)').last();
+    await expect(popover).toBeVisible();
+    await button(popover, all.common.confirm).click();
+    await expect(popover).toBeHidden();
   }
   const writes = () => calls.filter(({ method }) => method === 'PUT');
 
