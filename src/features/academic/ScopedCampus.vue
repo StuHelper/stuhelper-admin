@@ -31,7 +31,9 @@ const { t } = useI18n();
 const http = useHttp();
 const session = useSession();
 const viewer = computed(() => session.session.value?.profile.id);
-const area = useRoute().path.split('/')[1] ?? '';
+const route = useRoute();
+const mountedPath = route.path;
+const area = mountedPath.split('/')[1] ?? '';
 const { schoolId: urlSchoolId } = useSchoolScope();
 const shellState = inject(shellStateKey, undefined);
 const school = ref('');
@@ -75,8 +77,13 @@ watch(candidates.data, (result) => {
 }, { flush: 'sync' });
 
 watch(urlSchoolId, (nextUrlSchool) => {
-  if (candidates.status.value !== 'ready' || !school.value) return;
-  if (!nextUrlSchool || nextUrlSchool === school.value) return;
+  if (route.path !== mountedPath || candidates.status.value !== 'ready' || !school.value) return;
+  if (!nextUrlSchool) {
+    // School-scoped workbenches require an active school; keep the global header switcher aligned.
+    urlSchoolId.value = school.value;
+    return;
+  }
+  if (nextUrlSchool === school.value) return;
   if (!schools.value.some(({ value }) => value === nextUrlSchool)) {
     urlSchoolId.value = school.value;
     return;

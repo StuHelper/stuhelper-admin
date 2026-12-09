@@ -74,8 +74,12 @@ const taskKindQuery = useOptionalRouteQuery('task_kind', '', 'replace');
 const categoryQuery = useOptionalRouteQuery('category', '', 'replace');
 const fromQuery = useOptionalRouteQuery('from', '', 'replace');
 const untilQuery = useOptionalRouteQuery('until', '', 'replace');
+function parseQueueStateQuery(value: string): string {
+  if (value === 'all') return '';
+  return value || 'waiting';
+}
 const filters = reactive({
-  state: stateQuery.value || (props.mode === 'queue' ? 'waiting' : ''),
+  state: props.mode === 'queue' ? parseQueueStateQuery(stateQuery.value) : stateQuery.value || '',
   kind: kindQuery.value || '',
   taskKind: taskKindQuery.value || '',
   category: categoryQuery.value || '',
@@ -88,7 +92,7 @@ watch(
   () => [filters.state, filters.kind, filters.taskKind, filters.category, filters.range?.[0] ?? '', filters.range?.[1] ?? ''] as const,
   ([st, kd, tk, cat, fr, un]) => {
     if (props.mode !== 'queue' || syncingFromUrl) return;
-    stateQuery.value = st;
+    stateQuery.value = st === '' ? 'all' : st;
     kindQuery.value = kd;
     taskKindQuery.value = tk;
     categoryQuery.value = cat;
@@ -100,7 +104,7 @@ watch(
   [stateQuery, kindQuery, taskKindQuery, categoryQuery, fromQuery, untilQuery],
   ([st, kd, tk, cat, fr, un]) => {
     if (props.mode !== 'queue') return;
-    const nextState = st || 'waiting';
+    const nextState = parseQueueStateQuery(st);
     const nextRange: [string, string] | undefined = fr && un ? [fr, un] : undefined;
     const changed =
       filters.state !== nextState ||

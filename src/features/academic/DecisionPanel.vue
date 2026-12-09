@@ -393,10 +393,31 @@ function label(key: string) {
 }
 function quickApprove() {
   if (!editable.value || busy.value || !entry.value) return;
-  const preferred: DecisionInput['action'][] =
-    entry.value.state === 'pending'
-      ? ['approve_append', 'publish', 'dismiss']
-      : ['approve_append', 'dismiss', 'publish'];
+  let preferred: DecisionInput['action'][];
+  if (task.value?.submission.append_id) {
+    preferred = ['approve_append'];
+  } else {
+    switch (task.value?.submission.kind) {
+      case 'edit_request':
+        preferred = ['edit'];
+        break;
+      case 'appeal':
+        preferred = ['restore', 'publish'];
+        break;
+      case 'review':
+        preferred = ['publish'];
+        break;
+      case 'report':
+        preferred = ['dismiss'];
+        break;
+      case 'delete_request':
+        // Destructive deletion requests require explicit confirmation rather than quick-approve.
+        return;
+      default:
+        preferred = entry.value.state === 'pending' ? ['publish'] : [];
+        break;
+    }
+  }
   const chosen = preferred.find((candidate) => actions.value.includes(candidate));
   if (!chosen) return;
   action.value = chosen;

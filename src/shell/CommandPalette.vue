@@ -82,14 +82,18 @@ function cancelUserSearch() {
 
 onBeforeUnmount(cancelUserSearch);
 
+const currentPrincipal = computed(() =>
+  session.state.value === 'member' ? (session.session.value?.profile.id ?? '') : '',
+);
+
 watch(
-  [query, commandPaletteOpen],
-  ([rawQuery, open]) => {
+  [query, commandPaletteOpen, currentPrincipal],
+  ([rawQuery, open, principal]) => {
     cancelUserSearch();
-    // Immediately drop stale candidates from the previous query before waiting on debounce/fetch.
+    // Immediately drop stale candidates on query/visibility/session change before waiting on debounce/fetch.
     userMatches.value = [];
     const q = rawQuery.trim();
-    if (!open || q.length < 2 || session.state.value !== 'member' || !capabilities.has('information-query.query')) {
+    if (!open || q.length < 2 || !principal || !capabilities.has('information-query.query')) {
       return;
     }
     searchingUsers.value = true;
@@ -98,7 +102,7 @@ watch(
       searchController = controller;
       try {
         const result = await infoQuery.searchUsers({ query: q, mode: 'selector' }, controller.signal);
-        if (searchController === controller) {
+        if (searchController === controller && currentPrincipal.value === principal) {
           userMatches.value = result.items.slice(0, 6);
         }
       } catch {
