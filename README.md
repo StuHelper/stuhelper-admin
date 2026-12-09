@@ -162,7 +162,7 @@ make browser
 | 主题 | 测试证据 |
 | --- | --- |
 | 启停能力、即时语言切换和保留草稿 | CAP-01、I18N-06，见 [能力](tests/e2e/capabilities.spec.mjs)和[布局](tests/e2e/layout-shell.spec.mjs) |
-| 会话退避、配置冲突、确认账号后强制下线 | SESSION-AVAILABILITY-01、SESSION-AVAILABILITY-02、SESSION-MANAGEMENT-01，见[会话单元测试](apps/web-antd/src/shared/session.test.ts)和 [会话设置](tests/e2e/session-policy.spec.mjs) |
+| 会话退避、配置冲突、确认账号后强制下线 | SESSION-AVAILABILITY-01、SESSION-AVAILABILITY-02、SESSION-MANAGEMENT-01，见[会话单元测试](src/shared/session.test.ts)和 [会话设置](tests/e2e/session-policy.spec.mjs) |
 | 学校检索、材料审核、账号预填 | [教师认证](tests/e2e/teacher-verification.spec.mjs)、[学生认证](tests/e2e/student-verification.spec.mjs)和[账号跳转](tests/e2e/account-navigation.spec.mjs) |
 | QQ 分项解绑、贡献容量和准入配置 | [QQ](tests/e2e/qq-binding.spec.mjs)、ST-09 [贡献](tests/e2e/contributions.spec.mjs)、ST-12 [准入](tests/e2e/storage-admissions.spec.mjs) |
 | 反馈草稿与回复去重、注销清理重试 | CM-19、CM-20、PC-07，见[反馈](tests/e2e/feedback.spec.mjs)和[注销](tests/e2e/closures.spec.mjs) |

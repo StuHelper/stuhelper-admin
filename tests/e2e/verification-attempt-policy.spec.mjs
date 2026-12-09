@@ -16,7 +16,7 @@ const school = {
 };
 
 function language(locale, file) {
-  return JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/${file}.json`, 'utf8'));
+  return JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8'))[file];
 }
 
 async function selectSettings(page, localeText) {

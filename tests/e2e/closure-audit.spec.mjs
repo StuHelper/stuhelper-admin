@@ -16,7 +16,7 @@ const event = (idNumber) => ({
 
 test('closure audit filters and pages records and clears them when read permission is revoked', async ({ page }, info) => {
   const locale = info.project.metadata.locale;
-  const all = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/page.json`, 'utf8'));
+  const all = JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
   await schoolSession(page, 'school', false);
   await page.route('**/api/v1/catalog/**', route => route.fulfill({
     status: 403, json: { code: 'forbidden' },

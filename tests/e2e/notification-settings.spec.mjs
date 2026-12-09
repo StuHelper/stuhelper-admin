@@ -28,9 +28,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 function labels(info) {
-  const files = `apps/web-antd/src/locales/langs/${info.project.metadata.locale}`;
-  const read = (name) => JSON.parse(readFileSync(join(files, name), 'utf8'));
-  return { ...read('page.json'), settings: read('notificationSettings.json') };
+  const all = JSON.parse(readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8'));
+  return { ...all.page, settings: all.notificationSettings };
 }
 
 async function open(page, info) {

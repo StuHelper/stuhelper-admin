@@ -6,7 +6,7 @@ const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:187
 const fixture=()=>({id:'case-one',sender:'sender@example.test',subject:'Synthetic feedback',body:'<script>window.injected=true</script> Evidence',authentication_results:'untrusted.example; spf=pass',suspicious:true,state:'new',assignee:'',note:'',revision:1,received_at:'2026-11-15T00:00:00Z',closed_at:null,attachments:[{id:'one',name:'proof.txt',content_type:'text/plain',size:5,status:'stored'}],replies:[]});
 test.beforeEach(async({page})=>{await schoolSession(page);await page.route('**/api/v1/system/capabilities',route=>route.fulfill({json:{api_version:1,capabilities:['moderation.tasks', 'moderation.feedback']}}));});
 test('feedback preserves pending writes and reply identity across retry',async({page},info)=>{
- const text=JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,'utf8')).feedback;
+ const text=JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page.feedback;
  let message=fixture();const replyKeys=[];let outage=true;const operations=[];
  await page.route('**/api/v1/moderation/feedback**',async route=>{
   const request=route.request();const path=new URL(request.url()).pathname;
@@ -48,7 +48,7 @@ test('feedback preserves pending writes and reply identity across retry',async({
  await page.screenshot({path:info.outputPath('feedback.png'),fullPage:true});
 });
 test('feedback clears private mail after permission revocation',async({page},info)=>{
- let denied=false;const text=JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,'utf8')).feedback;
+ let denied=false;const text=JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page.feedback;
  await page.route('**/api/v1/moderation/feedback**',route=>denied?route.fulfill({status:403,json:{code:'forbidden'}}):route.fulfill({json:route.request().url().includes('/case-one')?fixture():{items:[fixture()],next_cursor:''}}));
  await page.goto(`${base}/moderation/feedback?lang=${info.project.metadata.locale}`);await page.getByRole('button').filter({hasText:'Synthetic feedback'}).click();
  await expect(page.getByText('sender@example.test',{exact:false}).last()).toBeVisible();denied=true;await page.getByRole('button',{name:text.refresh,exact:true}).click();
@@ -56,7 +56,7 @@ test('feedback clears private mail after permission revocation',async({page},inf
 });
 
 test('feedback reply refresh cannot overwrite another operators note with a newer revision', async ({ page }, info) => {
-  const text = JSON.parse(fs.readFileSync('apps/web-antd/src/locales/langs/' + info.project.metadata.locale + '/page.json', 'utf8')).feedback;
+  const text = JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale }.json`, 'utf8')).page.feedback;
   let message = fixture(); const writes = [];
   await page.route('**/api/v1/moderation/feedback**', async route => {
     const request = route.request(); const path = new URL(request.url()).pathname;
@@ -82,7 +82,7 @@ test('feedback reply refresh cannot overwrite another operators note with a newe
 });
 
 test('feedback known rejections preserve editable drafts and issue new request keys', async ({ page }, info) => {
-  const text = JSON.parse(fs.readFileSync('apps/web-antd/src/locales/langs/' + info.project.metadata.locale + '/page.json', 'utf8')).feedback;
+  const text = JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale }.json`, 'utf8')).page.feedback;
   const keys = []; let replyStatus = 400; let updateStatus = 400;
   await page.route('**/api/v1/moderation/feedback**', route => {
     const request = route.request();
@@ -110,7 +110,7 @@ test('feedback known rejections preserve editable drafts and issue new request k
 });
 
 test('feedback opens and updates a detail whose escaped replies exceed the default JSON limit', async ({ page }, info) => {
-  const text = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8')).feedback;
+  const text = JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page.feedback;
   const replyBody = '<'.repeat(20_000);
   let message = { ...fixture(), replies: Array.from({ length: 40 }, (_, index) => ({ id: `reply-${index}`, body: replyBody, actor: 'operator', state: 'sent', created_at: '2026-11-15T01:00:00Z' })) };
   await page.route('**/api/v1/moderation/feedback**', async route => {
@@ -135,7 +135,7 @@ test('feedback opens and updates a detail whose escaped replies exceed the defau
 });
 
 test('feedback filters the queue and claims, transfers, unassigns and associates a ticket', async ({ page }, info) => {
-  const { feedback: labels, userSearch } = JSON.parse(fs.readFileSync('apps/web-antd/src/locales/langs/' + info.project.metadata.locale + '/page.json', 'utf8'));
+  const { feedback: labels, userSearch } = JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale }.json`, 'utf8')).page;
   let message = fixture();
   const queries = [];
   const writes = [];

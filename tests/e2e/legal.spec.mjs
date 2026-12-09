@@ -58,12 +58,11 @@ const legalVariable = {
 
 function labels(info) {
   const locale = info.project.metadata.locale;
-  const from = (name) =>
-    JSON.parse(readFileSync(
-      new URL(`../../apps/web-antd/src/locales/langs/${locale}/${name}.json`, import.meta.url),
-      'utf8',
-    ));
-  return { ...from('page'), navigation: from('navigation') };
+  const all = JSON.parse(readFileSync(
+    new URL(`../../src/locales/${locale}.json`, import.meta.url),
+    'utf8',
+  ));
+  return { ...all.page, navigation: all.navigation };
 }
 
 function format(label, fields) {

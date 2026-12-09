@@ -1,9 +1,0 @@
-{
-  "title": "サイト全体の認証試行上限",
-  "description": "保存するとすぐに適用されます。すでにカウントされた試行も引き続き集計されます。",
-  "account_attempts_per_hour": "アカウントごとの 1 時間あたり",
-  "account_attempts_per_day": "アカウントごとの 1 日あたり",
-  "ip_attempts_per_hour": "接続元 IP ごとの 1 時間あたり",
-  "deploymentCeiling": "デプロイ時の上限：{limit}",
-  "effectiveValue": "現在有効な上限：{value}"
-}

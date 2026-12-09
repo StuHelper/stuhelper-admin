@@ -2,9 +2,9 @@ import fs from 'node:fs';
 
 import { expect, test } from '../session-fixture.mjs';
 
-const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
-const connectCatalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/qqConnectSettings.json`, 'utf8'));
-const auditCatalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/qqBindingAudit.json`, 'utf8'));
+const catalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
+const connectCatalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).qqConnectSettings;
+const auditCatalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).qqBindingAudit;
 function fill(text, values) {
   let out = text;
   for (const [key, value] of Object.entries(values)) out = out.replaceAll(`{${key}}`, value);

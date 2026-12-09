@@ -50,7 +50,7 @@ test('session settings preserve edits on conflict and revoke only the confirmed 
   await expect(interval).toHaveValue('15');
   await expect(page.locator('#session-grace')).toHaveValue('0');
   expect(writes).toEqual([{ interval_minutes: 15, grace_minutes: 0, expected_version: 1 }]);
-  const text=JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,'utf8')).sessionPolicy;
+  const text=JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page.sessionPolicy;
   version = 2;
   latestGrace = 40;
   await page.getByRole('alert').getByRole('button').click();
@@ -64,7 +64,7 @@ test('session settings preserve edits on conflict and revoke only the confirmed 
   await expect(page.getByRole('status').filter({ hasText: text.saved })).toBeVisible();
   expect(writes.at(-1)).toEqual({ interval_minutes: 15, grace_minutes: 0, expected_version: 2 });
   await expect(page.getByRole('alert')).toHaveCount(0);
-  const people = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,'utf8')).userSearch;
+  const people = JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page.userSearch;
   await page.route('**/api/v1/information-query/users/search', route => {
     const { query } = route.request().postDataJSON();
     const account = `${Buffer.from('https://id.example').toString('base64url')}:${Buffer.from(query).toString('base64url')}`;
@@ -106,7 +106,7 @@ test('session settings show a retryable outage without losing input', async ({ p
 
 test('phone policy preserves edits and honors the current deployment limits', async ({ page }, info) => {
   const locale = info.project.metadata.locale;
-  const labels = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/page.json`, 'utf8')).phoneAdmission;
+  const labels = JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).page.phoneAdmission;
   const csrf = randomUUID();
   await page.context().addCookies([{ url: base, name: 'stuhelper_csrf', value: csrf }]);
   const limits = { reauthenticate_seconds: 600, number_interval_seconds: 60, number_hourly: 5, account_hourly: 10, global_hourly: 100 };

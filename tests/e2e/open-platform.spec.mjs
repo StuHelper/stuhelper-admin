@@ -2,7 +2,7 @@ import fs from 'node:fs';
 
 import { expect, test } from '../session-fixture.mjs';
 
-const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
+const catalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const policy = { grant_seconds: 0, token_seconds: 0, daily_quota: 0 };
 const app = (values) => ({ id: 'app-1', name: 'Timetable widget', purpose: 'Shows the timetable.', redirect_uris: ['https://widget.example.invalid/cb'], requested_scopes: ['profile', 'schedule', 'qq_binding_details'], approved_scopes: [], client_type: 'confidential', state: 'pending', note: '', revision: 3, credential_revision: 0, policy, created_at: '2026-11-01T00:00:00Z', ...values });
@@ -116,7 +116,7 @@ test('the approval form rejects zero daily quota and token life beyond the grant
 test('the pending queue uses the server filter and opens overdue acknowledgements', async ({ page }, info) => {
   const o = catalogue(info).openPlatform;
   const locale = info.project.metadata.locale;
-  const navigation = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/navigation.json`, 'utf8'));
+  const navigation = JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).navigation;
   const state = await server(page, [
     app({ id: 'active', name: 'Older active app', state: 'active' }),
     app({ id: 'pending', name: 'Pending synthetic app' }),

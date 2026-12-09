@@ -6,12 +6,7 @@ import { expect, test } from '../session-fixture.mjs';
 import { fixture, queueSummary, routes } from './resource-fixture.mjs';
 
 const catalogue = (info) =>
-  JSON.parse(
-    fs.readFileSync(
-      `apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,
-      'utf8',
-    ),
-  );
+  JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 
 async function fits(page, info) {
@@ -146,7 +141,7 @@ test('the resource review drawer close button uses the interface language', asyn
   await page.goto(base + '/resources/reviews?lang=' + lang);
   const handle = page.getByRole('button', { name: catalogue(info).common.open, exact: true });
   await handle.click();
-  const drawer = page.locator('.ant-drawer-content');
+  const drawer = page.locator('[data-testid="moderation-split-detail"], .ant-drawer-content:visible').first();
   const close = drawer.getByRole('button', { name: closeLabels[lang], exact: true });
   await expect(close).toBeVisible();
   await close.click();
@@ -241,7 +236,7 @@ test('resource review renders a PDF page, warns above 15 MiB, applies a decision
   const handle = page.getByRole('button', { name: all.common.open, exact: true });
   await handle.focus();
   await page.keyboard.press('Enter');
-  const drawer = page.locator('.ant-drawer-content');
+  const drawer = page.locator('[data-testid="moderation-split-detail"], .ant-drawer-content:visible').first();
   await expect(drawer.getByText('Sandboxed PDF', { exact: true })).toBeVisible();
 
   const showPreview = drawer.getByRole('button', { name: all.resources.previewFile, exact: true });
@@ -424,7 +419,7 @@ test('moderation decision panel shows target course and term, highlights propose
 
   await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}`);
   await page.getByRole('button', { name: all.common.open, exact: true }).click();
-  const drawer = page.locator('.ant-drawer-content');
+  const drawer = page.locator('[data-testid="moderation-split-detail"], .ant-drawer-content:visible').first();
   await expect(drawer.getByText('Operating Systems (CS101)', { exact: true })).toBeVisible();
   await expect(drawer.getByText('2026 Autumn', { exact: true })).toBeVisible();
   await expect(drawer.locator('del').first()).toContainText('fast');
@@ -598,7 +593,7 @@ test('student verification filters by status in page state, previews materials, 
     .getByRole('button', { name: all.verification.review, exact: true })
     .first()
     .click();
-  const drawer = page.locator('.ant-drawer-content');
+  const drawer = page.locator('[data-testid="moderation-split-detail"], .ant-drawer-content:visible').first();
   await expect(drawer.getByText('20260001', { exact: true })).toBeVisible();
   const image = drawer.getByRole('img', { name: all.verification.material.replace('{index}', '1'), exact: true });
   await expect(image).toBeVisible();

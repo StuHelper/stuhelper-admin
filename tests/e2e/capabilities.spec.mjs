@@ -42,6 +42,18 @@ test('the feedback inbox is unavailable when only moderation tasks are enabled',
   await page.route('**/api/v1/**', route => route.fulfill({ status: 404, json: { code: 'not_found' } }));
   await schoolSession(page);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ json: { api_version: 1, capabilities: ['moderation.tasks'] } }));
+  await page.route('**/api/v1/admin/overview**', route =>
+    route.fulfill({
+      json: {
+        school_id: 'school',
+        generated_at: '2026-12-09T12:00:00Z',
+        pending_reviews: 0,
+        guard_tide_mode: 'normal',
+        modules: [],
+        degraded_modules: [],
+      },
+    }),
+  );
   await page.route(/\/api\/v1\/moderation\/tasks(?:\/page)?(?:\?|$)/, route => {
     const path = new URL(route.request().url()).pathname;
     return route.fulfill({ json: path.endsWith('/page') ? { items: [], next_cursor: '' } : [] });
@@ -53,10 +65,10 @@ test('the feedback inbox is unavailable when only moderation tasks are enabled',
   });
   const locale = info.project.metadata.locale;
   await page.goto(`${base}/?lang=${locale}`);
-  await expect(page.locator('main a[href="/moderation/queue"]').first()).toBeVisible();
+  await expect(page.locator('main a[href^="/moderation/queue"]').first()).toBeVisible();
   await expect.soft(page.locator('main a[href="/moderation/feedback"]')).toHaveCount(0);
   await page.goto(`${base}/moderation/queue?lang=${locale}`);
-  await expect(page.locator('a[href="/moderation/queue"]')).toBeAttached();
+  await expect(page.locator('a[href^="/moderation/queue"]').first()).toBeAttached();
   await expect.soft(page.locator('a[href="/moderation/feedback"]')).toHaveCount(0);
   await page.goto(`${base}/moderation/feedback?lang=${locale}`);
   await expect.soft(page.locator('.ant-result-info')).toBeVisible();

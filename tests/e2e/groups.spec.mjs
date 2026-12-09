@@ -2,7 +2,7 @@ import fs from 'node:fs';
 
 import { expect, test } from '../session-fixture.mjs';
 
-const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
+const catalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 function fill(text, values) {
   let out = text;
   for (const [key, value] of Object.entries(values)) out = out.replaceAll(`{${key}}`, value);
@@ -130,7 +130,7 @@ test('a concurrent change to group settings keeps the draft', async ({ page }, i
 test('managed group governance starts from worker values and displays the applied revision', async ({ page }, info) => {
   const locale = info.project.metadata.locale;
   const { groups, common } = catalogue(info);
-  const labels = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/groupsGovernance.json`, 'utf8'));
+  const labels = JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).groupsGovernance;
   await server(page);
   const local = { nickname_ads: false, message_ads: true, recall: false, clear_card: false };
   const writes = [];

@@ -15,7 +15,7 @@ test('operates site-wide thresholds from server defaults and checks revision con
   await page.route('**/api/v1/system/capabilities', route =>
     route.fulfill({ json: { api_version: 1, capabilities: ['reviews.moderate'] } }));
   const locale = info.project.metadata.locale;
-  const messages = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/recommendationSettings.json`, 'utf8'));
+  const messages = JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).recommendationSettings;
   let current = { revision: 0, minimum_samples: 3, average_at: 2.5, recommended_at: 3.5, strongly_recommended_at: 4.5 };
   let denied = false;
   const requests = [];

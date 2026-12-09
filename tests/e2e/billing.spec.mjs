@@ -4,7 +4,7 @@ import { selectBillingUser, stubBillingUserSearch } from '../billing-user-fixtur
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
-const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
+const catalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 const cny = (info, minor) => new Intl.NumberFormat(info.project.metadata.locale, { style: 'currency', currency: 'CNY', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(minor / 100);
 const base = 'http://127.0.0.1:18786';
 const points = (all, info, count) => all.billing.pointsAmount.replace('{amount}', new Intl.NumberFormat(info.project.metadata.locale).format(count));
@@ -251,7 +251,7 @@ test('an account lookup shows the wallet and a reward is granted once per event'
 
 test('reward rule settings choose a typed scope and lock legacy mapping', async ({ page }, info) => {
   const all = catalogue(info);
-  const labels = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/billingReward.json`, 'utf8'));
+  const labels = JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).billingReward;
   const state = await server(page);
   await page.goto(`${base}/billing/config?lang=${info.project.metadata.locale}`);
   const drawer = page.locator('.ant-drawer-content');

@@ -5,8 +5,8 @@ import { expect, test } from '../session-fixture.mjs';
 const base = `http://127.0.0.1:${process.env.STUHELPER_PREVIEW_PORT ?? '18786'}`;
 const policyPath = '/api/v1/groups/operations/archive-settings';
 const pagePath = '/qq/groups/operations/archive-settings';
-const vocabulary = locale => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/groupArchiveSettings.json`, 'utf8'));
-const commonVocabulary = locale => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/page.json`, 'utf8'));
+const vocabulary = locale => JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).groupArchiveSettings;
+const commonVocabulary = locale => JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
 
 const basePolicy = {
   revision: 1,

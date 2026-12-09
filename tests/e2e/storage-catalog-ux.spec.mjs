@@ -5,15 +5,10 @@ import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) =>
-  JSON.parse(
-    fs.readFileSync(
-      `apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,
-      'utf8',
-    ),
-  );
+  JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const storageExample = JSON.parse(
-  fs.readFileSync('contracts/storage-operations.example.json', 'utf8'),
+  fs.readFileSync('tests/fixtures/storage-operations.example.json', 'utf8'),
 );
 
 async function fits(page, info) {
@@ -182,10 +177,7 @@ test('unmatched teacher homepage jumps to catalog teacher search in page state w
   await schoolSession(page);
   const all = catalogue(info);
   const catalogQueries = [];
-  const scheduleLabels = JSON.parse(fs.readFileSync(
-    `apps/web-antd/src/locales/langs/${info.project.metadata.locale}/teacherRefreshSchedule.json`,
-    'utf8',
-  ));
+  const scheduleLabels = JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).teacherRefreshSchedule;
   await page.route('**/api/v1/catalog/**', async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/teacher-sites/refresh')) {

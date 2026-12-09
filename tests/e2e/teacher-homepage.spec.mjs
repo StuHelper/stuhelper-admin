@@ -31,9 +31,7 @@ test.beforeEach(async ({ page }) => {
 
 function labels(info) {
   const locale = info.project.metadata.locale;
-  return JSON.parse(readFileSync(
-    `apps/web-antd/src/locales/langs/${locale}/page.json`, 'utf8',
-  ));
+  return JSON.parse(readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
 }
 
 async function open(page, info, path, query = {}) {
@@ -322,7 +320,7 @@ test('teacher homepage requests preview private photos and submit decisions usin
   await expect(page.getByRole('cell', { name: secondTeacher.name, exact: true })).toBeVisible();
   expect(calls.some(({ path, query }) => path === '/requests' && query.after === 'request-cursor-2')).toBe(true);
 
-  const drawer = page.locator('.ant-drawer-content:visible');
+  const drawer = page.locator('[data-testid="moderation-split-detail"]:visible, .ant-drawer-content:visible');
   const openRequest = async (request, teacherName) => {
     const row = page.getByRole('row').filter({
       has: page.getByRole('cell', { name: teacherName, exact: true }),
@@ -501,7 +499,7 @@ test('teacher homepage complaints use a server-filtered queue and hide or dismis
   await expect(page.getByText(complaints[0].submission.reason, { exact: true })).toBeVisible();
   expect(filtered).toContainEqual(expect.objectContaining({ school_id: 'school', content_kind: 'teacher_homepage' }));
 
-  const drawer = page.locator('.ant-drawer-content:visible');
+  const drawer = page.locator('[data-testid="moderation-split-detail"]:visible, .ant-drawer-content:visible');
   const firstRow = page.getByRole('row').filter({ hasText: complaints[0].submission.reason });
   await button(firstRow, all.common.open).click();
   await expect(drawer.getByText(teacher.teacher_id, { exact: true })).toBeVisible();

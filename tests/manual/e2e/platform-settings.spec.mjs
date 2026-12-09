@@ -4,7 +4,7 @@ import { expect, test } from 'playwright/test';
 
 import { adminPage, signIn } from './session.mjs';
 
-const labels = JSON.parse(await fs.readFile('apps/web-antd/src/locales/langs/zh-CN/page.json', 'utf8'));
+const labels = JSON.parse(await fs.readFile('src/locales/zh-CN.json', 'utf8')).page;
 
 test('overview shows actual module states and opens the corresponding work queue', async ({ page }) => {
   await signIn(page, 'reviewer');

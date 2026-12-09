@@ -26,7 +26,7 @@ test('inventory every Admin menu against the isolated backend', async ({
   test.setTimeout(240_000);
   await signIn(page, 'reviewer');
   await fixture('enable-event-operator', 'POST');
-  const menus = await fs.readFile('apps/web-antd/src/menus.ts', 'utf8');
+  const menus = await fs.readFile('src/menus.ts', 'utf8');
   const routes = [
     ...menus.matchAll(/\{ name: 'page\.[^']+', path: '([^']+)'/g),
   ].map((match) => match[1]);
@@ -165,12 +165,7 @@ test('seven published course reviews open with their catalog teacher and a decis
     ).toBeVisible();
     if (i < 6) await drawer.locator('.ant-drawer-close').click();
   }
-  const messages = JSON.parse(
-    await fs.readFile(
-      'apps/web-antd/src/locales/langs/zh-CN/page.json',
-      'utf8',
-    ),
-  ).moderation;
+  const messages = JSON.parse(await fs.readFile('src/locales/zh-CN.json', 'utf8')).page.moderation;
   await drawer.locator('.ant-select').first().click();
   await page
     .locator('.ant-select-dropdown:visible')
@@ -212,7 +207,7 @@ test('seven published course reviews open with their catalog teacher and a decis
   const id=Object.keys(flags).find(key=>flags[key].state==='hidden');
   expect(id).toBeTruthy();
   const title='合成评价 '+id.split('-').at(-1);
-  const common=JSON.parse(await fs.readFile('apps/web-antd/src/locales/langs/zh-CN/page.json','utf8')).common;
+  const common=JSON.parse(await fs.readFile('src/locales/zh-CN.json', 'utf8')).page.common;
   for (const [action, expected] of [
     ['restore',{state:'published'}],['feature',{featured:true}],['unfeature',{featured:false}],
     ['edit',{body:'隔离环境审核后修正。'}],['delete',{state:'deleted'}],
@@ -308,12 +303,7 @@ test('session policy persists the saved values and refuses an ordinary member', 
 test('legal variables validate, create, edit and delete with database readback', async ({
   page,
 }) => {
-  const texts = JSON.parse(
-    await fs.readFile(
-      'apps/web-antd/src/locales/langs/zh-CN/page.json',
-      'utf8',
-    ),
-  );
+  const texts = JSON.parse(await fs.readFile('src/locales/zh-CN.json', 'utf8')).page;
   const common = texts.common;
     const copy = texts.legal.variables;
   await signIn(page, 'reviewer');
@@ -370,12 +360,7 @@ test('legal variables validate, create, edit and delete with database readback',
 test('event retry uses the explicit synthetic operator grant and records one retry', async ({
   page,
 }) => {
-  const labels = JSON.parse(
-    await fs.readFile(
-      'apps/web-antd/src/locales/langs/zh-CN/page.json',
-      'utf8',
-    ),
-  );
+  const labels = JSON.parse(await fs.readFile('src/locales/zh-CN.json', 'utf8')).page;
   await signIn(page, 'reviewer');
   await fixture('enable-event-operator', 'POST');
   expect(await fixture('manual-event', 'POST')).toEqual({
@@ -399,12 +384,7 @@ test('event retry uses the explicit synthetic operator grant and records one ret
 test('feedback enters through IMAP and a saved note and SMTP reply survive reload', async ({
   page,
 }) => {
-  const { feedback: text } = JSON.parse(
-    await fs.readFile(
-      'apps/web-antd/src/locales/langs/zh-CN/page.json',
-      'utf8',
-    ),
-  );
+  const { feedback: text } = JSON.parse(await fs.readFile('src/locales/zh-CN.json', 'utf8')).page;
   await signIn(page, 'reviewer');
   expect(await fixture('mail-state')).toEqual({ messages: 0, smtp: 0 });
   await fixture('mail-seed', 'POST');

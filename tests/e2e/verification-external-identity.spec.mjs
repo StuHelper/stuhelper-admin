@@ -19,7 +19,7 @@ const initialFaceID = { revision: 1, limits: { ...ceiling }, deployment_ceiling:
 const initialMarket = { revision: 1, paused: false, available: true };
 
 function localeText(locale, file) {
-  return JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/${file}.json`, 'utf8'));
+  return JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8'))[file];
 }
 
 async function verificationSettings(page, locale, global = false, schools = [school]) {

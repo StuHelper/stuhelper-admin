@@ -6,9 +6,9 @@ import { expect, test } from '../session-fixture.mjs';
 test('teacher homepage schedule publishes scoped revisions and hides controls on revocation', async ({ page }, info) => {
   await schoolSession(page);
   const locale = info.project.metadata.locale;
-  const directory = `apps/web-antd/src/locales/langs/${locale}`;
-  const labels = JSON.parse(readFileSync(`${directory}/teacherRefreshSchedule.json`, 'utf8'));
-  const { common } = JSON.parse(readFileSync(`${directory}/page.json`, 'utf8'));
+  const all = JSON.parse(readFileSync(`src/locales/${locale}.json`, 'utf8'));
+  const labels = all.teacherRefreshSchedule;
+  const { common } = all.page;
   const scheduled = { revision: 0, time_zone: 'Asia/Shanghai', updated_at: null, policy: { enabled: false, days: [1], start_minute: 690, window_minutes: 15 } };
   const writes = [];
   let allowed = true;

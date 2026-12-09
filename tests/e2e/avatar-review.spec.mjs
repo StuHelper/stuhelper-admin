@@ -11,7 +11,7 @@ const first = '00000000-0000-4000-8000-000000000017';
 const second = '00000000-0000-4000-8000-000000000018';
 
 function labels(locale) {
-  return JSON.parse(readFileSync(new URL(`../../apps/web-antd/src/locales/langs/${locale}/page.json`, import.meta.url)));
+  return JSON.parse(readFileSync(new URL(`../../src/locales/${locale}.json`, import.meta.url))).page;
 }
 
 async function setUp(page, enabled) {
