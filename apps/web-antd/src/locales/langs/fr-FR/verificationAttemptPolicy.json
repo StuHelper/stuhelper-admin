@@ -1,9 +1,0 @@
-{
-  "title": "Limites de tentatives de vérification pour tout le site",
-  "description": "Les modifications prennent effet dès l’enregistrement. Les tentatives déjà comptabilisées le restent.",
-  "account_attempts_per_hour": "Par compte et par heure",
-  "account_attempts_per_day": "Par compte et par jour",
-  "ip_attempts_per_hour": "Par IP source et par heure",
-  "deploymentCeiling": "Plafond du déploiement : {limit}",
-  "effectiveValue": "Limite en vigueur : {value}"
-}

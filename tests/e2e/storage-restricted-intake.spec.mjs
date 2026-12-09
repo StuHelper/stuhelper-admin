@@ -9,9 +9,8 @@ const api = '**/api/v1/storage/restricted-intake-policy';
 const openState = { revision: 1, paused: false, deployment_enabled: true, control_ready: true, can_manage: true };
 
 function labels(info) {
-  const dir = `apps/web-antd/src/locales/langs/${info.project.metadata.locale}`;
-  const read = (name) => JSON.parse(readFileSync(join(dir, `${name}.json`), 'utf8'));
-  return { ...read('page'), intake: read('restrictedIntake') };
+  const all = JSON.parse(readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8'));
+  return { ...all.page, intake: all.restrictedIntake };
 }
 
 async function open(page, info) {

@@ -1,10 +1,18 @@
-import Vue from '@vitejs/plugin-vue';
-import VueJsx from '@vitejs/plugin-vue-jsx';
+import { fileURLToPath } from 'node:url';
+
+import vue from '@vitejs/plugin-vue';
 import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  resolve: { alias: { '#': new URL('apps/web-antd/src', import.meta.url).pathname } },
-  plugins: [Vue(), VueJsx()],
+  define: {
+    __APP_VERSION__: JSON.stringify('test'),
+  },
+  resolve: {
+    alias: {
+      '#': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  plugins: [vue()],
   test: {
     environment: 'happy-dom',
     environmentOptions: {
@@ -23,8 +31,7 @@ export default defineConfig({
       '**/dist/**',
       '**/.{idea,git,cache,output,temp}/**',
       '**/node_modules/**',
-      '**/{stylelint,eslint}.config.*',
-      '**/{oxfmt,oxlint}.config.*',
+      '**/eslint.config.*',
     ],
   },
 });

@@ -15,7 +15,7 @@ async function heatAccess(page, locale) {
     route.fulfill({ json: { all: false, paths: ['/system/operations', '/system/heat-weights'] } }));
   await page.route('**/api/v1/system/capabilities', route =>
     route.fulfill({ json: { api_version: 1, capabilities: ['reviews.heat-weights'] } }));
-  return JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/heatWeights.json`, 'utf8'));
+  return JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).heatWeights;
 }
 
 async function openHeatPage(page, locale, title) {

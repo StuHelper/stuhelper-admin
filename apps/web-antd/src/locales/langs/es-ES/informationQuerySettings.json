@@ -1,7 +1,0 @@
-{
-  "title": "Ajustes de consulta de información",
-  "bot": "Activar las consultas de información por el bot",
-  "retention": "Retención de auditoría en meses",
-  "pause": "Pausar la eliminación de registros de auditoría caducados",
-  "botUnavailable": "La autenticación del bot aún está pendiente de configurar."
-}

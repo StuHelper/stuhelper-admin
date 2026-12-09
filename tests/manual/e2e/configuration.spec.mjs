@@ -5,7 +5,7 @@ import { expect, test } from 'playwright/test';
 import { fixture } from './fixture.mjs';
 import { adminPage, signIn } from './session.mjs';
 
-const labels=JSON.parse(await fs.readFile('apps/web-antd/src/locales/langs/zh-CN/page.json','utf8'));
+const labels=JSON.parse(await fs.readFile('src/locales/zh-CN.json', 'utf8')).page;
 const btn=(root,label)=>root.getByRole('button',{name:label,exact:true});
 
 for(const spec of [

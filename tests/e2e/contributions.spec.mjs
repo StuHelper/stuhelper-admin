@@ -2,7 +2,7 @@ import fs from 'node:fs';
 
 import { expect, test } from '../session-fixture.mjs';
 
-const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
+const catalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 const base = process.env.STUHELPER_CONTRIB_PREVIEW ?? 'http://127.0.0.1:18786';
 function watch(page) {
   const errors = [];
@@ -14,7 +14,7 @@ async function fits(page, info) {
   await expect(page.locator('html')).toHaveAttribute('dir', info.project.metadata.locale === 'ar-EG' ? 'rtl' : 'ltr');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
-const example = JSON.parse(fs.readFileSync('contracts/contribution.example.json', 'utf8'));
+const example = JSON.parse(fs.readFileSync('tests/fixtures/contribution.example.json', 'utf8'));
 
 test('operator retry preserves conditions, retains uncertain request and clears revoked inventory', async ({ page }, info) => {
   const all = catalogue(info); const m = all.contribution; const c = all.common; const errors = watch(page); const requests = [];
@@ -83,7 +83,7 @@ test('operator login boundary recovers to an empty page', async ({ page }, info)
 
 test('an operator publishes the live contribution policy without a manual reason', async ({ page }, info) => {
   const locale = info.project.metadata.locale;
-  const labels = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/contributionPolicy.json`, 'utf8'));
+  const labels = JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).contributionPolicy;
   const common = catalogue(info).common;
   const errors = watch(page);
   const requests = [];

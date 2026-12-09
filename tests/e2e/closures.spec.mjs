@@ -4,12 +4,7 @@ import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) =>
-  JSON.parse(
-    fs.readFileSync(
-      `apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,
-      'utf8',
-    ),
-  );
+  JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 
 const base = process.env.STUHELPER_CLOSURE_PREVIEW ?? 'http://127.0.0.1:18786';
 

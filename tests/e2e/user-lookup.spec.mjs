@@ -16,7 +16,7 @@ const user = {
 };
 
 function messages(info) {
-  return JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
+  return JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 }
 
 test('finds a user from one search box with no scope or reason and hides the internal account key', async ({ page }, info) => {

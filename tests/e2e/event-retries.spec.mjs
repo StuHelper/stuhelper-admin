@@ -5,7 +5,7 @@ import { expect, test } from '../session-fixture.mjs';
 
 test('only an explicitly authorized session can requeue the observed delivery', async ({ page }, info) => {
   const locale = info.project.metadata.locale;
-  const labels = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/page.json`, 'utf8'));
+  const labels = JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
   const url = `http://127.0.0.1:18786/system/event-retries?lang=${locale}`;
   const delivery = { id: 'synthetic-delivery', attempts: 2, first_failure: '2026-10-01T08:00:00Z', last_error_code: 'timeout' };
   const requests = [];

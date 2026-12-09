@@ -6,7 +6,7 @@ import { fixture } from './fixture.mjs';
 import { adminPage, signIn } from './session.mjs';
 
 test('role creation, grant and revocation change the member access and the database together',async({browser,page})=>{
-  const { access:a, common }=JSON.parse(await fs.readFile('apps/web-antd/src/locales/langs/zh-CN/page.json','utf8'));
+  const { access:a, common }=JSON.parse(await fs.readFile('src/locales/zh-CN.json', 'utf8')).page;
   const member=await browser.newContext({baseURL:'http://127.0.0.1:18852',ignoreHTTPSErrors:true});
   try {
     await signIn(await member.newPage(),'member');
