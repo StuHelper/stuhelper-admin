@@ -66,7 +66,10 @@ test('storage quota accepts binary GB and TB units and submits exact byte counts
   // Crossing one TB during refresh must preserve the unit of the active draft.
   const saveLimit = async () => {
     await page.getByRole('button', { name: m.actions.quota, exact: true }).click();
-    await page.getByRole('button', { name: all.common.confirm, exact: true }).click();
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible();
+    await modal.getByRole('button', { name: all.common.confirm, exact: true }).click();
+    await expect(modal).toBeHidden();
   };
   await quota.fill('1024');
   await saveLimit();
