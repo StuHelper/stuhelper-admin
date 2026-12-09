@@ -98,7 +98,7 @@ const languageItems = computed(() =>
 </script>
 
 <template>
-  <Layout class="min-h-screen bg-background-deep">
+  <Layout class="min-h-screen w-full overflow-x-clip bg-background-deep">
     <LayoutSider
       v-if="!isMobile"
       :collapsed="uiPrefs.sidebar.collapsed"
@@ -296,7 +296,7 @@ const languageItems = computed(() =>
         <HealthBadge />
       </div>
 
-      <LayoutContent class="min-w-0">
+      <LayoutContent class="min-w-0 overflow-x-clip">
         <RouterView />
       </LayoutContent>
     </Layout>

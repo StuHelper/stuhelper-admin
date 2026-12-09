@@ -195,6 +195,11 @@ html, body, .ant-typography, .ant-btn, .ant-input, .ant-select, .ant-table, .ant
   border-radius: 2px;
 }
 
+.ant-segmented {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .ant-statistic-title {
   font-size: 13px !important;
 }
