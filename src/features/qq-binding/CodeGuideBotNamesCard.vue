@@ -79,7 +79,7 @@ const botNamesQuery = useScopedQuery<{ items: CodeGuideBotName[] }>(
   },
   {
     immediate: true,
-    enabled: () => active.value && !write.busy.value && !write.uncertain.value,
+    enabled: () => active.value,
     staleTime: staleTimes.sensitive,
     onDenied: denyAccess,
   },

@@ -158,11 +158,12 @@ async function save() {
 function savedPlan(result: MembershipPlan) {
   plans.value = plans.value.some((plan) => plan.id === result.id) ? plans.value.map((plan) => (plan.id === result.id ? result : plan)) : [...plans.value, result];
   if (!coverage.value.has(result.id)) coverage.value = new Map(coverage.value).set(result.id, null);
+  const wasNew = isNew.value;
   form.version = result.version;
   isNew.value = false;
   planComparing.value = false;
   baseline.value = JSON.stringify(form);
-  planParam.value = result.id;
+  if (!wasNew) planParam.value = result.id;
   success.value = t('page.common.saved');
 }
 async function reloadPlanCompare() {

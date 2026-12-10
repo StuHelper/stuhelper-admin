@@ -284,7 +284,7 @@ test('unmatched teacher homepage jumps to catalog teacher search in page state w
   await fits(page, info);
 });
 
-test('catalog import preview displays state counts and filters rows by change status in page state', async ({
+test('catalog import preview displays state counts and filters rows by change status in URL query', async ({
   page,
 }, info) => {
   await schoolSession(page);
@@ -361,7 +361,9 @@ test('catalog import preview displays state counts and filters rows by change st
     .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')
     .filter({ hasText: all.catalog.changeState.conflict })
     .click();
-  expect(new URL(page.url()).searchParams.get('state')).toBeNull();
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get('state'))
+    .toBe('conflict');
   expect(new URL(page.url()).hash).toBe('');
   await expect(page.getByRole('cell', { name: 'c-new', exact: true })).toHaveCount(0);
   await expect(
