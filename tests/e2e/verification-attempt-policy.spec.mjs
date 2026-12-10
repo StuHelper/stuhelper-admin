@@ -115,7 +115,8 @@ test('verification attempt settings hide the global policy without authorization
   await expect(page.getByLabel(l.verification.schoolName, { exact: true })).toHaveValue(school.name);
   denied = false;
   await page.reload();
-  await selectSettings(page, l);
+  const configTab = page.getByRole('tab', { name: l.verification.tabs.configuration, exact: true });
+  await expect(configTab).toHaveAttribute('aria-selected', 'true');
   const source = card.getByLabel(policy.ip_attempts_per_hour, { exact: true });
   await expect(source).toHaveValue('60');
   await source.fill('30');

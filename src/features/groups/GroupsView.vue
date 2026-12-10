@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n';
 
 import { Card, Input, Tag } from 'ant-design-vue';
 
-import { useAsync } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 
@@ -19,7 +19,7 @@ import ListPanel from './ListPanel.vue';
 const { t } = useI18n();
 const format = useFormat();
 const api = useGroupsAdmin();
-const archiveAccess = useAsync((signal) => api.archiveSettings(signal));
+const archiveAccess = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "groups", "GroupsView", "archiveAccess"], (signal) => api.archiveSettings(signal));
 onMounted(archiveAccess.reload);
 onActivated(() => {
   if (archiveAccess.status.value !== 'loading') void archiveAccess.reload();

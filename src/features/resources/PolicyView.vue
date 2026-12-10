@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Select } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -62,7 +62,7 @@ const saved = ref(false);
 const globalDenied = ref('');
 const purposesAllowed = ref<boolean | undefined>(undefined);
 const purposesEdits = ref<'clean' | 'uncertain' | 'unsaved'>('clean');
-const view = useAsync(api.get, {
+const view = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "resources", "PolicyView", "view"], api.get, {
   onDenied: (cause) => {
     clear();
     globalDenied.value = cause.code;

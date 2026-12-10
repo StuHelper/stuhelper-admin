@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 
 import { Button, Card, Form, FormItem, List, ListItem, Modal, Select } from 'ant-design-vue';
 
-import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -32,8 +32,8 @@ const onDenied = () => {
   emit('denied');
 };
 
-const rows = usePaged(api.list, { onDenied });
-const image = useAsync(async (signal) => {
+const rows = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "avatar-review", "AvatarReviewQueue", "rows"], api.list, { onDenied });
+const image = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "avatar-review", "AvatarReviewQueue", "image"], async (signal) => {
   const candidate = selected.value;
   return candidate && api.preview(candidate, signal);
 }, { onDenied });

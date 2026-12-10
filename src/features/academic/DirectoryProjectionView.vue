@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Checkbox, Form, FormItem, Input, InputNumber, Select } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useSession } from '#/shared/session';
@@ -34,7 +34,7 @@ const receipt = ref<DirectoryProjectionRun>();
 const listFields = ['excluded_course_names', 'excluded_category_names', 'hidden_category_names'] as const;
 const seasons = ['spring', 'summer', 'autumn'] as const;
 
-const status = useAsync((signal) => api.read(school.value, signal), { onDenied: clearDraft });
+const status = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "DirectoryProjectionView", "status"], (signal) => api.read(school.value, signal), { onDenied: clearDraft });
 const publication = shallowRef(newPublication());
 const latest = computed(() => status.data.value?.latest_run ?? receipt.value);
 const queued = computed(() => latest.value?.status === 'queued' || latest.value?.status === 'running');

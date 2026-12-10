@@ -13,8 +13,9 @@ import { useI18n } from 'vue-i18n';
 import { Alert, Button, Card, Form, FormItem, Select, Table } from 'ant-design-vue';
 
 import { errorCode } from '#/shared/api/errors';
-import { usePaged } from '#/shared/composables/async';
+import { useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import { useSession } from '#/shared/session';
 import { createCandidateControl } from '#/shared/ui/admin-candidates';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -30,7 +31,7 @@ const session = useSession();
 const audit = useClosureAudit();
 const errorText = useErrorText();
 const control = createCandidateControl();
-const selectedClosure = ref('');
+const selectedClosure = useOptionalRouteQuery('closure', '');
 const accessError = ref('');
 
 function clear() {
@@ -47,8 +48,8 @@ function deny(cause: ApiError) {
 }
 
 const authorized = { onDenied: deny };
-const recent = usePaged<ClosureAuditEvent>((after, signal) => audit('', after, signal), authorized);
-const filtered = usePaged<ClosureAuditEvent>((after, signal) => audit(selectedClosure.value, after, signal), authorized);
+const recent = useScopedInfiniteQuery<ClosureAuditEvent>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "closures", "ClosureAuditView", "recent"], (after, signal) => audit('', after, signal), authorized);
+const filtered = useScopedInfiniteQuery<ClosureAuditEvent>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "closures", "ClosureAuditView", "filtered"], (after, signal) => audit(selectedClosure.value, after, signal), authorized);
 const records = computed(() => selectedClosure.value ? filtered : recent);
 const owner = computed(() => session.state.value === 'member' ? session.session.value?.profile.id : undefined);
 

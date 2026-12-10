@@ -10,6 +10,7 @@ import { Alert, Button, Card, DatePicker, Form, FormItem, Select, Tag } from 'an
 import { usePagedSearch } from '#/shared/composables/pagination';
 import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
 import { useFormat } from '#/shared/format';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import { sessionKey } from '#/shared/session';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
@@ -23,11 +24,34 @@ const { invalid, toInstant, zone } = useDateTimeInput();
 const errorText = useErrorText();
 const api = useInformationQuery();
 const session = inject(sessionKey, undefined);
+const actionParam = useOptionalRouteQuery('action', '');
+const resultParam = useOptionalRouteQuery('result', '');
+const channelParam = useOptionalRouteQuery('channel', '');
+const fromParam = useOptionalRouteQuery('from', '');
+const untilParam = useOptionalRouteQuery('until', '');
+const validActions = new Set<string>(auditActions);
+const validResults = new Set<string>(auditResults);
+const validChannels = new Set<string>(auditChannels);
+
 const form = reactive({
-  actor: undefined as undefined | UserMatch, target: undefined as undefined | UserMatch, action: undefined as AuditFilter['action'],
-  result: undefined as AuditFilter['result'], channel: undefined as AuditFilter['channel'],
-  from: undefined as string | undefined, until: undefined as string | undefined,
+  actor: undefined as undefined | UserMatch,
+  target: undefined as undefined | UserMatch,
+  action: (validActions.has(actionParam.value) ? actionParam.value : undefined) as AuditFilter['action'],
+  result: (validResults.has(resultParam.value) ? resultParam.value : undefined) as AuditFilter['result'],
+  channel: (validChannels.has(channelParam.value) ? channelParam.value : undefined) as AuditFilter['channel'],
+  from: (fromParam.value || undefined) as string | undefined,
+  until: (untilParam.value || undefined) as string | undefined,
 });
+watch(
+  () => [form.action ?? '', form.result ?? '', form.channel ?? '', form.from ?? '', form.until ?? ''] as const,
+  ([act, res, ch, fr, un]) => {
+    actionParam.value = act;
+    resultParam.value = res;
+    channelParam.value = ch;
+    fromParam.value = fr;
+    untilParam.value = un;
+  },
+);
 const invalidWindow = computed(() => invalid(form.from, form.until));
 const ready = computed(() => !invalidWindow.value);
 function request(): AuditFilter | undefined {

@@ -4,14 +4,14 @@ import type { QuotaUnit } from './quota';
 
 import type { components } from '@stuhelper/sdk/generated/contribution';
 
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, onMounted, ref, shallowRef, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Form, FormItem, Input, InputNumber, Select, Space } from 'ant-design-vue';
 
 import { parseSchema } from '#/shared/api/validate';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useHttp } from '#/shared/session';
@@ -21,6 +21,7 @@ import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { contributionSchemas } from '#/shared/api/schemas/contribution';
 import { durationSeconds, durationUnits, splitDuration } from './duration';
 import { defaultQuotaUnit, formatQuotaPlaceholder, parseQuotaBytes } from './quota';
+const _instanceId = useId();
 
 type Policy = components['schemas']['AdminPolicy'];
 type Revision = components['schemas']['PolicyRevision'];
@@ -52,7 +53,7 @@ const draft = ref<Draft>();
 const baseline = shallowRef<Policy>();
 const saved = ref(false);
 const revoked = ref(false);
-const load = useAsync(signal => http.json(endpoint, parsePolicy, { query: { include: 'renewal_notice' }, signal }), { onDenied: clear });
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "storage", "ContributionPolicyCard", "load", _instanceId], signal => http.json(endpoint, parsePolicy, { query: { include: 'renewal_notice' }, signal }), { onDenied: clear });
 const write = useMutation({ onDenied: clear });
 const locked = computed(() => write.busy.value || write.uncertain.value || load.status.value === 'loading');
 const durationFields = computed(() => baseline.value?.current.settings.renewal_notice_seconds === undefined

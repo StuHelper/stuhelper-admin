@@ -2,15 +2,16 @@
 import type { ApiError } from '#/shared/api/errors';
 import type { PageResult } from '#/shared/composables/async';
 
-import { onMounted } from 'vue';
+import { onMounted, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Table } from 'ant-design-vue';
 
-import { usePaged } from '#/shared/composables/async';
+import { useScopedInfiniteQuery } from '#/shared/composables/async';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
+const _instanceId = useId();
 
 // One cursor-paged table of a group collection. The server orders each
 // collection; this panel only appends pages and keeps shown rows when a later
@@ -24,7 +25,7 @@ const props = defineProps<{
 const emit = defineEmits<{ denied: [cause: ApiError] }>();
 const { t } = useI18n();
 const errorText = useErrorText();
-const rows = usePaged<T>((cursor, signal) => props.loader(cursor, signal), { onDenied: (cause) => emit('denied', cause) });
+const rows = useScopedInfiniteQuery<T>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "groups", "ListPanel", "rows", _instanceId], (cursor, signal) => props.loader(cursor, signal), { onDenied: (cause) => emit('denied', cause) });
 onMounted(rows.reload);
 defineExpose({ reload: rows.reload });
 </script>

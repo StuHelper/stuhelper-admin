@@ -9,15 +9,17 @@ import type { SelectValue } from 'ant-design-vue/es/select';
 
 import type { SchoolCapability } from '#/shared/ui/admin-candidates';
 
-import { computed, inject, provide, ref, watch } from 'vue';
+import { useQueryClient } from '@tanstack/vue-query';
+import { computed, getCurrentInstance, inject, provide, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { useI18n } from 'vue-i18n';
 
 import { Select } from 'ant-design-vue';
 
-import { useAsync } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { scopeLeaveChecks } from '#/shared/composables/leave';
+import { batchersKey, clearScopeQueries } from '#/shared/query';
 import { useSchoolScope } from '#/shared/school-scope';
 import { useHttp, useSession } from '#/shared/session';
 import { shellStateKey } from '#/shared/shell-state';
@@ -36,12 +38,38 @@ const mountedPath = route.path;
 const area = mountedPath.split('/')[1] ?? '';
 const { schoolId: urlSchoolId } = useSchoolScope();
 const shellState = inject(shellStateKey, undefined);
+const batchers = getCurrentInstance() ? inject(batchersKey, undefined) : undefined;
+let queryClient: ReturnType<typeof useQueryClient> | undefined;
+try {
+  queryClient = useQueryClient();
+} catch {
+  // Isolated unit tests without VueQueryPlugin.
+}
 const school = ref('');
 const control = createCandidateControl();
 const checks = new Set<() => boolean>();
 provide(scopeLeaveChecks, checks);
 
-const candidates = useAsync((signal) => loadSchoolCandidates(http, props.capability, signal));
+watch(
+  school,
+  (nextSchool, prevSchool) => {
+    if (prevSchool && prevSchool !== nextSchool) {
+      if (queryClient) {
+        clearScopeQueries(queryClient, {
+          principalId: viewer.value ?? null,
+          schoolId: prevSchool,
+        });
+      }
+      batchers?.reset();
+    }
+  },
+  { flush: 'sync' },
+);
+
+const candidates = useScopedQuery(
+  (s) => [s.principalId ?? 'anon', 'actor', 'academic', 'ScopedCampus', 'candidates', props.capability],
+  (signal) => loadSchoolCandidates(http, props.capability, signal),
+);
 const schools = computed(() => candidates.data.value?.items ?? []);
 const displayOptions = computed(() => control.options(schools.value));
 const selected = computed(() => displayOptions.value[schools.value.findIndex(({ value }) => value === school.value)]?.value);

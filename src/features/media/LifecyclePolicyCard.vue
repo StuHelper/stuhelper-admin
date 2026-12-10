@@ -3,17 +3,18 @@ import type { LifecyclePolicy } from './quota-api';
 
 import type { ApiError } from '#/shared/api/errors';
 
-import { computed, onMounted, ref, shallowRef, watchEffect } from 'vue';
+import { computed, onMounted, ref, shallowRef, watchEffect, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Button, Card } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { lifecycleBounds, useMediaLifecycleApi } from './quota-api';
+const _instanceId = useId();
 
 const emit = defineEmits<{
   denied: [cause: ApiError];
@@ -32,7 +33,7 @@ const current = shallowRef<LifecyclePolicy>();
 const draft = ref<Record<Field, '' | number>>();
 const saved = ref(false);
 const denied = (cause: ApiError) => emit('denied', cause);
-const load = useAsync(api.get, { onDenied: denied });
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "media", "LifecyclePolicyCard", "load", _instanceId], api.get, { onDenied: denied });
 const write = useMutation({ onDenied: denied });
 const conflict = computed(() => write.error.value === 'conflict');
 const locked = computed(() => write.busy.value || write.uncertain.value || conflict.value);

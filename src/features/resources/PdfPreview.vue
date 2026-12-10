@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RenderTask } from 'pdfjs-dist';
 
-import { onMounted, ref, useTemplateRef, watch } from 'vue';
+import { markRaw, onMounted, onScopeDispose, ref, useId, useTemplateRef, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -9,8 +9,9 @@ import { Alert, Button, Space, Spin } from 'ant-design-vue';
 import { AnnotationMode, getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
-import { useAsync } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
+const _instanceId = useId();
 
 const props = defineProps<{ file: Blob; filename: string }>();
 const { t } = useI18n();
@@ -21,14 +22,24 @@ const surface = useTemplateRef<HTMLCanvasElement>('surface');
 const painted = ref(false);
 const failed = ref(false);
 
-const pdf = useAsync(async (signal) => {
-  GlobalWorkerOptions.workerSrc = workerUrl;
-  const data = new Uint8Array(await props.file.arrayBuffer());
-  signal.throwIfAborted();
-  // Render pixels without exposing document actions or form controls to the app.
-  const loading = getDocument({ data, maxImageSize: 32_000_000, canvasMaxAreaInBytes: 16 * 1024 * 1024, stopAtErrors: true });
-  signal.addEventListener('abort', () => { void loading.destroy(); }, { once: true });
-  return loading.promise;
+let activeLoading: ReturnType<typeof getDocument> | undefined;
+const pdf = useScopedQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'resources', 'PdfPreview', 'pdf', _instanceId],
+  async (signal) => {
+    GlobalWorkerOptions.workerSrc = workerUrl;
+    const data = new Uint8Array(await props.file.arrayBuffer());
+    signal.throwIfAborted();
+    // Render pixels without exposing document actions or form controls to the app.
+    const loading = getDocument({ data, maxImageSize: 32_000_000, canvasMaxAreaInBytes: 16 * 1024 * 1024, stopAtErrors: true });
+    activeLoading = loading;
+    signal.addEventListener('abort', () => { void loading.destroy(); }, { once: true });
+    return markRaw(await loading.promise);
+  },
+  { gcTime: 0, structuralSharing: false },
+);
+onScopeDispose(() => {
+  void activeLoading?.destroy();
+  activeLoading = undefined;
 });
 onMounted(pdf.reload);
 

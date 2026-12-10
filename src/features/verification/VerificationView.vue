@@ -54,9 +54,10 @@ import {
 
 import UserSearch from '#/features/information-query/UserSearch.vue';
 import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
-import { useAsync, useMutation, usePaged, useTask } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import { sessionKey } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import MaterialPreview from '#/shared/ui/MaterialPreview.vue';
@@ -102,8 +103,16 @@ const access = ref<'allowed' | 'checking' | 'denied' | 'error'>('checking');
 const accessError = ref('');
 const schools = ref<School[]>([]);
 const schoolId = ref('');
-const tab = ref<Tab>('reviews');
-const stateFilter = ref<'' | Application['state']>('');
+const tab = useEnumRouteQuery<Tab>(
+  'tab',
+  ['reviews', 'requests', 'credentials', 'configuration', 'jobs', 'suggestions'] as const,
+  'reviews',
+);
+const stateFilter = useEnumRouteQuery<'' | Application['state']>(
+  'state',
+  ['', ...applicationStates] as const,
+  '',
+);
 const autoNext = ref(true);
 const readTask = useTask({ onDenied: deniedList });
 const profileRead = useTask({
@@ -115,32 +124,32 @@ const profileRead = useTask({
 const busy = computed(() => readTask.busy.value || profileRead.busy.value);
 const error = ref('');
 const notice = ref('');
-const applications = usePaged<Application>(
-  (after, signal) =>
+const applications = useScopedInfiniteQuery<Application>(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "VerificationView", "applications"], (after, signal) =>
     schoolId.value
       ? api.list('Application', `/api/v1/admin/verification/schools/${encodeURIComponent(schoolId.value)}/applications`, { after, signal })
       : Promise.resolve({ items: [], next: '' }),
   { onDenied: deniedList },
 );
-const removals = usePaged<RemovalRequest>(
-  (after, signal) =>
+const removals = useScopedInfiniteQuery<RemovalRequest>(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "VerificationView", "removals"], (after, signal) =>
     schoolId.value
       ? api.list('RemovalRequest', `/api/v1/admin/verification/schools/${encodeURIComponent(schoolId.value)}/requests`, { after, signal })
       : Promise.resolve({ items: [], next: '' }),
   { onDenied: deniedList },
 );
-const jobs = usePaged<Job>(
-  (after, signal) =>
+const jobs = useScopedInfiniteQuery<Job>(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "VerificationView", "jobs"], (after, signal) =>
     schoolId.value
       ? api.list('Job', `/api/v1/admin/verification/jobs?school_id=${encodeURIComponent(schoolId.value)}`, { after, signal })
       : Promise.resolve({ items: [], next: '' }),
   { onDenied: deniedList },
 );
-const suggestions = usePaged<Suggestion>(
-  (after, signal) => api.list('Suggestion', '/api/v1/admin/verification/suggestions', { after, signal }),
+const suggestions = useScopedInfiniteQuery<Suggestion>(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "VerificationView", "suggestions"], (after, signal) => api.list('Suggestion', '/api/v1/admin/verification/suggestions', { after, signal }),
   { onDenied: deniedList },
 );
-const schoolConfig = useAsync(async (signal) => {
+const schoolConfig = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "VerificationView", "schoolConfig"], async (signal) => {
   const school = schoolId.value;
   try {
     return await api.get('School', `/api/v1/admin/verification/schools/${encodeURIComponent(school)}`, signal);
@@ -161,7 +170,7 @@ const manual = shallowRef<Schemas['ManualInput']>();
 const pictures = ref<Picture[]>([]);
 const expiry = ref<string>();
 const credentialUser = shallowRef<UserMatch>();
-const credentialOptions = usePaged<Credential>((after, signal) => {
+const credentialOptions = useScopedInfiniteQuery<Credential>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "VerificationView", "credentialOptions"], (after, signal) => {
   const user = credentialUser.value;
   if (!user) return Promise.resolve({ items: [], next: '' });
   const school = schools.value.find(item => item.id === user.school || item.name === user.school)?.id ?? schoolId.value;

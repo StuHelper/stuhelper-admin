@@ -24,7 +24,7 @@ import jaJP from '#/locales/ja-JP.json';
 import koKR from '#/locales/ko-KR.json';
 import ruRU from '#/locales/ru-RU.json';
 import zhCN from '#/locales/zh-CN.json';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -59,7 +59,7 @@ const dirty = computed(
   () => !!form.value && JSON.stringify(form.value) !== baseline.value,
 );
 const locked = computed(() => save.busy.value || save.uncertain.value);
-const view = useAsync((signal) => api.presentation(school.value, signal));
+const view = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "PresentationView", "view"], (signal) => api.presentation(school.value, signal));
 
 function defaults(): Presentation['rating_texts'] {
   return Object.fromEntries(

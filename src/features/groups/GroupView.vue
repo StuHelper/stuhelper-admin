@@ -9,9 +9,10 @@ import { useI18n } from 'vue-i18n';
 import { Alert, Button, Card, Form, FormItem, InputNumber, Modal, TabPane, Tabs, Tag } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -31,7 +32,11 @@ const format = useFormat();
 const api = useGroupsAdmin();
 const label = (key: string, fallback: string) => (te(key) ? t(key) : fallback);
 const accessError = ref('');
-const tab = ref('members');
+const tab = useEnumRouteQuery(
+  'tab',
+  ['members', 'actions', 'reports', 'hits', 'blacklist', 'config'] as const,
+  'members',
+);
 const panels = reactive<Record<string, undefined | { reload: () => Promise<void> }>>({});
 
 const time = (value?: string) => (isSet(value) ? format.value.dateTime(value!) : '—');
@@ -80,10 +85,10 @@ const command = useMutation();
 const result = ref('');
 const unknownAction = shallowRef<CommandResult>();
 const readOptions = { onDenied: revokeRead };
-const configRead = useAsync((signal) => api.config(props.id, signal), readOptions);
+const configRead = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "groups", "GroupView", "configRead"], (signal) => api.config(props.id, signal), readOptions);
 const config = configRead.data;
 const actionTarget = shallowRef<{ group: string; id: string }>();
-const actionRead = useAsync((signal) => api.action(actionTarget.value!.group, actionTarget.value!.id, signal), readOptions);
+const actionRead = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "groups", "GroupView", "actionRead"], (signal) => api.action(actionTarget.value!.group, actionTarget.value!.id, signal), readOptions);
 const outcomeOpen = ref(false);
 
 function revokeRead(cause: ApiError) {

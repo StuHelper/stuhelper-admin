@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AdminDocument, DocumentLocale, DraftContent, ValidationIssue } from './api';
 
-import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue';
+import { computed, onMounted, onScopeDispose, ref, shallowRef, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -18,7 +18,7 @@ import {
 } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -29,6 +29,7 @@ import { defaultDocumentLocale, documentLocales, useLegalApi, validationIssues }
 import DocumentPreview from './DocumentPreview.vue';
 import DocumentValidation from './DocumentValidation.vue';
 import DraftMarkdownInput from './DraftMarkdownInput.vue';
+const _instanceId = useId();
 
 type Selection = Pick<AdminDocument, 'slug' | 'version'>;
 type Draft = { date: string; markdown: string; title: string };
@@ -65,7 +66,7 @@ const previewIssues = shallowRef<ValidationIssue[]>([]);
 const success = ref('');
 let active = true;
 
-const detail = useAsync(async (signal) => {
+const detail = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "legal", "DocumentEditor", "detail", _instanceId], async (signal) => {
   if (!target.value) throw new ApiError('invalid_input');
   const { slug, version } = target.value;
   const locale = language.value;
@@ -78,7 +79,7 @@ const detail = useAsync(async (signal) => {
     return { ...canonical, locale, title: '', markdown: '' };
   }
 }, { onDenied: deny });
-const preview = useAsync(async (signal) => {
+const preview = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "legal", "DocumentEditor", "preview", _instanceId], async (signal) => {
   const server = stored.value;
   if (!server) throw new ApiError('invalid_input');
   try {
@@ -89,7 +90,7 @@ const preview = useAsync(async (signal) => {
     throw error;
   }
 }, { onDenied: deny });
-const publication = useAsync(async (signal) => {
+const publication = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "legal", "DocumentEditor", "publication", _instanceId], async (signal) => {
   const server = stored.value;
   if (!server) throw new ApiError('invalid_input');
   try {

@@ -9,9 +9,10 @@ import { useMediaQuery } from '@vueuse/core';
 import { Alert, AutoComplete, Button, Card, Checkbox, Descriptions, DescriptionsItem, Drawer, Form, FormItem, Input, Radio, RadioGroup, Segmented, Select, Table, Tag } from 'ant-design-vue';
 
 import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
-import { useMutation, usePaged } from '#/shared/composables/async';
+import { useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import { sessionKey } from '#/shared/session';
 import AccountJumpBar from '#/shared/ui/AccountJumpBar.vue';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -34,7 +35,7 @@ const money = useMoney();
 const api = useBillingAdmin();
 const errorText = useErrorText();
 const session = getCurrentInstance() ? inject(sessionKey, undefined) : undefined;
-const filter = ref<State>('submitted');
+const filter = useEnumRouteQuery<State>('state', [...refundStates, 'late_payment'] as const, 'submitted');
 const revokedError = ref('');
 const compactFilter = useMediaQuery('(max-width: 767px)');
 const stateOptions = computed(() =>
@@ -47,7 +48,7 @@ function clearDenied() {
   selected.value = undefined;
   hidePayee();
 }
-const refunds = usePaged<AdminOrder>((after, signal) => filter.value === 'late_payment'
+const refunds = useScopedInfiniteQuery<AdminOrder>((s) => [s.principalId ?? 'anon', 'actor', "billing", "RefundsView", "refunds"], (after, signal) => filter.value === 'late_payment'
   ? api.latePayments(after, signal)
   : api.refunds(filter.value, after, signal), { onDenied: clearDenied });
 onMounted(refunds.reload);

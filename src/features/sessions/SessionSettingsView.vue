@@ -21,7 +21,7 @@ import UserSearch from '#/features/information-query/UserSearch.vue';
 import { parseAccountIdentifier, useAccountJump } from '#/shared/account-jump';
 import { ApiError, isDeniedCode } from '#/shared/api/errors';
 import { parseSchema } from '#/shared/api/validate';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { sessionKey, useHttp } from '#/shared/session';
@@ -68,8 +68,8 @@ watch(
   { flush: 'sync' },
 );
 
-const policyLoad = useAsync(
-  (signal) => http.json('/api/v1/admin/session-policy', parsePolicy, { signal }),
+const policyLoad = useScopedQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "sessions", "SessionSettingsView", "policyLoad"], (signal) => http.json('/api/v1/admin/session-policy', parsePolicy, { signal }),
   { onDenied: clearSensitive },
 );
 const message = ref('');

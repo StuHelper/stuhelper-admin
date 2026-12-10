@@ -22,17 +22,24 @@ const parsePolicy = parseSchema<PolicyEntry>(platform_policySchemas, 'Policy');
 const parseRevisions = parseSchema<PolicyRevision[]>(platform_policySchemas, 'Revision', true);
 
 export class PolicyCenterApi {
-  constructor(private readonly http: Http) {}
+  constructor(
+    private readonly http: Http,
+    private readonly schoolHttp: Http = http,
+  ) {}
+
+  private client(schoolId?: string): Http {
+    return schoolId ? this.schoolHttp : this.http;
+  }
 
   listSchema(schoolId?: string, signal?: AbortSignal) {
-    return this.http.json('/api/v1/platform/admin/policies/schema', parseDescriptors, {
+    return this.client(schoolId).json('/api/v1/platform/admin/policies/schema', parseDescriptors, {
       query: schoolId ? { school_id: schoolId } : undefined,
       signal,
     });
   }
 
   listPolicies(schoolId?: string, signal?: AbortSignal) {
-    return this.http.json('/api/v1/platform/admin/policies', parsePolicies, {
+    return this.client(schoolId).json('/api/v1/platform/admin/policies', parsePolicies, {
       query: schoolId ? { school_id: schoolId } : undefined,
       signal,
     });
@@ -44,7 +51,7 @@ export class PolicyCenterApi {
     idempotencyKey: string,
     schoolId?: string,
   ) {
-    return this.http.json(
+    return this.client(schoolId).json(
       `/api/v1/platform/admin/policies/${segment(key)}`,
       parsePolicy,
       {
@@ -57,7 +64,7 @@ export class PolicyCenterApi {
   }
 
   listRevisions(key: string, schoolId?: string, beforeRevision?: number, signal?: AbortSignal) {
-    return this.http.json(
+    return this.client(schoolId).json(
       `/api/v1/platform/admin/policies/${segment(key)}/revisions`,
       parseRevisions,
       {
@@ -77,7 +84,7 @@ export class PolicyCenterApi {
     idempotencyKey: string,
     schoolId?: string,
   ) {
-    return this.http.json(
+    return this.client(schoolId).json(
       `/api/v1/platform/admin/policies/${segment(key)}/rollback`,
       parsePolicy,
       {
@@ -90,8 +97,8 @@ export class PolicyCenterApi {
   }
 }
 
-export function usePolicyCenterApi() {
-  return new PolicyCenterApi(useHttp());
+export function usePolicyCenterApi(scopeSource?: () => string | null | undefined) {
+  return new PolicyCenterApi(useHttp(), useHttp(false, { schoolScoped: true, scopeSource }));
 }
 
 export type DurationUnit = 's' | 'min' | 'h' | 'd';

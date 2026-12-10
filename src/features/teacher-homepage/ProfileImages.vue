@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import type { CatalogSchemas } from './catalog';
 
-import { ref, watch } from 'vue';
+import { ref, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Button, Card } from 'ant-design-vue';
 
-import { useAsync } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import LoadState from '#/shared/ui/LoadState.vue';
 
 import { useTeacherHomepageProfile } from './profileApi';
+const _instanceId = useId();
 
 const props = defineProps<{ teacherId: string }>();
 const { t } = useI18n();
 const api = useTeacherHomepageProfile();
-const list = useAsync(async (signal) => {
+const list = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "ProfileImages", "list", _instanceId], async (signal) => {
   const [photo, images] = await Promise.all([
     api.visiblePhoto(props.teacherId, signal),
     api.bodyImages(props.teacherId, signal),
@@ -25,7 +26,7 @@ const list = useAsync(async (signal) => {
 
 type Image = CatalogSchemas['TeacherHomepageCopiedImage'] | CatalogSchemas['TeacherHomepagePhoto'];
 const selected = ref<Image>();
-const preview = useAsync(async (signal) => {
+const preview = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "ProfileImages", "preview", _instanceId], async (signal) => {
   const item = selected.value;
   if (!item) return;
   return 'image' in item ? api.bodyImage(item, signal) : api.sourcePhoto(item.url, signal);

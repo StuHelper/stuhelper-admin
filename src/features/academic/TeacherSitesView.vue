@@ -22,7 +22,7 @@ import {
 } from 'ant-design-vue';
 
 import { useTeacherHomepageAccess } from '#/features/teacher-homepage/access';
-import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
@@ -60,8 +60,8 @@ function checkInCatalog(name: string) {
 // reload() clears data while a request is in flight; keep the last answer so the
 // page does not flicker and a loading gap is not mistaken for a finished run.
 const known = shallowRef<Awaited<ReturnType<typeof api.teacherRefresh>>>();
-const status = useAsync(
-  (signal) =>
+const status = useScopedQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "TeacherSitesView", "status"], (signal) =>
     school.value
       ? api.teacherRefresh(school.value, signal)
       : Promise.resolve(undefined),
@@ -128,8 +128,8 @@ const reasonCounts = shallowRef<Record<string, number>>({});
 const total = ref(0);
 const observedAt = ref<null | string>(null);
 
-const unmatched = usePaged<UnmatchedTeacherSite>(
-  async (after, signal) => {
+const unmatched = useScopedInfiniteQuery<UnmatchedTeacherSite>(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "TeacherSitesView", "unmatched"], async (after, signal) => {
     if (!school.value) return { items: [], next: '' };
     const page = await api.unmatchedTeacherSites(
       school.value,

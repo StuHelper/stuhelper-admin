@@ -7,7 +7,7 @@ import type {
   TeacherReviewQuery,
 } from './matchingApi';
 
-import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch, useId } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { useI18n } from 'vue-i18n';
@@ -24,13 +24,15 @@ import {
   Tag,
 } from 'ant-design-vue';
 
-import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery, useOptionalRouteQuery } from '#/shared/route-query';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { useTeacherMatchingApi } from './matchingApi';
+const _instanceId = useId();
 
 const props = defineProps<{ mayWrite: boolean; school: string }>();
 const emit = defineEmits<{
@@ -41,13 +43,21 @@ const { t, te } = useI18n();
 const format = useFormat();
 const api = useTeacherMatchingApi();
 
-const siteSearch = ref('');
-const teacherSearch = ref('');
 const siteQuery = ref('');
 const teacherQuery = ref('');
-const siteStatus = ref<NonNullable<SiteReviewQuery['status']>>('pending');
-const teacherStatus =
-  ref<NonNullable<TeacherReviewQuery['status']>>('unmatched');
+const siteSearch = ref('');
+const teacherSearch = ref('');
+const siteStatus = useEnumRouteQuery<NonNullable<SiteReviewQuery['status']>>(
+  'siteStatus',
+  ['pending', 'decided', 'all'] as const,
+  'pending',
+);
+const teacherStatus = useEnumRouteQuery<NonNullable<TeacherReviewQuery['status']>>(
+  'teacherStatus',
+  ['unmatched', 'all'] as const,
+  'unmatched',
+);
+const siteParam = useOptionalRouteQuery('site', '');
 const siteTotal = ref(0);
 const teacherTotal = ref(0);
 const siteNotice = ref(false);
@@ -82,8 +92,8 @@ const canWrite = computed(() => props.mayWrite && !writeDenied.value);
 const locked = computed(
   () => mutation.busy.value || mutation.uncertain.value || reloadingDecision.value,
 );
-const siteSide = usePaged(
-  async (after, signal) => {
+const siteSide = useScopedInfiniteQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "MatchingReview", "siteSide", _instanceId], async (after, signal) => {
     const page = await api.sites(
       props.school,
       { after, limit: 20, q: siteQuery.value, status: siteStatus.value },
@@ -97,8 +107,8 @@ const siteSide = usePaged(
   },
   { onDenied: (cause) => denyRead(cause.code, 'site') },
 );
-const teacherSide = usePaged(
-  async (after, signal) => {
+const teacherSide = useScopedInfiniteQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "MatchingReview", "teacherSide", _instanceId], async (after, signal) => {
     const page = await api.teachers(
       props.school,
       { after, limit: 20, q: teacherQuery.value, status: teacherStatus.value },
@@ -112,8 +122,8 @@ const teacherSide = usePaged(
   },
   { onDenied: (cause) => denyRead(cause.code, 'teacher') },
 );
-const currentSite = useAsync(
-  (signal) => api.site(props.school, siteLookupId.value, signal),
+const currentSite = useScopedQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "MatchingReview", "currentSite", _instanceId], (signal) => api.site(props.school, siteLookupId.value, signal),
   { onDenied: (cause) => denyRead(cause.code, 'details') },
 );
 const activeSite = computed(() => selectedSite.value ?? currentSite.data.value);
@@ -154,6 +164,25 @@ function retryRead() {
 
 watch([siteQuery, siteStatus], reloadSites, { immediate: true });
 watch([teacherQuery, teacherStatus], reloadTeachers, { immediate: true });
+watch(
+  () => selectedSite.value?.site_id || siteLookupId.value,
+  (next) => {
+    siteParam.value = next;
+  },
+);
+watch(siteParam, (next) => {
+  const current = selectedSite.value?.site_id || siteLookupId.value;
+  if (next === current) return;
+  if (!next) {
+    clearSite();
+    return;
+  }
+  void resolveSite(next);
+});
+if (siteParam.value) {
+  siteLookupId.value = siteParam.value;
+  void currentSite.reload();
+}
 
 async function loadMore(side: 'site' | 'teacher') {
   const list = side === 'site' ? siteSide : teacherSide;

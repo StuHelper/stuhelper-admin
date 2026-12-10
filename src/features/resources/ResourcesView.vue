@@ -8,6 +8,7 @@ import { Button, Card, Drawer, Form, FormItem, Input, Table, Tag } from 'ant-des
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { usePagedSearch } from '#/shared/composables/pagination';
 import { useFormat } from '#/shared/format';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
@@ -24,9 +25,23 @@ const format = useFormat();
 const errorText = useErrorText();
 const api = useResourcesApi();
 const school = useCampusId();
-const query = ref('');
-const selected = ref('');
+const queryParam = useOptionalRouteQuery('q', '');
+const query = ref(queryParam.value);
+const selected = useOptionalRouteQuery('selected', '');
 const panelPending = ref(false);
+
+function submitSearch() {
+  const trimmed = query.value.trim();
+  query.value = trimmed;
+  queryParam.value = trimmed;
+  void rows.search();
+}
+
+watch(queryParam, (next) => {
+  if (query.value === next) return;
+  query.value = next;
+  if (school.value) void rows.search();
+});
 
 const rows = usePagedSearch(
   () => ({ school_id: school.value, query: query.value }),
@@ -38,9 +53,9 @@ const rows = usePagedSearch(
 
 watch(
   school,
-  () => {
+  (_next, prev) => {
     rows.clear();
-    selected.value = '';
+    if (prev) selected.value = '';
     if (school.value) void rows.search();
   },
   { immediate: true },
@@ -65,7 +80,7 @@ const columns = computed(() => [
   <AdminPage :title="t('page.resources.manageTitle')" :description="t('page.resources.manageIntro')">
     <div class="flex flex-col gap-4">
       <Card :bordered="false">
-        <Form layout="inline" class="flex flex-wrap gap-y-3" @submit.prevent="rows.search()">
+        <Form layout="inline" class="flex flex-wrap gap-y-3" @submit.prevent="submitSearch()">
           <FormItem :label="t('page.common.keyword')" html-for="resourcesview-field-1">
             <Input id="resourcesview-field-1" v-model:value="query" :maxlength="200" allow-clear />
           </FormItem>

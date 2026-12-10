@@ -3,7 +3,7 @@ import type { Grant, Resource, StateChange } from './api';
 
 import type { UserMatch } from '#/features/information-query/api';
 
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -14,7 +14,7 @@ import PricePanel from '#/features/billing/PricePanel.vue';
 import UserSearch from '#/features/information-query/UserSearch.vue';
 import { isDeniedCode } from '#/shared/api/errors';
 import { useCapabilities } from '#/shared/capabilities';
-import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -22,6 +22,7 @@ import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
 import { localName, useResourcesApi } from './api';
+const _instanceId = useId();
 
 /**
  * One managed resource: change its visibility and manage individual access
@@ -48,8 +49,8 @@ const now = ref(Date.now());
 useIntervalFn(() => { now.value = Date.now(); }, 1000);
 let grantId = crypto.randomUUID();
 
-const entry = useAsync((signal) => api.item(props.id, signal));
-const grants = usePaged(async (after, signal) => {
+const entry = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "resources", "ManagePanel", "entry", _instanceId], (signal) => api.item(props.id, signal));
+const grants = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "resources", "ManagePanel", "grants", _instanceId], async (after, signal) => {
   const page = await api.grants(props.id, { after }, signal);
   return { items: page.items, next: page.next_cursor };
 });

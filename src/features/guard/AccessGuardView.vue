@@ -8,9 +8,10 @@ import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Tag } from 'ant-design-vue';
 
-import { useAsync, usePaged } from '#/shared/composables/async';
+import { useScopedQuery, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import { useSchoolScope } from '#/shared/school-scope';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -37,13 +38,13 @@ const guardPolicyLink = computed(() =>
     ? { path: '/system/policies', query: { module: 'guard', school: urlSchoolId.value } }
     : { path: '/system/policies', query: { module: 'guard' } },
 );
-const dashboard = useAsync(api.dashboard);
+const dashboard = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "guard", "AccessGuardView", "dashboard"], api.dashboard);
 function refreshDashboard() {
   if (dashboard.data.value) void dashboard.reload();
 }
 const rules = usePolicyLane(api.rules, refreshDashboard);
 const captcha = usePolicyLane(api.captcha, refreshDashboard);
-const selected = ref<Tab>('overview');
+const selected = useEnumRouteQuery<Tab>('tab', ['overview', 'rules', 'captcha', 'history'] as const, 'overview');
 const viewingDraft = ref(false);
 const selectedCategory = ref<Category>();
 const modesValid = ref(true);
@@ -63,7 +64,7 @@ const tabs = computed(() => {
 const tab = computed(() => tabs.value.includes(selected.value) ? selected.value : tabs.value[0]);
 const manager = computed(() => tab.value === 'rules' && rules.state.value ? rules
   : (tab.value === 'captcha' && captcha.state.value ? captcha : undefined));
-const revisions = usePaged<PolicyHistoryEntry>(async (before, signal) => {
+const revisions = useScopedInfiniteQuery<PolicyHistoryEntry>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "guard", "AccessGuardView", "revisions"], async (before, signal) => {
   const lane = tab.value;
   if (lane !== 'rules' && lane !== 'captcha') return { items: [], next: '' };
   const page = await api.history(lane, before, signal);

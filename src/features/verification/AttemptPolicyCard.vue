@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import type { Schemas } from './api';
 
-import { computed, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, reactive, ref, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Form, FormItem, InputNumber } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { useVerification } from './api';
+const _instanceId = useId();
 
 const { active } = defineProps<{ active: boolean }>();
 const { t } = useI18n();
@@ -27,7 +28,7 @@ const denied = ref(false);
 const saved = ref(false);
 const comparing = ref(false);
 const stale = ref(false);
-const load = useAsync(signal => api.get('AttemptPolicy', endpoint, signal), { onDenied: clearDenied });
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "AttemptPolicyCard", "load", _instanceId], signal => api.get('AttemptPolicy', endpoint, signal), { onDenied: clearDenied });
 const write = useMutation({ onDenied: clearDenied });
 const locked = computed(() => write.busy.value || write.uncertain.value || load.status.value === 'loading');
 const loadFailed = computed(() => load.status.value === 'error');

@@ -30,7 +30,8 @@ import {
   routeCapabilityAvailable,
 } from './shared/capabilities';
 import { createNavigation, navigationKey } from './shared/navigation';
-import { createSessionStore, sessionKey } from './shared/session';
+import { batchersKey, createAdminBatchers, queryScopeKey, type QueryScope } from './shared/query';
+import { createAdminSdkClient, createSessionStore, sdkKey, sessionKey } from './shared/session';
 import { createShellState, shellStateKey } from './shared/shell-state';
 
 import './styles/theme.css';
@@ -75,10 +76,40 @@ async function bootstrap(fetcher: typeof fetch = sessionFetch) {
   const catalogJump = createCatalogJumpStore();
   const shellState = createShellState();
 
+  const principalId = computed(() => session.session.value?.profile.id);
+  const activeSchoolId = computed(() => {
+    const fromQuery = router.currentRoute.value.query.school;
+    return typeof fromQuery === 'string' && fromQuery.trim() ? fromQuery.trim() : undefined;
+  });
+  const queryScope = computed<QueryScope>(() => ({
+    principalId: principalId.value ?? null,
+    schoolId: activeSchoolId.value ?? null,
+  }));
+
+  let schoolEpoch = 0;
+  watch(
+    activeSchoolId,
+    (next, prev) => {
+      if (next !== prev) schoolEpoch++;
+    },
+    { flush: 'sync' },
+  );
+
+  const sdk = createAdminSdkClient(legalMenu.transport, {
+    getScopeKey: () => `${session.epoch()}:${schoolEpoch}`,
+    onDenied: (status) =>
+      status === 401 ? session.invalidate() : session.revalidate(),
+    onUnavailable: () => session.revalidate(true),
+  });
+  const batchers = createAdminBatchers(() => sdk, () => queryScope.value);
+
   app
     .provide(hostFetchKey, legalMenu.transport)
     .provide(imageFetchKey, fetcher === sessionFetch ? mediaFetch : fetcher)
     .provide(sessionKey, session)
+    .provide(sdkKey, sdk)
+    .provide(batchersKey, batchers)
+    .provide(queryScopeKey, queryScope)
     .provide(navigationKey, navigation)
     .provide(shellStateKey, shellState)
     .provide(
@@ -92,12 +123,7 @@ async function bootstrap(fetcher: typeof fetch = sessionFetch) {
     .provide(accountJumpKey, accountJump)
     .provide(catalogJumpKey, catalogJump);
 
-  const principalId = computed(() => session.session.value?.profile.id);
-  const activeSchoolId = computed(() => {
-    const fromQuery = router.currentRoute.value.query.school;
-    return typeof fromQuery === 'string' && fromQuery.trim() ? fromQuery.trim() : undefined;
-  });
-  bindAdminQueryScope(queryClient, principalId, activeSchoolId);
+  bindAdminQueryScope(queryClient, principalId, activeSchoolId, () => batchers.reset());
 
   watch(
     principalId,

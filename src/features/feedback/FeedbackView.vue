@@ -3,7 +3,7 @@ import type { components } from '@stuhelper/sdk/generated/moderation';
 import type { Task } from '#/features/academic/api';
 import type { UserMatch } from '#/features/information-query/api';
 
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -14,10 +14,11 @@ import UserSearch from '#/features/information-query/UserSearch.vue';
 import { parseAccountIdentifier } from '#/shared/account-jump';
 import { saveBlob } from '#/shared/api/http';
 import { parseSchema } from '#/shared/api/validate';
-import { useAsync, useMutation, usePaged, useTask } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { usePagedSearch } from '#/shared/composables/pagination';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import { useHttp } from '#/shared/session';
 import { loadSchoolCandidates, matchesLabel } from '#/shared/ui/admin-candidates';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -44,11 +45,12 @@ const parseUpdate = parseSchema<UpdateReceipt>(moderationSchemas, 'UpdateFeedbac
 const parseReply = parseSchema<components['schemas']['FeedbackReply']>(moderationSchemas, 'FeedbackReply');
 
 const selected = ref<Feedback>();
+const states = ['new', 'processing', 'resolved', 'spam'] as const;
 const state = ref<Feedback['state']>('new');
-const filter = ref('');
-const assigneeScope = ref('all');
+const filter = useEnumRouteQuery('state', ['', ...states] as const, '');
+const assigneeScope = useEnumRouteQuery('assignee', ['all', 'unassigned', 'specific'] as const, 'all');
 const assigneeFilter = shallowRef<UserMatch>();
-const suspicious = ref('');
+const suspicious = useEnumRouteQuery('suspicious', ['', 'true', 'false'] as const, '');
 const note = ref('');
 const assignee = ref('');
 const assigneeChoice = shallowRef<UserMatch>();
@@ -58,7 +60,6 @@ const pickingTask = ref(false);
 const relatedSchool = ref('');
 const body = ref('');
 const success = ref('');
-const states: Feedback['state'][] = ['new', 'processing', 'resolved', 'spam'];
 const stateColor: Record<Feedback['state'], string> = { new: 'blue', processing: 'gold', resolved: 'green', spam: 'default' };
 // A details refresh must not silently upgrade the revision of an existing draft.
 const fieldsOf = (message?: Feedback) => ({
@@ -69,8 +70,8 @@ const fieldsOf = (message?: Feedback) => ({
   relatedTask: message?.related_task_id ?? '',
 });
 const editBase = ref(fieldsOf());
-const relatedSchools = useAsync(signal => loadSchoolCandidates(http, 'moderation.manage', signal));
-const relatedCandidates = usePaged<Task>(async (after, signal) => {
+const relatedSchools = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "feedback", "FeedbackView", "relatedSchools"], signal => loadSchoolCandidates(http, 'moderation.manage', signal));
+const relatedCandidates = useScopedInfiniteQuery<Task>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "feedback", "FeedbackView", "relatedCandidates"], async (after, signal) => {
   const result = await academic.taskPage({ after, include_teacher_homepage: true, school_id: relatedSchool.value }, signal);
   return { items: result.items, next: result.next_cursor };
 });
@@ -145,7 +146,10 @@ const messages = usePagedSearch(
     });
     return { items: page.items, next: page.next_cursor };
   },
-  { onDenied: clearDetail },
+  {
+    key: (s, q) => [s.principalId ?? 'anon', 'actor', 'feedback', 'FeedbackView', 'messages', q.toString()],
+    onDenied: clearDetail,
+  },
 );
 function clearPrivate() {
   messages.clear();
@@ -316,6 +320,10 @@ const suspiciousOptions = computed(() => [
   { value: 'false', label: t('page.feedback.notSuspicious') },
 ]);
 
+watch([filter, assigneeScope, suspicious], () => {
+  reloadList();
+});
+
 onMounted(() => {
   void messages.search();
 });
@@ -337,13 +345,12 @@ onMounted(() => {
               :aria-label="t('page.feedback.filter')"
               :disabled="busy"
               :options="filterOptions"
-              @change="reloadList"
             />
           </div>
           <FormItem :label="t('page.feedback.assignee')" html-for="feedback-assignee-scope">
             <Select
 id="feedback-assignee-scope" v-model:value="assigneeScope" class="w-44 max-w-full"
-              :aria-label="t('page.feedback.assignee')" :options="assigneeOptions" :disabled="busy" @change="reloadList"
+              :aria-label="t('page.feedback.assignee')" :options="assigneeOptions" :disabled="busy"
 />
           </FormItem>
           <FormItem v-if="assigneeScope === 'specific'" :label="t('page.feedback.assignee')" html-for="feedback-filter-assignee">
@@ -352,7 +359,7 @@ id="feedback-assignee-scope" v-model:value="assigneeScope" class="w-44 max-w-ful
           <FormItem :label="t('page.feedback.suspiciousFilter')" html-for="feedback-suspicious">
             <Select
 id="feedback-suspicious" v-model:value="suspicious" class="w-44 max-w-full"
-              :aria-label="t('page.feedback.suspiciousFilter')" :options="suspiciousOptions" :disabled="busy" @change="reloadList"
+              :aria-label="t('page.feedback.suspiciousFilter')" :options="suspiciousOptions" :disabled="busy"
 />
           </FormItem>
           <FormItem>

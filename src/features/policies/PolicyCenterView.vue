@@ -51,7 +51,6 @@ import {
 
 const { t, te } = useI18n();
 const format = useFormat();
-const api = usePolicyCenterApi();
 const capabilities = useCapabilities();
 const session = useSession();
 const queryClient = useQueryClient();
@@ -73,12 +72,14 @@ watch(
 const effectiveSchoolId = computed(() =>
   scopeMode.value === 'school' && urlSchoolId.value ? urlSchoolId.value : undefined,
 );
+const api = usePolicyCenterApi(() => effectiveSchoolId.value);
 const actorId = computed(() => session.session.value?.profile.id ?? 'guest');
 
 const policyScope = computed(() => ({
   principalId: actorId.value,
   schoolId: effectiveSchoolId.value,
 }));
+let policyScopeGen = 0;
 
 const schemaQuery = useQuery<PolicyDescriptor[]>({
   queryKey: computed(() => queryKeys.policies.schema(policyScope.value)),
@@ -335,6 +336,8 @@ async function confirmSave() {
     saveError.value = t('policyCenter.errors.reasonRequired');
     return;
   }
+  const originScope = { ...policyScope.value };
+  const originGen = policyScopeGen;
   saveBusy.value = true;
   try {
     const updated = await api.updatePolicy(
@@ -347,15 +350,21 @@ async function confirmSave() {
       pendingSaveKey,
       desc.scope === 'school_overridable' ? effectiveSchoolId.value : undefined,
     );
+    await queryClient.invalidateQueries({ queryKey: queryKeys.policies.all(originScope) });
+    if (policyScopeGen !== originGen) return;
     saveTarget.value = null;
     saveSuccess.value = t('policyCenter.saved', {
       key: updated.key,
       revision: format.value.number(updated.revision),
     });
     await Promise.all([schemaQuery.refetch(), policiesQuery.refetch()]);
+    if (policyScopeGen !== originGen) return;
     syncDrafts(new Set([desc.key]));
-    await queryClient.invalidateQueries({ queryKey: queryKeys.policies.all(policyScope.value) });
   } catch (error) {
+    if (policyScopeGen !== originGen) return;
+    if (error instanceof ApiError && error.code === 'cancelled') {
+      return;
+    }
     if (error instanceof ApiError && error.status === 409) {
       saveConflict.value = true;
       saveError.value = t('policyCenter.errors.conflict');
@@ -371,7 +380,9 @@ async function confirmSave() {
       saveError.value = errorCode(error);
     }
   } finally {
-    saveBusy.value = false;
+    if (policyScopeGen === originGen) {
+      saveBusy.value = false;
+    }
   }
 }
 
@@ -401,6 +412,20 @@ const historyTarget = ref<PolicyDescriptor | null>(null);
 const rollbackReason = ref('');
 const rollbackBusy = ref(false);
 const rollbackError = ref('');
+
+watch(
+  policyScope,
+  () => {
+    policyScopeGen++;
+    saveTarget.value = null;
+    saveBusy.value = false;
+    saveError.value = '';
+    saveConflict.value = false;
+    rollbackBusy.value = false;
+    rollbackError.value = '';
+  },
+  { flush: 'sync' },
+);
 
 const historyScopeId = computed(() =>
   historyTarget.value?.scope === 'school_overridable' ? effectiveSchoolId.value : undefined,
@@ -463,6 +488,8 @@ async function executeRollback(targetRevision: number) {
     rollbackError.value = t('policyCenter.errors.reasonRequired');
     return;
   }
+  const originScope = { ...policyScope.value };
+  const originGen = policyScopeGen;
   rollbackBusy.value = true;
   try {
     const updated = await api.rollbackPolicy(
@@ -475,21 +502,30 @@ async function executeRollback(targetRevision: number) {
       crypto.randomUUID(),
       desc.scope === 'school_overridable' ? effectiveSchoolId.value : undefined,
     );
+    await queryClient.invalidateQueries({ queryKey: queryKeys.policies.all(originScope) });
+    if (policyScopeGen !== originGen) return;
     saveSuccess.value = t('policyCenter.rolledBack', {
       key: updated.key,
       target: format.value.number(targetRevision),
       revision: format.value.number(updated.revision),
     });
     await Promise.all([schemaQuery.refetch(), policiesQuery.refetch()]);
+    if (policyScopeGen !== originGen) return;
     syncDrafts(new Set([desc.key]));
     await historyQuery.refetch();
   } catch (error) {
+    if (policyScopeGen !== originGen) return;
+    if (error instanceof ApiError && error.code === 'cancelled') {
+      return;
+    }
     rollbackError.value =
       error instanceof ApiError && error.status === 409
         ? t('policyCenter.errors.conflict')
         : errorCode(error);
   } finally {
-    rollbackBusy.value = false;
+    if (policyScopeGen === originGen) {
+      rollbackBusy.value = false;
+    }
   }
 }
 

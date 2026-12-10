@@ -16,7 +16,7 @@ import {
   screeningConfigCapability,
   useCapabilities,
 } from '#/shared/capabilities';
-import { useAsync } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useSession } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -32,9 +32,9 @@ const avatar = useAvatarReview();
 const profiles = useProfileScreening();
 const owner = computed(() => session.state.value === 'member' ? session.session.value?.profile.id : undefined);
 const contentAvailable = computed(() => capabilities.has('moderation.tasks'));
-const avatarAccess = useAsync((signal) => avatar.list('', signal, 1));
-const nicknameAccess = useAsync((signal) => profiles.list('', signal, 1));
-const configAccess = useAsync(profiles.settings);
+const avatarAccess = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "ModerationWorkbench", "avatarAccess"], (signal) => avatar.list('', signal, 1));
+const nicknameAccess = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "ModerationWorkbench", "nicknameAccess"], (signal) => profiles.list('', signal, 1));
+const configAccess = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "ModerationWorkbench", "configAccess"], profiles.settings);
 const settingsOpen = ref(false);
 const category = ref('content');
 

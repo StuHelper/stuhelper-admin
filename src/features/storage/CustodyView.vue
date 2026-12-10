@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CustodyBinding } from '#/api/custody';
+import type { CustodyBinding } from '@stuhelper/sdk/domains/storage';
 
 import { computed, ref } from 'vue';
 

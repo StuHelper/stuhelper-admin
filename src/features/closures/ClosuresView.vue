@@ -22,9 +22,10 @@ import {
 } from 'ant-design-vue';
 
 import { ApiError, errorCode } from '#/shared/api/errors';
-import { useMutation, usePaged } from '#/shared/composables/async';
+import { useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useBooleanRouteQuery, useEnumRouteQuery } from '#/shared/route-query';
 import { useSession } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -55,10 +56,10 @@ const errorText = useErrorText();
 const session = useSession();
 const api = useClosuresAdmin();
 
-const filter = ref<'all' | ClosureState>('all');
-const blocker = ref<'all' | ClosureBlocker>('all');
-const actionable = ref(false);
-const closures = usePaged<Closure>((after, signal) => api.list(after, signal, {
+const filter = useEnumRouteQuery<'all' | ClosureState>('state', ['all', ...closureStates] as const, 'all');
+const blocker = useEnumRouteQuery<'all' | ClosureBlocker>('blocker', ['all', ...closureBlockers] as const, 'all');
+const actionable = useBooleanRouteQuery('actionable', false);
+const closures = useScopedInfiniteQuery<Closure>((s) => [s.principalId ?? 'anon', 'actor', "closures", "ClosuresView", "closures"], (after, signal) => api.list(after, signal, {
   state: filter.value === 'all' ? undefined : filter.value,
   blocker: blocker.value === 'all' ? undefined : blocker.value,
   actionable: actionable.value || undefined,

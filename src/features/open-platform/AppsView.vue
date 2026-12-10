@@ -9,9 +9,10 @@ import { useI18n } from 'vue-i18n';
 import { Alert, Button, Card, Checkbox, CheckboxGroup, Descriptions, DescriptionsItem, Drawer, Form, FormItem, InputNumber, Radio, RadioGroup, Segmented, Table, Tag } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
-import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import { useSession } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -31,8 +32,12 @@ const format = useFormat();
 const errorText = useErrorText();
 const api = useOpenPlatformAdmin();
 const session = useSession();
-const filter = ref<Filter>('pending');
-const apps = usePaged<Application>((after, signal) => api.apps(after, signal, filter.value === 'all' ? undefined : filter.value));
+const filter = useEnumRouteQuery<Filter>(
+  'state',
+  ['pending', 'all', 'changes_requested', 'active', 'suspended'] as const,
+  'pending',
+);
+const apps = useScopedInfiniteQuery<Application>((s) => [s.principalId ?? 'anon', 'actor', "open-platform", "AppsView", "apps"], (after, signal) => api.apps(after, signal, filter.value === 'all' ? undefined : filter.value));
 const rows = apps.items;
 const reloadApps = apps.reload;
 onMounted(reloadApps);
@@ -52,7 +57,7 @@ const form = reactive({
 const baseline = ref('');
 const comparing = ref(false);
 const review = useMutation({ onDenied: clearSensitive });
-const comparison = useAsync(async (signal) => {
+const comparison = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "open-platform", "AppsView", "comparison"], async (signal) => {
   const app = selected.value;
   if (!app) throw new ApiError('not_found');
   return api.app(app.id, signal);

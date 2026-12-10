@@ -4,7 +4,7 @@ import type { DynamicField } from './settingsFields';
 
 import type { ApiError } from '#/shared/api/errors';
 
-import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
+import { computed, onScopeDispose, ref, shallowRef, watch, useId } from 'vue';
 
 import { X as CloseIcon } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
@@ -22,7 +22,7 @@ import {
   Statistic,
 } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -40,6 +40,7 @@ import {
   sameAllowlist,
   standardFields,
 } from './settingsFields';
+const _instanceId = useId();
 
 const props = defineProps<{ school: string }>();
 const { t } = useI18n();
@@ -77,12 +78,12 @@ onScopeDispose(() => {
   active = false;
 });
 
-const allowlist = useAsync(
-  (signal) => api.readAllowlist(props.school, signal),
+const allowlist = useScopedQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "SettingsSchool", "allowlist", _instanceId], (signal) => api.readAllowlist(props.school, signal),
   { onDenied },
 );
-const counts = useAsync(
-  (signal) => api.readCounts(props.school, signal),
+const counts = useScopedQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "SettingsSchool", "counts", _instanceId], (signal) => api.readCounts(props.school, signal),
   { onDenied },
 );
 const save = useMutation({ onDenied });

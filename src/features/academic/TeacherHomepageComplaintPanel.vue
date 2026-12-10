@@ -2,7 +2,7 @@
 import type { DecisionInput, Task } from './api';
 import type { ViolationCategory } from './violationCategories';
 
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -18,7 +18,7 @@ import {
 } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -28,6 +28,7 @@ import { useAcademicAdmin } from './api';
 import TaskPollNotice from './TaskPollNotice.vue';
 import { useTaskPoll } from './useTaskPoll';
 import { violationCategories } from './violationCategories';
+const _instanceId = useId();
 
 const props = defineProps<{ schoolId: string; taskId: string }>();
 const emit = defineEmits<{
@@ -45,7 +46,7 @@ const category = ref<ViolationCategory>();
 const initialCategory = ref<ViolationCategory>();
 const pollDenied = ref(false);
 
-const data = useAsync(async (signal) => {
+const data = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "TeacherHomepageComplaintPanel", "data", _instanceId], async (signal) => {
   const record = await api.task(props.taskId, signal);
   if (record.school_id !== props.schoolId) throw new ApiError('forbidden');
 

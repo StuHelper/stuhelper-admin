@@ -3,18 +3,19 @@ import type { SelectValue } from 'ant-design-vue/es/select';
 
 import type { Candidate, CandidateKind, SchoolCapability } from './admin-candidates';
 
-import { computed, inject, onScopeDispose, shallowRef, watch } from 'vue';
+import { computed, inject, onScopeDispose, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Select } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
-import { usePaged } from '#/shared/composables/async';
+import { useScopedInfiniteQuery } from '#/shared/composables/async';
 import { sessionKey, useHttp } from '#/shared/session';
 
 import { createCandidateControl, loadCandidates, loadSchoolCandidates, matchesLabel } from './admin-candidates';
 import { useErrorText } from './messages';
+const _instanceId = useId();
 
 const props = defineProps<{
   allowClear?: boolean;
@@ -60,7 +61,7 @@ function moduleLabel(id: string) {
   return te(key) ? t(key) : undefined;
 }
 
-const candidates = usePaged<Candidate>(async (cursor, signal) => {
+const candidates = useScopedInfiniteQuery<Candidate>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "shared", "ui", "AdminCandidateSelect", "candidates", _instanceId], async (cursor, signal) => {
   if (props.kind === 'school') {
     if (!props.capability) throw new ApiError('invalid_input');
     const { items } = await loadSchoolCandidates(http, props.capability, signal);

@@ -12,9 +12,10 @@ import UserSearch from '#/features/information-query/UserSearch.vue';
 import { parseAccountIdentifier } from '#/shared/account-jump';
 import { errorCode, isDeniedCode } from '#/shared/api/errors';
 import { parseSchema } from '#/shared/api/validate';
-import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import { sessionKey, useHttp } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -48,9 +49,9 @@ const draft = ref<Policy>();
 const baseline = shallowRef<Policy>();
 const latest = shallowRef<Policy>();
 const saved = ref(false);
-const policy = useAsync((signal) => http.json(endpoint, parser, { query: subjectCatalogQuery, signal }), { onDenied: clearSensitive });
+const policy = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "storage", "AdmissionsView", "policy"], (signal) => http.json(endpoint, parser, { query: subjectCatalogQuery, signal }), { onDenied: clearSensitive });
 const write = useMutation({ onDenied: clearSensitive });
-const instances = usePaged<AdmissionInstance>(async (after, signal) => {
+const instances = useScopedInfiniteQuery<AdmissionInstance>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "storage", "AdmissionsView", "instances"], async (after, signal) => {
   const page = await http.json(`${endpoint}/instances`, parseInstances, { query: { limit: 50, after: after || undefined }, signal });
   return { items: page.items, next: page.next_cursor };
 }, { onDenied: clearSensitive });
@@ -63,7 +64,7 @@ const dirty = computed(() => !!draft.value && JSON.stringify(draft.value) !== JS
 const comparison = computed(() => latest.value?.revision === baseline.value?.revision ? undefined : latest.value);
 const kinds = computed(() => (['contributor', 'role', 'group'] as const).map(value => ({ value, label: t(`page.admissions.${value}`) })));
 const directoryKinds = computed(() => kinds.value.filter(({ value }) => value !== 'contributor'));
-const directoryKind = ref<SubjectKind>('role');
+const directoryKind = useEnumRouteQuery<SubjectKind>('kind', ['role', 'group'] as const, 'role');
 const directorySubject = ref<string>();
 const directoryName = ref('');
 const levels = computed(() => [

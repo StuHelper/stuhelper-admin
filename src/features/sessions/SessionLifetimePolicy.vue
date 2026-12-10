@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { components } from '@stuhelper/sdk/generated/session';
 
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -9,12 +9,13 @@ import { Alert, Button, Card, InputNumber, Select } from 'ant-design-vue';
 
 import { isDeniedCode } from '#/shared/api/errors';
 import { parseSchema } from '#/shared/api/validate';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useHttp, useSession } from '#/shared/session';
 import { useErrorText } from '#/shared/ui/messages';
 
 import { sessionSchemas } from '#/shared/api/schemas/session';
+const _instanceId = useId();
 
 type Policy = components['schemas']['SessionLifetimePolicy'];
 type Update = components['schemas']['SessionLifetimePolicyUpdate'];
@@ -55,8 +56,8 @@ const valid = computed(() =>
 );
 const saved = ref(false);
 const stale = ref(false);
-const read = useAsync(
-  (signal) => http.json(policyPath, parsePolicy, { signal }),
+const read = useScopedQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "sessions", "SessionLifetimePolicy", "read", _instanceId], (signal) => http.json(policyPath, parsePolicy, { signal }),
   { onDenied: clearValues },
 );
 const write = useMutation({ onDenied: clearValues });

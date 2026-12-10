@@ -8,9 +8,10 @@ import { useI18n } from 'vue-i18n';
 import { Alert, Button, Card, Select, Space, Table } from 'ant-design-vue';
 
 import { parseSchema } from '#/shared/api/validate';
-import { useMutation, usePaged } from '#/shared/composables/async';
+import { useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import { useHttp, useSession } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -40,10 +41,10 @@ const sources = [
   'reviews',
   'verification',
 ] as const;
-const source = ref<Retry['source']>('reviews');
+const source = useEnumRouteQuery<Retry['source']>('source', sources, 'reviews');
 const path = '/api/v1/admin/event-retries';
 const queued = ref(false);
-const deliveries = usePaged<Delivery>(async (cursor, signal) => {
+const deliveries = useScopedInfiniteQuery<Delivery>((s) => [s.principalId ?? 'anon', 'actor', "event-retries", "EventRetriesView", "deliveries"], async (cursor, signal) => {
   const result = await http.json(path, validate, {
     query: { source: source.value, after: cursor || undefined }, signal,
   });

@@ -129,3 +129,51 @@ test('an operator publishes the live contribution policy without a manual reason
     await card.screenshot({ path: `${process.env.STUHELPER_CONTRIB_SCREENSHOTS}/${info.project.name}.png` });
   }
 });
+
+test('platform contribution retry clears inventory on real 403 even after header school switch', async ({ page }, info) => {
+  const all = catalogue(info);
+  const m = all.contribution;
+  const c = all.common;
+  const item = example.page.items[0];
+  let releaseRetry;
+
+  await page.route('**/api/v1/storage-contributions**', async (route) => {
+    if (route.request().method() === 'POST') {
+      await new Promise((resolve) => { releaseRetry = resolve; });
+      return route.fulfill({ status: 403, json: { code: 'denied' } });
+    }
+    return route.fulfill({
+      json: {
+        ...example.page,
+        items: [{
+          ...item,
+          state: 'blocked',
+          reason: 'authorization_required',
+          desired_state: 'exiting',
+          exit_target_at: '2030-01-02T00:00:00Z',
+          observation: { ...item.observation, observed_at: null },
+        }],
+      },
+    });
+  });
+
+  await page.goto(`${base}/storage/contributions?lang=${info.project.metadata.locale}&school=school-a`);
+  await expect(page.locator('article')).toContainText(m.reasons.authorization_required);
+  await page.getByRole('button', { name: m.actions.retry, exact: true }).click();
+  await page.getByRole('button', { name: c.confirm, exact: true }).click();
+  await expect.poll(() => typeof releaseRetry).toBe('function');
+
+  // Switch header school while the platform-wide contribution retry is in flight.
+  await page.evaluate(() => {
+    const next = new URL(window.location.href);
+    next.searchParams.set('school', 'school-b');
+    window.history.pushState({}, '', next.toString());
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  releaseRetry();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('article')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText(all.errors.forbidden);
+  await expect(page.getByRole('button', { name: c.retryOriginal, exact: true })).toHaveCount(0);
+});

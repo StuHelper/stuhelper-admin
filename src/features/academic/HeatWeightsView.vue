@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n';
 import { Button, Card, Form, FormItem, InputNumber } from 'ant-design-vue';
 
 import { parseSchema } from '#/shared/api/validate';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useHttp } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -24,7 +24,7 @@ const { t } = useI18n();
 const http = useHttp();
 const parse = parseSchema<Settings>(reviewsSchemas, 'HeatWeightSettings');
 const path = '/api/v1/reviews/admin/heat-weights';
-const loaded = useAsync((signal) => http.json(`${path}?include_window=true`, parse, { signal }));
+const loaded = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "HeatWeightsView", "loaded"], (signal) => http.json(`${path}?include_window=true`, parse, { signal }));
 const current = ref<Settings>();
 const fields = ['view_weight', 'favorite_weight', 'review_weight', 'interaction_weight'] as const;
 const maximumWeight = 1_000_000;

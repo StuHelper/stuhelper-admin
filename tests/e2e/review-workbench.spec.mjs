@@ -584,8 +584,8 @@ test('student verification filters by status in page state, previews materials, 
     .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
     .getByTitle(all.verification.states.pending_review, { exact: true })
     .click();
-  // Filter stays in page state: URL never gains filter query params or hash.
-  expect(new URL(page.url()).searchParams.get('state')).toBeNull();
+  // Status filter syncs to URL query (?state=) without adding hash fragments.
+  expect(new URL(page.url()).searchParams.get('state')).toBe('pending_review');
   expect(new URL(page.url()).hash).toBe('');
   await expect(approved).toHaveCount(0);
 
