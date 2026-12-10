@@ -53,9 +53,8 @@ const plans = computed<MembershipPlan[]>({
   get: () => plansQuery.data.value ?? [],
   set: (value) => { plansQuery.data.value = value; },
 });
-const planIdsKey = computed(() => plans.value.map((plan) => plan.id).join(','));
 const coverageQuery = useScopedQuery<Map<string, Coverage | null | string>>(
-  (scope) => scopedKey(scope, 'resources', 'membership-coverage', { plans: planIdsKey.value }),
+  (scope) => scopedKey(scope, 'resources', 'membership-coverage'),
   async (signal) => {
     const next = new Map<string, Coverage | null | string>();
     await Promise.all(plans.value.map(async (plan) => {
@@ -69,6 +68,7 @@ const coverageQuery = useScopedQuery<Map<string, Coverage | null | string>>(
   },
   {
     immediate: true,
+    keepData: true,
     enabled: () => plansQuery.status.value === 'ready' && plans.value.length > 0,
     staleTime: staleTimes.sensitive,
     structuralSharing: false,
@@ -156,8 +156,12 @@ async function save() {
   if (result) savedPlan(result);
 }
 function savedPlan(result: MembershipPlan) {
+  const prevCoverage = new Map(coverage.value);
   plans.value = plans.value.some((plan) => plan.id === result.id) ? plans.value.map((plan) => (plan.id === result.id ? result : plan)) : [...plans.value, result];
-  if (!coverage.value.has(result.id)) coverage.value = new Map(coverage.value).set(result.id, null);
+  if (!prevCoverage.has(result.id)) {
+    prevCoverage.set(result.id, null);
+    coverage.value = prevCoverage;
+  }
   const wasNew = isNew.value;
   form.version = result.version;
   isNew.value = false;

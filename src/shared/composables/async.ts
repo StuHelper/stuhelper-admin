@@ -244,12 +244,17 @@ export function useScopedQuery<T>(
       return raw === UNDEFINED_DATA ? undefined : (raw as T | undefined);
     },
     set(next) {
-      if (disposed || cleared.value) return;
+      if (disposed) return;
+      const currentKey = activeKey.value;
+      if (next === undefined) {
+        queryClient.setQueryData<T | typeof UNDEFINED_DATA>(currentKey, UNDEFINED_DATA);
+        return;
+      }
+      cleared.value = false;
+      hasLoaded.value = true;
+      reloadingFresh.value = false;
       lastRealScope = activeKeyScope.value;
-      queryClient.setQueryData<T | typeof UNDEFINED_DATA>(
-        activeKey.value,
-        next === undefined ? UNDEFINED_DATA : next,
-      );
+      queryClient.setQueryData<T | typeof UNDEFINED_DATA>(currentKey, next);
     },
   });
 
@@ -307,8 +312,8 @@ export function useScopedQuery<T>(
     if (existing) {
       claimFetchToken(existing);
       void existing.cancel({ silent: true });
+      queryClient.setQueryData<T | typeof UNDEFINED_DATA>(currentKey, UNDEFINED_DATA);
     }
-    queryClient.removeQueries({ queryKey: currentKey, exact: true });
   }
 
   watch(activeKey, () => {
@@ -523,7 +528,10 @@ export function useScopedInfiniteQuery<T, P extends PageResult<T> = PageResult<T
       return result;
     },
     set(nextItems) {
-      if (disposed || cleared.value || query.isPlaceholderData.value) return;
+      if (disposed || query.isPlaceholderData.value) return;
+      cleared.value = false;
+      hasLoaded.value = true;
+      reloadingFresh.value = false;
       lastRealScope = activeKeyScope.value;
       queryClient.setQueryData<InfiniteData<P, string>>(activeKey.value, (current) =>
         updatePagesPreservingCursors(current, nextItems),
@@ -645,8 +653,8 @@ export function useScopedInfiniteQuery<T, P extends PageResult<T> = PageResult<T
     if (existing) {
       claimFetchToken(existing);
       void existing.cancel({ silent: true });
+      queryClient.setQueryData<InfiniteData<P, string>>(currentKey, { pages: [], pageParams: [] });
     }
-    queryClient.removeQueries({ queryKey: currentKey, exact: true });
   }
 
   watch(activeKey, () => {
