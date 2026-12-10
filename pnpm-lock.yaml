@@ -63,7 +63,7 @@ importers:
         specifier: 4.5.1
         version: 4.5.1(eslint@10.13.0(jiti@2.7.0))(jsonc-eslint-parser@3.1.0)(vue-eslint-parser@10.4.0(eslint@10.13.0(jiti@2.7.0)))(yaml-eslint-parser@2.0.0)
       '@stuhelper/engineering-tools':
-        specifier: github:StuHelper/stuhelper-tooling#0647278b104ba0c3a53e0795d78625d7a73248ab
+        specifier: git+https://github.com/StuHelper/stuhelper-tooling.git#0647278b104ba0c3a53e0795d78625d7a73248ab
         version: https://codeload.github.com/StuHelper/stuhelper-tooling/tar.gz/0647278b104ba0c3a53e0795d78625d7a73248ab
       '@tailwindcss/vite':
         specifier: 4.3.0
