@@ -12,6 +12,7 @@ import { Alert, Button, Card, Form, FormItem, Input, Modal, Select, Space, Stati
 
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import { stateColor } from '#/shared/ui/state-color';
@@ -36,7 +37,7 @@ const { data, loading, sending, error, pending, uncertain, completed, reload, pr
 const limits = ref<Record<string, string>>({});
 const units = ref<Record<string, QuotaUnit>>({});
 const alerts = ref<Record<string, string>>({});
-const tab = ref('instances');
+const tab = useEnumRouteQuery('tab', ['instances', 'objects', 'failures'] as const, 'instances');
 const hadOperationsAccess = ref(false);
 const transferPolicyAllowed = ref(false);
 const transferPolicyEdits = ref<'clean' | 'uncertain' | 'unsaved'>('clean');

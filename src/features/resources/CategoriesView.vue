@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Category, CategoryWrite, Field } from './api';
 
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -10,6 +10,7 @@ import { Button, Card, Checkbox, Drawer, Form, FormItem, InputNumber, Select, Sp
 import { snapshot } from '#/shared/api/mutation';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -26,6 +27,7 @@ const { t, locale } = useI18n();
 const api = useResourcesApi();
 const save = useMutation();
 const categories = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "resources", "CategoriesView", "categories"], (signal) => api.categories(signal, true));
+const categoryParam = useOptionalRouteQuery('category', '');
 const editing = ref(false);
 const existing = ref(false);
 const id = ref('');
@@ -46,7 +48,14 @@ function edit(category?: Category) {
   baseline.value = JSON.stringify([id.value, form.value]);
   success.value = '';
   editing.value = true;
+  categoryParam.value = category?.id ?? '';
 }
+
+watch([() => categories.data.value, categoryParam], ([list, targetId]) => {
+  if (!list || !targetId || editing.value) return;
+  const match = list.find((item) => item.id === targetId);
+  if (match) edit(match);
+}, { immediate: true });
 
 const validForm = computed(() => {
   if (!id.value || !form.value.names['zh-CN']?.trim()) return false;
@@ -79,6 +88,7 @@ const validForm = computed(() => {
 function close() {
   if (save.busy.value || save.uncertain.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
   editing.value = false;
+  categoryParam.value = '';
 }
 useLeaveGuard(() => (dirty.value || save.busy.value || save.uncertain.value ? t(save.uncertain.value ? 'page.common.leaveUncertain' : 'page.common.leaveUnsaved') : ''));onMounted(categories.reload);
 
@@ -129,6 +139,7 @@ function saved(result: Category) {
   existing.value = true;
   form.value.revision = result.revision;
   baseline.value = JSON.stringify([id.value, form.value]);
+  categoryParam.value = result.id;
   success.value = t('page.common.saved');
   void categories.reload();
 }

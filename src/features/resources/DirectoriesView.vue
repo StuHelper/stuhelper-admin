@@ -24,6 +24,7 @@ import {
 import { useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useBatchers } from '#/shared/query';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -41,6 +42,7 @@ const api = useResourcesApi();
 const batchers = useBatchers();
 const save = useMutation();
 const school = useCampusId();
+const dirParam = useOptionalRouteQuery('dir', '');
 const trail = ref<Directory[]>([]);
 const editing = ref(false);
 const existing = ref(false);
@@ -58,10 +60,12 @@ const dirty = computed(
     JSON.stringify([id.value, form.value]) !== baseline.value,
 );
 
-const rows = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "resources", "DirectoriesView", "rows"], async (after, signal) => {
+const activeParentId = computed(() => parent.value?.id || dirParam.value || undefined);
+
+const rows = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "resources", "DirectoriesView", "rows", activeParentId.value ?? ''], async (after, signal) => {
   if (!school.value) return { items: [], next: '' };
   const page = await api.directories(
-    { school_id: school.value, parent_id: parent.value?.id, after },
+    { school_id: school.value, parent_id: activeParentId.value, after },
     signal,
   );
   return { items: page.items, next: page.next_cursor };
@@ -101,8 +105,9 @@ watch(
 
 watch(
   school,
-  () => {
+  (_next, prev) => {
     trail.value = [];
+    if (prev) dirParam.value = '';
     editing.value = false;
     courseNames.value = new Map();
     if (!school.value) return;
@@ -127,6 +132,7 @@ useLeaveGuard(() =>
 
 function enter(depth: number, next?: Directory) {
   trail.value = next ? [...trail.value, next] : trail.value.slice(0, depth);
+  dirParam.value = trail.value.at(-1)?.id ?? '';
   void rows.reload();
 }
 

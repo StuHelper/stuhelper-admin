@@ -10,6 +10,7 @@ import { Button, Card, Form, FormItem, List, ListItem, Modal, Select } from 'ant
 import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
@@ -20,6 +21,7 @@ const emit = defineEmits<{ denied: [] }>();
 const { t } = useI18n();
 const dates = useFormat();
 const api = useAvatarReview();
+const taskParam = useOptionalRouteQuery('task', '');
 const selected = shallowRef<PendingAvatar>();
 const reason = ref<Extract<AvatarDecision, { approved: false }>['reason']>();
 const url = ref('');
@@ -29,6 +31,7 @@ const success = ref('');
 const onDenied = () => {
   rows.clear();
   selected.value = undefined;
+  taskParam.value = '';
   emit('denied');
 };
 
@@ -73,14 +76,24 @@ useLeaveGuard(() => {
   return mutation.busy.value ? t('page.common.leaveUnsaved') : '';
 });
 
+watch([() => props.active, rows.items, taskParam], ([active, items, taskId]) => {
+  if (!active || !taskId || selected.value?.id === taskId) return;
+  const match = items.find((item) => item.id === taskId);
+  if (match) selected.value = match;
+}, { immediate: true });
+
 function open(candidate: PendingAvatar) {
   if (locked.value) return;
   success.value = '';
   selected.value = candidate;
+  taskParam.value = candidate.id;
 }
 
 function close() {
-  if (!locked.value) selected.value = undefined;
+  if (!locked.value) {
+    selected.value = undefined;
+    taskParam.value = '';
+  }
 }
 
 let lastAction: AvatarDecision;
@@ -89,6 +102,7 @@ async function finished(result: unknown) {
   if (result === undefined) return;
   success.value = t(lastAction.approved ? 'page.avatarReview.approved' : 'page.avatarReview.rejected');
   selected.value = undefined;
+  taskParam.value = '';
   await rows.reload();
 }
 

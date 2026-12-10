@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AdminDocumentMetadata } from './api';
 
-import { computed, nextTick, onMounted, ref, shallowRef } from 'vue';
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -9,6 +9,7 @@ import { Alert, Button, Card, Tag } from 'ant-design-vue';
 
 import { useScopedQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
@@ -23,7 +24,20 @@ const errorText = useErrorText();
 const format = useFormat();
 const denied = ref('');
 const notice = ref(false);
-const editor = shallowRef<'new' | Pick<AdminDocumentMetadata, 'slug' | 'version'>>();
+const docParam = useOptionalRouteQuery('doc', '');
+function parseDocParam(value: string): 'new' | Pick<AdminDocumentMetadata, 'slug' | 'version'> | undefined {
+  if (!value) return undefined;
+  if (value === 'new') return 'new';
+  const sep = value.indexOf('/');
+  if (sep <= 0 || sep === value.length - 1) return undefined;
+  return { slug: value.slice(0, sep), version: value.slice(sep + 1) };
+}
+const editor = shallowRef<'new' | Pick<AdminDocumentMetadata, 'slug' | 'version'> | undefined>(parseDocParam(docParam.value));
+watch(docParam, (value) => {
+  const parsed = parseDocParam(value);
+  const currentKey = editor.value === 'new' ? 'new' : editor.value ? `${editor.value.slug}/${editor.value.version}` : '';
+  if (currentKey !== value) editor.value = parsed;
+});
 const listRegion = ref<HTMLElement>();
 const offsets = ref([0]);
 const offset = computed(() => offsets.value.at(-1) ?? 0);
@@ -37,6 +51,7 @@ const colors = { archived: 'default', draft: 'gold', published: 'green' };
 function deny(code: string) {
   denied.value = code;
   editor.value = undefined;
+  docParam.value = '';
   notice.value = false;
   listing.clear();
 }
@@ -44,6 +59,7 @@ function deny(code: string) {
 function open(selection?: AdminDocumentMetadata) {
   notice.value = false;
   editor.value = selection ? { slug: selection.slug, version: selection.version } : 'new';
+  docParam.value = selection ? `${selection.slug}/${selection.version}` : 'new';
 }
 
 function next() {
@@ -61,6 +77,7 @@ function previous() {
 
 async function close(deleted: boolean) {
   editor.value = undefined;
+  docParam.value = '';
   notice.value = deleted;
   void nextTick(() => listRegion.value?.focus());
   await listing.reload();

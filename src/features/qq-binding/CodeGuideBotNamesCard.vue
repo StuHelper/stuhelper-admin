@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import type { CodeGuideBotName } from './api';
 
-import { computed, onActivated, onDeactivated, onMounted, ref, shallowRef, watch } from 'vue';
+import { scopedKey, staleTimes } from '@stuhelper/sdk/query-keys';
+import { computed, onActivated, onDeactivated, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Form, FormItem, Input } from 'ant-design-vue';
 
-import { useMutation, useTask } from '#/shared/composables/async';
+import { errorCode } from '#/shared/api/errors';
+import { useMutation, useScopedQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useSession } from '#/shared/session';
 import { useErrorText } from '#/shared/ui/messages';
@@ -19,23 +21,20 @@ const { t } = useI18n();
 const api = useQqBindingAdmin();
 const errorText = useErrorText();
 const session = useSession();
+const active = ref(true);
 const items = shallowRef<CodeGuideBotName[]>([]);
 const id = ref('');
 const name = ref('');
 const message = ref('');
 const visible = ref(false);
 const denied = ref(false);
-const read = useTask({ onDenied: denyAccess });
+let compareNext = false;
+
 const write = useMutation({ onDenied: denyAccess });
-const selected = computed(() => items.value.find((item) => item.bot_id === id.value));
-const changed = computed(() => selected.value && name.value.trim() !== selected.value.display_name);
-const invalid = computed(() => [...name.value].length > 128 || /\p{Cc}/u.test(name.value));
-const locked = computed(() => read.busy.value || write.busy.value || write.uncertain.value);
-const conflict = computed(() => write.error.value === 'qq_binding_revision_conflict');
 
 function select(botId: string) {
   id.value = botId;
-  name.value = selected.value?.display_name ?? '';
+  name.value = items.value.find((item) => item.bot_id === botId)?.display_name ?? '';
   message.value = '';
   write.dismiss();
 }
@@ -53,23 +52,51 @@ function denyAccess() {
   clearAccess();
 }
 
+const botNamesQuery = useScopedQuery<{ items: CodeGuideBotName[] }>(
+  (scope) => scopedKey(scope, 'qq-binding', 'code-guide-bot-names'),
+  async (signal) => {
+    const compare = compareNext;
+    compareNext = false;
+    denied.value = false;
+    try {
+      const response = await api.codeGuideBotNames(signal);
+      visible.value = true;
+      items.value = response.items;
+      const currentSelected = items.value.find((item) => item.bot_id === id.value);
+      if (compare && currentSelected) {
+        write.dismiss();
+        message.value = t('page.common.compareNotice');
+      } else {
+        select(currentSelected?.bot_id ?? items.value[0]?.bot_id ?? '');
+      }
+      return response;
+    } catch (failure) {
+      const code = errorCode(failure);
+      if (code === 'not_found' || code === 'qq_binding_not_found') clearAccess();
+      else if (code && !denied.value && code !== 'forbidden' && code !== 'unauthenticated') visible.value = true;
+      throw failure;
+    }
+  },
+  {
+    immediate: true,
+    enabled: () => active.value && !write.busy.value && !write.uncertain.value,
+    staleTime: staleTimes.sensitive,
+    onDenied: denyAccess,
+  },
+);
+
+const selected = computed(() => items.value.find((item) => item.bot_id === id.value));
+const changed = computed(() => selected.value && name.value.trim() !== selected.value.display_name);
+const invalid = computed(() => [...name.value].length > 128 || /\p{Cc}/u.test(name.value));
+const readBusy = computed(() => botNamesQuery.isFetching.value);
+const readError = computed(() => botNamesQuery.error.value);
+const locked = computed(() => readBusy.value || write.busy.value || write.uncertain.value);
+const conflict = computed(() => write.error.value === 'qq_binding_revision_conflict');
+
 async function load(compare = false) {
   if (locked.value) return;
-  denied.value = false;
-  const response = await read.run(({ signal }) => api.codeGuideBotNames(signal));
-  if (!response) {
-    if (read.error.value === 'not_found' || read.error.value === 'qq_binding_not_found') clearAccess();
-    else if (read.error.value && !denied.value) visible.value = true;
-    return;
-  }
-  visible.value = true;
-  items.value = response.items;
-  if (compare && selected.value) {
-    write.dismiss();
-    message.value = t('page.common.compareNotice');
-  } else {
-    select(selected.value?.bot_id ?? items.value[0]?.bot_id ?? '');
-  }
+  compareNext = compare;
+  await botNamesQuery.reload();
 }
 
 function publish(result?: CodeGuideBotName) {
@@ -93,13 +120,19 @@ async function retry() {
 
 watch(() => session.session.value?.profile.id, (current, previous) => {
   if (previous && previous !== current) {
-    read.clear();
+    botNamesQuery.clear();
     clearAccess();
   }
 });
-onMounted(() => { void load(); });
-onActivated(() => { void load(); });
-onDeactivated(() => { read.clear(); clearAccess(); });
+onActivated(() => {
+  active.value = true;
+  void botNamesQuery.reload();
+});
+onDeactivated(() => {
+  active.value = false;
+  botNamesQuery.clear();
+  clearAccess();
+});
 useLeaveGuard(() => {
   if (write.uncertain.value) return t('page.common.leaveUncertain');
   return changed.value || write.busy.value ? t('page.common.leaveUnsaved') : '';
@@ -109,13 +142,13 @@ useLeaveGuard(() => {
 <template>
   <Card v-if="visible" :bordered="false" :title="t('qqCodeGuide.title')" data-testid="qq-code-guide-bots">
     <p class="text-muted-foreground mb-4 text-sm">{{ t('qqCodeGuide.description') }}</p>
-    <Alert v-if="read.error.value" type="warning" show-icon role="alert" :message="errorText(read.error.value)">
+    <Alert v-if="readError" type="warning" show-icon role="alert" :message="errorText(readError)">
       <template #action>
         <Button :disabled="locked" @click="load(conflict)">{{ t('page.common.refresh') }}</Button>
       </template>
     </Alert>
-    <p v-if="items.length === 0 && !read.error.value" class="text-muted-foreground">{{ t('qqCodeGuide.empty') }}</p>
-    <Form v-if="items.length > 0 && !read.error.value" class="max-w-xl" layout="vertical" @submit.prevent="submit">
+    <p v-if="items.length === 0 && !readError" class="text-muted-foreground">{{ t('qqCodeGuide.empty') }}</p>
+    <Form v-if="items.length > 0 && !readError" class="max-w-xl" layout="vertical" @submit.prevent="submit">
       <FormItem :label="t('qqCodeGuide.bot')" html-for="qq-code-guide-bot">
         <select id="qq-code-guide-bot" :value="id" class="ant-input min-h-8 w-full" :disabled="locked" @change="select(($event.target as HTMLSelectElement).value)">
           <option v-for="bot in items" :key="bot.bot_id" :value="bot.bot_id" dir="auto">{{ bot.display_name ? `${bot.display_name} (${bot.bot_id})` : bot.bot_id }}</option>

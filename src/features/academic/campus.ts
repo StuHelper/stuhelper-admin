@@ -1,8 +1,10 @@
 import type { SessionStore } from '#/shared/session';
 
-import { effectScope, inject, type InjectionKey, onMounted, ref, type Ref, watch } from 'vue';
+import { scopedKey, staleTimes } from '@stuhelper/sdk/query-keys';
+import { effectScope, inject, type InjectionKey, ref, type Ref, watch } from 'vue';
 
 import { ApiError, errorCode } from '#/shared/api/errors';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useSession } from '#/shared/session';
 
 export type CampusStatus = 'error' | 'idle' | 'loading' | 'ready';
@@ -136,7 +138,7 @@ export function useCampus(): SelectedCampus {
  */
 export function useCampusId() {
   const campus = useCampus();
-  const school = ref('');
+  const school = ref(campus.id.value);
   watch(
     campus.id,
     (id) => {
@@ -144,9 +146,18 @@ export function useCampusId() {
     },
     { flush: 'sync' },
   );
-  onMounted(async () => {
-    if (campus.status.value !== 'ready') await campus.load();
-    school.value = campus.id.value;
-  });
+  useScopedQuery(
+    (scope) => scopedKey(scope, 'academic', 'campus-id'),
+    async () => {
+      if (campus.status.value !== 'ready') await campus.load();
+      if (campus.id.value) school.value = campus.id.value;
+      return campus.id.value;
+    },
+    {
+      immediate: true,
+      enabled: () => campus.status.value !== 'ready',
+      staleTime: staleTimes.sensitive,
+    },
+  );
   return school;
 }

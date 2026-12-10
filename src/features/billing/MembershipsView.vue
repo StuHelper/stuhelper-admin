@@ -3,7 +3,8 @@ import type { MembershipPlan } from './api';
 
 import type { Category, Coverage, CoverageRule } from '#/features/resources/api';
 
-import { computed, onMounted, reactive, ref, shallowRef } from 'vue';
+import { scopedKey, staleTimes } from '@stuhelper/sdk/query-keys';
+import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -12,9 +13,10 @@ import { Alert, Button, Card, Checkbox, Drawer, Form, FormItem, Input, InputNumb
 import { useCampus } from '#/features/academic/campus';
 import { localName, useResourcesApi } from '#/features/resources/api';
 import { errorCode } from '#/shared/api/errors';
-import { useMutation } from '#/shared/composables/async';
+import { useMutation, useScopedQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery, useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
@@ -39,33 +41,67 @@ const resources = useResourcesApi();
 const campus = useCampus();
 const day = 86_400;
 
-const status = ref<'error' | 'loading' | 'ready'>('loading');
-const loadError = ref('');
-const plans = shallowRef<MembershipPlan[]>([]);
-// Coverage per plan: null when the plan has none configured, a code when the read failed.
-const coverage = shallowRef(new Map<string, Coverage | null | string>());
+const statusFilter = useEnumRouteQuery('status', ['', 'enabled', 'disabled'] as const, '');
+const planParam = useOptionalRouteQuery('plan', '');
+
+const plansQuery = useScopedQuery<MembershipPlan[]>(
+  (scope) => scopedKey(scope, 'billing', 'membership-plans'),
+  (signal) => billing.plans(signal),
+  { immediate: true, staleTime: staleTimes.sensitive },
+);
+const plans = computed<MembershipPlan[]>({
+  get: () => plansQuery.data.value ?? [],
+  set: (value) => { plansQuery.data.value = value; },
+});
+const planIdsKey = computed(() => plans.value.map((plan) => plan.id).join(','));
+const coverageQuery = useScopedQuery<Map<string, Coverage | null | string>>(
+  (scope) => scopedKey(scope, 'resources', 'membership-coverage', { plans: planIdsKey.value }),
+  async (signal) => {
+    const next = new Map<string, Coverage | null | string>();
+    await Promise.all(plans.value.map(async (plan) => {
+      try {
+        next.set(plan.id, await resources.coverage(plan.id, signal));
+      } catch (error) {
+        next.set(plan.id, errorCode(error) === 'not_found' ? null : errorCode(error));
+      }
+    }));
+    return next;
+  },
+  {
+    immediate: true,
+    enabled: () => plansQuery.status.value === 'ready' && plans.value.length > 0,
+    staleTime: staleTimes.sensitive,
+    structuralSharing: false,
+  },
+);
+const coverage = computed<Map<string, Coverage | null | string>>({
+  get: () => coverageQuery.data.value ?? new Map<string, Coverage | null | string>(),
+  set: (value) => { coverageQuery.data.value = value; },
+});
+const status = computed<'error' | 'loading' | 'ready'>(() => {
+  if (plansQuery.status.value === 'error') return 'error';
+  if (plansQuery.status.value === 'ready') return 'ready';
+  return 'loading';
+});
+const loadError = computed(() => plansQuery.error.value);
+
+const visiblePlans = computed(() => {
+  if (statusFilter.value === 'enabled') return plans.value.filter((plan) => plan.enabled);
+  if (statusFilter.value === 'disabled') return plans.value.filter((plan) => !plan.enabled);
+  return plans.value;
+});
+const statusFilterOptions = computed(() => [
+  { value: '', label: t('page.common.all') },
+  { value: 'enabled', label: t('page.billing.config.enabled') },
+  { value: 'disabled', label: t('page.billing.config.disabled') },
+]);
+
 async function load() {
-  status.value = 'loading';
-  loadError.value = '';
-  try {
-    plans.value = await billing.plans();
-    status.value = 'ready';
-  } catch (error) {
-    loadError.value = errorCode(error);
-    status.value = 'error';
-    return;
+  await plansQuery.reload();
+  if (plansQuery.status.value === 'ready' && plans.value.length > 0) {
+    await coverageQuery.reload();
   }
-  const next = new Map<string, Coverage | null | string>();
-  await Promise.all(plans.value.map(async (plan) => {
-    try {
-      next.set(plan.id, await resources.coverage(plan.id));
-    } catch (error) {
-      next.set(plan.id, errorCode(error) === 'not_found' ? null : errorCode(error));
-    }
-  }));
-  coverage.value = next;
 }
-onMounted(load);
 
 // Plan drawer. Prices are typed as points and yuan-style Ivory; at least one is required.
 const editing = ref(false);
@@ -92,10 +128,25 @@ function edit(plan?: MembershipPlan) {
   write.dismiss();
   Object.assign(form, planSnapshot(plan, plan ? undefined : newBillingConfigId('membership')));
   baseline.value = JSON.stringify(form);
+  planParam.value = plan?.id ?? '';
 }
 function close() {
-  if (!locked.value) editing.value = false;
+  if (!locked.value) {
+    editing.value = false;
+    planParam.value = '';
+  }
 }
+
+watch(
+  [() => plansQuery.status.value, plans, planParam],
+  ([queryStatus, list, targetId]) => {
+    if (queryStatus !== 'ready' || !targetId || editing.value || covering.value) return;
+    const match = list.find((item) => item.id === targetId);
+    if (match) edit(match);
+  },
+  { immediate: true },
+);
+
 const ivory = computed(() => (form.ivory.trim() ? parseMinor(form.ivory) : null));
 const ready = computed(() => !!form.name.trim() && form.days >= 1 && ivory.value !== undefined && ivory.value !== 0 && (!!form.points || !!ivory.value));
 async function save() {
@@ -111,6 +162,7 @@ function savedPlan(result: MembershipPlan) {
   isNew.value = false;
   planComparing.value = false;
   baseline.value = JSON.stringify(form);
+  planParam.value = result.id;
   success.value = t('page.common.saved');
 }
 async function reloadPlanCompare() {
@@ -145,10 +197,20 @@ const coverComparing = ref(false);
 const coverSuccess = ref('');
 const coverLocked = computed(() => cover.busy.value || cover.uncertain.value);
 const coverDirty = computed(() => !!covering.value && JSON.stringify(rows.value) !== coverBaseline.value);
-const categories = shallowRef<Category[]>([]);
 type Node = { children?: Node[]; title: string; value: string };
-const tree = shallowRef<Node[]>([]);
-const optionsError = ref('');
+
+const optionsQuery = useScopedQuery<{ categories: Category[]; tree: Node[] }>(
+  (scope) => scopedKey(scope, 'resources', 'membership-coverage-options', { locale: locale.value, school: campus.id.value }),
+  async (signal) => {
+    const [list, folders] = await Promise.all([resources.categories(signal, true), folderTree(campus.id.value, signal)]);
+    return { categories: list, tree: folders };
+  },
+  { immediate: false, staleTime: staleTimes.directory },
+);
+const categories = computed(() => optionsQuery.data.value?.categories ?? []);
+const tree = computed(() => optionsQuery.data.value?.tree ?? []);
+const campusOptionsError = ref('');
+const optionsError = computed(() => campusOptionsError.value || optionsQuery.error.value);
 
 async function openCoverage(plan: MembershipPlan) {
   covering.value = plan;
@@ -163,18 +225,19 @@ async function openCoverage(plan: MembershipPlan) {
   await loadOptions();
 }
 async function loadOptions() {
-  optionsError.value = '';
-  try {
-    if (campus.status.value !== 'ready') await campus.load();
-    const [list, folders] = await Promise.all([resources.categories(undefined, true), folderTree(campus.id.value)]);
-    categories.value = list;
-    tree.value = folders;
-  } catch (error) {
-    optionsError.value = errorCode(error);
+  campusOptionsError.value = '';
+  if (campus.status.value !== 'ready') {
+    await campus.load();
+    await nextTick();
   }
+  if (campus.status.value !== 'ready') {
+    campusOptionsError.value = campus.failure.value || 'unavailable';
+    return;
+  }
+  await optionsQuery.reload();
 }
 // Folders are read level by level across pages with bounded concurrency; at most 1000 are listed.
-async function folderTree(school: string) {
+async function folderTree(school: string, signal?: AbortSignal) {
   let budget = 1000;
   const concurrency = 5;
   async function level(parent?: string): Promise<Node[]> {
@@ -186,7 +249,7 @@ async function folderTree(school: string) {
         parent_id: parent,
         after: after || undefined,
         limit: 100,
-      });
+      }, signal);
       for (const item of page.items) {
         if (budget <= 0) break;
         budget--;
@@ -293,9 +356,17 @@ const columns = computed(() => [
     <Card :bordered="false">
       <LoadState v-if="status !== 'ready'" :status="status" :error="loadError" @retry="load" />
       <template v-else>
-        <Button class="mb-3" @click="edit()">{{ t('page.billing.memberships.new') }}</Button>
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <Button @click="edit()">{{ t('page.billing.memberships.new') }}</Button>
+          <Select
+            v-model:value="statusFilter"
+            class="min-w-40"
+            :aria-label="t('page.common.status')"
+            :options="statusFilterOptions"
+          />
+        </div>
         <MutationAlert class="mb-3" :busy="removal.busy.value" :error="removal.error.value" :uncertain="removal.uncertain.value" @retry="retryStop" />
-        <Table :columns="columns" :data-source="plans" :pagination="false" row-key="id" size="middle" :scroll="{ x: 860 }" :locale="{ emptyText: t('page.common.empty') }">
+        <Table :columns="columns" :data-source="visiblePlans" :pagination="false" row-key="id" size="middle" :scroll="{ x: 860 }" :locale="{ emptyText: t('page.common.empty') }">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
             <template v-else-if="column.key === 'price'">{{ prices(record as MembershipPlan) }}</template>

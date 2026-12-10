@@ -20,6 +20,7 @@ import {
 import { errorCode } from '#/shared/api/errors';
 import { useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -40,7 +41,11 @@ const school = useCampusId();
 const knownTimezones = Intl.supportedValuesOf('timeZone');
 const terms = shallowRef<CatalogObject[]>([]);
 const termsLoaded = ref(false);
-const term = ref<string>();
+const termQuery = useOptionalRouteQuery('term', '');
+const term = computed<string | undefined>({
+  get: () => termQuery.value || undefined,
+  set: (value) => { termQuery.value = value ?? ''; },
+});
 const status = ref<'error' | 'idle' | 'loading' | 'ready'>('idle');
 const loadError = ref('');
 const saved = shallowRef<Timetable>();
@@ -95,17 +100,18 @@ async function initTerms(id = school.value) {
   try {
     terms.value = await api.options({ kind: 'term', school_id: id }, undefined, true);
     termsLoaded.value = true;
-    const latest = terms.value.at(-1)?.id;
-    if (!latest) {
+    const matched = term.value && terms.value.some((item) => item.id === term.value) ? term.value : undefined;
+    const selectedTerm = matched ?? terms.value.at(-1)?.id;
+    if (!selectedTerm) {
       term.value = undefined;
       fill(undefined);
       status.value = 'ready';
       return;
     }
-    if (term.value === latest) {
+    if (term.value === selectedTerm) {
       await load();
     } else {
-      term.value = latest;
+      term.value = selectedTerm;
     }
   } catch (error) {
     loadError.value = errorCode(error);
@@ -119,10 +125,10 @@ async function retryLoad() {
 
 watch(
   school,
-  (id) => {
+  (id, prev) => {
     terms.value = [];
     termsLoaded.value = false;
-    term.value = undefined;
+    if (prev) term.value = undefined;
     comparing.value = false;
     if (!id) return;
     void initTerms(id);

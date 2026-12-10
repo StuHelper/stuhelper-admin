@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import type { Channel, Offer, RewardObjectType, Rule, RuleInput } from './api';
 
-import { computed, onMounted, reactive, ref, shallowRef } from 'vue';
+import { scopedKey, staleTimes } from '@stuhelper/sdk/query-keys';
+import { computed, reactive, ref } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Checkbox, Drawer, Form, FormItem, Input, InputNumber, Select, Switch, Table, Tag } from 'ant-design-vue';
 
-import { errorCode } from '#/shared/api/errors';
 import { useCapabilities } from '#/shared/capabilities';
-import { useMutation } from '#/shared/composables/async';
+import { useMutation, useScopedQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -35,23 +35,53 @@ const capabilities = useCapabilities();
 const ledgerOnly = computed(() => capabilities.has('billing.ledger-only') && capabilities.status.value === 'ready');
 const day = 86_400;
 
-const status = ref<'error' | 'loading' | 'ready'>('loading');
-const loadError = ref('');
-const channels = shallowRef<Channel[]>([]);
-const offers = shallowRef<Offer[]>([]);
-const rules = shallowRef<Rule[]>([]);
+const channelsQuery = useScopedQuery<Channel[]>(
+  (scope) => scopedKey(scope, 'billing', 'channels'),
+  (signal) => api.channels(signal),
+  { immediate: true, enabled: () => !ledgerOnly.value, staleTime: staleTimes.sensitive },
+);
+const offersQuery = useScopedQuery<Offer[]>(
+  (scope) => scopedKey(scope, 'billing', 'offers'),
+  (signal) => api.offers(signal),
+  { immediate: true, enabled: () => !ledgerOnly.value, staleTime: staleTimes.sensitive },
+);
+const rulesQuery = useScopedQuery<Rule[]>(
+  (scope) => scopedKey(scope, 'billing', 'rules'),
+  (signal) => api.rules(signal),
+  { immediate: true, staleTime: staleTimes.sensitive },
+);
+
+const channels = computed<Channel[]>({
+  get: () => (ledgerOnly.value ? [] : (channelsQuery.data.value ?? [])),
+  set: (value) => { channelsQuery.data.value = value; },
+});
+const offers = computed<Offer[]>({
+  get: () => (ledgerOnly.value ? [] : (offersQuery.data.value ?? [])),
+  set: (value) => { offersQuery.data.value = value; },
+});
+const rules = computed<Rule[]>({
+  get: () => rulesQuery.data.value ?? [],
+  set: (value) => { rulesQuery.data.value = value; },
+});
+
+const status = computed<'error' | 'loading' | 'ready'>(() => {
+  const active = ledgerOnly.value ? [rulesQuery] : [channelsQuery, offersQuery, rulesQuery];
+  if (active.some((q) => q.status.value === 'loading' || q.status.value === 'idle')) return 'loading';
+  if (active.some((q) => q.status.value === 'error')) return 'error';
+  return 'ready';
+});
+const loadError = computed(() => {
+  const active = ledgerOnly.value ? [rulesQuery] : [channelsQuery, offersQuery, rulesQuery];
+  return active.find((q) => q.error.value)?.error.value ?? '';
+});
+
 async function load() {
-  status.value = 'loading';
-  loadError.value = '';
-  try {
-    [channels.value, offers.value, rules.value] = await Promise.all([ledgerOnly.value ? [] : api.channels(), ledgerOnly.value ? [] : api.offers(), api.rules()]);
-    status.value = 'ready';
-  } catch (error) {
-    loadError.value = errorCode(error);
-    status.value = 'error';
-  }
+  await Promise.all([
+    ledgerOnly.value ? Promise.resolve() : channelsQuery.reload(),
+    ledgerOnly.value ? Promise.resolve() : offersQuery.reload(),
+    rulesQuery.reload(),
+  ]);
 }
-onMounted(load);
 
 // One drawer edits any of the three kinds; amounts are typed in yuan and days.
 const editing = ref<Kind>();

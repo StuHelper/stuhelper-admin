@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import type { ArchiveSettings, ArchiveSettingsInput, ArchiveSettingsRead } from './api';
 
-import { computed, onActivated, onDeactivated, onMounted, ref, shallowRef, watch } from 'vue';
+import { scopedKey, staleTimes } from '@stuhelper/sdk/query-keys';
+import { computed, onActivated, onDeactivated, ref, shallowRef, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { useI18n } from 'vue-i18n';
 
-import { useIntervalFn } from '@vueuse/core';
 import { Alert, Button, Card, Checkbox, Form, FormItem, InputNumber, Tag } from 'ant-design-vue';
 
-import { useMutation, useTask } from '#/shared/composables/async';
+import { useMutation, useScopedQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useDateTimeInput } from '#/shared/date-time-input';
 import { useFormat } from '#/shared/format';
@@ -25,6 +25,7 @@ const api = useGroupsAdmin();
 const format = useFormat();
 const time = useDateTimeInput();
 const session = useSession();
+const active = ref(true);
 const saved = shallowRef<ArchiveSettings>();
 const newest = shallowRef<ArchiveSettingsRead>();
 const worker = shallowRef<ArchiveSettingsRead['worker']>();
@@ -36,9 +37,9 @@ const cleanup = ref(false);
 const days = ref<number>();
 const message = ref('');
 const accessError = ref('');
-const read = useTask({ onDenied: (cause) => clearPolicy(cause.code) });
 const save = useMutation({ onDenied: (cause) => clearPolicy(cause.code) });
 const locked = computed(() => save.busy.value || save.uncertain.value);
+let compareNext = false;
 
 function fill(policy: ArchiveSettings) {
   saved.value = policy;
@@ -96,28 +97,55 @@ const valid = computed(() => (
   (!enroll.value || !invalidCutoff.value && platforms.value.length > 0)
   && (!cleanup.value || (days.value !== undefined && Number.isInteger(days.value) && days.value >= 1 && days.value <= 365))
 ));
-const workerState = computed(() => worker.value?.state ?? (read.error.value ? 'stale' : 'unreported'));
+
+const pollInterval = computed<false | number>(() => (active.value && !locked.value && Boolean(saved.value) ? 8000 : false));
+
+const settingsQuery = useScopedQuery<ArchiveSettingsRead>(
+  (scope) => scopedKey(scope, 'groups', 'archive-settings'),
+  async (signal) => {
+    const compare = compareNext;
+    compareNext = false;
+    accessError.value = '';
+    try {
+      const result = await api.archiveSettings(signal);
+      worker.value = result.worker;
+      if (!saved.value || !dirty.value) {
+        fill(result);
+        newest.value = undefined;
+      } else if (compare) {
+        saved.value = result;
+        save.dismiss();
+        message.value = t('page.common.compareNotice');
+        newest.value = undefined;
+      } else if (result.revision !== saved.value.revision) {
+        newest.value = result;
+      } else {
+        newest.value = undefined;
+      }
+      return result;
+    } catch (error) {
+      worker.value = undefined;
+      throw error;
+    }
+  },
+  {
+    immediate: true,
+    enabled: () => active.value && !locked.value,
+    keepData: true,
+    staleTime: staleTimes.sensitive,
+    refetchInterval: pollInterval,
+    onDenied: (cause) => clearPolicy(cause.code),
+  },
+);
+
+const readBusy = computed(() => settingsQuery.isFetching.value);
+const readError = computed(() => settingsQuery.error.value);
+const workerState = computed(() => worker.value?.state ?? (readError.value ? 'stale' : 'unreported'));
 
 async function refresh(compare = false) {
-  if (locked.value || read.busy.value) return;
-  accessError.value = '';
-  const result = await read.run(({ signal }) => api.archiveSettings(signal));
-  if (!result) {
-    worker.value = undefined;
-    return;
-  }
-  worker.value = result.worker;
-  if (!saved.value || !dirty.value) {
-    fill(result);
-  } else if (compare) {
-    saved.value = result;
-    save.dismiss();
-    message.value = t('page.common.compareNotice');
-  } else if (result.revision !== saved.value.revision) {
-    newest.value = result;
-    return;
-  }
-  newest.value = undefined;
+  if (locked.value || readBusy.value) return;
+  compareNext = compare;
+  await settingsQuery.reload();
 }
 
 function reloadForComparison() {
@@ -136,7 +164,6 @@ async function finish(result?: ArchiveSettings) {
 async function submit() {
   const policy = saved.value;
   if (!policy || !dirty.value || !valid.value || newest.value || locked.value) return;
-  read.clear();
   message.value = '';
   const input = { ...edited.value, expected_revision: policy.revision };
   await finish(await save.run('group-archive-settings', input, (body, key) => api.saveArchiveSettings(body, key)));
@@ -148,20 +175,18 @@ async function retry() {
 
 watch(() => session.session.value?.profile.id, (current, previous) => {
   if (previous && previous !== current) {
-    read.clear();
+    settingsQuery.clear();
     clearPolicy('');
   }
 });
-const monitor = useIntervalFn(() => { if (saved.value) void refresh(); }, 8000, { immediate: false });
-function start() {
-  monitor.resume();
-  void refresh();
-}
-onMounted(start);
-onActivated(start);
+
+onActivated(() => {
+  active.value = true;
+  void settingsQuery.reload();
+});
 onDeactivated(() => {
-  monitor.pause();
-  read.clear();
+  active.value = false;
+  settingsQuery.clear();
 });
 useLeaveGuard(() => {
   if (locked.value) return t('page.common.leaveUncertain');
@@ -172,7 +197,7 @@ useLeaveGuard(() => {
 <template>
   <AdminPage :title="t('groupArchiveSettings.title')">
     <RouterLink to="/qq/groups" class="mb-4 inline-block text-primary hover:underline">{{ t('page.groups.back') }}</RouterLink>
-    <LoadState v-if="!saved || accessError || read.error.value" :status="accessError || read.error.value ? 'error' : 'loading'" :error="accessError || read.error.value" @retry="refresh()" />
+    <LoadState v-if="!saved || accessError || readError" :status="accessError || readError ? 'error' : 'loading'" :error="accessError || readError" @retry="refresh()" />
     <div v-else class="grid gap-4">
       <Card :bordered="false">
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -185,7 +210,7 @@ useLeaveGuard(() => {
               {{ t('groupArchiveSettings.reportedAt', { time: format.dateTime(worker.reported_at), revision: format.number(worker.reported_revision) }) }}
             </p>
           </div>
-          <Button :disabled="locked" :loading="read.busy.value" @click="refresh()">{{ t('page.common.refresh') }}</Button>
+          <Button :disabled="locked" :loading="readBusy" @click="refresh()">{{ t('page.common.refresh') }}</Button>
         </div>
       </Card>
       <Card :bordered="false">
@@ -217,7 +242,7 @@ useLeaveGuard(() => {
           </div>
           <Alert v-if="newest || save.error.value === 'conflict'" class="mt-4" type="warning" :message="t('page.errors.conflict')">
             <template #action>
-              <Button :disabled="locked || read.busy.value" @click="reloadForComparison">{{ t('page.common.reloadCompare') }}</Button>
+              <Button :disabled="locked || readBusy" @click="reloadForComparison">{{ t('page.common.reloadCompare') }}</Button>
             </template>
           </Alert>
           <MutationAlert class="mt-4" :busy="save.busy.value" :error="save.error.value === 'conflict' ? '' : save.error.value" :uncertain="save.uncertain.value" :success="message" @retry="retry" />
