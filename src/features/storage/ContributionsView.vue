@@ -5,11 +5,12 @@ import { computed, type DeepReadonly } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Descriptions, DescriptionsItem, Modal, Space, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Descriptions, DescriptionsItem, Modal, Select, Space, Tag } from 'ant-design-vue';
 
 import { useCapabilities } from '#/shared/capabilities';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
@@ -27,6 +28,16 @@ const format = useFormat();
 const capabilities = useCapabilities();
 const errorText = useErrorText();
 const { data, loading, sending, error, pending, uncertain, completed, reload, prepare, cancel, submit, next, first } = useContributions();
+const stateChoices = ['pending', 'active', 'paused', 'exiting', 'blocked', 'exited', 'revoked'] as const;
+const stateFilter = useEnumRouteQuery('state', ['', ...stateChoices] as const, '');
+const stateFilterOptions = computed(() => [
+  { value: '', label: t('page.common.all') },
+  ...stateChoices.map((value) => ({ value, label: label(`page.contribution.states.${value}`) })),
+]);
+const visibleItems = computed(() => {
+  const items = data.value?.items ?? [];
+  return stateFilter.value ? items.filter((item) => item.state === stateFilter.value) : items;
+});
 const pendingItem = computed(() => data.value?.items.find(item => item.id === pending.value?.id));
 const label = (key: string) => (te(key) ? t(key) : t('page.contribution.unknown'));
 const desired: Record<Contribution['desired_state'], string> = { active: 'resume', paused: 'pause', exiting: 'exit', revoked: 'revoke' };
@@ -53,10 +64,18 @@ function retry(item: Contribution) {
       </div>
       <Card v-if="loading && !data" :bordered="false" :loading="true" />
       <template v-if="data">
-        <Alert type="info" show-icon :message="t('page.contribution.adminHint')" />
-        <Card v-if="data.items.length === 0" :bordered="false"><p class="text-muted-foreground">{{ t('page.common.empty') }}</p></Card>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <Alert class="flex-1" type="info" show-icon :message="t('page.contribution.adminHint')" />
+          <Select
+            v-model:value="stateFilter"
+            class="min-w-40"
+            :aria-label="t('page.common.status')"
+            :options="stateFilterOptions"
+          />
+        </div>
+        <Card v-if="visibleItems.length === 0" :bordered="false"><p class="text-muted-foreground">{{ t('page.common.empty') }}</p></Card>
         <div class="grid gap-4 xl:grid-cols-2">
-          <Card v-for="item in data.items" :key="item.id" :bordered="false">
+          <Card v-for="item in visibleItems" :key="item.id" :bordered="false">
             <template #title><bdi>{{ adapterName(item.adapter) }}</bdi></template>
             <template #extra><Tag :color="item.state === 'active' ? 'green' : item.state === 'blocked' ? 'red' : 'orange'">{{ label(`page.contribution.states.${item.state}`) }}</Tag></template>
             <article>

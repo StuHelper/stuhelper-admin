@@ -17,6 +17,7 @@ import { useCapabilities } from '#/shared/capabilities';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import { sessionKey } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
@@ -46,6 +47,7 @@ const session = getCurrentInstance() ? inject(sessionKey, undefined) : undefined
 
 const selection = shallowRef<UserMatch>();
 const target = shallowRef<Target>();
+const activeTab = useEnumRouteQuery('tab', ['orders', 'ledger', 'grant', 'membership', 'revoke'] as const, 'orders');
 const account = shallowRef<Account>();
 const orders = ref<Order[]>([]);
 const ledger = ref<Account['ledger']['items']>([]);
@@ -309,6 +311,16 @@ const orderColumns = computed(() => [
   { key: 'state', title: t('page.common.status') },
   { key: 'action', title: t('page.common.operation') },
 ]);
+
+function syncTabData(key: string) {
+  if (!account.value || ledgerOnly.value) return;
+  if (key === 'grant') void rules.reload();
+  else if (key === 'membership') void loadPlans();
+}
+
+watch([account, activeTab], ([loaded, tabKey]) => {
+  if (loaded) syncTabData(tabKey);
+});
 const ledgerColumns = computed(() => [
   { key: 'created', title: t('page.common.createdAt') },
   { key: 'kind', title: t('page.billing.entryKind') },
@@ -344,7 +356,7 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
         <MutationAlert :busy="write.busy.value" :error="write.error.value" :uncertain="write.uncertain.value" :success="success" @retry="retry" />
         <Card :bordered="false">
           <Alert v-if="ledgerOnly" type="info" show-icon :message="t('page.billing.ledgerOnly')" class="mb-4" />
-          <Tabs @change="(key) => (key === 'grant' ? rules.reload() : key === 'membership' && loadPlans())">
+          <Tabs v-model:active-key="activeTab">
             <TabPane key="orders" :tab="t('page.billing.accounts.orders')">
               <Table :columns="orderColumns" :data-source="orders" :pagination="false" row-key="id" size="small" :scroll="{ x: 640 }" :locale="{ emptyText: t('page.common.empty') }">
                 <template #bodyCell="{ column, record }">

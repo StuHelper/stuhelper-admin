@@ -12,6 +12,7 @@ test('ADMIN-FULL-URL-01: admin list views restore filters from URL query across 
 }, info) => {
   const locale = info.project.metadata.locale;
   const messages = JSON.parse(readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
+  const storageOpsFixture = JSON.parse(readFileSync('tests/fixtures/storage-operations.example.json', 'utf8'));
 
   async function installFixtures(targetPage, isNewTab = false) {
     const requests = {
@@ -24,13 +25,16 @@ test('ADMIN-FULL-URL-01: admin list views restore filters from URL query across 
       openApps: [],
       eventRetries: [],
       feedback: [],
+      teacherUnmatched: [],
+      legalDocs: [],
+      legalVariables: [],
     };
     if (isNewTab) {
       await targetPage.route('**/api/v1/**', (route) =>
         route.fulfill({ status: 501, json: { code: 'unmocked_fixture_route' } }),
       );
       await targetPage.route('**/api/v1/system/capabilities', (route) =>
-        route.fulfill({ json: { api_version: 1, capabilities: ['billing.manage', 'billing.commerce', 'open-platform.manage', 'moderation.feedback'] } }),
+        route.fulfill({ json: { api_version: 1, capabilities: ['billing.manage', 'billing.commerce', 'open-platform.manage', 'moderation.feedback', 'storage.operations.manage', 'legal.manage'] } }),
       );
     }
     await schoolSession(targetPage, 'school', true, true, true);
@@ -45,6 +49,13 @@ test('ADMIN-FULL-URL-01: admin list views restore filters from URL query across 
           });
         }
       }
+      if (url.pathname.endsWith('/teacher-sites/unmatched')) {
+        requests.teacherUnmatched.push(url.searchParams.get('reason') ?? '');
+        return route.fulfill({ json: { items: [], next: '', total: 0, observed_at: null, reason_counts: {} } });
+      }
+      if (url.pathname.endsWith('/teacher-sites/refresh')) {
+        return route.fulfill({ json: { counts: { eligible: 0, teaching: 0, official: 0, both: 0 }, latest: null } });
+      }
       return route.fulfill({ json: { items: [], next: '' } });
     });
     await targetPage.route('**/api/v1/billing/admin/**', (route) => {
@@ -52,7 +63,32 @@ test('ADMIN-FULL-URL-01: admin list views restore filters from URL query across 
       if (url.pathname.includes('/refunds')) {
         requests.refunds.push(url.searchParams.get('state') ?? '');
       }
+      if (url.pathname.endsWith('/membership-plans')) {
+        return route.fulfill({
+          json: {
+            items: [
+              { id: 'plan-active', name: 'Active Plan', valid_seconds: 30 * 86_400, enabled: true, points: 100, ivory_minor: null, version: 1 },
+              { id: 'plan-off', name: 'Disabled Plan', valid_seconds: 30 * 86_400, enabled: false, points: 50, ivory_minor: null, version: 1 },
+            ],
+            next: '',
+          },
+        });
+      }
       return route.fulfill({ json: { items: [], next: '' } });
+    });
+    await targetPage.route('**/api/v1/storage/operations**', (route) =>
+      route.fulfill({ json: storageOpsFixture }),
+    );
+    await targetPage.route('**/api/v1/storage/transfer-policy**', (route) =>
+      route.fulfill({ status: 403, json: { code: 'forbidden' } }),
+    );
+    await targetPage.route('**/api/v1/admin/legal/variables**', (route) => {
+      requests.legalVariables.push(route.request().url());
+      return route.fulfill({ json: { items: [] } });
+    });
+    await targetPage.route('**/api/v1/admin/legal/documents**', (route) => {
+      requests.legalDocs.push(route.request().url());
+      return route.fulfill({ json: { items: [] } });
     });
     await targetPage.route('**/api/v1/profiles/admin/closures**', (route) => {
       const url = new URL(route.request().url());
@@ -224,7 +260,45 @@ test('ADMIN-FULL-URL-01: admin list views restore filters from URL query across 
     .click();
   await expect(page).toHaveURL(/[?&]state=processing/);
 
-  // 4. Teacher matching: teacher/site search queries must NEVER appear in the URL
+  // 4. Wave R3 non-PII URL query restoration across Storage, TeacherSites, Memberships, Legal Variables, and Billing Account tabs (with PII zero-leak)
+  await page.goto(`${base}/storage?lang=${locale}&tab=objects`);
+  await expect(page).toHaveURL(/[?&]tab=objects/);
+  await page.reload();
+  await expect(page).toHaveURL(/[?&]tab=objects/);
+  await expect(page.getByRole('tab', { name: messages.storage.objects })).toHaveAttribute('aria-selected', 'true');
+
+  await page.goto(`${base}/catalog/teacher-sites?lang=${locale}&school=school&reason=unit_mismatch`);
+  await expect.poll(() => reqs.teacherUnmatched.includes('unit_mismatch')).toBe(true);
+  await page.reload();
+  await expect(page).toHaveURL(/[?&]reason=unit_mismatch/);
+
+  await page.goto(`${base}/billing/memberships?lang=${locale}&status=enabled`);
+  await expect(page.getByText('Active Plan')).toBeVisible();
+  await expect(page.getByText('Disabled Plan')).toHaveCount(0);
+  await page.reload();
+  await expect(page).toHaveURL(/[?&]status=enabled/);
+  await expect(page.getByText('Active Plan')).toBeVisible();
+  await expect(page.getByText('Disabled Plan')).toHaveCount(0);
+
+  await page.goto(`${base}/system/legal/variables?lang=${locale}&key=site_name`);
+  await expect(page).toHaveURL(/[?&]key=site_name/);
+  await expect.poll(() => reqs.legalDocs.length).toBeGreaterThanOrEqual(1);
+  await page.reload();
+  await expect(page).toHaveURL(/[?&]key=site_name/);
+
+  // Billing Account: ?tab= persists non-PII tab selection while user search PII never leaks into URL
+  await page.route('**/api/v1/information-query/users**', (route) =>
+    route.fulfill({ json: { items: [], next_cursor: '' } }),
+  );
+  await page.goto(`${base}/billing/accounts?lang=${locale}&tab=ledger`);
+  const accountSearch = page.locator('#billing-user');
+  await accountSearch.fill('20261234@example.edu');
+  await accountSearch.press('Enter');
+  await expect(page).toHaveURL(/[?&]tab=ledger/);
+  expect(page.url()).not.toContain('20261234');
+  expect(page.url()).not.toContain('example.edu');
+
+  // 5. Teacher matching: teacher/site search queries must NEVER appear in the URL
   await teacherHomepageFixture(page);
   await page.goto(`${base}/catalog/teacher-sites/matching?lang=${locale}&school=school&siteStatus=decided`);
   const teacherSearchInput = page.getByRole('textbox', { name: messages.teacherHomepage.match.searchTeachers });

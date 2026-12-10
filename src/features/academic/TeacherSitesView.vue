@@ -24,6 +24,7 @@ import {
 import { useTeacherHomepageAccess } from '#/features/teacher-homepage/access';
 import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -122,8 +123,17 @@ async function retry() {
   if (saved) void status.reload();
 }
 
+const reasons = [
+  'unit_mismatch',
+  'ambiguous_catalog',
+  'catalog_unit_missing',
+  'site_unit_missing',
+  'catalog_name_absent',
+  'ambiguous_site',
+] as const;
+
 // Unmatched homepages, filtered by reason and loaded page by page.
-const reason = ref('');
+const reason = useEnumRouteQuery('reason', ['', ...reasons] as const, '');
 const reasonCounts = shallowRef<Record<string, number>>({});
 const total = ref(0);
 const observedAt = ref<null | string>(null);
@@ -175,14 +185,6 @@ watch(latest, (runItem) => {
   if (before && before !== seen && finished) void unmatched.reload();
 });
 
-const reasons = [
-  'unit_mismatch',
-  'ambiguous_catalog',
-  'catalog_unit_missing',
-  'site_unit_missing',
-  'catalog_name_absent',
-  'ambiguous_site',
-] as const;
 const statusColor: Record<TeacherRefreshRun['status'], string> = {
   queued: 'default',
   running: 'processing',

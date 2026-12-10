@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { Action, Condition, Rule } from './api';
 
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { queryKeys, scopedKey, staleTimes } from '@stuhelper/sdk/query-keys';
+import { computed, ref, shallowRef } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Checkbox, Drawer, Table, Tag } from 'ant-design-vue';
 
 import { useCampus } from '#/features/academic/campus';
-import { errorCode } from '#/shared/api/errors';
-import { useMutation } from '#/shared/composables/async';
+import { ApiError, errorCode } from '#/shared/api/errors';
+import { useMutation, useScopedQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -32,9 +33,6 @@ const errorText = useErrorText();
 const api = useEligibilityAdmin();
 const campus = useCampus();
 
-const status = ref<'error' | 'loading' | 'ready'>('loading');
-const loadError = ref('');
-const rows = shallowRef<Row[]>([]);
 const otherRowsMayHaveNewVersion = ref(false);
 
 const read = (school: string, action: Action) =>
@@ -68,24 +66,55 @@ async function readActionRow(action: Action, school: string): Promise<Row> {
   return { action, site: siteCell, school: schoolCell };
 }
 
+const campusQuery = useScopedQuery<string>(
+  (scope) => scopedKey(scope, 'eligibility', 'campus'),
+  async () => {
+    if (campus.status.value !== 'ready') await campus.load();
+    if (campus.status.value !== 'ready') {
+      throw new ApiError(campus.failure.value || 'unavailable');
+    }
+    return campus.id.value;
+  },
+  { immediate: true, staleTime: staleTimes.sensitive },
+);
+
+const matrixQuery = useScopedQuery<Row[]>(
+  (scope) => queryKeys.platform.eligibility(scope, { school: campus.id.value }),
+  async () => {
+    const school = campus.id.value;
+    // Each row performs 2 parallel reads, so 3 row workers cap concurrency at 6.
+    const nextRows = await mapConcurrent(actions, Math.max(1, Math.floor(maxConcurrentReads / 2)), (action) =>
+      readActionRow(action, school),
+    );
+    otherRowsMayHaveNewVersion.value = false;
+    return nextRows;
+  },
+  {
+    immediate: true,
+    enabled: () => campus.status.value === 'ready' && Boolean(campus.id.value),
+    staleTime: staleTimes.sensitive,
+  },
+);
+
+const rows = computed<Row[]>({
+  get: () => matrixQuery.data.value ?? [],
+  set: (value) => { matrixQuery.data.value = value; },
+});
+const status = computed<'error' | 'loading' | 'ready'>(() => {
+  if (campusQuery.status.value === 'error' || matrixQuery.status.value === 'error') return 'error';
+  if (campus.status.value === 'ready' && matrixQuery.status.value === 'ready') return 'ready';
+  return 'loading';
+});
+const loadError = computed(() => campusQuery.error.value || matrixQuery.error.value);
+
 async function load() {
-  status.value = 'loading';
-  loadError.value = '';
-  if (campus.status.value !== 'ready') await campus.load();
   if (campus.status.value !== 'ready') {
-    loadError.value = campus.failure.value;
-    status.value = 'error';
-    return;
+    await campusQuery.reload();
   }
-  const school = campus.id.value;
-  // Each row performs 2 parallel reads, so 3 row workers cap concurrency at 6.
-  rows.value = await mapConcurrent(actions, Math.max(1, Math.floor(maxConcurrentReads / 2)), (action) =>
-    readActionRow(action, school),
-  );
-  otherRowsMayHaveNewVersion.value = false;
-  status.value = 'ready';
+  if (campus.status.value === 'ready') {
+    await matrixQuery.reload();
+  }
 }
-onMounted(load);
 
 // One drawer edits one rule. The version sent is the one read; a change saved
 // elsewhere meanwhile is rejected and the table is read again.
@@ -95,7 +124,7 @@ const comparing = ref(false);
 const write = useMutation({
   onDenied: () => {
     editing.value = undefined;
-    rows.value = [];
+    matrixQuery.clear();
   },
 });
 const success = ref('');

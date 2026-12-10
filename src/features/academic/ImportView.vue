@@ -23,6 +23,7 @@ import { ApiError, errorCode } from '#/shared/api/errors';
 import { useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -45,7 +46,7 @@ const school = useCampusId();
 const input = shallowRef<CatalogImport>();
 const preview = shallowRef<ImportPreview>();
 const result = shallowRef<ImportResult>();
-const stateFilter = ref('');
+const stateFilter = useOptionalRouteQuery('state', '');
 const error = ref('');
 const previewing = ref(false);
 const fileInput = ref<HTMLInputElement>();
@@ -54,15 +55,15 @@ const locked = computed(
   () => previewing.value || confirm.busy.value || confirm.uncertain.value,
 );
 
-watch(school, () => {
+watch(school, (_next, prev) => {
   generation++;
   input.value = undefined;
   preview.value = undefined;
-  stateFilter.value = '';
+  if (prev) stateFilter.value = '';
   error.value = '';
 });
-watch(preview, () => {
-  stateFilter.value = '';
+watch(preview, (_next, prev) => {
+  if (prev) stateFilter.value = '';
 });
 useLeaveGuard(() => (locked.value ? t('page.common.leaveUncertain') : ''));
 

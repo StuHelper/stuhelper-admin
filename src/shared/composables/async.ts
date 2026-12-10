@@ -12,6 +12,7 @@ import {
   computed,
   type ComputedRef,
   getCurrentInstance,
+  isRef,
   type MaybeRefOrGetter,
   onScopeDispose,
   readonly,
@@ -102,7 +103,7 @@ export function useLatestRequest() {
   return { start, clear };
 }
 
-export interface ScopedQueryOptions extends AsyncOptions {
+export interface ScopedQueryOptions<T = unknown> extends AsyncOptions {
   /** Keep showing previous data while refreshing or switching keys within the same scope. Default `false` (strict admin revocation safety). */
   keepData?: boolean;
   /** Whether to fetch automatically on mount or when the key changes. Default `false` (explicit `reload()`). */
@@ -113,6 +114,14 @@ export interface ScopedQueryOptions extends AsyncOptions {
   staleTime?: number;
   /** TanStack Query `gcTime` in ms. */
   gcTime?: number;
+  /** Optional polling interval (or callback, or reactive Ref of one) managed natively by TanStack Vue Query. */
+  refetchInterval?:
+    | ((query: { state: { data: T | undefined; status: string } }) => false | number | undefined)
+    | false
+    | number
+    | Readonly<Ref<((query: { state: { data: T | undefined; status: string } }) => false | number | undefined) | false | number>>;
+  /** Whether refetchInterval continues when the tab is hidden (default false). */
+  refetchIntervalInBackground?: boolean;
   /** Disable TanStack structural sharing for non-plain objects such as Blobs or PDFDocumentProxy. */
   structuralSharing?: boolean;
   /** Explicit QueryClient (primarily for isolated unit tests). */
@@ -136,7 +145,7 @@ export interface ScopedQueryResult<T> {
 export function useScopedQuery<T>(
   key: (scope: QueryScope) => QueryKey,
   loader: (signal: AbortSignal) => Promise<T>,
-  options: ScopedQueryOptions = {},
+  options: ScopedQueryOptions<T> = {},
 ): ScopedQueryResult<T> {
   const queryClient = resolveQueryClient(options.queryClient);
   const scope = useQueryScope();
@@ -173,6 +182,12 @@ export function useScopedQuery<T>(
         : {}),
       retry: false as const,
       refetchOnWindowFocus: false as const,
+      ...(options.refetchInterval !== undefined
+        ? { refetchInterval: (isRef(options.refetchInterval) ? options.refetchInterval.value : options.refetchInterval) as never }
+        : {}),
+      ...(options.refetchIntervalInBackground !== undefined
+        ? { refetchIntervalInBackground: options.refetchIntervalInBackground }
+        : {}),
       placeholderData: (keepData
         ? (prev: T | typeof UNDEFINED_DATA | undefined) => {
             if (prev === undefined || prev === UNDEFINED_DATA) return undefined;

@@ -15,6 +15,7 @@ import {
   ref,
   shallowRef,
   useId,
+  watch,
 } from 'vue';
 
 import { useI18n } from 'vue-i18n';
@@ -25,6 +26,7 @@ import { ApiError } from '#/shared/api/errors';
 import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -52,7 +54,7 @@ const denied = ref('');
 const validated = ref(false);
 const outcome = ref<'' | 'deleted' | 'saved'>('');
 const outcomeHeading = ref<HTMLElement>();
-const impactKey = ref('');
+const impactKey = useOptionalRouteQuery('key', '');
 
 function deny(error: ApiError): void {
   denied.value = error.status === 401 ? 'unauthenticated' : 'forbidden';
@@ -151,7 +153,13 @@ function loadVariables() {
   denied.value = '';
   return variables.reload();
 }
-onMounted(loadVariables);
+onMounted(() => {
+  void loadVariables();
+  if (impactKey.value && !denied.value) void impact.reload();
+});
+watch(impactKey, (next, prev) => {
+  if (next && next !== prev && !denied.value) void impact.reload();
+});
 
 function resetDialog() {
   dialog.value = undefined;
@@ -253,11 +261,12 @@ async function finish(result: unknown) {
   const state = dialog.value;
   if (!state || denied.value) return;
   if (typeof result === 'string') {
+    const unchangedKey = impactKey.value === result;
     outcome.value = state.kind === 'delete' ? 'deleted' : 'saved';
     impactKey.value = result;
     resetDialog();
     void loadVariables();
-    void impact.reload();
+    if (unchangedKey) void impact.reload();
     await nextTick();
     outcomeHeading.value?.focus();
   } else if (

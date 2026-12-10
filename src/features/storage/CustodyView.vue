@@ -5,11 +5,12 @@ import { computed, ref } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Space, Table, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Select, Space, Table, Tag } from 'ant-design-vue';
 
 import { useCapabilities } from '#/shared/capabilities';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
@@ -24,11 +25,21 @@ const capabilities = useCapabilities();
 const format = useFormat();
 const errorText = useErrorText();
 const { data, loading, sending, error, recovery, reload, resume, recover } = useCustody();
+const stateChoices = ['pending', 'ready', 'blocked', 'credentials_required'] as const;
+const stateFilter = useEnumRouteQuery('state', ['', ...stateChoices] as const, '');
 const policyAllowed = ref(false);
 const showRecords = computed(() => error.value !== 'forbidden' || !policyAllowed.value);
 const locked = computed(() => loading.value || sending.value || !!recovery.value);
 useLeaveGuard(() => (recovery.value ? t('page.common.leaveUncertain') : (sending.value ? t('page.common.leaveUnsaved') : '')));
 const label = (key: string) => (te(key) ? t(key) : t('page.contribution.unknown'));
+const stateFilterOptions = computed(() => [
+  { value: '', label: t('page.common.all') },
+  ...stateChoices.map((value) => ({ value, label: label(`page.custody.states.${value}`) })),
+]);
+const visibleItems = computed(() => {
+  const items = data.value?.items ?? [];
+  return stateFilter.value ? items.filter((item) => item.state === stateFilter.value) : items;
+});
 const columns = computed(() => [
   { key: 'id', title: t('page.custody.binding') },
   { key: 'state', title: t('page.common.status') },
@@ -58,7 +69,15 @@ const columns = computed(() => [
         </Alert>
       </div>
       <Card v-if="showRecords" :bordered="false">
-        <Table :columns="columns" :data-source="[...(data?.items ?? [])]" :pagination="false" row-key="id" size="middle" :loading="loading" :scroll="{ x: 720 }" :locale="{ emptyText: t('page.common.empty') }">
+        <div class="mb-3 flex justify-end">
+          <Select
+            v-model:value="stateFilter"
+            class="min-w-40"
+            :aria-label="t('page.common.status')"
+            :options="stateFilterOptions"
+          />
+        </div>
+        <Table :columns="columns" :data-source="[...visibleItems]" :pagination="false" row-key="id" size="middle" :loading="loading" :scroll="{ x: 720 }" :locale="{ emptyText: t('page.common.empty') }">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'id'"><span class="me-2">{{ adapterName(record.adapter) }}</span><bdi class="break-all font-mono text-xs">{{ record.id }}</bdi></template>
             <template v-else-if="column.key === 'state'"><Tag :color="record.state === 'ready' ? 'green' : record.state === 'pending' ? 'orange' : 'red'">{{ label(`page.custody.states.${record.state}`) }}</Tag></template>
