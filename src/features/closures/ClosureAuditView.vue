@@ -34,8 +34,8 @@ const control = createCandidateControl();
 const selectedClosure = useOptionalRouteQuery('closure', '');
 const accessError = ref('');
 
-function clear() {
-  selectedClosure.value = '';
+function clear(preserveSelection = false) {
+  if (!preserveSelection) selectedClosure.value = '';
   accessError.value = '';
   control.clear();
   recent.clear();
@@ -43,13 +43,13 @@ function clear() {
 }
 
 function deny(cause: ApiError) {
-  clear();
+  clear(false);
   accessError.value = errorCode(cause);
 }
 
 const authorized = { onDenied: deny };
-const recent = useScopedInfiniteQuery<ClosureAuditEvent>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "closures", "ClosureAuditView", "recent"], (after, signal) => audit('', after, signal), authorized);
-const filtered = useScopedInfiniteQuery<ClosureAuditEvent>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "closures", "ClosureAuditView", "filtered"], (after, signal) => audit(selectedClosure.value, after, signal), authorized);
+const recent = useScopedInfiniteQuery<ClosureAuditEvent>((s) => [s.principalId ?? 'anon', 'actor', "closures", "ClosureAuditView", "recent"], (after, signal) => audit('', after, signal), authorized);
+const filtered = useScopedInfiniteQuery<ClosureAuditEvent>((s) => [s.principalId ?? 'anon', 'actor', "closures", "ClosureAuditView", "filtered"], (after, signal) => audit(selectedClosure.value, after, signal), authorized);
 const records = computed(() => selectedClosure.value ? filtered : recent);
 const owner = computed(() => session.state.value === 'member' ? session.session.value?.profile.id : undefined);
 
@@ -84,15 +84,12 @@ const selected = computed(() => options.value[choices.value.findIndex(({ value }
 function showCase(value: SelectValue) {
   if (value === undefined) {
     selectedClosure.value = '';
-    filtered.clear();
-    void recent.reload();
     return;
   }
   if (typeof value !== 'string') return;
   const id = control.identify(value, choices.value);
   if (!id || id === selectedClosure.value) return;
   selectedClosure.value = id;
-  void filtered.reload();
 }
 
 function moreChoices(event: Event) {
@@ -108,12 +105,27 @@ function moreChoices(event: Event) {
 function retryAccess() {
   accessError.value = '';
   void recent.reload();
+  if (selectedClosure.value) void filtered.reload();
 }
 
-watch(owner, (account) => {
-  clear();
-  if (account) void recent.reload();
+watch(owner, (account, prevAccount) => {
+  const preserveInitial = prevAccount === undefined;
+  clear(preserveInitial);
+  if (account) {
+    void recent.reload();
+    if (selectedClosure.value) void filtered.reload();
+  }
 }, { flush: 'sync', immediate: true });
+
+watch(selectedClosure, (next, prev) => {
+  if (next === prev || !owner.value) return;
+  if (next) {
+    void filtered.reload();
+  } else {
+    filtered.clear();
+    void recent.reload();
+  }
+});
 
 const columns = computed(() => [
   { key: 'time', title: t('page.audit.time') },

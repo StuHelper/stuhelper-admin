@@ -52,6 +52,33 @@ watch(
     untilParam.value = un;
   },
 );
+watch(
+  [actionParam, resultParam, channelParam, fromParam, untilParam],
+  ([act, res, ch, fr, un]) => {
+    const nextAction = (validActions.has(act) ? act : undefined) as AuditFilter['action'];
+    const nextResult = (validResults.has(res) ? res : undefined) as AuditFilter['result'];
+    const nextChannel = (validChannels.has(ch) ? ch : undefined) as AuditFilter['channel'];
+    const nextFrom = fr || undefined;
+    const nextUntil = un || undefined;
+    if (
+      form.action === nextAction &&
+      form.result === nextResult &&
+      form.channel === nextChannel &&
+      form.from === nextFrom &&
+      form.until === nextUntil
+    ) {
+      return;
+    }
+    form.action = nextAction;
+    form.result = nextResult;
+    form.channel = nextChannel;
+    form.from = nextFrom;
+    form.until = nextUntil;
+    if (audit.status.value !== 'idle' && ready.value) {
+      void audit.search();
+    }
+  },
+);
 const invalidWindow = computed(() => invalid(form.from, form.until));
 const ready = computed(() => !invalidWindow.value);
 function request(): AuditFilter | undefined {
@@ -62,11 +89,17 @@ function request(): AuditFilter | undefined {
     created_from: toInstant(form.from), created_until: toInstant(form.until), limit: pageSize,
   };
 }
-const audit = usePagedSearch(request, async (query, after, signal) => {
-  if (!query) return { items: [], next: '' };
-  const page = await api.audit({ ...query, after }, signal);
-  return { items: page.items, next: page.next_cursor };
-});
+const audit = usePagedSearch(
+  request,
+  async (query, after, signal) => {
+    if (!query) return { items: [], next: '' };
+    const page = await api.audit({ ...query, after }, signal);
+    return { items: page.items, next: page.next_cursor };
+  },
+  {
+    key: (s, q) => [s.principalId ?? 'anon', 'actor', 'information-query', 'AuditView', q],
+  },
+);
 watch(() => session?.session.value?.profile.id, (profile, previous) => {
   if (previous && profile !== previous) audit.clear();
 }, { flush: 'sync' });
