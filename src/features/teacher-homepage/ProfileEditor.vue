@@ -6,14 +6,14 @@ import type {
   ProfileSelector,
 } from './profileRules';
 
-import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue';
+import { computed, onMounted, onScopeDispose, ref, shallowRef, watch, useId } from 'vue';
 import { onBeforeRouteUpdate } from 'vue-router';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Input } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -35,6 +35,7 @@ import {
   validProfileText,
 } from './profileRules';
 import ProfileSource from './ProfileSource.vue';
+const _instanceId = useId();
 
 const props = defineProps<{ schoolId: string; teacherId: string }>();
 
@@ -63,8 +64,8 @@ function clearRestricted() {
   if (!disposed) access.reportMaintain(props.schoolId, false);
 }
 
-const profileRead = useAsync(
-  (signal) => api.getControls(props.schoolId, props.teacherId, signal),
+const profileRead = useScopedQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "ProfileEditor", "profileRead", _instanceId], (signal) => api.getControls(props.schoolId, props.teacherId, signal),
   { onDenied: clearRestricted },
 );
 const write = useMutation({

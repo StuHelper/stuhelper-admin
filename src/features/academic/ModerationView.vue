@@ -30,7 +30,7 @@ import {
 } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
-import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
 import { useFormat } from '#/shared/format';
@@ -142,7 +142,7 @@ function selectedFilters() {
 }
 let appliedFilters = selectedFilters();
 
-const rows = usePaged<AdminEntry | Task>(async (after, signal) => {
+const rows = useScopedInfiniteQuery<AdminEntry | Task>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "ModerationView", "rows"], async (after, signal) => {
   if (!school.value) return { items: [], next: '' };
   // Keep the submitted filters paired with their pagination cursor.
   if (!after) appliedFilters = selectedFilters();
@@ -408,7 +408,7 @@ function describeBatch(result: BatchPreview, targets: Map<string, BatchTarget>) 
   return result.items.map((item) => ({ ...item, target: targets.get(item.id) }));
 }
 const completed = shallowRef<ReturnType<typeof describeBatch>>();
-const preview = useAsync(async (signal) => {
+const preview = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "ModerationView", "preview"], async (signal) => {
   const { value: action } = batchAction;
   const selection = chosen.value.map((id) => {
     const task = tasks.value.find((item) => item.id === id);

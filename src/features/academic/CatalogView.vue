@@ -24,10 +24,11 @@ import {
 } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
-import { useAsync } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { usePagedSearch } from '#/shared/composables/pagination';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery, useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
@@ -51,11 +52,51 @@ const api = useAcademicAdmin();
 const catalogJump = useCatalogJump();
 const school = useCampusId();
 const initialJump = catalogJump.consume();
-const kind = ref<'course' | 'teacher'>(initialJump?.kind ?? 'course');
-const query = ref(initialJump?.query ?? '');
+const kindParam = useEnumRouteQuery('kind', ['course', 'teacher'] as const, 'course');
+const queryParam = useOptionalRouteQuery('q', '');
+const tabParam = useEnumRouteQuery('tab', ['edit', 'lifecycle'] as const, 'edit');
+const kind = ref<'course' | 'teacher'>(initialJump?.kind ?? kindParam.value);
+const query = ref(initialJump?.query ?? (kind.value === 'course' ? queryParam.value : ''));
 const selectedId = ref('');
 const lifecycleNotice = ref('');
-const tab = ref<'edit' | 'lifecycle'>('edit');
+const tab = ref<'edit' | 'lifecycle'>(tabParam.value);
+
+// Scrub any legacy ?q= parameter immediately when opening teacher mode directly.
+if (kind.value === 'teacher' && queryParam.value) {
+  queryParam.value = '';
+}
+
+watch(kind, (next) => {
+  kindParam.value = next;
+  // Teacher names must never be persisted in the page URL query string.
+  if (next === 'teacher' && queryParam.value) {
+    queryParam.value = '';
+  }
+});
+watch(tab, (next) => {
+  tabParam.value = next;
+});
+watch([kindParam, queryParam], ([nextKind, nextQuery]) => {
+  if (nextKind === 'teacher' && nextQuery) {
+    queryParam.value = '';
+  }
+  const kindChanged = kind.value !== nextKind;
+  const queryChanged = nextKind === 'course' && query.value !== nextQuery;
+  if (!kindChanged && !queryChanged) return;
+  if (kindChanged) kind.value = nextKind;
+  if (queryChanged) query.value = nextQuery;
+  if (!kindChanged && school.value) void rows.search();
+});
+watch(tabParam, (next) => {
+  if (tab.value !== next) tab.value = next;
+});
+function submitSearch() {
+  const trimmed = query.value.trim();
+  query.value = trimmed;
+  kindParam.value = kind.value;
+  queryParam.value = kind.value === 'course' ? trimmed : '';
+  void rows.search();
+}
 
 const editState = reactive({ busy: false, dirty: false, uncertain: false });
 const lifecycleState = reactive({ busy: false, dirty: false, uncertain: false });
@@ -99,7 +140,7 @@ const rows = usePagedSearch(
   { onDenied: clearSelection },
 );
 
-const options = useAsync(async (signal) => {
+const options = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "CatalogView", "options"], async (signal) => {
   const [departments, categories, natures] = await Promise.all(
     ['department', 'category', 'nature'].map((value) =>
       api.options({ kind: value, school_id: school.value }, signal, true),
@@ -117,8 +158,8 @@ async function loadSelected(signal: AbortSignal) {
   if (summary.object.school_id !== school.value) throw new ApiError('forbidden');
   return summary;
 }
-const selected = useAsync(loadSelected, { onDenied: clearSelection });
-const comparison = useAsync(loadSelected, { onDenied: clearSelection });
+const selected = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "CatalogView", "selected"], loadSelected, { onDenied: clearSelection });
+const comparison = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "CatalogView", "comparison"], loadSelected, { onDenied: clearSelection });
 
 async function refreshSelection() {
   const id = selectedId.value;
@@ -212,7 +253,7 @@ const columns = computed(() => [
         <Form
           layout="inline"
           class="flex flex-wrap gap-y-3"
-          @submit.prevent="rows.search()"
+          @submit.prevent="submitSearch()"
         >
           <FormItem :label="t('page.catalog.kind')">
             <RadioGroup

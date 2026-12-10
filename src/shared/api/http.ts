@@ -1,3 +1,6 @@
+import { type Transport } from '@stuhelper/sdk/transport';
+import { createBrowserTransport } from '@stuhelper/sdk/transport/browser';
+
 import { ApiError, serverCode } from './errors';
 
 export type QueryValue = boolean | null | number | string | undefined;
@@ -27,6 +30,34 @@ export interface HttpOptions {
   onUnavailable?: () => void;
   /** Called when the server rejects the current account (401/403). */
   onDenied?: (status: number) => void;
+  /** Session epoch/scope key evaluated before and after requests so stale 401/403 never signs out a newer account. */
+  getScopeKey?: () => string;
+}
+
+const scopeGuardedStatuses = new Set([401, 403, 502, 503, 504]);
+
+export function createScopedBrowserTransport(
+  fetcher: typeof fetch,
+  getScopeKey?: () => string,
+): Transport {
+  const base = createBrowserTransport(fetcher);
+  const transport: Transport = async (req) => {
+    const originScope = getScopeKey?.();
+    const response = await base(req);
+    if (req.signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError');
+    }
+    if (
+      originScope !== undefined &&
+      getScopeKey?.() !== originScope &&
+      scopeGuardedStatuses.has(response.status)
+    ) {
+      throw new DOMException('Aborted', 'AbortError');
+    }
+    return response;
+  };
+  if (getScopeKey) transport.getScopeKey = getScopeKey;
+  return transport;
 }
 
 const jsonLimit = 4 * 1024 * 1024;
@@ -221,6 +252,7 @@ export class Http {
     if (!path.startsWith('/api/')) throw new ApiError('invalid_input');
     const method = (options.method ?? 'GET').toUpperCase();
     const write = !readMethods.has(method);
+    const originScope = this.options.getScopeKey?.();
     const timer = new AbortController();
     const timeout = setTimeout(() => timer.abort(), options.timeout ?? 20_000);
     const signal = options.signal
@@ -259,6 +291,9 @@ export class Http {
         if (options.signal?.aborted) throw new ApiError('cancelled', write);
         throw new ApiError(timer.signal.aborted ? 'timeout' : 'network', write);
       }
+      if (options.signal?.aborted) {
+        throw new ApiError('cancelled', write);
+      }
       if (response.ok) {
         return await consume(response, signal, timer.signal, write);
       }
@@ -267,6 +302,17 @@ export class Http {
         problem = parseJson(await readLimited(response, errorLimit, signal));
       } catch {
         // Non-JSON error pages never reach the user; the status decides the code.
+      }
+      if (options.signal?.aborted) {
+        throw new ApiError('cancelled', write);
+      }
+      if (
+        scopeGuardedStatuses.has(response.status) &&
+        originScope !== undefined &&
+        this.options.getScopeKey?.() !== originScope
+      ) {
+        // Omit status so stale cancelled requests are never misclassified by isDeniedError() or trigger onUnavailable.
+        throw new ApiError('cancelled', write);
       }
       const operation =
         typeof problem === 'object' &&

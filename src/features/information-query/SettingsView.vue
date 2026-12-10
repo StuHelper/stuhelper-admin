@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 
 import { Button, Card, Checkbox, Form, FormItem, InputNumber } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -17,7 +17,7 @@ import { settingsRetention, useInformationQuery } from './api';
 
 const { t } = useI18n();
 const api = useInformationQuery();
-const loaded = useAsync(api.settings.bind(api));
+const loaded = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "information-query", "SettingsView", "loaded"], api.settings.bind(api));
 const current = ref<QuerySettings>();
 const bot = ref(false);
 const retention = ref<number>();

@@ -3,7 +3,7 @@ import { createApp, h, nextTick } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ContributionError, parsePage } from '#/api/contribution';
+import { ContributionError, parseContribution, parsePage } from '@stuhelper/sdk/domains/storage';
 
 import example from '../../../tests/fixtures/contribution.example.json';
 import { useContributions } from './useContributions';
@@ -84,6 +84,15 @@ describe('contribution administration', () => {
     expect(api.list).toHaveBeenNthCalledWith(2, expect.any(AbortSignal), '', true);
     expect(model.data.value).toBeNull();
     expect(model.error.value).toBe('unauthenticated');
+  });
+
+  it('keeps the operations record when the provider has no successful quota observation', () => {
+    const item = example.page.items[0];
+    const parsed = parseContribution({
+      ...item,
+      observation: { ...item?.observation, observed_at: null },
+    });
+    expect(parsed.observation).toEqual({ ...item?.observation, observed_at: null });
   });
 
   it('blocks parallel submits and clears on disposal', async () => {

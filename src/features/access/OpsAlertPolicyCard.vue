@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import type { OpsAlertPolicyStatus, OpsAlertPolicyWrite } from './ops-alert-policy-api';
 
-import { computed, ref, shallowRef, watch, watchEffect } from 'vue';
+import { computed, ref, shallowRef, watch, watchEffect, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Button, Card, Tag } from 'ant-design-vue';
 
 import { useCapabilities } from '#/shared/capabilities';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { opsAlertCooldownBounds, useOpsAlertPolicyApi } from './ops-alert-policy-api';
+const _instanceId = useId();
 
 const emit = defineEmits<{
   access: [allowed: boolean];
@@ -32,7 +33,7 @@ const cooldownDraft = ref<'' | number>('');
 const denied = ref(false);
 const saved = ref(false);
 
-const load = useAsync(api.get, { onDenied: deny });
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "access", "OpsAlertPolicyCard", "load", _instanceId], api.get, { onDenied: deny });
 const write = useMutation({ onDenied: deny });
 
 const enabled = computed(() => capabilities.status.value !== 'loading' && capabilities.has(capability));

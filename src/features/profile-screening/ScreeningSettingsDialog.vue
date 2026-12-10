@@ -1,23 +1,24 @@
 <script setup lang="ts">
 import type { ScreeningSettings } from './api';
 
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Form, FormItem, Modal, Select, Switch } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { useProfileScreening } from './api';
+const _instanceId = useId();
 
 const emit = defineEmits<{ close: []; denied: [] }>();
 const { t } = useI18n();
 const api = useProfileScreening();
-const settings = useAsync(api.settings, { onDenied: () => emit('denied') });
+const settings = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "profile-screening", "ScreeningSettingsDialog", "settings", _instanceId], api.settings, { onDenied: () => emit('denied') });
 const mutation = useMutation({ onDenied: () => emit('denied') });
 const draft = ref<ScreeningSettings>();
 const stale = ref(false);

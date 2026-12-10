@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Contribution as ContributionData } from '#/api/contribution';
+import type { Contribution as ContributionData } from '@stuhelper/sdk/domains/storage';
 
 import { computed, type DeepReadonly } from 'vue';
 

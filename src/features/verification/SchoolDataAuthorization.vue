@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Button } from 'ant-design-vue';
 
-import { useAsync } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import { useErrorText } from '#/shared/ui/messages';
 
 import { useVerification } from './api';
+const _instanceId = useId();
 
 const props = defineProps<{ credentialId: string }>();
 const { t } = useI18n();
@@ -17,8 +18,8 @@ const format = useFormat();
 const errorText = useErrorText();
 const api = useVerification();
 const denied = ref(false);
-const { data, error, reload, status } = useAsync(
-  (signal) =>
+const { data, error, reload, status } = useScopedQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "SchoolDataAuthorization", "q1", _instanceId], (signal) =>
     api.get(
       'SchoolDataAuthorization',
       `/api/v1/admin/verification/credentials/${encodeURIComponent(props.credentialId)}/school-data`,

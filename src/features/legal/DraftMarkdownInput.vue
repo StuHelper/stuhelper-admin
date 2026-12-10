@@ -3,16 +3,17 @@ import type { Variable } from './api';
 
 import type { ApiError } from '#/shared/api/errors';
 
-import { nextTick, ref } from 'vue';
+import { nextTick, ref, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button } from 'ant-design-vue';
 
-import { usePaged } from '#/shared/composables/async';
+import { useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useErrorText } from '#/shared/ui/messages';
 
 import { useLegalApi } from './api';
+const _instanceId = useId();
 
 defineProps<{ locked: boolean }>();
 const emit = defineEmits<{ denied: [error: ApiError] }>();
@@ -24,8 +25,8 @@ const area = ref<HTMLTextAreaElement>();
 const picker = ref<HTMLSelectElement>();
 const selecting = ref(false);
 const selected = ref('');
-const variables = usePaged<Variable>(
-  async (cursor, signal) => {
+const variables = useScopedInfiniteQuery<Variable>(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "legal", "DraftMarkdownInput", "variables", _instanceId], async (cursor, signal) => {
     const page = await api.listVariables(Number(cursor), signal, 25);
     return { items: page.items, next: page.next_offset?.toString() ?? '' };
   },

@@ -47,9 +47,10 @@ import {
 import { useAcademicAdmin } from '#/features/academic/api';
 import UserSearch from '#/features/information-query/UserSearch.vue';
 import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
-import { useLatestRequest, useMutation, usePaged, useTask } from '#/shared/composables/async';
+import { useLatestRequest, useMutation, useScopedInfiniteQuery, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import { sessionKey } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import MaterialPreview from '#/shared/ui/MaterialPreview.vue';
@@ -84,8 +85,12 @@ const access = ref<'allowed' | 'checking' | 'denied' | 'error'>('checking');
 const accessError = ref('');
 const schools = ref<School[]>([]);
 const schoolId = ref('');
-const tab = ref<Tab>('reviews');
-const stateFilter = ref<'' | Application['state']>('');
+const tab = useEnumRouteQuery<Tab>('tab', ['reviews', 'credentials'] as const, 'reviews');
+const stateFilter = useEnumRouteQuery<'' | Application['state']>(
+  'state',
+  ['', ...applicationStates] as const,
+  '',
+);
 const autoNext = ref(true);
 const readTask = useTask({ onDenied: deniedList });
 const busy = readTask.busy;
@@ -100,8 +105,8 @@ const locked = computed(
 );
 
 // Pending teacher applications of the chosen school, ordered by ID.
-const applications = usePaged<Application>(
-  async (after, signal) => {
+const applications = useScopedInfiniteQuery<Application>(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "TeacherView", "applications"], async (after, signal) => {
     if (!schoolId.value) return { items: [], next: '' };
     return api.list(
       'Application',
@@ -124,7 +129,7 @@ const teacherSearch = useLatestRequest();
 
 // Qualification lookup and revocation.
 const credentialUser = shallowRef<UserMatch>();
-const credentialOptions = usePaged<TeacherCredential>((after, signal) => {
+const credentialOptions = useScopedInfiniteQuery<TeacherCredential>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "TeacherView", "credentialOptions"], (after, signal) => {
   const user = credentialUser.value;
   if (!user) return Promise.resolve({ items: [], next: '' });
   const school = schools.value.find(item => item.id === user.school || item.name === user.school)?.id ?? schoolId.value;

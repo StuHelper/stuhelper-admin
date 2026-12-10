@@ -1,12 +1,15 @@
+import { createSdkClient, type SdkClient } from '@stuhelper/sdk/domains/client';
+import { createStorageDomain, type CustodyClient } from '@stuhelper/sdk/domains/storage';
 import type { components } from '@stuhelper/sdk/generated/session';
 
-import { computed, inject, type InjectionKey, readonly, ref, shallowRef } from 'vue';
+import { computed, getCurrentScope, inject, type InjectionKey, onScopeDispose, readonly, ref, shallowRef, watch } from 'vue';
 
 import { sessionSchemas } from '#/shared/api/schemas/session';
 import { ApiError } from './api/errors';
-import { Http } from './api/http';
+import { createScopedBrowserTransport, Http } from './api/http';
 import { parseSchema } from './api/validate';
 import { imageFetchKey, useHostFetch } from './api/transport';
+import { isSchoolScopedContextKey, queryScopeKey } from './scope-key';
 
 export type Session = components['schemas']['Session'];
 export type Profile = components['schemas']['Profile'];
@@ -77,19 +80,32 @@ export function createSessionStore(fetcher: typeof fetch) {
         timeout: 10_000,
       });
       if (current !== generation) return;
+      const prev = authenticatedSession.value;
+      const prevId = prev && !prev.consent_required ? prev.profile.id : undefined;
+      const nextId = !value.consent_required ? value.profile.id : undefined;
+      const prevAdmin = prev && !prev.consent_required ? prev.administrator : false;
+      const nextAdmin = !value.consent_required ? value.administrator : false;
+      const identityChanged =
+        !prev ||
+        prevId !== nextId ||
+        prev.consent_required !== value.consent_required ||
+        prevAdmin !== nextAdmin;
       authenticatedSession.value = value;
       state.value = 'member';
       unavailable.value = false;
       failures = 0;
       retryAt = 0;
+      if (identityChanged) generation++;
     } catch (error) {
       if (current !== generation) return;
       if (error instanceof ApiError && error.denied) {
+        const hadSession = authenticatedSession.value !== null || state.value !== 'guest';
         authenticatedSession.value = null;
         state.value = 'guest';
         unavailable.value = false;
         failures = 0;
         retryAt = 0;
+        if (hadSession) generation++;
       } else {
         // Keep mounted forms and their valid input during a temporary outage.
         // Every business action is still authorized independently by the server.
@@ -207,6 +223,7 @@ export function createSessionStore(fetcher: typeof fetch) {
     state: readonly(state),
     authenticatedSession: readonly(authenticatedSession),
     session: readonly(session),
+    epoch: () => generation,
     reload,
     revalidate,
     invalidate,
@@ -226,12 +243,110 @@ export function useSession(): SessionStore {
   return store;
 }
 
-/** An HTTP client on the host transport that re-checks the session after a denial. */
-export function useHttp(media = false) {
+export const sdkKey: InjectionKey<SdkClient> = Symbol('sdkClient');
+
+/** Admin custody resume writes enforce a 70s AbortSignal ceiling; keep SDK transport above it. */
+const custodyWriteTimeoutCeilingMs = 80_000;
+
+export function createAdminSdkClient(
+  fetcher: typeof fetch,
+  options: {
+    onUnavailable?: () => void;
+    onDenied?: (status: number) => void;
+    getScopeKey?: () => string;
+  } = {},
+): SdkClient {
+  return createSdkClient({
+    transport: createScopedBrowserTransport(fetcher, options.getScopeKey),
+    client: 'admin',
+    onUnavailable: options.onUnavailable,
+    onDenied: options.onDenied,
+  });
+}
+
+export function createAdminCustodyClient(
+  fetcher: typeof fetch,
+  options: {
+    onUnavailable?: () => void;
+    onDenied?: (status: number) => void;
+    getScopeKey?: () => string;
+  } = {},
+): CustodyClient {
+  return createStorageDomain({
+    transport: createScopedBrowserTransport(fetcher, options.getScopeKey),
+    client: 'admin',
+    timeoutMs: custodyWriteTimeoutCeilingMs,
+    onUnavailable: options.onUnavailable,
+    onDenied: options.onDenied,
+  }).custody;
+}
+
+function resolveRequestScopeKey(
+  session: SessionStore | undefined,
+  schoolScoped?: boolean,
+  scopeSource?: () => string | null | undefined,
+): (() => string) | undefined {
+  const queryScope = inject(queryScopeKey, undefined);
+  const inSchoolContext = schoolScoped ?? inject(isSchoolScopedContextKey, false);
+  if (!session && !queryScope && !scopeSource) return undefined;
+  let localGen = 0;
+  if (getCurrentScope()) {
+    const readScope = scopeSource ?? (queryScope ? () => queryScope.value.schoolId : undefined);
+    if (inSchoolContext && readScope) {
+      watch(
+        readScope,
+        (next, prev) => {
+          if (next !== prev) localGen++;
+        },
+        { flush: 'sync' },
+      );
+    }
+    onScopeDispose(() => {
+      localGen++;
+    });
+  }
+  return () => `${session ? session.epoch() : 0}:${localGen}`;
+}
+
+export function useSdk(options?: {
+  schoolScoped?: boolean;
+  scopeSource?: () => string | null | undefined;
+}): SdkClient {
+  if (options?.schoolScoped === undefined && !options?.scopeSource) {
+    const provided = inject(sdkKey, undefined);
+    if (provided) return provided;
+  }
+  const host = useHostFetch();
+  const session = inject(sessionKey, undefined);
+  return createAdminSdkClient(host, {
+    getScopeKey: resolveRequestScopeKey(session, options?.schoolScoped, options?.scopeSource),
+    onDenied: (status) =>
+      status === 401 ? session?.invalidate() : session?.revalidate(),
+    onUnavailable: () => session?.revalidate(true),
+  });
+}
+
+export function useCustodyClient(): CustodyClient {
+  const host = useHostFetch();
+  const session = inject(sessionKey, undefined);
+  return createAdminCustodyClient(host, {
+    getScopeKey: resolveRequestScopeKey(session),
+    onDenied: (status) =>
+      status === 401 ? session?.invalidate() : session?.revalidate(),
+    onUnavailable: () => session?.revalidate(true),
+  });
+}
+
+/** An HTTP client on the host transport with epoch + optional school-scoped denial protection. */
+export function useHttp(
+  media = false,
+  options?: { schoolScoped?: boolean; scopeSource?: () => string | null | undefined },
+) {
   const host = useHostFetch();
   const fetcher = media ? inject(imageFetchKey, host) : host;
   const session = inject(sessionKey, undefined);
   return new Http(fetcher, {
+    getScopeKey: resolveRequestScopeKey(session, options?.schoolScoped, options?.scopeSource),
     onDenied: (status) =>
       status === 401 ? session?.invalidate() : session?.revalidate(),
     onUnavailable: () => session?.revalidate(true),

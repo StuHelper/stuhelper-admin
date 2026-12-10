@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import type { BotReplyLocale, BotReplyOutcome, BotReplySettings, BotReplySettingsUpdate, BotReplyTemplates } from './api';
 
-import { computed, onActivated, onDeactivated, onMounted, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, onActivated, onDeactivated, onMounted, onScopeDispose, reactive, ref, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Form, FormItem, Input, Select, Switch } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useSession } from '#/shared/session';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { botReplyLocales, botReplyOutcomes, useQqBindingAdmin } from './api';
+const _instanceId = useId();
 
 interface Draft {
   replies?: boolean;
@@ -33,7 +34,7 @@ const drafts = reactive(new Map<string, Draft>());
 const denied = ref(false);
 const saved = ref(false);
 const compared = ref(false);
-const load = useAsync(signal => api.botReplySettings(signal), { onDenied: deny });
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "qq-binding", "BotReplyPolicyCard", "load", _instanceId], signal => api.botReplySettings(signal), { onDenied: deny });
 const write = useMutation({ onDenied: deny });
 const selected = computed(() => items.value.find(bot => bot.bot_id === id.value));
 const draft = computed(() => id.value === undefined ? undefined : drafts.get(id.value));

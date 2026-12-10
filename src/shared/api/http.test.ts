@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { describe, expect, it, vi } from 'vitest';
 
+import { createAdminSdkClient } from '#/shared/session';
 import { Http, queryString } from './http';
 import { parseSchema } from '#/shared/api/validate';
 
@@ -245,5 +246,86 @@ describe('HTTP boundary', () => {
     ).toBe('?a=1&e=0&f=false');
     expect(queryString({})).toBe('');
     expect(queryString(new URLSearchParams({ assignee: '', suspicious: 'false' }))).toBe('?assignee=&suspicious=false');
+  });
+
+  it('suppresses onDenied and onUnavailable for aborted or scope-changed 401/403/503 responses', async () => {
+    const onDenied = vi.fn();
+    const onUnavailable = vi.fn();
+
+    // 1. Caller aborts before 401 response resolves -> cancelled, denied === false, onDenied NOT called.
+    const abortCtrl = new AbortController();
+    let resolveAborted!: (res: Response) => void;
+    const abortedHttp = new Http(
+      () => new Promise<Response>((resolve) => { resolveAborted = resolve; }),
+      { onDenied, onUnavailable },
+    );
+    const abortedReq = abortedHttp.json('/api/v1/x', anything, { signal: abortCtrl.signal });
+    abortCtrl.abort();
+    resolveAborted(new Response(JSON.stringify({ code: 'unauthenticated' }), { status: 401 }));
+    await expect(abortedReq).rejects.toMatchObject({
+      code: 'cancelled',
+      denied: false,
+      status: undefined,
+    });
+    expect(onDenied).not.toHaveBeenCalled();
+
+    // 2. Scope (epoch / school) changes while 403 is in flight -> cancelled, denied === false, onDenied NOT called.
+    let currentScope = '1:school-a';
+    let resolveScoped!: (res: Response) => void;
+    const scopedHttp = new Http(
+      () => new Promise<Response>((resolve) => { resolveScoped = resolve; }),
+      { getScopeKey: () => currentScope, onDenied, onUnavailable },
+    );
+    const staleReq = scopedHttp.json('/api/v1/x', anything);
+    currentScope = '1:school-b';
+    resolveScoped(new Response(JSON.stringify({ code: 'forbidden' }), { status: 403 }));
+    await expect(staleReq).rejects.toMatchObject({
+      code: 'cancelled',
+      denied: false,
+      status: undefined,
+    });
+    expect(onDenied).not.toHaveBeenCalled();
+    expect(onUnavailable).not.toHaveBeenCalled();
+
+    // 3. Stale-scope 503 on Http must NOT invoke onUnavailable.
+    let resolve503!: (res: Response) => void;
+    const stale503Http = new Http(
+      () => new Promise<Response>((resolve) => { resolve503 = resolve; }),
+      { getScopeKey: () => currentScope, onDenied, onUnavailable },
+    );
+    const stale503Req = stale503Http.json('/api/v1/x', anything);
+    currentScope = '1:school-c';
+    resolve503(new Response('', { status: 503 }));
+    await expect(stale503Req).rejects.toMatchObject({
+      code: 'cancelled',
+      status: undefined,
+    });
+    expect(onUnavailable).not.toHaveBeenCalled();
+
+    // 4. Aborted 401 with empty body on createScopedBrowserTransport / SDK must NOT invoke onDenied.
+    const sdkAbort = new AbortController();
+    let resolveSdk401!: (res: Response) => void;
+    let sdkStartedResolve!: () => void;
+    const sdkStarted = new Promise<void>((resolve) => { sdkStartedResolve = resolve; });
+    const sdk = createAdminSdkClient(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveSdk401 = resolve;
+          sdkStartedResolve();
+        }),
+      { getScopeKey: () => currentScope, onDenied, onUnavailable },
+    );
+    const sdkReq = sdk.call(
+      sdk.catalog.client.GET('/api/v1/catalog/objects/lookup', {
+        params: { query: { ids: 'c1' } },
+        signal: sdkAbort.signal,
+      }),
+    );
+    await sdkStarted;
+    sdkAbort.abort();
+    resolveSdk401(new Response(null, { status: 401 }));
+    await expect(sdkReq).rejects.toMatchObject({ code: 'cancelled' });
+    expect(onDenied).not.toHaveBeenCalled();
+    expect(onUnavailable).not.toHaveBeenCalled();
   });
 });

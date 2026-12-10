@@ -13,7 +13,7 @@ import { userFromJump } from '#/features/information-query/api';
 import UserSearch from '#/features/information-query/UserSearch.vue';
 import { useAccountJump } from '#/shared/account-jump';
 import { isDeniedCode } from '#/shared/api/errors';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { sessionKey, useHttp } from '#/shared/session';
 import { loadCandidates, loadSchoolCandidates } from '#/shared/ui/admin-candidates';
@@ -31,11 +31,11 @@ const api = useAccessAdmin();
 const accountJump = useAccountJump();
 const session = getCurrentInstance() ? inject(sessionKey, undefined) : undefined;
 
-const templates = useAsync((signal) => api.templates(signal));
+const templates = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "access", "RolesView", "templates"], (signal) => api.templates(signal));
 const http = useHttp();
-const schoolChoices = useAsync((signal) => loadSchoolCandidates(http, 'platform.authorization.manage', signal));
-const groupChoices = useAsync((signal) => loadCandidates(http, 'group', '', '', signal, () => undefined));
-const roleCapabilities = useAsync((signal) => api.roleCapabilities(signal));
+const schoolChoices = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "access", "RolesView", "schoolChoices"], (signal) => loadSchoolCandidates(http, 'platform.authorization.manage', signal));
+const groupChoices = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "access", "RolesView", "groupChoices"], (signal) => loadCandidates(http, 'group', '', '', signal, () => undefined));
+const roleCapabilities = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "access", "RolesView", "roleCapabilities"], (signal) => api.roleCapabilities(signal));
 const capabilityLabel = (value: string) => te(`roleCapabilities.${value.replaceAll('.', '_')}`) ? t(`roleCapabilities.${value.replaceAll('.', '_')}`) : t('roleCapabilities.unknown');
 const capabilityOptions = computed(() => roleCapabilities.data.value?.map(value => ({ value, label: capabilityLabel(value) })) ?? []);
 const platformAdmin = computed(() => session?.session.value?.administrator === true);
@@ -78,7 +78,7 @@ async function retryRole() {
 
 const selectedUser = shallowRef<UserMatch>();
 const chosenScope = ref(0);
-const lookupResult = useAsync(async (signal) => {
+const lookupResult = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "access", "RolesView", "lookupResult"], async (signal) => {
   const target = selectedUser.value?.account;
   if (!target) return;
   return { target, effective: await api.effective(target, signal) };

@@ -19,7 +19,7 @@ import {
   Textarea,
 } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -53,10 +53,10 @@ const locked = computed(() => save.busy.value || save.uncertain.value);
 const manualReview = computed(() => kind.value === 'resource');
 const effectiveMode = computed(() => manualReview.value ? 'pending' : mode.value);
 const blockedTerms = computed(() => [...new Set(words.value.split('\n').map(word => word.trim()).filter(Boolean))]);
-const policy = useAsync((signal) =>
+const policy = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "PolicyView", "policy"], (signal) =>
   api.policy({ school_id: school.value, kind: kind.value }, signal),
 );
-const preview = useAsync((signal) => api.previewPolicy({
+const preview = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "PolicyView", "preview"], (signal) => api.previewPolicy({
   school_id: school.value,
   kind: kind.value,
   title: sampleTitle.value,

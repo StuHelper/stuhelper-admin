@@ -1,28 +1,29 @@
 <script setup lang="ts">
 import type { PolicyAuditEntry, PolicyHistoryEntry, PolicyLane } from './policyApi';
 
-import { ref, watch } from 'vue';
+import { ref, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Button, Card } from 'ant-design-vue';
 
-import { usePaged } from '#/shared/composables/async';
+import { useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 
 import { useGuardPolicyApi } from './policyApi';
+const _instanceId = useId();
 
 const { t } = useI18n();
 const format = useFormat();
 const api = useGuardPolicyApi();
 const lane = ref<PolicyLane>('rules');
 const lanes: PolicyLane[] = ['rules', 'captcha'];
-const history = usePaged<PolicyHistoryEntry>(async (cursor, signal) => {
+const history = useScopedInfiniteQuery<PolicyHistoryEntry>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "guard", "PolicyHistory", "history", _instanceId], async (cursor, signal) => {
   const page = await api.history(lane.value, cursor, signal);
   return { items: page.items, next: page.next_before ? String(page.next_before) : '' };
 }, { onDenied: () => { audit.clear(); } });
-const audit = usePaged<PolicyAuditEntry>(async (cursor, signal) => {
+const audit = useScopedInfiniteQuery<PolicyAuditEntry>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "guard", "PolicyHistory", "audit", _instanceId], async (cursor, signal) => {
   const page = await api.audit(lane.value, cursor, signal);
   return { items: page.items, next: page.next_before ? String(page.next_before) : '' };
 }, { onDenied: () => { history.clear(); } });

@@ -12,7 +12,7 @@ import { userFromJump } from '#/features/information-query/api';
 import UserSearch from '#/features/information-query/UserSearch.vue';
 import { segment } from '#/shared/api/http';
 import { parseSchema } from '#/shared/api/validate';
-import { useMutation, usePaged, useTask } from '#/shared/composables/async';
+import { useMutation, useScopedInfiniteQuery, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useOptionalRouteQuery } from '#/shared/route-query';
@@ -56,8 +56,8 @@ function clearPrivate() {
   clearDraft();
 }
 
-const cases = usePaged<Case>(
-  async (after, signal) => {
+const cases = useScopedInfiniteQuery<Case>(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "guard", "ReadingCasesView", "cases"], async (after, signal) => {
     const page = await http.json(base, parsePage, { query: { after, stage: stage.value, subject: person.value?.account }, signal });
     return { items: page.items, next: page.next_cursor ?? '' };
   },

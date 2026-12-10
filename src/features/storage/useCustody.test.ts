@@ -3,7 +3,7 @@ import { createApp, h, nextTick } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { type CustodyBinding, CustodyError } from '#/api/custody';
+import { type CustodyBinding, CustodyError } from '@stuhelper/sdk/domains/storage';
 
 import { useCustody } from './useCustody';
 

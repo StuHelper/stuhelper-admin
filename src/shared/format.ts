@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { formatBytes } from '#/api/capacity';
+import { formatBytes } from '@stuhelper/sdk/domains/capacity';
 import { createFormatters } from '#/locales/formatting';
 import { preferences } from '#/stores/preferences';
 

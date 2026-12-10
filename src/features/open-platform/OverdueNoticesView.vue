@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Table } from 'ant-design-vue';
 
-import { usePaged } from '#/shared/composables/async';
+import { useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import { useSession } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -20,7 +20,7 @@ const format = useFormat();
 const session = useSession();
 const errorText = useErrorText();
 const api = useOpenPlatformAdmin();
-const notices = usePaged((after, signal) => api.overdue(after, signal));
+const notices = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "open-platform", "OverdueNoticesView", "notices"], (after, signal) => api.overdue(after, signal));
 onMounted(notices.reload);
 watch(session.state, (state, previous) => {
   if (state === 'guest' && previous === 'member') notices.clear();

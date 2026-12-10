@@ -12,9 +12,10 @@ import { Alert, AutoComplete, Button, Card, DatePicker, Form, FormItem, Select, 
 
 import UserSearch from '#/features/information-query/UserSearch.vue';
 import { parseAccountIdentifier } from '#/shared/account-jump';
-import { usePaged } from '#/shared/composables/async';
+import { useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
 import { useFormat } from '#/shared/format';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import { sessionKey } from '#/shared/session';
 import AccountJumpBar from '#/shared/ui/AccountJumpBar.vue';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -36,7 +37,27 @@ const api = useAccessAdmin();
 const errorText = useErrorText();
 const sources = ['platform', 'catalog', 'reviews', 'moderation', 'resources', 'verification', 'billing', 'qq-binding', 'open-platform', 'notifications', 'storage', 'storage-contribution'];
 
-const filter = reactive({ sources: [] as string[], actor: undefined as undefined | UserMatch, target: undefined as undefined | UserMatch, action: undefined as string | undefined, from: undefined as string | undefined, until: undefined as string | undefined });
+const sourcesParam = useOptionalRouteQuery('sources', '');
+const actionParam = useOptionalRouteQuery('action', '');
+const fromParam = useOptionalRouteQuery('from', '');
+const untilParam = useOptionalRouteQuery('until', '');
+const allowedSources = new Set(sources);
+function parseSourcesParam(raw: string): string[] {
+  return raw
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => allowedSources.has(item));
+}
+const initialSources = parseSourcesParam(sourcesParam.value);
+
+const filter = reactive({
+  sources: initialSources,
+  actor: undefined as undefined | UserMatch,
+  target: undefined as undefined | UserMatch,
+  action: (actionParam.value || undefined) as string | undefined,
+  from: (fromParam.value || undefined) as string | undefined,
+  until: (untilParam.value || undefined) as string | undefined,
+});
 const latestPage = shallowRef<AuditPage>();
 const actions = new Set<string>();
 const actionOptions = shallowRef<{ label: string; value: string }[]>([]);
@@ -47,8 +68,8 @@ function query(): AuditQuery {
   return { sources: filter.sources.length > 0 ? [...filter.sources] : undefined, actor: filter.actor?.account, target: filter.target?.account, action: filter.action?.trim() || undefined, from: toInstant(filter.from), until: toInstant(filter.until) };
 }
 
-const records = usePaged<Audit>(
-  async (cursor, signal) => {
+const records = useScopedInfiniteQuery<Audit>(
+  (s) => [s.principalId ?? 'anon', 'actor', "access", "AuditView", "records"], async (cursor, signal) => {
     // The cursor is bound to the filters and the viewer's current authorization; each page is checked again.
     const page = await api.operations(applied, cursor, signal);
     if (!signal.aborted) {
@@ -69,12 +90,68 @@ function clearActions() {
   actionOptions.value = [];
 }
 
+let appliedParams = {
+  sources: [...initialSources],
+  action: (actionParam.value.trim() || undefined) as string | undefined,
+  from: (fromParam.value || undefined) as string | undefined,
+  until: (untilParam.value || undefined) as string | undefined,
+};
+
+function sameList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((item, idx) => item === b[idx]);
+}
+
 function search() {
   if (invalidWindow.value) return;
+  const trimmedAction = filter.action?.trim() ?? '';
+  filter.action = trimmedAction || undefined;
+  appliedParams = {
+    sources: [...filter.sources],
+    action: filter.action,
+    from: filter.from || undefined,
+    until: filter.until || undefined,
+  };
+  sourcesParam.value = filter.sources.join(',');
+  actionParam.value = trimmedAction;
+  fromParam.value = filter.from ?? '';
+  untilParam.value = filter.until ?? '';
   applied = query();
   latestPage.value = undefined;
   void records.reload();
 }
+watch([sourcesParam, actionParam, fromParam, untilParam], ([nextSourcesRaw, nextAction, nextFrom, nextUntil]) => {
+  const parsedSources = parseSourcesParam(nextSourcesRaw);
+  const normalizedAction = nextAction.trim() || undefined;
+  const normalizedFrom = nextFrom || undefined;
+  const normalizedUntil = nextUntil || undefined;
+  const matchesForm =
+    sameList(parsedSources, filter.sources) &&
+    normalizedAction === (filter.action?.trim() || undefined) &&
+    normalizedFrom === (filter.from || undefined) &&
+    normalizedUntil === (filter.until || undefined);
+  const matchesApplied =
+    sameList(parsedSources, appliedParams.sources) &&
+    normalizedAction === appliedParams.action &&
+    normalizedFrom === appliedParams.from &&
+    normalizedUntil === appliedParams.until;
+  if (matchesForm && matchesApplied) {
+    return;
+  }
+  filter.sources = parsedSources;
+  filter.action = normalizedAction;
+  filter.from = normalizedFrom;
+  filter.until = normalizedUntil;
+  if (invalidWindow.value) return;
+  appliedParams = {
+    sources: [...parsedSources],
+    action: normalizedAction,
+    from: normalizedFrom,
+    until: normalizedUntil,
+  };
+  applied = query();
+  latestPage.value = undefined;
+  void records.reload();
+});
 watch(() => session?.state.value, (state) => {
   if (state === 'guest') {
     records.clear();

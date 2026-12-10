@@ -2,18 +2,23 @@ import type { LaneApi, LaneView, PolicyPreview } from './policyApi';
 
 import { computed, ref, shallowRef } from 'vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useMutation, useScopedQuery } from '#/shared/composables/async';
 
 type Operation = 'preview' | 'publish' | 'rollback' | 'save';
+let laneSeq = 0;
 
 export function usePolicyLane<Configuration>(api: LaneApi<Configuration>, afterWrite: () => void) {
+  const laneId = ++laneSeq;
   const state = shallowRef<LaneView<Configuration>>();
   const configuration = shallowRef<Configuration>();
   const preview = shallowRef<PolicyPreview>();
   const rollbackTarget = ref<'' | number>('');
   const rollbackOpen = ref(false);
   const lastReceipt = ref<Operation>();
-  const load = useAsync(api.get);
+  const load = useScopedQuery(
+    (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'guard', 'policy-lane', laneId],
+    api.get,
+  );
   const write = useMutation({ onDenied: clearDenied });
 
   const conflict = computed(() => write.error.value === 'conflict');

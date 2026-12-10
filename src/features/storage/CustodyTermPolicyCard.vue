@@ -3,14 +3,14 @@ import type { Duration } from './duration';
 
 import type { components } from '@stuhelper/sdk/generated/storage';
 
-import { computed, inject, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue';
+import { computed, inject, onMounted, onScopeDispose, ref, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Form, FormItem, InputNumber, Select } from 'ant-design-vue';
 
 import { parseSchema } from '#/shared/api/validate';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { sessionKey, useHttp } from '#/shared/session';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -18,6 +18,7 @@ import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { storageSchemas } from '#/shared/api/schemas/storage';
 import { durationSeconds, durationUnits, splitDuration } from './duration';
+const _instanceId = useId();
 
 type Policy = components['schemas']['CustodyTermPolicy'];
 type Update = components['schemas']['CustodyTermPolicyUpdate'];
@@ -34,7 +35,7 @@ const draft = ref<Duration>();
 const conflicted = ref(false);
 const revoked = ref(false);
 const saved = ref(false);
-const load = useAsync((signal) => http.json(endpoint, parse, { signal }), { onDenied: clear });
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "storage", "CustodyTermPolicyCard", "load", _instanceId], (signal) => http.json(endpoint, parse, { signal }), { onDenied: clear });
 const write = useMutation({ onDenied: clear });
 const units = computed(() => durationUnits.map((value) => ({ value, label: t(`contributionPolicy.${value}`) })));
 const locked = computed(() => write.busy.value || write.uncertain.value || load.status.value === 'loading');

@@ -25,7 +25,7 @@ import {
 } from 'ant-design-vue';
 
 import { parseSchema } from '#/shared/api/validate';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { sessionKey, useHttp } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -99,7 +99,7 @@ const draft = reactive<Record<SettingsField, Duration>>({
 const current = shallowRef<Settings>();
 const saved = ref(false);
 const conflicted = ref(false);
-const load = useAsync((signal) => http.json(url, parse, { signal }), {
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "notifications-settings", "NotificationSettingsView", "load"], (signal) => http.json(url, parse, { signal }), {
   onDenied: clearSettings,
 });
 const write = useMutation({ onDenied: clearSettings });

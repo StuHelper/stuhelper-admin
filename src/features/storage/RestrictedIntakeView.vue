@@ -9,7 +9,7 @@ import { Alert, Button, Card, Space, Tag } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
 import { parseSchema } from '#/shared/api/validate';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useHttp, useSession } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -27,7 +27,7 @@ const policySchema = parseSchema<Policy>(storageSchemas, 'RestrictedIntakePolicy
 const session = useSession();
 const http = useHttp();
 const { t } = useI18n();
-const load = useAsync((signal) => http.json(url, statusSchema, { signal }));
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "storage", "RestrictedIntakeView", "load"], (signal) => http.json(url, statusSchema, { signal }));
 const policy = load.data;
 const actor = computed(() => session.session.value?.profile.id);
 const owner = ref<string>();

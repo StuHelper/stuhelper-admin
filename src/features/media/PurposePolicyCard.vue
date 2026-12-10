@@ -3,18 +3,19 @@ import type { PurposePolicy, PurposePolicyView } from './quota-api';
 
 import type { ApiError } from '#/shared/api/errors';
 
-import { computed, onMounted, reactive, ref, shallowRef, watchEffect } from 'vue';
+import { computed, onMounted, reactive, ref, shallowRef, watchEffect, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Button, Card, Select } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { useMediaPurposePolicyApi } from './quota-api';
+const _instanceId = useId();
 
 interface Draft {
   allowed_types: string[];
@@ -49,7 +50,7 @@ const drafts = reactive(new Map<string, Draft>());
 const unavailable = ref(false);
 const saved = ref(false);
 const denied = (cause: ApiError) => emit('denied', cause);
-const load = useAsync(api.list, { onDenied: denied });
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "media", "PurposePolicyCard", "load", _instanceId], api.list, { onDenied: denied });
 const write = useMutation({ onDenied: denied });
 
 const selected = computed(() => items.value.find((item) => item.purpose === selectedPurpose.value));

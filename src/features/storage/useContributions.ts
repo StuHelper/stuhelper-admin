@@ -1,19 +1,18 @@
-import { inject, onMounted, onScopeDispose, readonly, shallowRef } from 'vue';
-
 import {
-  contributionAPI,
   ContributionError,
+  type ContributionClient,
   type Operation,
   type Page,
-} from '#/api/contribution';
-import { useHostFetch } from '#/shared/api/transport';
+} from '@stuhelper/sdk/domains/storage';
+import { inject, onMounted, onScopeDispose, readonly, shallowRef } from 'vue';
+
 import { useLatestRequest } from '#/shared/composables/async';
-import { sessionKey } from '#/shared/session';
+import { sessionKey, useSdk } from '#/shared/session';
 
 type Retry = Extract<Operation, { kind: 'retry' }>;
 
 export function useContributions(
-  api: Pick<ReturnType<typeof contributionAPI>, 'execute' | 'list'> = contributionAPI(useHostFetch()),
+  api: Pick<ContributionClient, 'execute' | 'list'> = useSdk({ schoolScoped: false }).storage.contributions,
 ) {
   const session = inject(sessionKey, undefined);
   const read = useLatestRequest();

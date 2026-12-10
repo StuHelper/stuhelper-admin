@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import type { UploadPurposeView } from './policy-api';
 
-import { computed, onMounted, reactive, ref, shallowRef, watchEffect } from 'vue';
+import { computed, onMounted, reactive, ref, shallowRef, watchEffect, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Button, Card, Select, Tag } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useHttp } from '#/shared/session';
 import { loadSchoolCandidates } from '#/shared/ui/admin-candidates';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { useResourceUploadPurposeApi } from './policy-api';
+const _instanceId = useId();
 
 const emit = defineEmits<{
   access: [allowed: boolean];
@@ -29,7 +30,7 @@ const schoolNames = shallowRef<ReadonlyMap<string, string>>(new Map());
 const denied = ref(false);
 const activeKey = ref('');
 const savedKey = ref('');
-const load = useAsync(api.list, { onDenied: deny });
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "resources", "UploadPurposePolicyCard", "load", _instanceId], api.list, { onDenied: deny });
 const write = useMutation({ onDenied: deny });
 const conflict = computed(() => write.error.value === 'conflict');
 const busy = computed(() => write.busy.value || write.uncertain.value);

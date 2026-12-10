@@ -21,13 +21,13 @@ import {
   Tag,
 } from 'ant-design-vue';
 
-import { useMutation, usePaged } from '#/shared/composables/async';
+import { useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
+import { useBatchers } from '#/shared/query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
-import { useAcademicAdmin } from '../academic/api';
 import { useCampusId } from '../academic/campus';
 import CampusPending from '../academic/CampusPending.vue';
 import CatalogObjectSelect from '../academic/CatalogObjectSelect.vue';
@@ -38,7 +38,7 @@ import NamesInput from './NamesInput.vue';
 // suggest a folder; administrators organise them here.
 const { t, locale } = useI18n();
 const api = useResourcesApi();
-const catalog = useAcademicAdmin();
+const batchers = useBatchers();
 const save = useMutation();
 const school = useCampusId();
 const trail = ref<Directory[]>([]);
@@ -48,8 +48,8 @@ const id = ref('');
 const form = ref<DirectoryWrite>();
 const baseline = ref('');
 const success = ref('');
-const courseNames = shallowRef(new Map<string, CatalogObject>());
-let lookupController: AbortController | undefined;
+const courseNames = shallowRef(new Map<string, Pick<CatalogObject, 'code' | 'id' | 'name'>>());
+let lookupSeq = 0;
 
 const parent = computed(() => trail.value.at(-1));
 const dirty = computed(
@@ -58,7 +58,7 @@ const dirty = computed(
     JSON.stringify([id.value, form.value]) !== baseline.value,
 );
 
-const rows = usePaged(async (after, signal) => {
+const rows = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "resources", "DirectoriesView", "rows"], async (after, signal) => {
   if (!school.value) return { items: [], next: '' };
   const page = await api.directories(
     { school_id: school.value, parent_id: parent.value?.id, after },
@@ -68,19 +68,23 @@ const rows = usePaged(async (after, signal) => {
 });
 
 async function refreshCourseNames() {
-  lookupController?.abort();
   const ids = [
-    ...rows.items.value.map((item) => item.course_id),
-    ...trail.value.map((item) => item.course_id),
-  ].filter((value): value is string => !!value);
+    ...new Set(
+      [
+        ...rows.items.value.map((item) => item.course_id),
+        ...trail.value.map((item) => item.course_id),
+      ].filter((value): value is string => !!value),
+    ),
+  ];
   if (ids.length === 0) return;
-  const controller = new AbortController();
-  lookupController = controller;
+  const seq = ++lookupSeq;
   try {
-    const lookedUp = await catalog.lookup(ids, controller.signal);
-    if (lookupController !== controller) return;
+    const lookedUp = await Promise.all(ids.map((courseId) => batchers.catalogObjects.fetch(courseId)));
+    if (seq !== lookupSeq) return;
     const merged = new Map(courseNames.value);
-    for (const [key, item] of lookedUp) merged.set(key, item);
+    for (const item of lookedUp) {
+      if (item) merged.set(item.id, item);
+    }
     courseNames.value = merged;
   } catch {
     // Keep the folder visible when current course metadata is unavailable.
@@ -108,7 +112,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
-  lookupController?.abort();
+  lookupSeq++;
 });
 
 useLeaveGuard(() =>

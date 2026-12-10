@@ -22,9 +22,10 @@ import {
   Tag,
 } from 'ant-design-vue';
 
-import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
+import { useEnumRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -47,9 +48,13 @@ const api = useTeacherHomepageRequests();
 const catalog = useAcademicAdmin();
 const profile = useTeacherHomepageProfile();
 
-const statusFilter = ref<NonNullable<RequestFilter['status']>>('pending');
+const statusFilter = useEnumRouteQuery<NonNullable<RequestFilter['status']>>(
+  'status',
+  ['pending', 'approved', 'rejected', 'all'] as const,
+  'pending',
+);
 const teacherFilter = ref<string>();
-const filters = shallowRef<RequestFilter>({ status: 'pending' });
+const filters = shallowRef<RequestFilter>({ status: statusFilter.value });
 const selectedId = ref('');
 const selectedTeacherName = ref('');
 const conflict = ref(false);
@@ -61,7 +66,7 @@ const locked = computed(
   () => deciding.value.busy.value || deciding.value.uncertain.value,
 );
 
-const requests = usePaged(async (after, signal) => {
+const requests = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "RequestsView", "requests"], async (after, signal) => {
   const target = school.value;
   const page = await api.list(target, { ...filters.value, after, limit: 20 }, signal);
   const teachers = await catalog.lookup(page.items.map((item) => item.teacher_id), signal, true);
@@ -69,20 +74,20 @@ const requests = usePaged(async (after, signal) => {
   return { ...page, items: page.items.map((item) => ({ ...item, teacherName: teachers.get(item.teacher_id)?.name ?? '' })) };
 }, { onDenied: readDenied });
 
-const detail = useAsync(async (signal) => {
+const detail = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "RequestsView", "detail"], async (signal) => {
   const target = school.value;
   const value = await api.get(target, selectedId.value, signal);
   if (!signal.aborted) access.reportMaintain(target, true);
   return value;
 }, { onDenied: readDenied });
 
-const controls = useAsync(async (signal) => {
+const controls = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "RequestsView", "controls"], async (signal) => {
   const teacher = detail.data.value?.teacher_id;
   if (!teacher) return undefined;
   return profile.getControls(school.value, teacher, signal);
 }, { onDenied: readDenied });
 
-const photo = useAsync(async (signal) => {
+const photo = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "RequestsView", "photo"], async (signal) => {
   const contentType = detail.data.value?.value?.photo?.content_type;
   if (!contentType) return undefined;
   return api.photo(school.value, selectedId.value, contentType, signal);

@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n';
 import { Button, Card, Checkbox, Drawer, Form, FormItem, InputNumber, Select, Space, Switch, Table, Tag } from 'ant-design-vue';
 
 import { snapshot } from '#/shared/api/mutation';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -25,7 +25,7 @@ import NamesInput from './NamesInput.vue';
 const { t, locale } = useI18n();
 const api = useResourcesApi();
 const save = useMutation();
-const categories = useAsync((signal) => api.categories(signal, true));
+const categories = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "resources", "CategoriesView", "categories"], (signal) => api.categories(signal, true));
 const editing = ref(false);
 const existing = ref(false);
 const id = ref('');

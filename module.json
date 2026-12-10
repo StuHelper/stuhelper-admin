@@ -114,7 +114,7 @@
       "src/features/academic/api.test.ts#loads the review drawer teacher options and target lookup with catalog public addresses"
     ],
     "ST-09": [
-      "src/api/contribution.test.ts#keeps the operations record when the provider has no successful quota observation",
+      "src/features/storage/useContributions.test.ts#keeps the operations record when the provider has no successful quota observation",
       "tests/e2e/contributions.spec.mjs#operator retry preserves conditions, retains uncertain request and clears revoked inventory",
       "tests/e2e/storage-catalog-ux.spec.mjs#administrator trust requires current owner consent and a confirmed command"
     ],
@@ -430,6 +430,9 @@
     ],
     "ADMIN-SINGLE-PKG-01": [
       "src/shared/shell.test.ts#removes Vben multi-package directories and uses a single TypeScript 5.9 compiler"
+    ],
+    "ADMIN-FULL-URL-01": [
+      "tests/e2e/admin-url-state.spec.mjs#ADMIN-FULL-URL-01: admin list views restore filters from URL query across reload and new tab"
     ]
   }
 }

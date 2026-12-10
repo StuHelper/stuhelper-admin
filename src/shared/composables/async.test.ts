@@ -1,22 +1,35 @@
-import { effectScope } from 'vue';
-
 // @vitest-environment happy-dom
+import { computed, effectScope, ref, watch } from 'vue';
+
 import { describe, expect, it, vi } from 'vitest';
 
+import { createAdminQueryClient } from '#/app/queryClient';
+import type { QueryScope } from '#/shared/query';
 import { ApiError } from '../api/errors';
-import { useAsync, useLatestRequest, useMutation, usePaged } from './async';
+import {
+  useLatestRequest,
+  useMutation,
+  useScopedInfiniteQuery,
+  useScopedMutation,
+  useScopedQuery,
+} from './async';
 
-describe('loading state', () => {
+describe('TanStack Vue Query scoped loaders (useScopedQuery / useScopedInfiniteQuery / useScopedMutation)', () => {
   it('appends pages and keeps shown rows when the next page fails', async () => {
+    const queryClient = createAdminQueryClient();
     const scope = effectScope();
     let fail = false;
     const paged = scope.run(() =>
-      usePaged(async (cursor) => {
-        if (fail) throw new ApiError('network');
-        return cursor
-          ? { items: [3], next: '' }
-          : { items: [1, 2], next: 'c2' };
-      }),
+      useScopedInfiniteQuery(
+        (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'test', 'append-keep'],
+        async (cursor) => {
+          if (fail) throw new ApiError('network');
+          return cursor
+            ? { items: [3], next: '' }
+            : { items: [1, 2], next: 'c2' };
+        },
+        { queryClient },
+      ),
     );
     if (!paged) throw new Error('scope');
     await paged.reload();
@@ -33,16 +46,18 @@ describe('loading state', () => {
   });
 
   it('clears private rows and triggers onDenied when access is revoked', async () => {
+    const queryClient = createAdminQueryClient();
     const scope = effectScope();
     let denied = false;
     const onDenied = vi.fn();
     const paged = scope.run(() =>
-      usePaged(
+      useScopedInfiniteQuery(
+        (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'test', 'revoked-paged'],
         async () => {
           if (denied) throw new ApiError('forbidden', false, 403);
           return { items: ['private'], next: 'more' };
         },
-        { onDenied },
+        { onDenied, queryClient },
       ),
     );
     if (!paged) throw new Error('scope');
@@ -54,19 +69,21 @@ describe('loading state', () => {
     scope.stop();
   });
 
-  it('invokes onDenied in useAsync and useMutation only on 401/403', async () => {
+  it('invokes onDenied in useScopedQuery and useMutation only on 401/403', async () => {
+    const queryClient = createAdminQueryClient();
     const scope = effectScope();
     const asyncDenied = vi.fn();
     const mutationDenied = vi.fn();
     const single = scope.run(() =>
-      useAsync(
+      useScopedQuery(
+        (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'test', 'denied-single'],
         async () => {
           throw new ApiError('billing_forbidden', false, 403);
         },
-        { onDenied: asyncDenied },
+        { onDenied: asyncDenied, queryClient },
       ),
     );
-    const write = scope.run(() => useMutation({ onDenied: mutationDenied }));
+    const write = scope.run(() => useMutation({ onDenied: mutationDenied, queryClient }));
     if (!single || !write) throw new Error('scope');
 
     await single.reload();
@@ -100,6 +117,7 @@ describe('loading state', () => {
   });
 
   it('clears the pagination spinner and ignores a page resolved after access loss', async () => {
+    const queryClient = createAdminQueryClient();
     const scope = effectScope();
     type Page = { items: number[]; next: string };
     let finishPage!: (page: Page) => void;
@@ -107,8 +125,10 @@ describe('loading state', () => {
       finishPage = resolve;
     });
     const paged = scope.run(() =>
-      usePaged(async (cursor) =>
-        cursor ? pendingPage : { items: [1], next: 'second' },
+      useScopedInfiniteQuery(
+        (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'test', 'clear-spinner'],
+        async (cursor) => (cursor ? pendingPage : { items: [1], next: 'second' }),
+        { queryClient },
       ),
     )!;
     await paged.reload();
@@ -123,10 +143,15 @@ describe('loading state', () => {
   });
 
   it('ignores a stale response after a newer load', async () => {
+    const queryClient = createAdminQueryClient();
     const scope = effectScope();
     const resolvers: ((value: string) => void)[] = [];
     const value = scope.run(() =>
-      useAsync(() => new Promise<string>((resolve) => resolvers.push(resolve))),
+      useScopedQuery(
+        (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'test', 'stale-single'],
+        () => new Promise<string>((resolve) => resolvers.push(resolve)),
+        { queryClient },
+      ),
     );
     if (!value) throw new Error('scope');
     const first = value.reload();
@@ -136,6 +161,236 @@ describe('loading state', () => {
     resolvers[0]?.('old');
     await first;
     expect(value.data.value).toBe('new');
+    scope.stop();
+  });
+
+  it('preserves original onSuccess across rejected calls and same-signature replays, and isolates watch(busy) chains', async () => {
+    const queryClient = createAdminQueryClient();
+    const scope1 = effectScope();
+    const write1 = scope1.run(() => useScopedMutation({ queryClient }))!;
+    let attempts = 0;
+    const hooks: string[] = [];
+
+    await write1.run(
+      'op:a',
+      { rev: 1 },
+      async (body) => {
+        attempts += 1;
+        if (attempts === 1) throw new ApiError('network', true);
+        return { rev: body.rev };
+      },
+      { onSuccess: () => hooks.push('orig') },
+    );
+    expect(write1.uncertain.value).toBe(true);
+
+    // Different signature rejected without overwriting uncertainHook.
+    await write1.run('op:b', { rev: 2 }, async () => ({ rev: 2 }), {
+      onSuccess: () => hooks.push('rejected'),
+    });
+    expect(write1.error.value).toBe('retry_required');
+
+    // Same-signature run() replays original body & keeps original onSuccess.
+    const replayed = await write1.run('op:a', { rev: 99 }, async () => ({ rev: 99 }), {
+      onSuccess: () => hooks.push('replaced'),
+    });
+    expect(replayed).toEqual({ rev: 1 });
+    expect(hooks).toEqual(['orig']);
+    scope1.stop();
+
+    // Synchronous watch(busy) sequential chain keeps results and callbacks isolated.
+    const scope2 = effectScope();
+    const seqHooks: string[] = [];
+    let secondCall: Promise<unknown> | undefined;
+    const write2 = scope2.run(() => {
+      const m = useScopedMutation({ queryClient });
+      watch(
+        m.busy,
+        (now, prev) => {
+          if (prev && !now && !secondCall) {
+            secondCall = m.run('second', {}, async () => 'r2', {
+              onSuccess: () => seqHooks.push('h2'),
+            });
+          }
+        },
+        { flush: 'sync' },
+      );
+      return m;
+    })!;
+    const r1 = await write2.run('first', {}, async () => 'r1', {
+      onSuccess: () => seqHooks.push('h1'),
+    });
+    const r2 = await secondCall;
+    expect(r1).toBe('r1');
+    expect(r2).toBe('r2');
+    expect(seqHooks).toEqual(['h1', 'h2']);
+    scope2.stop();
+  });
+
+  it('preserves uncertain idempotency lock across school switch on platform-wide writes, while isolating account switches and school-scoped ABA writes', async () => {
+    const queryClient = createAdminQueryClient();
+    const activeScope = ref<QueryScope>({ principalId: 'admin-a', schoolId: 'school-1' });
+    const onDenied = vi.fn();
+    const onSuccess = vi.fn();
+    const effect = effectScope();
+
+    // 1. Platform-wide mutation (default schoolScoped: false): toggling header school must NOT drop uncertain lock or mint a new key.
+    const platformWrite = effect.run(() =>
+      useScopedMutation({
+        queryClient,
+        scope: computed(() => activeScope.value),
+        onDenied,
+      }),
+    )!;
+    const seenKeys: string[] = [];
+    let failFirst = true;
+    await platformWrite.run('refund:ord-1', { approve: true }, async (_body, key) => {
+      seenKeys.push(key);
+      if (failFirst) {
+        failFirst = false;
+        throw new ApiError('network', true);
+      }
+      return { ok: true };
+    });
+    expect(platformWrite.uncertain.value).toBe(true);
+    activeScope.value = { principalId: 'admin-a', schoolId: 'school-2' };
+    expect(platformWrite.uncertain.value).toBe(true);
+    const replayedPlatform = await platformWrite.retry();
+    expect(replayedPlatform).toEqual({ ok: true });
+    expect(seenKeys).toHaveLength(2);
+    expect(seenKeys[0]).toBe(seenKeys[1]);
+
+    // 2. School-scoped & account-scoped isolation (pre-send switch, cross-account reset, ABA school-2 -> school-3 -> school-2).
+    const write = effect.run(() =>
+      useScopedMutation({
+        queryClient,
+        scope: computed(() => activeScope.value),
+        schoolScoped: true,
+        onDenied,
+      }),
+    )!;
+
+    const executed: Array<{ actor: string | null | undefined; rev: number }> = [];
+    await write.run(
+      'op:secret',
+      { rev: 1 },
+      async (body) => {
+        executed.push({ actor: activeScope.value.principalId, rev: body.rev });
+        throw new ApiError('network', true);
+      },
+      { onSuccess },
+    );
+    expect(write.uncertain.value).toBe(true);
+
+    // Switch account: uncertain state & error must reset synchronously; retry() must do nothing.
+    activeScope.value = { principalId: 'admin-b', schoolId: 'school-2' };
+    expect(write.uncertain.value).toBe(false);
+    expect(write.error.value).toBe('');
+    expect(await write.retry()).toBeUndefined();
+    expect(executed).toHaveLength(1);
+
+    // Same-signature run() under admin-b executes admin-b's new payload, never admin-a's old body.
+    const nextRes = await write.run('op:secret', { rev: 2 }, async (body) => {
+      executed.push({ actor: activeScope.value.principalId, rev: body.rev });
+      return { rev: body.rev };
+    });
+    expect(nextRes).toEqual({ rev: 2 });
+    expect(executed).toEqual([
+      { actor: 'admin-a', rev: 1 },
+      { actor: 'admin-b', rev: 2 },
+    ]);
+
+    // In-flight request from admin-b that rejects with 403 after switching to school-3 must NOT fire onDenied/onSuccess.
+    let rejectStale!: (reason?: unknown) => void;
+    let startedResolve!: () => void;
+    const started = new Promise<void>((resolve) => { startedResolve = resolve; });
+    const staleRun = write.run(
+      'op:stale',
+      { rev: 3 },
+      () =>
+        new Promise<never>((_resolve, reject) => {
+          rejectStale = reject;
+          startedResolve();
+        }),
+      { onSuccess },
+    );
+    await started;
+    activeScope.value = { principalId: 'admin-b', schoolId: 'school-3' };
+    rejectStale(new ApiError('forbidden', false, 403));
+    await staleRun;
+    expect(onDenied).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(write.error.value).toBe('');
+
+    // Pre-send scope switch: switching accounts before TanStack runs mutationFn must cancel before invoking send().
+    const preSendInvoked = vi.fn(async () => 'should-not-run');
+    const preSendPromise = write.run('op:presend', { rev: 4 }, preSendInvoked);
+    activeScope.value = { principalId: 'admin-c', schoolId: 'school-3' };
+    expect(await preSendPromise).toBeUndefined();
+    expect(preSendInvoked).not.toHaveBeenCalled();
+
+    // ABA scope switch (school-3 -> school-4 -> school-3): stale 403 from first visit must NOT fire onDenied or set error.
+    let rejectAba!: (reason?: unknown) => void;
+    let abaStartedResolve!: () => void;
+    const abaStarted = new Promise<void>((resolve) => { abaStartedResolve = resolve; });
+    const abaPromise = write.run(
+      'op:aba',
+      { rev: 5 },
+      () =>
+        new Promise<never>((_resolve, reject) => {
+          rejectAba = reject;
+          abaStartedResolve();
+        }),
+      { onSuccess },
+    );
+    await abaStarted;
+    activeScope.value = { principalId: 'admin-c', schoolId: 'school-4' };
+    activeScope.value = { principalId: 'admin-c', schoolId: 'school-3' };
+    rejectAba(new ApiError('forbidden', false, 403));
+    expect(await abaPromise).toBeUndefined();
+    expect(onDenied).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(write.error.value).toBe('');
+    effect.stop();
+  });
+
+  it('keeps manual (immediate: false) queries empty while idle even if QueryCache already holds data', async () => {
+    const queryClient = createAdminQueryClient();
+    const keySingle = ['anon', 'global', 'test', 'manual-single'] as const;
+    const keyPaged = ['anon', 'global', 'test', 'manual-paged'] as const;
+
+    // Seed cache as if a previous instance already fetched these keys.
+    queryClient.setQueryData(keySingle, 'cached-secret');
+    queryClient.setQueryData(keyPaged, {
+      pages: [{ items: ['cached-row'], next: 'c2' }],
+      pageParams: [''],
+    });
+
+    const scope = effectScope();
+    const single = scope.run(() =>
+      useScopedQuery(
+        () => keySingle,
+        async () => 'fresh-value',
+        { queryClient, immediate: false },
+      ),
+    )!;
+    const paged = scope.run(() =>
+      useScopedInfiniteQuery(
+        () => keyPaged,
+        async () => ({ items: ['fresh-row'], next: '' }),
+        { queryClient, immediate: false },
+      ),
+    )!;
+
+    expect(single.status.value).toBe('idle');
+    expect(single.data.value).toBeUndefined();
+    expect(paged.status.value).toBe('idle');
+    expect(paged.items.value).toEqual([]);
+    expect(paged.next.value).toBe('');
+
+    await single.reload();
+    await paged.reload();
+    expect(single.data.value).toBe('fresh-value');
+    expect(paged.items.value).toEqual(['fresh-row']);
     scope.stop();
   });
 });

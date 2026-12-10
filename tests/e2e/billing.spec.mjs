@@ -448,3 +448,89 @@ test('a denied late payment command clears the open case and queue', async ({ pa
   expect(state.writes).toHaveLength(1);
   expect(state.pending.size).toBe(2);
 });
+
+test('platform refunds enforce 403 clearing and preserve original idempotency key across header school switches', async ({ page }, info) => {
+  const all = catalogue(info);
+  const b = all.billing;
+  await schoolSession(page, 'school-a');
+  const firstOrder = order({ id: 'r-switch', kind: 'refund', state: 'submitted', amount_minor: 3300, target });
+
+  let mode = 'page-403';
+  let releasePending;
+  const writeKeys = [];
+  let failOnce = true;
+
+  await page.route('**/api/v1/billing/admin/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname.replace('/api/v1/billing/admin', '');
+    if (request.method() === 'GET' && path === '/refunds') {
+      if (url.searchParams.get('after') === 'c2') {
+        await new Promise((resolve) => { releasePending = resolve; });
+        return route.fulfill({ status: 403, json: { code: 'billing_forbidden' } });
+      }
+      return route.fulfill({ json: { items: [firstOrder], next: mode === 'page-403' ? 'c2' : '' } });
+    }
+    if (request.method() === 'POST' && path === '/refunds/r-switch/review') {
+      writeKeys.push(request.headers()['idempotency-key']);
+      if (mode === 'write-403') {
+        await new Promise((resolve) => { releasePending = resolve; });
+        return route.fulfill({ status: 403, json: { code: 'billing_forbidden' } });
+      }
+      if (failOnce) {
+        failOnce = false;
+        return route.abort('failed');
+      }
+      return route.fulfill({ json: order({ id: 'r-switch', kind: 'refund', state: 'processing', amount_minor: 3300 }) });
+    }
+    return route.fulfill({ status: 404, json: { code: 'billing_not_found' } });
+  });
+
+  async function switchHeaderSchool(nextSchool) {
+    await page.evaluate((s) => {
+      const next = new URL(window.location.href);
+      next.searchParams.set('school', s);
+      window.history.pushState({}, '', next.toString());
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }, nextSchool);
+  }
+
+  // 1. Pagination 403 after header school switch MUST clear private refund rows.
+  await page.goto(`${base}/billing/refunds?lang=${info.project.metadata.locale}&school=school-a`);
+  await expect(page.getByRole('cell', { name: cny(info, 3300), exact: true })).toBeVisible();
+  await page.getByRole('button', { name: all.common.loadMore, exact: true }).click();
+  await expect.poll(() => typeof releasePending).toBe('function');
+  await switchHeaderSchool('school-b');
+  releasePending();
+  releasePending = undefined;
+  await expect(page.getByRole('cell', { name: cny(info, 3300), exact: true })).toHaveCount(0);
+  await expect(page.getByText(all.errors.billing_forbidden, { exact: true })).toBeVisible();
+
+  // 2. Approval write 403 after header school switch MUST close drawer & clear rows (never show retry).
+  mode = 'write-403';
+  await page.goto(`${base}/billing/refunds?lang=${info.project.metadata.locale}&school=school-b`);
+  await page.getByRole('row').filter({ hasText: cny(info, 3300) }).getByRole('button', { name: b.refunds.handle }).click();
+  const drawer = page.locator('.ant-drawer-content').filter({ hasText: b.refunds.drawer });
+  await drawer.getByRole('button', { name: b.refunds.confirmApprove, exact: true }).click();
+  await expect.poll(() => typeof releasePending).toBe('function');
+  await switchHeaderSchool('school-c');
+  releasePending();
+  releasePending = undefined;
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole('cell', { name: cny(info, 3300), exact: true })).toHaveCount(0);
+  await expect(page.getByText(all.errors.billing_forbidden, { exact: true })).toBeVisible();
+
+  // 3. Real network loss + header school switch preserves uncertain lock & replays with the SAME Idempotency-Key.
+  mode = 'network-retry';
+  writeKeys.length = 0;
+  await page.goto(`${base}/billing/refunds?lang=${info.project.metadata.locale}&school=school-c`);
+  await page.getByRole('row').filter({ hasText: cny(info, 3300) }).getByRole('button', { name: b.refunds.handle }).click();
+  await drawer.getByRole('button', { name: b.refunds.confirmApprove, exact: true }).click();
+  await expect(drawer.getByRole('button', { name: all.common.retryOriginal, exact: true })).toBeVisible();
+  await switchHeaderSchool('school-a');
+  await expect(drawer.getByRole('button', { name: b.refunds.confirmApprove, exact: true })).toBeDisabled();
+  await drawer.getByRole('button', { name: all.common.retryOriginal, exact: true }).click();
+  await expect(drawer.getByText(b.refunds.done.recorded, { exact: true })).toBeVisible();
+  expect(writeKeys).toHaveLength(2);
+  expect(writeKeys[0]).toBe(writeKeys[1]);
+});

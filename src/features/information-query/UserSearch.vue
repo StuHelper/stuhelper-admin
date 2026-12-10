@@ -8,12 +8,13 @@ import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Input, Tag } from 'ant-design-vue';
 
-import { useAsync } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { sessionKey } from '#/shared/session';
 import AccountJumpBar from '#/shared/ui/AccountJumpBar.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 
 import { useInformationQuery } from './api';
+const _instanceId = useId();
 
 const props = defineProps<{ disabled?: boolean; inputId?: string; label?: string; selector?: boolean }>();
 const selected = defineModel<UserMatch>();
@@ -41,7 +42,7 @@ function readRouteQ(): string {
 }
 const input = ref(readRouteQ());
 const ready = computed(() => !props.disabled && Boolean(input.value.trim()));
-const result = useAsync(signal => api.searchUsers(
+const result = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "information-query", "UserSearch", "result", _instanceId], signal => api.searchUsers(
   props.selector ? { query: input.value.trim(), mode: 'selector' } : { query: input.value.trim() },
   signal,
 ), { onDenied: () => { selected.value = undefined; } });

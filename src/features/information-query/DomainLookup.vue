@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { Domain, Query, Sensitive, UserMatch } from './api';
 
-import { computed, inject, reactive, ref, watch } from 'vue';
+import { computed, inject, reactive, ref, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Checkbox, CheckboxGroup, Form, FormItem, Input, Select, Tag, Textarea } from 'ant-design-vue';
 
-import { useAsync } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { usePagedSearch } from '#/shared/composables/pagination';
 import { useFormat } from '#/shared/format';
 import { sessionKey } from '#/shared/session';
@@ -17,6 +17,7 @@ import { useErrorText } from '#/shared/ui/messages';
 
 import { candidateKey, domains, kinds, mergeGroups, pageSize, sensitive, useInformationQuery } from './api';
 import UserSearch from './UserSearch.vue';
+const _instanceId = useId();
 
 /**
  * Scope the query form using the current caller's capabilities. The server
@@ -33,7 +34,7 @@ const form = reactive({
   kind: 'name' as Query['kind'], value: '', user: undefined as undefined | UserMatch,
   domains: [] as Domain[], fields: [] as Sensitive[],
 });
-const capabilities = useAsync((signal) => api.capabilities(signal), {
+const capabilities = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "information-query", "DomainLookup", "capabilities", _instanceId], (signal) => api.capabilities(signal), {
   onDenied: () => {
     preview.clear();
     lookup.clear();
@@ -90,7 +91,7 @@ watch(availableFields, (allowed) => {
   if (capabilities.data.value) form.fields = form.fields.filter(field => allowed.includes(field));
 }, { flush: 'sync' });
 
-const preview = useAsync(signal => api.preview({
+const preview = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "information-query", "DomainLookup", "preview", _instanceId], signal => api.preview({
   kind: form.kind, values: [...leads.value], domains: [...form.domains],
 }, signal), { onDenied: () => lookup.clear() });
 watch([batchMode, leadsText, form], () => preview.clear(), { deep: true, flush: 'sync' });

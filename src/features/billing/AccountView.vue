@@ -14,7 +14,7 @@ import UserSearch from '#/features/information-query/UserSearch.vue';
 import { parseAccountIdentifier, useAccountJump } from '#/shared/account-jump';
 import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
 import { useCapabilities } from '#/shared/capabilities';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { sessionKey } from '#/shared/session';
@@ -189,7 +189,7 @@ async function reviewed(_order: Order, action: string) {
   await after(true, t(`page.billing.refunds.done.review.${action}`));
 }
 
-const rules = useAsync((signal) => api.rules(signal), { onDenied: error => clearAccount(errorCode(error)) });
+const rules = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "billing", "AccountView", "rules"], (signal) => api.rules(signal), { onDenied: error => clearAccount(errorCode(error)) });
 const grantRuleID = ref<string>();
 const grantObject = ref<string>();
 const grantRule = computed(() => rules.data.value?.find(item => item.id === grantRuleID.value));

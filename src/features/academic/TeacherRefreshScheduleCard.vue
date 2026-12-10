@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { TeacherRefreshSchedule } from './teacherRefreshSchedule';
 
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Button, Card, Checkbox, Form, FormItem, Input, InputNumber, Select, Tag } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useSession } from '#/shared/session';
@@ -15,6 +15,7 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { buildScheduleInput, scheduleDraft, useTeacherRefreshSchedule } from './teacherRefreshSchedule';
+const _instanceId = useId();
 
 const props = defineProps<{ school: string }>();
 const { t } = useI18n();
@@ -30,7 +31,7 @@ const locked = computed(() => mutation.value.busy.value || mutation.value.uncert
 const changed = computed(() => published.value && draft.value && JSON.stringify(draft.value) !== JSON.stringify(scheduleDraft(published.value)));
 const input = computed(() => published.value && draft.value && buildScheduleInput(draft.value, published.value.revision));
 const availableDays = computed(() => Array.from({ length: 28 }, (_, value) => ({ value: value + 1, label: format.value.number(value + 1) })));
-const load = useAsync((signal) => api.read(props.school, signal), { onDenied: clear });
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "TeacherRefreshScheduleCard", "load", _instanceId], (signal) => api.read(props.school, signal), { onDenied: clear });
 const hideSchedule = computed(() => !published.value && (
   load.status.value !== 'error' || ['forbidden', 'not_found', 'unauthenticated'].includes(load.error.value)
 ));

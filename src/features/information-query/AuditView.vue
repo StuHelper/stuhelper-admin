@@ -10,6 +10,7 @@ import { Alert, Button, Card, DatePicker, Form, FormItem, Select, Tag } from 'an
 import { usePagedSearch } from '#/shared/composables/pagination';
 import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
 import { useFormat } from '#/shared/format';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import { sessionKey } from '#/shared/session';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
@@ -23,11 +24,61 @@ const { invalid, toInstant, zone } = useDateTimeInput();
 const errorText = useErrorText();
 const api = useInformationQuery();
 const session = inject(sessionKey, undefined);
+const actionParam = useOptionalRouteQuery('action', '');
+const resultParam = useOptionalRouteQuery('result', '');
+const channelParam = useOptionalRouteQuery('channel', '');
+const fromParam = useOptionalRouteQuery('from', '');
+const untilParam = useOptionalRouteQuery('until', '');
+const validActions = new Set<string>(auditActions);
+const validResults = new Set<string>(auditResults);
+const validChannels = new Set<string>(auditChannels);
+
 const form = reactive({
-  actor: undefined as undefined | UserMatch, target: undefined as undefined | UserMatch, action: undefined as AuditFilter['action'],
-  result: undefined as AuditFilter['result'], channel: undefined as AuditFilter['channel'],
-  from: undefined as string | undefined, until: undefined as string | undefined,
+  actor: undefined as undefined | UserMatch,
+  target: undefined as undefined | UserMatch,
+  action: (validActions.has(actionParam.value) ? actionParam.value : undefined) as AuditFilter['action'],
+  result: (validResults.has(resultParam.value) ? resultParam.value : undefined) as AuditFilter['result'],
+  channel: (validChannels.has(channelParam.value) ? channelParam.value : undefined) as AuditFilter['channel'],
+  from: (fromParam.value || undefined) as string | undefined,
+  until: (untilParam.value || undefined) as string | undefined,
 });
+watch(
+  () => [form.action ?? '', form.result ?? '', form.channel ?? '', form.from ?? '', form.until ?? ''] as const,
+  ([act, res, ch, fr, un]) => {
+    actionParam.value = act;
+    resultParam.value = res;
+    channelParam.value = ch;
+    fromParam.value = fr;
+    untilParam.value = un;
+  },
+);
+watch(
+  [actionParam, resultParam, channelParam, fromParam, untilParam],
+  ([act, res, ch, fr, un]) => {
+    const nextAction = (validActions.has(act) ? act : undefined) as AuditFilter['action'];
+    const nextResult = (validResults.has(res) ? res : undefined) as AuditFilter['result'];
+    const nextChannel = (validChannels.has(ch) ? ch : undefined) as AuditFilter['channel'];
+    const nextFrom = fr || undefined;
+    const nextUntil = un || undefined;
+    if (
+      form.action === nextAction &&
+      form.result === nextResult &&
+      form.channel === nextChannel &&
+      form.from === nextFrom &&
+      form.until === nextUntil
+    ) {
+      return;
+    }
+    form.action = nextAction;
+    form.result = nextResult;
+    form.channel = nextChannel;
+    form.from = nextFrom;
+    form.until = nextUntil;
+    if (audit.status.value !== 'idle' && ready.value) {
+      void audit.search();
+    }
+  },
+);
 const invalidWindow = computed(() => invalid(form.from, form.until));
 const ready = computed(() => !invalidWindow.value);
 function request(): AuditFilter | undefined {
@@ -38,11 +89,17 @@ function request(): AuditFilter | undefined {
     created_from: toInstant(form.from), created_until: toInstant(form.until), limit: pageSize,
   };
 }
-const audit = usePagedSearch(request, async (query, after, signal) => {
-  if (!query) return { items: [], next: '' };
-  const page = await api.audit({ ...query, after }, signal);
-  return { items: page.items, next: page.next_cursor };
-});
+const audit = usePagedSearch(
+  request,
+  async (query, after, signal) => {
+    if (!query) return { items: [], next: '' };
+    const page = await api.audit({ ...query, after }, signal);
+    return { items: page.items, next: page.next_cursor };
+  },
+  {
+    key: (s, q) => [s.principalId ?? 'anon', 'actor', 'information-query', 'AuditView', q],
+  },
+);
 watch(() => session?.session.value?.profile.id, (profile, previous) => {
   if (previous && profile !== previous) audit.clear();
 }, { flush: 'sync' });

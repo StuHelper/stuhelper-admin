@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, Tag } from 'ant-design-vue';
 
-import { useAsync } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -27,7 +27,7 @@ const editor = shallowRef<'new' | Pick<AdminDocumentMetadata, 'slug' | 'version'
 const listRegion = ref<HTMLElement>();
 const offsets = ref([0]);
 const offset = computed(() => offsets.value.at(-1) ?? 0);
-const listing = useAsync((signal) => loadDocumentPage(api, offset.value, signal), {
+const listing = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "legal", "DocumentsView", "listing"], (signal) => loadDocumentPage(api, offset.value, signal), {
   onDenied: (error) => deny(error.status === 401 ? 'unauthenticated' : 'forbidden'),
 });
 const caption = (key: string, values?: Record<string, string>) =>

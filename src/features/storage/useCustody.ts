@@ -1,18 +1,17 @@
-import { inject, onMounted, onScopeDispose, readonly, shallowRef } from 'vue';
-
 import {
-  custodyAPI,
   type CustodyBinding,
+  type CustodyClient,
   CustodyError,
   type CustodyPage,
   parseCustodyBinding,
-} from '#/api/custody';
-import { useHostFetch } from '#/shared/api/transport';
+} from '@stuhelper/sdk/domains/storage';
+import { inject, onMounted, onScopeDispose, readonly, shallowRef } from 'vue';
+
 import { useLatestRequest } from '#/shared/composables/async';
-import { sessionKey } from '#/shared/session';
+import { sessionKey, useCustodyClient } from '#/shared/session';
 
 export function useCustody(
-  api: Pick<ReturnType<typeof custodyAPI>, 'list' | 'resume'> = custodyAPI(useHostFetch()),
+  api: Pick<CustodyClient, 'list' | 'resume'> = useCustodyClient(),
 ) {
   const session = inject(sessionKey, undefined);
   const read = useLatestRequest();

@@ -22,7 +22,7 @@ import { useI18n } from 'vue-i18n';
 import { Alert, Button, Card, Modal } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
-import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -63,8 +63,8 @@ function deny(error: ApiError): void {
   resetDialog();
 }
 
-const variables = usePaged<Variable>(
-  async (cursor, signal) => {
+const variables = useScopedInfiniteQuery<Variable>(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "legal", "VariablesView", "variables"], async (cursor, signal) => {
     const page = await api.listVariables(Number(cursor), signal);
     return { items: page.items, next: String(page.next_offset ?? '') };
   },
@@ -72,8 +72,8 @@ const variables = usePaged<Variable>(
 );
 
 const impactBatchSize = 5;
-const impact = usePaged<AdminDocumentMetadata>(
-  async (cursor, signal) => {
+const impact = useScopedInfiniteQuery<AdminDocumentMetadata>(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "legal", "VariablesView", "impact"], async (cursor, signal) => {
     const key = impactKey.value;
     const items: AdminDocumentMetadata[] = [];
     let offset = Number(cursor);
@@ -107,8 +107,8 @@ const impactVersions = computed(() => [
 const current = computed(() =>
   dialog.value?.kind === 'create' ? undefined : dialog.value?.variable,
 );
-const latest = useAsync(
-  async (signal) => {
+const latest = useScopedQuery(
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "legal", "VariablesView", "latest"], async (signal) => {
     if (!current.value) throw new ApiError('not_found');
     return api.getVariable(current.value.key, signal);
   },

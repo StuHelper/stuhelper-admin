@@ -8,13 +8,14 @@ import { useI18n } from 'vue-i18n';
 import { Alert, Button, Form, FormItem, InputNumber, Switch, Tag } from 'ant-design-vue';
 
 import { errorCode } from '#/shared/api/errors';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { useVerification } from './api';
+const _instanceId = useId();
 
 type Policy = Schemas['FaceIDPolicy'] | Schemas['MarketPolicy'];
 
@@ -46,7 +47,7 @@ const valid = computed(() => !!market.value || !!faceID.value && fields.every(fi
   return value !== undefined && ceiling !== undefined && Number.isSafeInteger(value) && value >= 1 && value <= ceiling;
 }));
 
-const load = useAsync(async (signal) => {
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "ExternalIdentityPolicyCard", "load", _instanceId], async (signal) => {
   try {
     return school ? await api.get('FaceIDPolicy', endpoint, signal) : await api.get('MarketPolicy', endpoint, signal);
   } catch (error) {

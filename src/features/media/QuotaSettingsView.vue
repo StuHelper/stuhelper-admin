@@ -9,7 +9,7 @@ import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card } from 'ant-design-vue';
 
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -52,7 +52,7 @@ const saved = ref(false);
 const accessError = ref('');
 const lifecycleEdits = ref<'clean' | 'uncertain' | 'unsaved'>('clean');
 const purposeEdits = ref<'clean' | 'uncertain' | 'unsaved'>('clean');
-const load = useAsync(api.get, { onDenied: revoke });
+const load = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "media", "QuotaSettingsView", "load"], api.get, { onDenied: revoke });
 const write = useMutation({ onDenied: revoke });
 const conflict = computed(() => write.error.value === 'conflict');
 const locked = computed(() => write.busy.value || write.uncertain.value || conflict.value);

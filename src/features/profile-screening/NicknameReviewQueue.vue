@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n';
 
 import { Alert, Button, Card, List, ListItem, Space } from 'ant-design-vue';
 
-import { useMutation, usePaged } from '#/shared/composables/async';
+import { useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -20,7 +20,7 @@ const emit = defineEmits<{ denied: [] }>();
 const { t } = useI18n();
 const format = useFormat();
 const api = useProfileScreening();
-const rows = usePaged(api.list, { onDenied });
+const rows = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "profile-screening", "NicknameReviewQueue", "rows"], api.list, { onDenied });
 const mutation = useMutation({ onDenied });
 const message = ref('');
 const stale = ref(false);

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type { components } from '@stuhelper/sdk/generated/reviews';
 
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Button, Card, Form, FormItem, InputNumber } from 'ant-design-vue';
 
 import { parseSchema } from '#/shared/api/validate';
-import { useAsync, useMutation } from '#/shared/composables/async';
+import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useHttp } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -16,6 +16,7 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { reviewsSchemas } from '#/shared/api/schemas/reviews';
+const _instanceId = useId();
 
 type Settings = components['schemas']['RecommendationPolicySettings'];
 type Field = Exclude<keyof Settings, 'revision'>;
@@ -24,7 +25,7 @@ const { t } = useI18n();
 const http = useHttp();
 const parse = parseSchema<Settings>(reviewsSchemas, 'RecommendationPolicySettings');
 const path = '/api/v1/reviews/admin/recommendation-policy';
-const loaded = useAsync((signal) => http.json(path, parse, { signal }));
+const loaded = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "RecommendationSettings", "loaded", _instanceId], (signal) => http.json(path, parse, { signal }));
 const current = ref<Settings>();
 const fields = [
   { name: 'minimum_samples', minimum: 1, maximum: 1000, step: 1 },

@@ -26,15 +26,18 @@ export function bindAdminQueryScope(
   queryClient: QueryClient,
   principalId: Ref<string | undefined>,
   schoolId: Ref<string | undefined>,
+  onReset?: () => void,
 ) {
   return watch(
     [principalId, schoolId],
     ([nextPrincipal, nextSchool], [prevPrincipal, prevSchool]) => {
       if (prevPrincipal !== nextPrincipal) {
+        onReset?.();
         resetAccountCache(queryClient);
         return;
       }
       if (prevSchool !== nextSchool && prevPrincipal) {
+        onReset?.();
         const previousScope: QueryScope = {
           principalId: prevPrincipal,
           schoolId: prevSchool || undefined,

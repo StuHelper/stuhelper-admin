@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import type { CatalogObject } from './api';
 
-import { computed, onScopeDispose, ref } from 'vue';
+import { computed, onScopeDispose, ref, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Alert, AutoComplete, Button, Select } from 'ant-design-vue';
 
-import { usePaged } from '#/shared/composables/async';
+import { useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useErrorText } from '#/shared/ui/messages';
 
 import { useAcademicAdmin } from './api';
+const _instanceId = useId();
 
 const props = defineProps<{
   disabled: boolean;
@@ -33,7 +34,7 @@ const { t } = useI18n();
 const errorText = useErrorText();
 const query = ref('');
 let timer: ReturnType<typeof setTimeout> | undefined;
-const choices = usePaged<CatalogObject>(async (after, signal) => {
+const choices = useScopedInfiniteQuery<CatalogObject>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "DirectoryPolicySelect", "choices", _instanceId], async (after, signal) => {
   const page = await api.objects({
     after,
     include_inactive: true,

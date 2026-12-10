@@ -35,3 +35,38 @@ export function useOptionalRouteQuery(
     return ref(defaultValue);
   }
 }
+
+/**
+ * Syncs a constrained enum URL `?query` parameter via `@vueuse/router`, rejecting unknown values
+ * back to `defaultValue` so tampered or stale links never feed invalid filters into UI or APIs.
+ */
+export function useEnumRouteQuery<T extends string>(
+  name: string,
+  allowed: readonly T[],
+  defaultValue: T,
+  mode: 'push' | 'replace' = 'replace',
+): Ref<T> {
+  const raw = useOptionalRouteQuery(name, defaultValue, mode);
+  const valid = new Set<string>(allowed);
+  return computed<T>({
+    get: () => (valid.has(raw.value) ? (raw.value as T) : defaultValue),
+    set: (value: T) => {
+      raw.value = valid.has(value) ? value : defaultValue;
+    },
+  });
+}
+
+/** Syncs a boolean URL `?query` flag (`'1'` / `'true'`) via `@vueuse/router`. */
+export function useBooleanRouteQuery(
+  name: string,
+  defaultValue = false,
+  mode: 'push' | 'replace' = 'replace',
+): Ref<boolean> {
+  const raw = useOptionalRouteQuery(name, defaultValue ? '1' : '', mode);
+  return computed<boolean>({
+    get: () => raw.value === '1' || raw.value === 'true',
+    set: (value: boolean) => {
+      raw.value = value ? '1' : '';
+    },
+  });
+}

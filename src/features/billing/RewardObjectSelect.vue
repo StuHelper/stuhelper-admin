@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import type { RewardObjectCandidate, RewardObjectType } from './api';
 
-import { computed, onScopeDispose, ref, shallowRef } from 'vue';
+import { computed, onScopeDispose, ref, shallowRef, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
 import { Button, Select } from 'ant-design-vue';
 
 import { ApiError, errorCode } from '#/shared/api/errors';
-import { usePaged } from '#/shared/composables/async';
+import { useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 
 import { useBillingAdmin } from './api';
+const _instanceId = useId();
 
 const props = defineProps<{
   disabled: boolean;
@@ -28,7 +29,7 @@ const query = ref('');
 const selected = shallowRef<RewardObjectCandidate>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-const matches = usePaged<RewardObjectCandidate>(async (after, signal) => {
+const matches = useScopedInfiniteQuery<RewardObjectCandidate>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "billing", "RewardObjectSelect", "matches", _instanceId], async (after, signal) => {
   const results = await api.rewardObjects(props.rule, query.value, after, signal);
   if (results.object_type !== props.kind) throw new ApiError('billing_conflict', false, 409);
   return results;

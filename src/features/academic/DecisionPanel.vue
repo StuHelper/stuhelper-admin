@@ -7,7 +7,7 @@ import {
   onBeforeUnmount,
   ref,
   shallowRef,
-  watch,
+  watch, useId,
 } from 'vue';
 
 import { useI18n } from 'vue-i18n';
@@ -32,7 +32,7 @@ import {
 } from 'ant-design-vue';
 
 import { ApiError, errorCode } from '#/shared/api/errors';
-import { useAsync, useMutation, usePaged } from '#/shared/composables/async';
+import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -43,6 +43,7 @@ import TaskPollNotice from './TaskPollNotice.vue';
 import { diffText } from './textDiff';
 import { useTaskPoll } from './useTaskPoll';
 import { violationCategories, type ViolationCategory } from './violationCategories';
+const _instanceId = useId();
 
 /**
  * Review one entry, optionally through an existing moderation task. A decision
@@ -102,7 +103,7 @@ const uncertain = computed(
     retrying.uncertain.value,
 );
 
-const data = useAsync(async (signal) => {
+const data = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "DecisionPanel", "data", _instanceId], async (signal) => {
   const taskId = task.value?.id ?? props.taskId;
   const record = taskId ? await api.task(taskId, signal) : undefined;
   if (record && (record.school_id !== props.schoolId || record.content_kind === 'resource')) {
@@ -161,7 +162,7 @@ const proposedSegments = computed(() => {
   return diffText(current.input.body, proposed);
 });
 
-const related = useAsync(async (signal) =>
+const related = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "DecisionPanel", "related", _instanceId], async (signal) =>
   entry.value
     ? api.tasks(
         { school_id: props.schoolId, object_id: entry.value.id, limit: 100 },
@@ -169,7 +170,7 @@ const related = useAsync(async (signal) =>
       )
     : [],
 );
-const versions = usePaged(async (before, signal) => {
+const versions = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "DecisionPanel", "versions", _instanceId], async (before, signal) => {
   if (!entry.value) return { items: [], next: '' };
   const rows = await api.history(
     entry.value.id,

@@ -448,3 +448,151 @@ test('ADMIN-MOD-KEY-01: Moderation queue supports J/K/Space/A keyboard flow and 
   await page.keyboard.type('a');
   expect(decisionCalls).toBe(1);
 });
+
+test('Policy Center drops delayed 401 from prior school override write without signing out current session', async ({
+  page,
+}, info) => {
+  await schoolSession(page, 'school-a');
+  const locale = info.project.metadata.locale;
+  const messages = readAll(locale);
+  const descriptors = [
+    {
+      key: 'reviews.edit_withdraw_window_seconds',
+      module: 'reviews',
+      scope: 'school_overridable',
+      value_type: 'duration_seconds',
+      unit: 'seconds',
+      default: 300,
+      min: 60,
+      max: 3600,
+      title_key: 'policy.reviews.edit_withdraw_window_seconds.title',
+      description_key: 'policy.reviews.edit_withdraw_window_seconds.description',
+    },
+  ];
+  let writeOutcome = '401';
+  let releaseSchoolAWrite;
+  const policyReads = [];
+  await page.route('**/api/v1/platform/admin/policies/schema**', (route) =>
+    route.fulfill({ json: descriptors }),
+  );
+  await page.route('**/api/v1/platform/admin/policies?**', (route) => {
+    const sid = new URL(route.request().url()).searchParams.get('school_id') ?? '';
+    policyReads.push(sid);
+    return route.fulfill({
+      json: [
+        {
+          key: 'reviews.edit_withdraw_window_seconds',
+          value: sid === 'school-b' ? 420 : 300,
+          revision: 1,
+          source: sid ? 'school' : 'global',
+        },
+      ],
+    });
+  });
+  await page.route('**/api/v1/platform/admin/policies', (route) =>
+    route.fulfill({
+      json: [
+        {
+          key: 'reviews.edit_withdraw_window_seconds',
+          value: 300,
+          revision: 1,
+          source: 'global',
+        },
+      ],
+    }),
+  );
+  await page.route('**/api/v1/platform/admin/policies/reviews.edit_withdraw_window_seconds**', async (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback();
+    const body = route.request().postDataJSON();
+    await new Promise((resolve) => { releaseSchoolAWrite = resolve; });
+    if (writeOutcome === '200') {
+      return route.fulfill({
+        json: {
+          key: 'reviews.edit_withdraw_window_seconds',
+          value: body.value,
+          revision: 2,
+          source: 'school',
+        },
+      });
+    }
+    return route.fulfill({ status: 401, json: { code: 'unauthenticated' } });
+  });
+
+  await page.goto(`${base}/system/policies?lang=${locale}&school=school-a&scope=school`);
+  const card = page.getByTestId('policy-card-reviews.edit_withdraw_window_seconds');
+  await expect(card).toBeVisible();
+  const input = card.locator('input[role="spinbutton"]');
+  await input.fill('10');
+  await input.blur();
+  await page.getByTestId('policy-save-reviews.edit_withdraw_window_seconds').click();
+  await page.getByTestId('policy-reason-input').fill('School A policy window test');
+  await page.locator('.ant-modal-content:visible').last()
+    .getByRole('button', { name: messages.policyCenter.diffModal.confirm, exact: true })
+    .click();
+  await expect.poll(() => typeof releaseSchoolAWrite).toBe('function');
+
+  // 1. Switch to global scope ("全站默认") while school A's write is in flight -> delayed 401 MUST NOT sign out.
+  await page.locator('.ant-modal-content:visible').last().locator('.ant-modal-close').click();
+  await page.getByRole('button', { name: messages.policyCenter.scope.global, exact: true }).click();
+  await expect(page.getByRole('button', { name: messages.policyCenter.scope.global, exact: true })).toHaveClass(/ant-btn-primary/);
+  releaseSchoolAWrite();
+  releaseSchoolAWrite = undefined;
+  await expect(card).toBeVisible();
+  await expect(page.getByText(messages.page.errors.unauthenticated, { exact: true })).toHaveCount(0);
+
+  // 2. Switch back to school A, start a new school-scoped write, then switch to school B -> delayed 401 MUST NOT sign out.
+  await page.getByRole('button', { name: messages.policyCenter.scope.school.replace('{school}', 'school-a'), exact: true }).click();
+  await input.fill('12');
+  await input.blur();
+  await page.getByTestId('policy-save-reviews.edit_withdraw_window_seconds').click();
+  await page.getByTestId('policy-reason-input').fill('School A second policy window test');
+  await page.locator('.ant-modal-content:visible').last()
+    .getByRole('button', { name: messages.policyCenter.diffModal.confirm, exact: true })
+    .click();
+  await expect.poll(() => typeof releaseSchoolAWrite).toBe('function');
+
+  await page.evaluate(() => {
+    const next = new URL(window.location.href);
+    next.searchParams.set('school', 'school-b');
+    window.history.pushState({}, '', next.toString());
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect.poll(() => policyReads.includes('school-b')).toBe(true);
+  releaseSchoolAWrite();
+  releaseSchoolAWrite = undefined;
+  await expect(card).toBeVisible();
+  await expect(page.getByText(messages.page.errors.unauthenticated, { exact: true })).toHaveCount(0);
+
+  // 3. Delayed 200 from school A MUST NOT overwrite school B's unsaved 13-min draft or show a false save banner.
+  writeOutcome = '200';
+  await page.evaluate(() => {
+    const next = new URL(window.location.href);
+    next.searchParams.set('school', 'school-a');
+    window.history.pushState({}, '', next.toString());
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(input).toHaveValue('5');
+  await input.fill('11');
+  await input.blur();
+  await page.getByTestId('policy-save-reviews.edit_withdraw_window_seconds').click();
+  await page.getByTestId('policy-reason-input').fill('School A delayed 200 isolation check');
+  await page.locator('.ant-modal-content:visible').last()
+    .getByRole('button', { name: messages.policyCenter.diffModal.confirm, exact: true })
+    .click();
+  await expect.poll(() => typeof releaseSchoolAWrite).toBe('function');
+
+  await page.locator('.ant-modal-content:visible').last().locator('.ant-modal-close').click();
+  await page.evaluate(() => {
+    const next = new URL(window.location.href);
+    next.searchParams.set('school', 'school-b');
+    window.history.pushState({}, '', next.toString());
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(input).toHaveValue('7');
+  await input.fill('13');
+  await input.blur();
+  releaseSchoolAWrite();
+  releaseSchoolAWrite = undefined;
+  await expect(input).toHaveValue('13');
+  await expect(page.getByTestId('policy-save-success')).toHaveCount(0);
+});
