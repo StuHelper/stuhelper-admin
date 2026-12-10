@@ -158,8 +158,8 @@ async function loadSelected(signal: AbortSignal) {
   if (summary.object.school_id !== school.value) throw new ApiError('forbidden');
   return summary;
 }
-const selected = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "CatalogView", "selected"], loadSelected, { onDenied: clearSelection });
-const comparison = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "CatalogView", "comparison"], loadSelected, { onDenied: clearSelection });
+const selected = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'academic', 'CatalogView', 'selected', selectedId.value], loadSelected, { onDenied: clearSelection });
+const comparison = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'academic', 'CatalogView', 'comparison', selectedId.value], loadSelected, { onDenied: clearSelection });
 
 async function refreshSelection() {
   const id = selectedId.value;

@@ -393,4 +393,47 @@ describe('TanStack Vue Query scoped loaders (useScopedQuery / useScopedInfiniteQ
     expect(paged.items.value).toEqual(['fresh-row']);
     scope.stop();
   });
+
+  it('commits optimistic setter writes on idle manual queries and after clear()', () => {
+    const queryClient = createAdminQueryClient();
+    const keySingle = ['anon', 'global', 'test', 'optimistic-single'] as const;
+    const keyPaged = ['anon', 'global', 'test', 'optimistic-paged'] as const;
+
+    const scope = effectScope();
+    const single = scope.run(() =>
+      useScopedQuery<{ id: string }>(
+        () => keySingle,
+        async () => ({ id: 'from-net' }),
+        { queryClient, immediate: false },
+      ),
+    )!;
+    const paged = scope.run(() =>
+      useScopedInfiniteQuery<{ id: string }>(
+        () => keyPaged,
+        async () => ({ items: [{ id: 'from-net' }], next: '' }),
+        { queryClient, immediate: false },
+      ),
+    )!;
+
+    single.data.value = { id: '1' };
+    expect(single.data.value).toEqual({ id: '1' });
+    expect(single.status.value).toBe('ready');
+
+    single.clear();
+    expect(single.data.value).toBeUndefined();
+    expect(single.status.value).toBe('idle');
+
+    single.data.value = { id: '2' };
+    expect(single.data.value).toEqual({ id: '2' });
+    expect(single.status.value).toBe('ready');
+
+    paged.clear();
+    expect(paged.items.value).toEqual([]);
+    expect(paged.status.value).toBe('idle');
+
+    paged.items.value = [{ id: 'row-1' }];
+    expect(paged.items.value).toEqual([{ id: 'row-1' }]);
+    expect(paged.status.value).toBe('ready');
+    scope.stop();
+  });
 });

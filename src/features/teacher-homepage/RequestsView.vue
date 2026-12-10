@@ -74,24 +74,24 @@ const requests = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoo
   return { ...page, items: page.items.map((item) => ({ ...item, teacherName: teachers.get(item.teacher_id)?.name ?? '' })) };
 }, { onDenied: readDenied });
 
-const detail = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "RequestsView", "detail"], async (signal) => {
+const detail = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'teacher-homepage', 'RequestsView', 'detail', selectedId.value], async (signal) => {
   const target = school.value;
   const value = await api.get(target, selectedId.value, signal);
   if (!signal.aborted) access.reportMaintain(target, true);
   return value;
 }, { onDenied: readDenied });
 
-const controls = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "RequestsView", "controls"], async (signal) => {
+const controls = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'teacher-homepage', 'RequestsView', 'controls', selectedId.value, detail.data.value?.teacher_id ?? ''], async (signal) => {
   const teacher = detail.data.value?.teacher_id;
   if (!teacher) return undefined;
   return profile.getControls(school.value, teacher, signal);
 }, { onDenied: readDenied });
 
-const photo = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "RequestsView", "photo"], async (signal) => {
+const photo = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'teacher-homepage', 'RequestsView', 'photo', selectedId.value], async (signal) => {
   const contentType = detail.data.value?.value?.photo?.content_type;
   if (!contentType) return undefined;
   return api.photo(school.value, selectedId.value, contentType, signal);
-}, { onDenied: readDenied });
+}, { onDenied: readDenied, structuralSharing: false });
 const photoUrl = ref('');
 const brokenPhoto = ref(false);
 watch(() => photo.data.value, (blob, _, onCleanup) => {
