@@ -3,7 +3,6 @@ import type { AdminUserOverview } from '#/features/overview/api';
 import type { AccountJumpDestination } from '#/shared/account-jump';
 
 import { queryKeys } from '@stuhelper/sdk/query-keys';
-import { useQuery } from '@tanstack/vue-query';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRouter } from 'vue-router';
@@ -12,7 +11,7 @@ import { Alert, Button, Card, Descriptions, DescriptionsItem, Tag } from 'ant-de
 
 import { getAdminUserOverview } from '#/features/overview/api';
 import { parseAccountIdentifier, useAccountJump } from '#/shared/account-jump';
-import { errorCode } from '#/shared/api/errors';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useCapabilities } from '#/shared/capabilities';
 import { useFormat } from '#/shared/format';
 import { useNavigation } from '#/shared/navigation';
@@ -48,8 +47,8 @@ const schoolQuery = computed(() =>
   effectiveSchoolId.value ? { school: effectiveSchoolId.value } : undefined,
 );
 
-const userQuery = useQuery<AdminUserOverview>({
-  queryKey: computed(() =>
+const userQuery = useScopedQuery<AdminUserOverview>(
+  () =>
     queryKeys.admin.userOverview(
       {
         principalId: actorId.value,
@@ -57,24 +56,28 @@ const userQuery = useQuery<AdminUserOverview>({
       },
       decodedPrincipal.value,
     ),
-  ),
-  enabled: computed(() => session.state.value === 'member' && Boolean(decodedPrincipal.value)),
-  queryFn: ({ signal }) =>
+  (signal) =>
     getAdminUserOverview(http, decodedPrincipal.value, effectiveSchoolId.value || undefined, signal),
-});
+  {
+    immediate: true,
+    keepData: true,
+    staleTime: 15_000,
+    enabled: computed(() => session.state.value === 'member' && Boolean(decodedPrincipal.value)),
+  },
+);
 
 const status = computed(() => {
   if (session.state.value === 'loading') return 'loading';
   if (session.state.value !== 'member') return 'error';
-  if (userQuery.isLoading.value) return 'loading';
-  if (userQuery.isError.value) return 'error';
+  if (userQuery.status.value === 'loading' && !userQuery.data.value) return 'loading';
+  if (userQuery.status.value === 'error') return 'error';
   return 'ready';
 });
 
 const error = computed(() => {
   if (session.state.value === 'guest') return 'unauthenticated';
   if (session.state.value === 'error') return 'unavailable';
-  return userQuery.error.value ? errorCode(userQuery.error.value) : '';
+  return userQuery.error.value;
 });
 
 const data = computed(() => userQuery.data.value);
@@ -84,7 +87,7 @@ function retryLoad() {
   if (session.state.value !== 'member') {
     void session.reload();
   } else {
-    void userQuery.refetch();
+    void userQuery.reload();
   }
 }
 
@@ -145,7 +148,7 @@ async function jumpWithAccount(destination: AccountJumpDestination, path: string
         data-testid="user-overview-degraded"
       >
         <template #action>
-          <Button size="small" @click="userQuery.refetch()">
+          <Button size="small" @click="userQuery.reload()">
             {{ t('page.overview.todoRetry') }}
           </Button>
         </template>

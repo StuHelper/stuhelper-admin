@@ -3,7 +3,6 @@ import type { Component } from 'vue';
 import type { AdminOverview } from './api';
 
 import { queryKeys } from '@stuhelper/sdk/query-keys';
-import { useQuery } from '@tanstack/vue-query';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
@@ -29,7 +28,7 @@ import { useHttp, useSession } from '#/shared/session';
 import { useShellState } from '#/shared/shell-state';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
-import { errorCode } from '#/shared/api/errors';
+import { useScopedQuery } from '#/shared/composables/async';
 
 import { getAdminOverview } from './api';
 
@@ -44,16 +43,20 @@ const effectiveSchoolId = computed(() => urlSchoolId.value);
 const principalId = computed(() => session.session.value?.profile.id ?? 'guest');
 const showModules = ref(false);
 
-const overviewQuery = useQuery<AdminOverview>({
-  queryKey: computed(() =>
+const overviewQuery = useScopedQuery<AdminOverview>(
+  () =>
     queryKeys.admin.overview({
       principalId: principalId.value,
       schoolId: effectiveSchoolId.value || undefined,
     }),
-  ),
-  enabled: computed(() => session.state.value === 'member'),
-  queryFn: ({ signal }) => getAdminOverview(http, effectiveSchoolId.value || undefined, signal),
-});
+  (signal) => getAdminOverview(http, effectiveSchoolId.value || undefined, signal),
+  {
+    immediate: true,
+    keepData: true,
+    staleTime: 15_000,
+    enabled: computed(() => session.state.value === 'member'),
+  },
+);
 
 watch(
   () => overviewQuery.data.value,
@@ -190,21 +193,21 @@ const stateColor: Record<string, string> = {
 const loadStatus = computed(() => {
   if (session.state.value === 'loading') return 'loading';
   if (session.state.value !== 'member') return 'error';
-  if (overviewQuery.isLoading.value) return 'loading';
-  if (overviewQuery.isError.value) return 'error';
+  if (overviewQuery.status.value === 'loading' && !overviewQuery.data.value) return 'loading';
+  if (overviewQuery.status.value === 'error') return 'error';
   return 'ready';
 });
 
 const loadError = computed(() => {
   if (session.state.value === 'guest') return 'unauthenticated';
   if (session.state.value === 'error') return 'unavailable';
-  return overviewQuery.error.value ? errorCode(overviewQuery.error.value) : '';
+  return overviewQuery.error.value;
 });
 function retryLoad() {
   if (session.state.value !== 'member') {
     void session.reload();
   } else {
-    void overviewQuery.refetch();
+    void overviewQuery.reload();
   }
 }
 </script>
@@ -219,7 +222,7 @@ function retryLoad() {
       <Button
         size="small"
         :loading="overviewQuery.isFetching.value"
-        @click="overviewQuery.refetch()"
+        @click="overviewQuery.reload()"
       >
         {{ t('page.overview.todoRetry') }}
       </Button>
@@ -241,7 +244,7 @@ function retryLoad() {
         data-testid="overview-degraded-alert"
       >
         <template #action>
-          <Button size="small" @click="overviewQuery.refetch()">
+          <Button size="small" @click="overviewQuery.reload()">
             {{ t('page.overview.todoRetry') }}
           </Button>
         </template>

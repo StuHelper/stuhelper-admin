@@ -2,7 +2,6 @@
 import type { AdminOverview } from '#/features/overview/api';
 
 import { queryKeys } from '@stuhelper/sdk/query-keys';
-import { useQuery } from '@tanstack/vue-query';
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
@@ -11,6 +10,7 @@ import { Tag } from 'ant-design-vue';
 import { Activity, ShieldAlert } from 'lucide-vue-next';
 
 import { getAdminOverview } from '#/features/overview/api';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useSchoolScope } from '#/shared/school-scope';
 import { useHttp, useSession } from '#/shared/session';
 import { useShellState } from '#/shared/shell-state';
@@ -23,18 +23,20 @@ const { health } = useShellState();
 
 const principalId = computed(() => session.session.value?.profile.id ?? 'guest');
 
-const overviewQuery = useQuery<AdminOverview>({
-  queryKey: computed(() =>
+const overviewQuery = useScopedQuery<AdminOverview>(
+  () =>
     queryKeys.admin.overview({
       principalId: principalId.value,
       schoolId: schoolId.value || undefined,
     }),
-  ),
-  enabled: computed(() => session.state.value === 'member'),
-  staleTime: 60_000,
-  retry: false,
-  queryFn: ({ signal }) => getAdminOverview(http, schoolId.value || undefined, signal),
-});
+  (signal) => getAdminOverview(http, schoolId.value || undefined, signal),
+  {
+    immediate: true,
+    keepData: true,
+    staleTime: 60_000,
+    enabled: computed(() => session.state.value === 'member'),
+  },
+);
 
 watch(
   [() => overviewQuery.data.value, schoolId, () => session.state.value],
