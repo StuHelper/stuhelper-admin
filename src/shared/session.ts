@@ -166,10 +166,14 @@ export function createSessionStore(fetcher: typeof fetch) {
 
   /** End this application's session on this device or on all devices. */
   async function signOut(all: boolean) {
-    await http.send(`/api/v1/auth/${all ? 'logout-all' : 'logout'}`, {
-      method: 'POST',
-      timeout: 10_000,
-    });
+    try {
+      await http.send(`/api/v1/auth/${all ? 'logout-all' : 'logout'}`, {
+        method: 'POST',
+        timeout: 10_000,
+      });
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    }
     invalidate();
     window.location.assign(import.meta.env.BASE_URL || '/');
   }
