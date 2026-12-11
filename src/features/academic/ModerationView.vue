@@ -45,9 +45,15 @@ import { pageSize, useAcademicAdmin } from './api';
 import { useCampusId } from './campus';
 import CampusPending from './CampusPending.vue';
 import CategoryCounts from './CategoryCounts.vue';
+import CommunityModerationPanel from './CommunityModerationPanel.vue';
 import DecisionPanel from './DecisionPanel.vue';
 import TeacherHomepageComplaintPanel from './TeacherHomepageComplaintPanel.vue';
 import { violationCategories } from './violationCategories';
+
+const communityContentKinds = new Set(['community_post', 'community_comment', 'boya_material']);
+function isCommunityKind(kind?: string): boolean {
+  return !!kind && communityContentKinds.has(kind);
+}
 
 /**
  * Moderation workbench. "queue" lists moderation tasks (reviews, reports,
@@ -126,6 +132,7 @@ watch(
 );
 const invalidRange = computed(() => invalid(...(filters.range ?? [])));
 interface Selection {
+  community?: boolean;
   entryId?: string;
   taskId?: string;
   teacherHomepage?: boolean;
@@ -224,7 +231,11 @@ const lastResult = ref('');
 const autoNext = ref(true);
 function targetOf(row: AdminEntry | Task): Selection {
   return 'submission' in row
-    ? { taskId: row.id, teacherHomepage: row.content_kind === 'teacher_homepage' }
+    ? {
+        taskId: row.id,
+        teacherHomepage: row.content_kind === 'teacher_homepage',
+        community: isCommunityKind(row.content_kind),
+      }
     : { entryId: row.id };
 }
 function neighbour(step: number) {
@@ -291,7 +302,9 @@ function trackPendingReceipt(task: Task) {
   poll();
 }
 
+let resolveSelectionController: AbortController | undefined;
 onBeforeUnmount(() => {
+  resolveSelectionController?.abort();
   for (const taskId of [...pendingReceipts.keys()]) stopReceiptPoll(taskId);
 });
 
@@ -344,9 +357,22 @@ watch(
     if (currentId === queryId) return;
     const match = items.find((row) => row.id === queryId);
     if (match) {
+      resolveSelectionController?.abort();
       selected.value = targetOf(match);
     } else if (schoolId && status === 'ready') {
-      selected.value = { taskId: queryId };
+      resolveSelectionController?.abort();
+      const controller = new AbortController();
+      resolveSelectionController = controller;
+      void api.task(queryId, controller.signal).then(
+        (record) => {
+          if (controller.signal.aborted || selectedQuery.value !== queryId) return;
+          selected.value = targetOf(record);
+        },
+        () => {
+          if (controller.signal.aborted || selectedQuery.value !== queryId) return;
+          selected.value = { taskId: queryId };
+        },
+      );
     }
   },
   { immediate: true },
@@ -379,13 +405,13 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     } else {
       move(-1);
     }
-  } else if (key === 'a' && selected.value && !selected.value.teacherHomepage) {
+  } else if (key === 'a' && selected.value && !selected.value.teacherHomepage && !selected.value.community) {
     event.preventDefault();
     decisionPanel.value?.quickApprove();
-  } else if (key === 'r' && selected.value && !selected.value.teacherHomepage) {
+  } else if (key === 'r' && selected.value && !selected.value.teacherHomepage && !selected.value.community) {
     event.preventDefault();
     decisionPanel.value?.focusReject();
-  } else if (event.key === ' ' && selected.value && !selected.value.teacherHomepage) {
+  } else if (event.key === ' ' && selected.value && !selected.value.teacherHomepage && !selected.value.community) {
     event.preventDefault();
     decisionPanel.value?.togglePreviewZoom();
   }
@@ -412,7 +438,11 @@ const preview = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'g
   const { value: action } = batchAction;
   const selection = chosen.value.map((id) => {
     const task = tasks.value.find((item) => item.id === id);
-    if (task?.state !== 'waiting' || task.content_kind === 'teacher_homepage') {
+    if (
+      task?.state !== 'waiting' ||
+      task.content_kind === 'teacher_homepage' ||
+      isCommunityKind(task.content_kind)
+    ) {
       throw new ApiError('invalid_input');
     }
     return { id, revision: task.revision, objectId: task.submission.object_id };
@@ -484,7 +514,12 @@ const contentKindOptions = computed(() => {
     label: t(`page.moderation.kind.${value}`),
   }));
   if (props.mode === 'queue') {
-    options.push({ value: 'teacher_homepage', label: t('page.teacherHomepage.moderation.kind') });
+    options.push(
+      { value: 'teacher_homepage', label: t('page.teacherHomepage.moderation.kind') },
+      { value: 'community_post', label: t('page.moderation.kind.community_post') },
+      { value: 'community_comment', label: t('page.moderation.kind.community_comment') },
+      { value: 'boya_material', label: t('page.moderation.kind.boya_material') },
+    );
   }
   return options;
 });
@@ -617,7 +652,9 @@ id="moderationview-field-3"
         ref="categoryCounts"
         :school="school"
         :active="filters.category"
+        :active-kind="filters.kind"
         @pick="(value) => { if (!locked) { filters.category = value; void rows.reload(); } }"
+        @pick-kind="(value) => { if (!locked) { filters.kind = value; void rows.reload(); } }"
       />
       <div
         v-if="school"
@@ -661,7 +698,11 @@ id="moderationview-field-3"
               onChange: (keys: (string | number)[]) =>
                 (chosen = keys.map(String).slice(0, 20)),
               getCheckboxProps: (row: Task) => ({
-                disabled: row.state !== 'waiting' || row.content_kind === 'teacher_homepage' || locked,
+                disabled:
+                  row.state !== 'waiting' ||
+                  row.content_kind === 'teacher_homepage' ||
+                  isCommunityKind(row.content_kind) ||
+                  locked,
               }),
             }"
           >
@@ -670,6 +711,9 @@ id="moderationview-field-3"
                 <div>{{ label(`page.moderation.taskKind.${record.submission.kind}`) }}</div>
                 <span v-if="record.content_kind === 'teacher_homepage'" class="text-muted-foreground text-xs">
                   {{ t('page.teacherHomepage.moderation.kind') }}
+                </span>
+                <span v-else-if="isCommunityKind(record.content_kind)" class="text-muted-foreground text-xs">
+                  {{ label(`page.moderation.kind.${record.content_kind}`) }}
                 </span>
               </template>
               <template v-else-if="column.key === 'category'">
@@ -902,6 +946,15 @@ id="moderationview-field-5"
               @decided="decided"
               @changed="refreshQueue"
             />
+            <CommunityModerationPanel
+              v-else-if="selected?.community && selected.taskId"
+              :key="selected.taskId"
+              :school-id="school"
+              :task-id="selected.taskId"
+              @pending="pending"
+              @decided="decided"
+              @changed="refreshQueue"
+            />
             <DecisionPanel
               v-else-if="selected"
               ref="decisionPanel"
@@ -937,6 +990,15 @@ id="moderationview-field-5"
       </div>
       <TeacherHomepageComplaintPanel
         v-if="selected?.teacherHomepage && selected.taskId"
+        :key="selected.taskId"
+        :school-id="school"
+        :task-id="selected.taskId"
+        @pending="pending"
+        @decided="decided"
+        @changed="refreshQueue"
+      />
+      <CommunityModerationPanel
+        v-else-if="selected?.community && selected.taskId"
         :key="selected.taskId"
         :school-id="school"
         :task-id="selected.taskId"

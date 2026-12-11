@@ -150,7 +150,9 @@
     "empty": "当前部署未装配可调整的非资料媒体用途。",
     "reloadCurrent": "加载最新限制",
     "purposes": {
-      "profile_avatar": "用户头像"
+      "profile_avatar": "用户头像",
+      "community_post_image": "社区帖子配图",
+      "boya_material_image": "博雅考勤图片"
     }
   },
   "mediaQuotas": {
@@ -471,7 +473,8 @@
         "teacherVerification": "待审核教师认证",
         "openPlatform": "待审核开放平台应用",
         "guardCases": "风控待复核案件",
-        "outboxDeadLetters": "Outbox 死信事件"
+        "outboxDeadLetters": "Outbox 死信事件",
+        "community": "待审核社区内容"
       },
       "todoUnknown": "未知",
       "todoFailed": "部分待办数量暂时无法加载。",
@@ -574,7 +577,10 @@
         "resource": "学习资料",
         "course": "课程评价",
         "mentor": "导师评论",
-        "reply": "讨论回复"
+        "reply": "讨论回复",
+        "community_post": "社区帖子",
+        "community_comment": "社区评论",
+        "boya_material": "博雅考勤资料"
       },
       "state": {
         "published": "已公开",
@@ -720,7 +726,22 @@
       "categorySummary": "本校待审分类",
       "categorySummaryWaiting": "本校待处理任务：{count}",
       "categorySummaryEmpty": "目前没有已分类的待审任务。",
-      "shortcutsHint": "快捷键：J / K 切换待审项 · A 快捷通过 · R 聚焦驳回 · Space 放大预览正文"
+      "shortcutsHint": "快捷键：J / K 切换待审项 · A 快捷通过 · R 聚焦驳回 · Space 放大预览正文",
+      "communityAnonymous": "匿名用户",
+      "communityState": "内容状态",
+      "communityAuthor": "作者",
+      "communityChannel": "分区 / 频道",
+      "communityObjectId": "对象标识",
+      "communityMissing": "未找到对应社区内容（可能已被作者删除或注销清理）。",
+      "communityCheckIn": "签到附件",
+      "communityCheckOut": "签退附件",
+      "communityStates": {
+        "pending_review": "待审核",
+        "published": "已发布",
+        "restricted": "已隐藏",
+        "removed": "已移除",
+        "deleted": "已删除"
+      }
     },
     "catalog": {
       "title": "课程与教师维护",
@@ -1808,7 +1829,8 @@
         "billing": "账务",
         "qq-binding": "QQ 绑定",
         "open-platform": "开放平台",
-        "storage": "存储"
+        "storage": "存储",
+        "community": "社区"
       },
       "results": {
         "success": "成功",
@@ -2394,7 +2416,8 @@
         "favorites": "收藏",
         "qq-binding": "QQ 绑定",
         "legal": "法律文件",
-        "notifications": "站内通知"
+        "notifications": "站内通知",
+        "community": "社区"
       },
       "pointsPolicies": {
         "forfeit_all_points_and_pending_deductions": "正式注销时清零全部积分与待扣记录，不兑换现金或 Ivory"
@@ -3575,6 +3598,10 @@
             "title": "新生临时资格有效期",
             "description": "新生临时校园资格核验通过后的默认有效天数。"
           }
+        },
+        "community_boya_max_materials_per_user": {
+          "title": "单课程单人博雅资料上限",
+          "description": "单个用户在同一门博雅课程下最多可保留的有效考勤资料条数。"
         }
       }
     }

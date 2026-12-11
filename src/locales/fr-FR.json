@@ -150,7 +150,9 @@
     "empty": "Aucun usage média hors ressources configurable n'est déployé.",
     "reloadCurrent": "Charger les limites actuelles",
     "purposes": {
-      "profile_avatar": "Avatar utilisateur"
+      "profile_avatar": "Avatar utilisateur",
+      "community_post_image": "Image de publication communautaire",
+      "boya_material_image": "Image de présence Boya"
     }
   },
   "mediaQuotas": {
@@ -471,7 +473,8 @@
         "teacherVerification": "Vérifications enseignant en attente",
         "openPlatform": "Applications tierces à examiner",
         "guardCases": "Dossiers garde ouverts",
-        "outboxDeadLetters": "Événements Outbox en échec"
+        "outboxDeadLetters": "Événements Outbox en échec",
+        "community": "Contenus communautaires en attente"
       },
       "todoUnknown": "Inconnu",
       "todoFailed": "Certains compteurs n’ont pas pu se charger.",
@@ -574,7 +577,10 @@
         "resource": "Ressources d’étude",
         "course": "Avis sur un cours",
         "mentor": "Avis sur un encadrant",
-        "reply": "Réponse à la discussion"
+        "reply": "Réponse à la discussion",
+        "community_post": "Publication communautaire",
+        "community_comment": "Commentaire communautaire",
+        "boya_material": "Justificatif de présence Boya"
       },
       "state": {
         "published": "Publié",
@@ -720,7 +726,22 @@
       "categorySummary": "En attente par catégorie",
       "categorySummaryWaiting": "Tâches en attente dans l’établissement : {count}",
       "categorySummaryEmpty": "Aucune tâche classée n’est en attente.",
-      "shortcutsHint": "Raccourcis : J / K naviguer · A approuver · R rejeter · Espace agrandir l'aperçu"
+      "shortcutsHint": "Raccourcis : J / K naviguer · A approuver · R rejeter · Espace agrandir l'aperçu",
+      "communityAnonymous": "Utilisateur anonyme",
+      "communityState": "État du contenu",
+      "communityAuthor": "Auteur",
+      "communityChannel": "Zone / Canal",
+      "communityObjectId": "Identifiant de l’objet",
+      "communityMissing": "Contenu communautaire introuvable (supprimé par l’auteur ou lors de la clôture du compte).",
+      "communityCheckIn": "Pièce jointe d’arrivée",
+      "communityCheckOut": "Pièce jointe de départ",
+      "communityStates": {
+        "pending_review": "En attente de modération",
+        "published": "Publié",
+        "restricted": "Masqué",
+        "removed": "Retiré",
+        "deleted": "Supprimé"
+      }
     },
     "catalog": {
       "title": "Gestion des cours et enseignants",
@@ -1808,7 +1829,8 @@
         "billing": "Facturation",
         "qq-binding": "Liaison QQ",
         "open-platform": "Plateforme ouverte",
-        "storage": "Stockage"
+        "storage": "Stockage",
+        "community": "Communauté"
       },
       "results": {
         "success": "Réussi",
@@ -2394,7 +2416,8 @@
         "favorites": "Favoris",
         "qq-binding": "Liaison QQ",
         "legal": "Documents juridiques",
-        "notifications": "Notifications internes"
+        "notifications": "Notifications internes",
+        "community": "Communauté"
       },
       "pointsPolicies": {
         "forfeit_all_points_and_pending_deductions": "Effacer tous les points et déductions en attente lors de la clôture finale sans conversion en espèces ni en Ivory"
@@ -3575,6 +3598,10 @@
             "title": "Validité provisoire primo-entrant",
             "description": "Durée de validité par défaut en jours de l’éligibilité temporaire des nouveaux inscrits."
           }
+        },
+        "community_boya_max_materials_per_user": {
+          "title": "Limite de justificatifs Boya par utilisateur et cours",
+          "description": "Nombre maximal de justificatifs de présence actifs qu’un utilisateur peut soumettre pour un même cours Boya."
         }
       }
     }

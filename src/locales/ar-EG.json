@@ -150,7 +150,9 @@
     "empty": "لا توجد أغراض وسائط غير دراسية قابلة للتعديل في النشر الحالي.",
     "reloadCurrent": "تحميل أحدث الحدود",
     "purposes": {
-      "profile_avatar": "صورة الملف الشخصي"
+      "profile_avatar": "صورة الملف الشخصي",
+      "community_post_image": "صورة منشور المجتمع",
+      "boya_material_image": "صورة حضور بويا"
     }
   },
   "mediaQuotas": {
@@ -471,7 +473,8 @@
         "teacherVerification": "توثيقات المعلمين المعلقة",
         "openPlatform": "تطبيقات المنصة المفتوحة المعلقة",
         "guardCases": "حالات الحماية المفتوحة",
-        "outboxDeadLetters": "أحداث Outbox المتعثرة"
+        "outboxDeadLetters": "أحداث Outbox المتعثرة",
+        "community": "محتوى المجتمع قيد المراجعة"
       },
       "todoUnknown": "غير معروف",
       "todoFailed": "تعذر تحميل بعض الأعداد.",
@@ -574,7 +577,10 @@
         "resource": "مواد دراسية",
         "course": "رأي في مقرر",
         "mentor": "تعليق على مشرف",
-        "reply": "رد في المناقشة"
+        "reply": "رد في المناقشة",
+        "community_post": "منشور المجتمع",
+        "community_comment": "تعليق المجتمع",
+        "boya_material": "مادة حضور بويا"
       },
       "state": {
         "published": "منشور",
@@ -720,7 +726,22 @@
       "categorySummary": "قيد الانتظار حسب الفئة",
       "categorySummaryWaiting": "المهام قيد الانتظار في المدرسة: {count}",
       "categorySummaryEmpty": "لا توجد مهام مصنفة قيد الانتظار.",
-      "shortcutsHint": "الاختصارات: J / K للتنقل · A للموافقة السريعة · R للرفض · Space لتكبير المعاينة"
+      "shortcutsHint": "الاختصارات: J / K للتنقل · A للموافقة السريعة · R للرفض · Space لتكبير المعاينة",
+      "communityAnonymous": "مستخدم مجهول",
+      "communityState": "حالة المحتوى",
+      "communityAuthor": "الكاتب",
+      "communityChannel": "القسم / القناة",
+      "communityObjectId": "معرّف العنصر",
+      "communityMissing": "لم يتم العثور على عنصر المجتمع (ربما حذفه الكاتب أو أُزيل عند إغلاق الحساب).",
+      "communityCheckIn": "مرفق تسجيل الحضور",
+      "communityCheckOut": "مرفق تسجيل الانصراف",
+      "communityStates": {
+        "pending_review": "قيد المراجعة",
+        "published": "منشور",
+        "restricted": "مخفي",
+        "removed": "مُزال",
+        "deleted": "محذوف"
+      }
     },
     "catalog": {
       "title": "إدارة المقررات والمدرّسين",
@@ -1808,7 +1829,8 @@
         "billing": "الفوترة",
         "qq-binding": "ربط QQ",
         "open-platform": "المنصة المفتوحة",
-        "storage": "التخزين"
+        "storage": "التخزين",
+        "community": "المجتمع"
       },
       "results": {
         "success": "نجح",
@@ -2394,7 +2416,8 @@
         "favorites": "المفضلة",
         "qq-binding": "ربط QQ",
         "legal": "الوثائق القانونية",
-        "notifications": "الإشعارات"
+        "notifications": "الإشعارات",
+        "community": "المجتمع"
       },
       "pointsPolicies": {
         "forfeit_all_points_and_pending_deductions": "تصفير جميع النقاط والخصومات المعلقة عند الإغلاق النهائي دون تحويل إلى نقد أو Ivory"
@@ -3575,6 +3598,10 @@
             "title": "أيام صلاحية أهلية المستجدين المؤقتة",
             "description": "مدة الصلاحية الافتراضية بالأيام للأهلية الجامعية المؤقتة للطلاب الجدد."
           }
+        },
+        "community_boya_max_materials_per_user": {
+          "title": "الحد الأقصى لمواد بويا لكل مستخدم ولكل مقرر",
+          "description": "الحد الأقصى لعدد مواد الحضور النشطة التي يمكن للمستخدم تقديمها لمقرر بويا واحد."
         }
       }
     }

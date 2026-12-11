@@ -92,6 +92,14 @@ const todoCards = computed<TodoCard[]>(() => {
       to: `/moderation/queue?state=waiting${schoolQuery}`,
     });
   }
+  if (typeof data.pending_community === 'number') {
+    items.push({
+      key: 'community',
+      count: data.pending_community,
+      icon: MessageSquare,
+      to: `/moderation/queue?state=waiting&type=community_post${schoolQuery}`,
+    });
+  }
   if (typeof data.pending_resources === 'number') {
     items.push({
       key: 'resources',

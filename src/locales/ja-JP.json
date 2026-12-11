@@ -150,7 +150,9 @@
     "empty": "調整可能な資料以外のメディア用途は配備されていません。",
     "reloadCurrent": "最新の制限を読み込む",
     "purposes": {
-      "profile_avatar": "ユーザーアバター"
+      "profile_avatar": "ユーザーアバター",
+      "community_post_image": "コミュニティ投稿画像",
+      "boya_material_image": "博雅出席画像"
     }
   },
   "mediaQuotas": {
@@ -471,7 +473,8 @@
         "teacherVerification": "審査待ち教員認証",
         "openPlatform": "審査待ち外部連携アプリ",
         "guardCases": "未処理の制御案件",
-        "outboxDeadLetters": "Outbox 失敗イベント"
+        "outboxDeadLetters": "Outbox 失敗イベント",
+        "community": "審査待ちコミュニティ項目"
       },
       "todoUnknown": "不明",
       "todoFailed": "一部の件数を読み込めません。",
@@ -574,7 +577,10 @@
         "resource": "学習資料",
         "course": "授業レビュー",
         "mentor": "指導教員へのコメント",
-        "reply": "スレッドの返信"
+        "reply": "スレッドの返信",
+        "community_post": "コミュニティ投稿",
+        "community_comment": "コミュニティコメント",
+        "boya_material": "博雅出席資料"
       },
       "state": {
         "published": "公開中",
@@ -720,7 +726,22 @@
       "categorySummary": "分類別の審査待ち",
       "categorySummaryWaiting": "この学校の審査待ちタスク：{count}",
       "categorySummaryEmpty": "分類済みの審査待ちタスクはありません。",
-      "shortcutsHint": "ショートカット：J / K 切替 · A 承認 · R 却下フォーカス · Space 拡大プレビュー"
+      "shortcutsHint": "ショートカット：J / K 切替 · A 承認 · R 却下フォーカス · Space 拡大プレビュー",
+      "communityAnonymous": "匿名ユーザー",
+      "communityState": "コンテンツ状態",
+      "communityAuthor": "投稿者",
+      "communityChannel": "エリア / チャンネル",
+      "communityObjectId": "オブジェクト ID",
+      "communityMissing": "対象のコミュニティコンテンツが見つかりません（作成者による削除または退会処理済みの可能性があります）。",
+      "communityCheckIn": "チェックイン添付",
+      "communityCheckOut": "チェックアウト添付",
+      "communityStates": {
+        "pending_review": "審査待ち",
+        "published": "公開中",
+        "restricted": "非表示",
+        "removed": "削除済み（管理）",
+        "deleted": "削除済み"
+      }
     },
     "catalog": {
       "title": "授業・教員情報の管理",
@@ -1808,7 +1829,8 @@
         "billing": "会計",
         "qq-binding": "QQ 連携",
         "open-platform": "オープンプラットフォーム",
-        "storage": "ストレージ"
+        "storage": "ストレージ",
+        "community": "コミュニティ"
       },
       "results": {
         "success": "成功",
@@ -2394,7 +2416,8 @@
         "favorites": "お気に入り",
         "qq-binding": "QQ連携",
         "legal": "法的文書",
-        "notifications": "通知"
+        "notifications": "通知",
+        "community": "コミュニティ"
       },
       "pointsPolicies": {
         "forfeit_all_points_and_pending_deductions": "最終閉鎖時にすべてのポイントと未精算控除を消去し、現金やIvoryへの換算は行いません"
@@ -3575,6 +3598,10 @@
             "title": "新入生仮資格の有効日数",
             "description": "承認された新入生向け一時キャンパス資格の既定有効日数です。"
           }
+        },
+        "community_boya_max_materials_per_user": {
+          "title": "博雅コースあたりのユーザー資料上限",
+          "description": "1 人のユーザーが同一の博雅コースに提出できる有効な出席資料の最大件数。"
         }
       }
     }

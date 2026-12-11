@@ -150,7 +150,9 @@
     "empty": "No configurable non-resource media purposes are deployed.",
     "reloadCurrent": "Load latest limits",
     "purposes": {
-      "profile_avatar": "User avatar"
+      "profile_avatar": "User avatar",
+      "community_post_image": "Community Post Image",
+      "boya_material_image": "Boya Attendance Image"
     }
   },
   "mediaQuotas": {
@@ -471,7 +473,8 @@
         "teacherVerification": "Pending teacher verifications",
         "openPlatform": "Pending open-platform apps",
         "guardCases": "Open guard cases",
-        "outboxDeadLetters": "Outbox dead letters"
+        "outboxDeadLetters": "Outbox dead letters",
+        "community": "Pending Community Items"
       },
       "todoUnknown": "Unknown",
       "todoFailed": "Some counts could not load.",
@@ -574,7 +577,10 @@
         "resource": "Study resources",
         "course": "Course review",
         "mentor": "Mentor comment",
-        "reply": "Discussion reply"
+        "reply": "Discussion reply",
+        "community_post": "Community Post",
+        "community_comment": "Community Comment",
+        "boya_material": "Boya Attendance Material"
       },
       "state": {
         "published": "Published",
@@ -720,7 +726,22 @@
       "categorySummary": "Waiting by category",
       "categorySummaryWaiting": "Waiting tasks at this school: {count}",
       "categorySummaryEmpty": "No categorised tasks are waiting.",
-      "shortcutsHint": "Shortcuts: J / K switch item · A quick approve · R focus reject · Space zoom preview"
+      "shortcutsHint": "Shortcuts: J / K switch item · A quick approve · R focus reject · Space zoom preview",
+      "communityAnonymous": "Anonymous User",
+      "communityState": "Content State",
+      "communityAuthor": "Author",
+      "communityChannel": "Zone / Channel",
+      "communityObjectId": "Object ID",
+      "communityMissing": "Community item not found (it may have been deleted by the author or removed during account closure).",
+      "communityCheckIn": "Check-in Attachment",
+      "communityCheckOut": "Check-out Attachment",
+      "communityStates": {
+        "pending_review": "Pending Review",
+        "published": "Published",
+        "restricted": "Hidden",
+        "removed": "Removed",
+        "deleted": "Deleted"
+      }
     },
     "catalog": {
       "title": "Course and teacher records",
@@ -1808,7 +1829,8 @@
         "billing": "Billing",
         "qq-binding": "QQ binding",
         "open-platform": "Open platform",
-        "storage": "Storage"
+        "storage": "Storage",
+        "community": "Community"
       },
       "results": {
         "success": "Succeeded",
@@ -2394,7 +2416,8 @@
         "favorites": "Favorites",
         "qq-binding": "QQ binding",
         "legal": "Legal documents",
-        "notifications": "Inbox notifications"
+        "notifications": "Inbox notifications",
+        "community": "Community"
       },
       "pointsPolicies": {
         "forfeit_all_points_and_pending_deductions": "Clear all points and pending deductions on final closure without cash or Ivory conversion"
@@ -3575,6 +3598,10 @@
             "title": "Freshman temp validity days",
             "description": "Default validity period in days for approved temporary freshman campus eligibility."
           }
+        },
+        "community_boya_max_materials_per_user": {
+          "title": "Max Boya Materials per User per Course",
+          "description": "Maximum number of active attendance materials one user may submit for a single Boya course."
         }
       }
     }

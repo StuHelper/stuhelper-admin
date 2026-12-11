@@ -1,7 +1,10 @@
 import type { components as Catalog } from '@stuhelper/sdk/generated/catalog';
+import type { components as Community } from '@stuhelper/sdk/generated/community';
 import type { components as Moderation } from '@stuhelper/sdk/generated/moderation';
 import type { components as Reviews } from '@stuhelper/sdk/generated/reviews';
 import type { Http, Query } from '#/shared/api/http';
+
+import { communityMediaUrl } from '@stuhelper/sdk/community';
 
 import { ApiError } from '#/shared/api/errors';
 import { segment } from '#/shared/api/http';
@@ -9,6 +12,7 @@ import { isValidWith, parseSchema } from '#/shared/api/validate';
 import { useHttp } from '#/shared/session';
 
 import { catalogSchemas } from '#/shared/api/schemas/catalog';
+import { communitySchemas } from '#/shared/api/schemas/community';
 import { moderationSchemas } from '#/shared/api/schemas/moderation';
 import { reviewsSchemas } from '#/shared/api/schemas/reviews';
 
@@ -27,6 +31,7 @@ export type TeacherRefreshRun = Catalog['schemas']['TeacherRefreshRun'];
 export type UnmatchedTeacherSite = Catalog['schemas']['UnmatchedTeacherSite'];
 export type UnmatchedTeacherSitePage = Catalog['schemas']['UnmatchedTeacherSitePage'];
 export type AdminEntry = Reviews['schemas']['AdminEntry'];
+export type CommunityAdminEntry = Community['schemas']['AdminEntry'];
 export type Presentation = Reviews['schemas']['Presentation'];
 export type PresentationView = Reviews['schemas']['PresentationView'];
 export type AttributionPreview = Reviews['schemas']['AttributionPreview'];
@@ -42,6 +47,7 @@ export type BatchPreview = Moderation['schemas']['BatchPreview'];
 export type Submission = Moderation['schemas']['ReviewSubmission'];
 
 const catalog = catalogSchemas;
+const community = communitySchemas;
 const reviews = reviewsSchemas;
 const moderation = moderationSchemas;
 // Object kinds the public catalog no longer returns to ordinary readers.
@@ -64,6 +70,7 @@ const parse = {
   refreshRun: parseSchema<TeacherRefreshRun>(catalog, 'TeacherRefreshRun'),
   unmatched: parseSchema<UnmatchedTeacherSitePage>(catalog, 'UnmatchedTeacherSitePage'),
   entry: parseSchema<AdminEntry>(reviews, 'AdminEntry'),
+  communityAdminEntry: parseSchema<CommunityAdminEntry>(community, 'AdminEntry'),
   entries: parseSchema<AdminEntry[]>(reviews, 'AdminEntry', true),
   entryPage: parseSchema<Reviews['schemas']['AdminPage']>(reviews, 'AdminPage'),
   presentation: parseSchema<PresentationView>(reviews, 'PresentationView'),
@@ -111,6 +118,18 @@ export function parseCatalogImport(text: string): CatalogImport {
  */
 export class AcademicAdminApi {
   constructor(private readonly http: Http) {}
+
+  adminCommunityEntry(id: string, signal?: AbortSignal) {
+    return this.http.json(
+      `/api/v1/community/admin/entries/${segment(id)}`,
+      parse.communityAdminEntry,
+      { signal },
+    );
+  }
+
+  communityMedia(refId: string, signal?: AbortSignal) {
+    return this.http.blob(communityMediaUrl(refId), 16 * 1024 * 1024, { signal });
+  }
 
   applyBatch(body: BatchRequest, key: string) {
     return this.http.json('/api/v1/moderation/tasks/batch', parse.batch, {

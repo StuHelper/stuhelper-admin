@@ -39,7 +39,7 @@ const typeNames: Record<string, string> = {
   'image/webp': 'WebP',
   'text/plain': 'TXT',
 };
-const knownPurposes = new Set(['profile_avatar']);
+const knownPurposes = new Set(['profile_avatar', 'community_post_image', 'boya_material_image']);
 
 const { t } = useI18n();
 const format = useFormat();

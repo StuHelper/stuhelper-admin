@@ -36,7 +36,15 @@ const api = useAcademicAdmin();
 const errorText = useErrorText();
 const save = useMutation();
 const school = useCampusId();
-const kinds = ['course', 'mentor', 'reply', 'resource'] as const;
+const kinds = [
+  'course',
+  'mentor',
+  'reply',
+  'resource',
+  'community_post',
+  'community_comment',
+  'boya_material',
+] as const;
 const kind = ref<PolicyPreviewInput['kind']>('course');
 const mode = ref<Policy['mode']>('published');
 const words = ref('');

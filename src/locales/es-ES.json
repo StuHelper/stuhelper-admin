@@ -150,7 +150,9 @@
     "empty": "No hay propósitos de medios no académicos configurables en este despliegue.",
     "reloadCurrent": "Cargar límites actuales",
     "purposes": {
-      "profile_avatar": "Avatar de usuario"
+      "profile_avatar": "Avatar de usuario",
+      "community_post_image": "Imagen de publicación de comunidad",
+      "boya_material_image": "Imagen de asistencia Boya"
     }
   },
   "mediaQuotas": {
@@ -471,7 +473,8 @@
         "teacherVerification": "Verificaciones docentes pendientes",
         "openPlatform": "Aplicaciones pendientes de revisión",
         "guardCases": "Casos de acceso abiertos",
-        "outboxDeadLetters": "Eventos Outbox fallidos"
+        "outboxDeadLetters": "Eventos Outbox fallidos",
+        "community": "Elementos de comunidad pendientes"
       },
       "todoUnknown": "Desconocido",
       "todoFailed": "No se pudieron cargar algunos recuentos.",
@@ -574,7 +577,10 @@
         "resource": "Recursos de estudio",
         "course": "Reseña de curso",
         "mentor": "Comentario sobre tutor",
-        "reply": "Respuesta en la conversación"
+        "reply": "Respuesta en la conversación",
+        "community_post": "Publicación de la comunidad",
+        "community_comment": "Comentario de la comunidad",
+        "boya_material": "Material de asistencia Boya"
       },
       "state": {
         "published": "Publicado",
@@ -720,7 +726,22 @@
       "categorySummary": "Pendientes por categoría",
       "categorySummaryWaiting": "Tareas pendientes del centro: {count}",
       "categorySummaryEmpty": "No hay tareas clasificadas pendientes.",
-      "shortcutsHint": "Atajos: J / K cambiar elemento · A aprobar · R enfocar rechazo · Espacio ampliar vista previa"
+      "shortcutsHint": "Atajos: J / K cambiar elemento · A aprobar · R enfocar rechazo · Espacio ampliar vista previa",
+      "communityAnonymous": "Usuario anónimo",
+      "communityState": "Estado del contenido",
+      "communityAuthor": "Autor",
+      "communityChannel": "Zona / Canal",
+      "communityObjectId": "ID del objeto",
+      "communityMissing": "No se encontró el contenido de la comunidad (puede haber sido eliminado por el autor o tras el cierre de la cuenta).",
+      "communityCheckIn": "Adjunto de entrada",
+      "communityCheckOut": "Adjunto de salida",
+      "communityStates": {
+        "pending_review": "Pendiente de revisión",
+        "published": "Publicado",
+        "restricted": "Oculto",
+        "removed": "Retirado",
+        "deleted": "Eliminado"
+      }
     },
     "catalog": {
       "title": "Gestión de cursos y docentes",
@@ -1808,7 +1829,8 @@
         "billing": "Facturación",
         "qq-binding": "Vinculación con QQ",
         "open-platform": "Plataforma abierta",
-        "storage": "Almacenamiento"
+        "storage": "Almacenamiento",
+        "community": "Comunidad"
       },
       "results": {
         "success": "Correcto",
@@ -2394,7 +2416,8 @@
         "favorites": "Favoritos",
         "qq-binding": "Vinculación QQ",
         "legal": "Documentos legales",
-        "notifications": "Notificaciones"
+        "notifications": "Notificaciones",
+        "community": "Comunidad"
       },
       "pointsPolicies": {
         "forfeit_all_points_and_pending_deductions": "Anular todos los puntos y deducciones pendientes al cerrar definitivamente sin conversión a efectivo ni Ivory"
@@ -3575,6 +3598,10 @@
             "title": "Validez temporal de nuevo ingreso",
             "description": "Días de vigencia por defecto de la elegibilidad temporal para estudiantes nuevos."
           }
+        },
+        "community_boya_max_materials_per_user": {
+          "title": "Límite de materiales Boya por usuario y curso",
+          "description": "Número máximo de materiales de asistencia activos que un usuario puede enviar por curso Boya."
         }
       }
     }
