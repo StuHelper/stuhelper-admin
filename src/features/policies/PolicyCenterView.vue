@@ -8,7 +8,7 @@ import type {
 } from './api';
 
 import { queryKeys } from '@stuhelper/sdk/query-keys';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/vue-query';
+import { useQueryClient } from '@tanstack/vue-query';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -31,13 +31,16 @@ import { ArrowRight, History, RotateCcw, Save } from 'lucide-vue-next';
 
 import LifecyclePolicyCard from '#/features/media/LifecyclePolicyCard.vue';
 import { ApiError, errorCode } from '#/shared/api/errors';
+import { useScopedInfiniteQuery, useScopedQuery } from '#/shared/composables/async';
 import { useCapabilities } from '#/shared/capabilities';
+import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useOptionalRouteQuery } from '#/shared/route-query';
 import { useSchoolScope } from '#/shared/school-scope';
 import { useSession } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
+import { useErrorText } from '#/shared/ui/messages';
 
 import {
   BYTE_FACTORS,
@@ -50,6 +53,7 @@ import {
 } from './api';
 
 const { t, te } = useI18n();
+const errorText = useErrorText();
 const format = useFormat();
 const capabilities = useCapabilities();
 const session = useSession();
@@ -81,17 +85,27 @@ const policyScope = computed(() => ({
 }));
 let policyScopeGen = 0;
 
-const schemaQuery = useQuery<PolicyDescriptor[]>({
-  queryKey: computed(() => queryKeys.policies.schema(policyScope.value)),
-  enabled: computed(() => session.state.value === 'member'),
-  queryFn: ({ signal }) => api.listSchema(effectiveSchoolId.value, signal),
-});
+const schemaQuery = useScopedQuery<PolicyDescriptor[]>(
+  () => queryKeys.policies.schema(policyScope.value),
+  (signal) => api.listSchema(effectiveSchoolId.value, signal),
+  {
+    immediate: true,
+    keepData: true,
+    staleTime: 15_000,
+    enabled: computed(() => session.state.value === 'member'),
+  },
+);
 
-const policiesQuery = useQuery<PolicyEntry[]>({
-  queryKey: computed(() => queryKeys.policies.list(policyScope.value)),
-  enabled: computed(() => session.state.value === 'member'),
-  queryFn: ({ signal }) => api.listPolicies(effectiveSchoolId.value, signal),
-});
+const policiesQuery = useScopedQuery<PolicyEntry[]>(
+  () => queryKeys.policies.list(policyScope.value),
+  (signal) => api.listPolicies(effectiveSchoolId.value, signal),
+  {
+    immediate: true,
+    keepData: true,
+    staleTime: 15_000,
+    enabled: computed(() => session.state.value === 'member'),
+  },
+);
 
 const policyByKey = computed(() => {
   const map = new Map<string, PolicyEntry>();
@@ -101,13 +115,16 @@ const policyByKey = computed(() => {
   return map;
 });
 
-const globalPoliciesQuery = useQuery<PolicyEntry[]>({
-  queryKey: computed(() =>
-    queryKeys.policies.list({ principalId: actorId.value, schoolId: undefined }),
-  ),
-  enabled: computed(() => session.state.value === 'member' && scopeMode.value === 'school'),
-  queryFn: ({ signal }) => api.listPolicies(undefined, signal),
-});
+const globalPoliciesQuery = useScopedQuery<PolicyEntry[]>(
+  () => queryKeys.policies.list({ principalId: actorId.value, schoolId: undefined }),
+  (signal) => api.listPolicies(undefined, signal),
+  {
+    immediate: true,
+    keepData: true,
+    staleTime: 15_000,
+    enabled: computed(() => session.state.value === 'member' && scopeMode.value === 'school'),
+  },
+);
 
 const globalPolicyByKey = computed(() => {
   const map = new Map<string, PolicyEntry>();
@@ -357,7 +374,7 @@ async function confirmSave() {
       key: updated.key,
       revision: format.value.number(updated.revision),
     });
-    await Promise.all([schemaQuery.refetch(), policiesQuery.refetch()]);
+    await Promise.all([schemaQuery.reload(), policiesQuery.reload()]);
     if (policyScopeGen !== originGen) return;
     syncDrafts(new Set([desc.key]));
   } catch (error) {
@@ -389,12 +406,12 @@ async function confirmSave() {
 async function reloadAfterConflict() {
   saveBusy.value = true;
   try {
-    const [schemaRes, policiesRes] = await Promise.all([
-      schemaQuery.refetch(),
-      policiesQuery.refetch(),
+    await Promise.all([
+      schemaQuery.reload(),
+      policiesQuery.reload(),
     ]);
-    if (schemaRes.isError || policiesRes.isError) {
-      saveError.value = errorCode(schemaRes.error ?? policiesRes.error);
+    if (schemaQuery.status.value === 'error' || policiesQuery.status.value === 'error') {
+      saveError.value = schemaQuery.error.value || policiesQuery.error.value;
       return;
     }
     // Keep the administrator's unsaved draft intact so they can compare against the new server value.
@@ -431,43 +448,43 @@ const historyScopeId = computed(() =>
   historyTarget.value?.scope === 'school_overridable' ? effectiveSchoolId.value : undefined,
 );
 
-const historyQuery = useInfiniteQuery<{ key: string; items: PolicyRevision[] }>({
-  queryKey: computed(() => [
+const historyQuery = useScopedInfiniteQuery<PolicyRevision>(
+  () => [
     ...queryKeys.policies.revisions(policyScope.value, historyTarget.value?.key ?? ''),
     historyScopeId.value ?? 'global',
-  ]),
-  initialPageParam: undefined as number | undefined,
-  enabled: computed(() => session.state.value === 'member' && Boolean(historyTarget.value)),
-  queryFn: async ({ pageParam, signal }) => {
-    const key = historyTarget.value!.key;
-    const items = await api.listRevisions(
-      key,
-      historyScopeId.value,
-      typeof pageParam === 'number' ? pageParam : undefined,
-      signal,
-    );
-    return { key, items };
+  ],
+  async (cursor, signal) => {
+    const key = historyTarget.value?.key;
+    if (!key) {
+      return { items: [], next: '' };
+    }
+    const parsedBefore = cursor ? Number(cursor) : undefined;
+    const before =
+      typeof parsedBefore === 'number' && Number.isFinite(parsedBefore) && parsedBefore > 0
+        ? parsedBefore
+        : undefined;
+    const items = await api.listRevisions(key, historyScopeId.value, before, signal);
+    const oldest = items.length >= 50 ? items.at(-1)?.revision : undefined;
+    const next = typeof oldest === 'number' && oldest > 1 ? String(oldest) : '';
+    return { items, next };
   },
-  getNextPageParam: (lastPage) => {
-    if (lastPage.items.length < 50) return undefined;
-    const oldest = lastPage.items.at(-1)?.revision;
-    return typeof oldest === 'number' && oldest > 1 ? oldest : undefined;
+  {
+    immediate: true,
+    keepRows: true,
+    staleTime: 15_000,
+    enabled: computed(() => session.state.value === 'member' && Boolean(historyTarget.value)),
   },
-});
+);
 
 const historyItems = computed(() => {
   const key = historyTarget.value?.key;
   if (!key) return [];
-  return (historyQuery.data.value?.pages ?? [])
-    .filter((page) => page.key === key)
-    .flatMap((page) => page.items);
+  return historyQuery.items.value;
 });
 const historyLoading = computed(() => historyQuery.isFetching.value);
-const historyError = computed(() =>
-  historyQuery.error.value ? errorCode(historyQuery.error.value) : '',
-);
+const historyError = computed(() => historyQuery.error.value);
 const canLoadMoreHistory = computed(
-  () => Boolean(historyQuery.hasNextPage.value) && !historyQuery.isFetchingNextPage.value,
+  () => Boolean(historyQuery.next.value) && !historyQuery.appending.value,
 );
 
 function openHistory(desc: PolicyDescriptor) {
@@ -477,10 +494,15 @@ function openHistory(desc: PolicyDescriptor) {
 }
 
 function loadMoreHistory() {
-  void historyQuery.fetchNextPage();
+  if (!canLoadMoreHistory.value) return;
+  void historyQuery.loadMore();
 }
 
+let lastRollbackFingerprint = '';
+let lastRollbackKey = '';
+
 async function executeRollback(targetRevision: number) {
+  if (rollbackBusy.value) return;
   const desc = historyTarget.value;
   if (!desc) return;
   rollbackError.value = '';
@@ -490,18 +512,28 @@ async function executeRollback(targetRevision: number) {
   }
   const originScope = { ...policyScope.value };
   const originGen = policyScopeGen;
+  const trimmedReason = rollbackReason.value.trim();
+  const expectedRevision = currentRevision(desc);
+  const targetSchool = desc.scope === 'school_overridable' ? effectiveSchoolId.value : undefined;
+  const fp = JSON.stringify([desc.key, expectedRevision, targetRevision, trimmedReason, targetSchool ?? '']);
+  if (fp !== lastRollbackFingerprint || !lastRollbackKey) {
+    lastRollbackFingerprint = fp;
+    lastRollbackKey = crypto.randomUUID();
+  }
   rollbackBusy.value = true;
   try {
     const updated = await api.rollbackPolicy(
       desc.key,
       {
-        expected_revision: currentRevision(desc),
+        expected_revision: expectedRevision,
         target_revision: targetRevision,
-        reason: rollbackReason.value.trim(),
+        reason: trimmedReason,
       },
-      crypto.randomUUID(),
-      desc.scope === 'school_overridable' ? effectiveSchoolId.value : undefined,
+      lastRollbackKey,
+      targetSchool,
     );
+    lastRollbackFingerprint = '';
+    lastRollbackKey = '';
     await queryClient.invalidateQueries({ queryKey: queryKeys.policies.all(originScope) });
     if (policyScopeGen !== originGen) return;
     saveSuccess.value = t('policyCenter.rolledBack', {
@@ -509,19 +541,23 @@ async function executeRollback(targetRevision: number) {
       target: format.value.number(targetRevision),
       revision: format.value.number(updated.revision),
     });
-    await Promise.all([schemaQuery.refetch(), policiesQuery.refetch()]);
+    await Promise.all([schemaQuery.reload(), policiesQuery.reload()]);
     if (policyScopeGen !== originGen) return;
     syncDrafts(new Set([desc.key]));
-    await historyQuery.refetch();
+    await historyQuery.reload();
   } catch (error) {
     if (policyScopeGen !== originGen) return;
     if (error instanceof ApiError && error.code === 'cancelled') {
       return;
     }
+    if (error instanceof ApiError && error.status && error.status >= 400 && error.status < 500) {
+      lastRollbackFingerprint = '';
+      lastRollbackKey = '';
+    }
     rollbackError.value =
       error instanceof ApiError && error.status === 409
         ? t('policyCenter.errors.conflict')
-        : errorCode(error);
+        : errorText(errorCode(error));
   } finally {
     if (policyScopeGen === originGen) {
       rollbackBusy.value = false;
@@ -529,26 +565,40 @@ async function executeRollback(targetRevision: number) {
   }
 }
 
+const hasAnyDirtyDraft = computed(() =>
+  (schemaQuery.data.value ?? []).some((desc) => isDirty(desc)),
+);
+
+useLeaveGuard(() =>
+  saveBusy.value || rollbackBusy.value || hasAnyDirtyDraft.value
+    ? t('page.common.leaveUnsaved')
+    : '',
+);
+
 const loadStatus = computed(() => {
   if (session.state.value === 'loading') return 'loading';
   if (session.state.value !== 'member') return 'error';
-  if (schemaQuery.isLoading.value || policiesQuery.isLoading.value) return 'loading';
-  if (schemaQuery.isError.value || policiesQuery.isError.value) return 'error';
+  if (
+    (schemaQuery.status.value === 'loading' && !schemaQuery.data.value) ||
+    (policiesQuery.status.value === 'loading' && !policiesQuery.data.value)
+  ) {
+    return 'loading';
+  }
+  if (schemaQuery.status.value === 'error' || policiesQuery.status.value === 'error') return 'error';
   return 'ready';
 });
 const loadError = computed(() => {
   if (session.state.value === 'guest') return 'unauthenticated';
   if (session.state.value === 'error') return 'unavailable';
-  const err = schemaQuery.error.value ?? policiesQuery.error.value;
-  return err ? errorCode(err) : '';
+  return schemaQuery.error.value || policiesQuery.error.value;
 });
 
 function retryLoad() {
   if (session.state.value !== 'member') {
     void session.reload();
   } else {
-    void schemaQuery.refetch();
-    void policiesQuery.refetch();
+    void schemaQuery.reload();
+    void policiesQuery.reload();
   }
 }
 

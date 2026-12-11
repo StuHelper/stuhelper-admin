@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core';
+import { useEventListener, useMediaQuery } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
@@ -30,6 +30,15 @@ const { accessMenus, commandPaletteOpen } = useShellState();
 
 const isMobile = useMediaQuery('(max-width: 767px)');
 const mobileMenuOpen = ref(false);
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+const commandHotkeyLabel = isMac ? '⌘K' : 'Ctrl K';
+const isRtl = computed(() => uiPrefs.app.locale === 'ar-EG');
+
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && mobileMenuOpen.value) {
+    mobileMenuOpen.value = false;
+  }
+});
 const openKeys = ref<string[]>([]);
 const userToggledGroups = ref(false);
 
@@ -162,6 +171,8 @@ const languageItems = computed(() =>
     <aside
       v-if="isMobile"
       v-show="mobileMenuOpen"
+      role="dialog"
+      aria-modal="true"
       :aria-label="t('page.framework.title')"
       class="fixed inset-y-0 start-0 z-50 flex w-[260px] flex-col border-e border-border bg-sidebar shadow-xl"
     >
@@ -242,7 +253,7 @@ const languageItems = computed(() =>
           >
             <Search class="size-3.5" aria-hidden="true" />
             <span class="hidden lg:inline">{{ t('shell.command.trigger') }}</span>
-            <kbd class="hidden rounded border border-border px-1 text-[11px] sm:inline">⌘K</kbd>
+            <kbd class="hidden rounded border border-border px-1 text-[11px] sm:inline">{{ commandHotkeyLabel }}</kbd>
           </Button>
 
           <SchoolSwitcher v-if="!isMobile" />
@@ -262,7 +273,7 @@ const languageItems = computed(() =>
             <Moon v-else class="size-4" aria-hidden="true" />
           </Button>
 
-          <Dropdown :trigger="['click']" placement="bottomRight">
+          <Dropdown :trigger="['click']" :placement="isRtl ? 'bottomLeft' : 'bottomRight'">
             <Button
               type="text"
               size="small"

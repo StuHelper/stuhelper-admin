@@ -196,13 +196,20 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     event.preventDefault();
     if (entries.value.length > 0) {
       activeIndex.value = (activeIndex.value + 1) % entries.value.length;
+      void nextTick(() => {
+        document.getElementById(`admin-cmd-${activeIndex.value}`)?.scrollIntoView({ block: 'nearest' });
+      });
     }
   } else if (event.key === 'ArrowUp') {
     event.preventDefault();
     if (entries.value.length > 0) {
       activeIndex.value = (activeIndex.value - 1 + entries.value.length) % entries.value.length;
+      void nextTick(() => {
+        document.getElementById(`admin-cmd-${activeIndex.value}`)?.scrollIntoView({ block: 'nearest' });
+      });
     }
   } else if (event.key === 'Enter') {
+    if (event.isComposing || event.keyCode === 229) return;
     const selected = entries.value[activeIndex.value];
     if (selected) {
       event.preventDefault();
@@ -250,9 +257,12 @@ function navigate(entry: CommandEntry) {
       </div>
 
       <ul v-else class="m-0 flex max-h-80 list-none flex-col gap-1 overflow-y-auto p-0" role="listbox">
-        <li v-for="(entry, index) in entries" :key="entry.key">
+        <li v-for="(entry, index) in entries" :key="entry.key" role="none">
           <button
+            :id="`admin-cmd-${index}`"
             type="button"
+            role="option"
+            :aria-selected="index === activeIndex"
             class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-0 px-3 py-2 text-start text-sm transition-colors"
             :class="index === activeIndex ? 'bg-accent text-foreground font-medium' : 'bg-transparent text-foreground hover:bg-muted'"
             @click="navigate(entry)"
@@ -260,7 +270,7 @@ function navigate(entry: CommandEntry) {
           >
             <span class="flex min-w-0 items-center gap-2">
               <UserSearch v-if="entry.kind !== 'route'" class="size-4 shrink-0 text-primary" aria-hidden="true" />
-              <ArrowRight v-else class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <ArrowRight v-else class="size-4 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden="true" />
               <span class="truncate">{{ entry.label }}</span>
             </span>
             <Tag class="!m-0 shrink-0">{{ entry.group }}</Tag>
