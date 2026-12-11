@@ -33,12 +33,14 @@ import LifecyclePolicyCard from '#/features/media/LifecyclePolicyCard.vue';
 import { ApiError, errorCode } from '#/shared/api/errors';
 import { useScopedInfiniteQuery, useScopedQuery } from '#/shared/composables/async';
 import { useCapabilities } from '#/shared/capabilities';
+import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useOptionalRouteQuery } from '#/shared/route-query';
 import { useSchoolScope } from '#/shared/school-scope';
 import { useSession } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
+import { useErrorText } from '#/shared/ui/messages';
 
 import {
   BYTE_FACTORS,
@@ -51,6 +53,7 @@ import {
 } from './api';
 
 const { t, te } = useI18n();
+const errorText = useErrorText();
 const format = useFormat();
 const capabilities = useCapabilities();
 const session = useSession();
@@ -495,7 +498,11 @@ function loadMoreHistory() {
   void historyQuery.loadMore();
 }
 
+let lastRollbackFingerprint = '';
+let lastRollbackKey = '';
+
 async function executeRollback(targetRevision: number) {
+  if (rollbackBusy.value) return;
   const desc = historyTarget.value;
   if (!desc) return;
   rollbackError.value = '';
@@ -505,18 +512,28 @@ async function executeRollback(targetRevision: number) {
   }
   const originScope = { ...policyScope.value };
   const originGen = policyScopeGen;
+  const trimmedReason = rollbackReason.value.trim();
+  const expectedRevision = currentRevision(desc);
+  const targetSchool = desc.scope === 'school_overridable' ? effectiveSchoolId.value : undefined;
+  const fp = JSON.stringify([desc.key, expectedRevision, targetRevision, trimmedReason, targetSchool ?? '']);
+  if (fp !== lastRollbackFingerprint || !lastRollbackKey) {
+    lastRollbackFingerprint = fp;
+    lastRollbackKey = crypto.randomUUID();
+  }
   rollbackBusy.value = true;
   try {
     const updated = await api.rollbackPolicy(
       desc.key,
       {
-        expected_revision: currentRevision(desc),
+        expected_revision: expectedRevision,
         target_revision: targetRevision,
-        reason: rollbackReason.value.trim(),
+        reason: trimmedReason,
       },
-      crypto.randomUUID(),
-      desc.scope === 'school_overridable' ? effectiveSchoolId.value : undefined,
+      lastRollbackKey,
+      targetSchool,
     );
+    lastRollbackFingerprint = '';
+    lastRollbackKey = '';
     await queryClient.invalidateQueries({ queryKey: queryKeys.policies.all(originScope) });
     if (policyScopeGen !== originGen) return;
     saveSuccess.value = t('policyCenter.rolledBack', {
@@ -533,16 +550,30 @@ async function executeRollback(targetRevision: number) {
     if (error instanceof ApiError && error.code === 'cancelled') {
       return;
     }
+    if (error instanceof ApiError && error.status && error.status >= 400 && error.status < 500) {
+      lastRollbackFingerprint = '';
+      lastRollbackKey = '';
+    }
     rollbackError.value =
       error instanceof ApiError && error.status === 409
         ? t('policyCenter.errors.conflict')
-        : errorCode(error);
+        : errorText(errorCode(error));
   } finally {
     if (policyScopeGen === originGen) {
       rollbackBusy.value = false;
     }
   }
 }
+
+const hasAnyDirtyDraft = computed(() =>
+  (schemaQuery.data.value ?? []).some((desc) => isDirty(desc)),
+);
+
+useLeaveGuard(() =>
+  saveBusy.value || rollbackBusy.value || hasAnyDirtyDraft.value
+    ? t('page.common.leaveUnsaved')
+    : '',
+);
 
 const loadStatus = computed(() => {
   if (session.state.value === 'loading') return 'loading';

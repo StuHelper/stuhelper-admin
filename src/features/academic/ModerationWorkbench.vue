@@ -16,6 +16,7 @@ import {
   screeningConfigCapability,
   useCapabilities,
 } from '#/shared/capabilities';
+import { useOptionalRouteQuery } from '#/shared/route-query';
 import { useScopedQuery } from '#/shared/composables/async';
 import { useSession } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -36,18 +37,23 @@ const avatarAccess = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId 
 const nicknameAccess = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "ModerationWorkbench", "nicknameAccess"], (signal) => profiles.list('', signal, 1));
 const configAccess = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "ModerationWorkbench", "configAccess"], profiles.settings);
 const settingsOpen = ref(false);
-const category = ref('content');
+const category = useOptionalRouteQuery('tab', 'content', 'replace');
+let lastOwner: string | undefined;
 
 function reloadAccess() {
-  avatarAccess.clear();
-  nicknameAccess.clear();
-  configAccess.clear();
-  settingsOpen.value = false;
-  category.value = 'content';
-  if (!owner.value || capabilities.status.value === 'loading') return;
-  if (capabilities.has(avatarReviewCapability)) void avatarAccess.reload();
-  if (capabilities.has(nicknameReviewCapability)) void nicknameAccess.reload();
-  if (capabilities.has(screeningConfigCapability)) void configAccess.reload();
+  const currentOwner = owner.value;
+  if (lastOwner !== undefined && lastOwner !== currentOwner) {
+    avatarAccess.clear();
+    nicknameAccess.clear();
+    configAccess.clear();
+    settingsOpen.value = false;
+    category.value = 'content';
+  }
+  lastOwner = currentOwner;
+  if (!currentOwner || capabilities.status.value === 'loading') return;
+  if (capabilities.has(avatarReviewCapability) && avatarAccess.status.value === 'idle') void avatarAccess.reload();
+  if (capabilities.has(nicknameReviewCapability) && nicknameAccess.status.value === 'idle') void nicknameAccess.reload();
+  if (capabilities.has(screeningConfigCapability) && configAccess.status.value === 'idle') void configAccess.reload();
 }
 watch([owner, capabilities.status], reloadAccess, { immediate: true, flush: 'sync' });
 
