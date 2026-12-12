@@ -119,10 +119,11 @@ const columns = computed(() => [
         :success="queued ? t('page.eventRetries.queued') : ''" @retry="retryOriginal"
       />
       <LoadState
+        retain-rows
         :status="deliveries.status.value"
         :error="deliveries.error.value"
         :empty="deliveries.items.value.length === 0"
-        @retry="deliveries.reload"
+        @retry="deliveries.items.value.length ? deliveries.loadMore() : deliveries.reload()"
       >
         <Table :columns="columns" :data-source="deliveries.items.value" row-key="id" :pagination="false" :scroll="{ x: 650 }">
           <template #bodyCell="{ column, record }">

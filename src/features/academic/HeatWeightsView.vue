@@ -112,14 +112,14 @@ async function retry() {
           >
             <InputNumber
               :id="`heat-${field}`" :value="weights[field]" @update:value="changeField(field, $event)"
-              style="width: 100%" :min="0" :max="maximumWeight" :step="0.1" :disabled="busy"
+              style="width: 100%" :aria-valuemin="0" :aria-valuemax="maximumWeight" :aria-invalid="!validWeights" :step="0.1" :disabled="busy"
             />
           </FormItem>
         </div>
         <FormItem v-if="current.window_days !== undefined" :label="t('heatWeights.windowDays')" html-for="heat-window-days">
           <InputNumber
             id="heat-window-days" :value="windowDays" aria-describedby="heat-window-days-help"
-            style="width: 100%" :min="1" :max="maximumWindowDays" :precision="0" :disabled="busy"
+            style="width: 100%" :aria-valuemin="1" :aria-valuemax="maximumWindowDays" :aria-invalid="!validWindow" :disabled="busy"
             @update:value="windowDays = typeof $event === 'number' ? $event : undefined"
           />
           <div id="heat-window-days-help" class="mt-1 text-sm text-muted-foreground">

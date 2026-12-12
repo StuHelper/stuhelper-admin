@@ -461,6 +461,7 @@ const columns = computed(() => [
             </template>
           </Table>
         </template>
+        <LoadState v-if="tasks.items.value.length && tasks.error.value" status="error" :error="tasks.error.value" @retry="tasks.loadMore()" />
         <div v-if="tasks.next.value" class="mt-4 flex justify-center">
           <Button :loading="tasks.appending.value" @click="tasks.loadMore">{{ t('page.common.loadMore') }}</Button>
         </div>

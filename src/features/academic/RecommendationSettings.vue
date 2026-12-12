@@ -113,7 +113,7 @@ async function retry() {
           >
             <InputNumber
               :id="`recommendation-${field.name}`" :value="values[field.name]" @update:value="changeField(field.name, $event)"
-              class="w-full" :min="field.minimum" :max="field.maximum" :step="field.step" :disabled="busy"
+              class="w-full" :aria-valuemin="field.minimum" :aria-valuemax="field.maximum" :aria-invalid="!valid" :step="field.step" :disabled="busy"
             />
           </FormItem>
         </div>

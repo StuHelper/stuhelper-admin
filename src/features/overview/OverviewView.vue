@@ -215,7 +215,7 @@ function retryLoad() {
 <template>
   <AdminPage :title="t('page.framework.title')">
     <template #extra>
-      <Tag v-if="tideMode" color="blue" class="!m-0 inline-flex items-center gap-1">
+      <Tag v-if="tideMode" color="blue" class="!m-0 !inline-flex items-center gap-1 whitespace-nowrap">
         <Activity class="size-3.5" aria-hidden="true" />
         <span>{{ t('shell.health.tide', { mode: tideLabel }) }}</span>
       </Tag>

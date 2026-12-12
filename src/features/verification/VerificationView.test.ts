@@ -295,6 +295,11 @@ describe('VerificationView security, revocation cleanup and idempotent locking (
     const revokeBtn = [...root.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('page.verification.revoke'),
     );
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal('confirm', confirm);
+    revokeBtn?.click();
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('cred-1'));
+    expect(root.textContent).toContain('academic-raw-record');
     revokeBtn?.click();
     await vi.waitFor(() => {
       expect(root.textContent).not.toContain('academic-raw-record');

@@ -193,6 +193,9 @@ describe('Account closures administration', () => {
     expect(processBtn).toBeDefined();
     expect(processBtn!.disabled).toBe(false);
     processBtn!.click();
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('page.closures.process'));
+    confirm.mockReturnValueOnce(true);
+    processBtn!.click();
     await settle();
 
     await router.push('/');

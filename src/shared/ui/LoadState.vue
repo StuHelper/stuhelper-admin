@@ -10,6 +10,7 @@ import { useErrorText } from './messages';
 // Loading, failure with retry, and empty states for one request.
 withDefaults(
   defineProps<{
+    retainRows?: boolean;
     empty?: boolean;
     emptyText?: string;
     error?: string;
@@ -23,7 +24,7 @@ const errorText = useErrorText();
 </script>
 
 <template>
-  <Skeleton v-if="status === 'loading'" active :paragraph="{ rows: 3 }" />
+  <Skeleton v-if="status === 'loading' && (!retainRows || empty)" active :paragraph="{ rows: 3 }" />
   <Alert
     v-else-if="status === 'error'"
     type="error"
@@ -39,8 +40,6 @@ const errorText = useErrorText();
 </Button>
     </template>
   </Alert>
-  <template v-else-if="status === 'ready'">
-    <Empty v-if="empty" :description="emptyText || t('page.common.empty')" />
-    <slot v-else></slot>
-  </template>
+  <Empty v-else-if="status === 'ready' && empty" :description="emptyText || t('page.common.empty')" />
+  <slot v-if="!empty && (status === 'ready' || (retainRows && status !== 'idle'))"></slot>
 </template>

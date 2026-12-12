@@ -329,7 +329,7 @@ const saveBusy = ref(false);
 const saveError = ref('');
 const saveConflict = ref(false);
 const saveSuccess = ref('');
-let pendingSaveKey = '';
+let pendingSave: { fingerprint: string; key: string } | undefined;
 
 function openSaveModal(desc: PolicyDescriptor) {
   if (boundsError(desc)) return;
@@ -337,7 +337,6 @@ function openSaveModal(desc: PolicyDescriptor) {
   saveReason.value = '';
   saveError.value = '';
   saveConflict.value = false;
-  pendingSaveKey = crypto.randomUUID();
 }
 
 async function confirmSave() {
@@ -355,18 +354,18 @@ async function confirmSave() {
   }
   const originScope = { ...policyScope.value };
   const originGen = policyScopeGen;
+  const school = desc.scope === 'school_overridable' ? effectiveSchoolId.value : undefined;
+  const body = {
+    expected_revision: currentRevision(desc),
+    value: drafts[desc.key],
+    reason: saveReason.value.trim(),
+  };
+  const fingerprint = JSON.stringify([originScope, desc.key, school, body]);
+  if (pendingSave?.fingerprint !== fingerprint) pendingSave = { fingerprint, key: crypto.randomUUID() };
   saveBusy.value = true;
   try {
-    const updated = await api.updatePolicy(
-      desc.key,
-      {
-        expected_revision: currentRevision(desc),
-        value: drafts[desc.key],
-        reason: saveReason.value.trim(),
-      },
-      pendingSaveKey,
-      desc.scope === 'school_overridable' ? effectiveSchoolId.value : undefined,
-    );
+    const updated = await api.updatePolicy(desc.key, body, pendingSave.key, school);
+    if (policyScopeGen === originGen) pendingSave = undefined;
     await queryClient.invalidateQueries({ queryKey: queryKeys.policies.all(originScope) });
     if (policyScopeGen !== originGen) return;
     saveTarget.value = null;
@@ -418,7 +417,6 @@ async function reloadAfterConflict() {
     syncDrafts();
     saveConflict.value = false;
     saveError.value = '';
-    pendingSaveKey = crypto.randomUUID();
   } finally {
     saveBusy.value = false;
   }
@@ -434,6 +432,10 @@ watch(
   policyScope,
   () => {
     policyScopeGen++;
+    pendingSave = undefined;
+    historyTarget.value = null;
+    rollbackReason.value = '';
+    saveReason.value = '';
     saveTarget.value = null;
     saveBusy.value = false;
     saveError.value = '';
@@ -515,7 +517,15 @@ async function executeRollback(targetRevision: number) {
   const trimmedReason = rollbackReason.value.trim();
   const expectedRevision = currentRevision(desc);
   const targetSchool = desc.scope === 'school_overridable' ? effectiveSchoolId.value : undefined;
-  const fp = JSON.stringify([desc.key, expectedRevision, targetRevision, trimmedReason, targetSchool ?? '']);
+  const target = historyItems.value.find((record) => record.revision === targetRevision);
+  if (!target || !window.confirm([
+    t('policyCenter.actions.rollback'), desc.key,
+    targetSchool ? t('policyCenter.scope.school', { school: targetSchool }) : t('policyCenter.scope.global'),
+    `#${expectedRevision} → #${targetRevision}`,
+    `${formatPolicyValue(currentValue(desc), desc.value_type)} → ${formatPolicyValue(target.value, desc.value_type)}`,
+    trimmedReason,
+  ].join('\n'))) return;
+  const fp = JSON.stringify([originScope, desc.key, expectedRevision, targetRevision, trimmedReason, targetSchool ?? '']);
   if (fp !== lastRollbackFingerprint || !lastRollbackKey) {
     lastRollbackFingerprint = fp;
     lastRollbackKey = crypto.randomUUID();
@@ -532,6 +542,7 @@ async function executeRollback(targetRevision: number) {
       lastRollbackKey,
       targetSchool,
     );
+    if (policyScopeGen !== originGen) return;
     lastRollbackFingerprint = '';
     lastRollbackKey = '';
     await queryClient.invalidateQueries({ queryKey: queryKeys.policies.all(originScope) });
@@ -569,11 +580,17 @@ const hasAnyDirtyDraft = computed(() =>
   (schemaQuery.data.value ?? []).some((desc) => isDirty(desc)),
 );
 
-useLeaveGuard(() =>
+const leaveMessage = () =>
   saveBusy.value || rollbackBusy.value || hasAnyDirtyDraft.value
     ? t('page.common.leaveUnsaved')
-    : '',
-);
+    : '';
+useLeaveGuard(leaveMessage);
+
+function selectScope(next: 'global' | 'school') {
+  if (scopeMode.value === next) return;
+  const question = leaveMessage();
+  if (!question || window.confirm(question)) scopeMode.value = next;
+}
 
 const loadStatus = computed(() => {
   if (session.state.value === 'loading') return 'loading';
@@ -622,14 +639,14 @@ const historyColumns = computed(() => [
         <Button
           size="small"
           :type="scopeMode === 'global' ? 'primary' : 'default'"
-          @click="scopeMode = 'global'"
+          @click="selectScope('global')"
         >
           {{ t('policyCenter.scope.global') }}
         </Button>
         <Button
           size="small"
           :type="scopeMode === 'school' ? 'primary' : 'default'"
-          @click="scopeMode = 'school'"
+          @click="selectScope('school')"
         >
           {{ t('policyCenter.scope.school', { school: urlSchoolId }) }}
         </Button>
@@ -820,7 +837,7 @@ const historyColumns = computed(() => [
                   <div class="flex shrink-0 items-center gap-2">
                     <Button
                       size="small"
-                      class="inline-flex items-center gap-1"
+                      class="!inline-flex items-center gap-1 whitespace-nowrap"
                       :data-testid="`policy-history-${desc.key}`"
                       @click="openHistory(desc)"
                     >
@@ -830,7 +847,7 @@ const historyColumns = computed(() => [
                     <Button
                       type="primary"
                       size="small"
-                      class="inline-flex items-center gap-1"
+                      class="!inline-flex items-center gap-1 whitespace-nowrap"
                       :disabled="!isDirty(desc) || Boolean(boundsError(desc))"
                       :data-testid="`policy-save-${desc.key}`"
                       @click="openSaveModal(desc)"
@@ -962,7 +979,7 @@ const historyColumns = computed(() => [
                 v-if="record.revision < currentRevision(historyTarget)"
                 size="small"
                 :loading="rollbackBusy"
-                class="inline-flex items-center gap-1"
+                class="!inline-flex items-center gap-1 whitespace-nowrap"
                 :data-testid="`policy-rollback-${record.revision}`"
                 @click="executeRollback(record.revision)"
               >

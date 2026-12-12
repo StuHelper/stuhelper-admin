@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n';
 import { Alert, Button, Input, Tag } from 'ant-design-vue';
 
 import { useScopedQuery } from '#/shared/composables/async';
+import { shellStateKey } from '#/shared/shell-state';
 import { sessionKey } from '#/shared/session';
 import AccountJumpBar from '#/shared/ui/AccountJumpBar.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -28,19 +29,8 @@ try {
 } catch {
   route = undefined;
 }
-function readRouteQ(): string {
-  if (props.selector) return '';
-  if (route) {
-    const raw = route.query.q;
-    if (typeof raw === 'string') return raw;
-    if (Array.isArray(raw) && typeof raw[0] === 'string') return raw[0];
-    return '';
-  }
-  return typeof window !== 'undefined'
-    ? new URLSearchParams(window.location.search).get('q') ?? ''
-    : '';
-}
-const input = ref(readRouteQ());
+const input = ref('');
+const shell = inject(shellStateKey, undefined);
 const ready = computed(() => !props.disabled && Boolean(input.value.trim()));
 const result = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "information-query", "UserSearch", "result", _instanceId], signal => api.searchUsers(
   props.selector ? { query: input.value.trim(), mode: 'selector' } : { query: input.value.trim() },
@@ -49,17 +39,13 @@ const result = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'gl
 const contacts = ['qq', 'phone', 'email'] as const;
 
 watch(input, result.clear, { flush: 'sync' });
-if (route && !props.selector) {
-  watch(
-    () => route.query.q,
-    () => {
-      const next = readRouteQ();
-      if (next !== input.value) {
-        input.value = next;
-        if (next.trim() && !props.disabled) void result.reload();
-      }
-    },
-  );
+if (shell && !props.selector) {
+  watch(shell.pendingLookup, term => {
+    if (!term || route?.path !== '/system/lookup') return;
+    shell.pendingLookup.value = '';
+    input.value = term;
+    if (ready.value) void result.reload();
+  }, { immediate: true });
 }
 watch(() => session?.session.value?.profile.id, (profile, previous) => {
   if (!previous || profile === previous) return;

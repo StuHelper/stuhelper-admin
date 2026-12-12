@@ -356,7 +356,7 @@ function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  return target.isContentEditable || Boolean(target.closest('[contenteditable="true"], .ant-modal-root'));
+  return target.isContentEditable || Boolean(target.closest('button, a[href], [role="button"], [contenteditable="true"], .ant-modal-root'));
 }
 
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {

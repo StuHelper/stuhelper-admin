@@ -183,9 +183,9 @@ function setField(key: Field, value: unknown) {
               :id="`phone-policy-${field.key}`"
               :aria-describedby="`phone-policy-limit-${field.key}`"
               :value="draft[field.key]"
-              :min="minValue(field.key, current.deployment_limits)"
-              :max="maxValue(field.key, current.deployment_limits)"
-              :precision="0"
+              :aria-valuemin="minValue(field.key, current.deployment_limits)"
+              :aria-valuemax="maxValue(field.key, current.deployment_limits)"
+
               :disabled="locked"
               style="width: 100%"
               @update:value="(value) => setField(field.key, value)"

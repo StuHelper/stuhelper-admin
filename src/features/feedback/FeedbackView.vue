@@ -450,7 +450,8 @@ id="feedback-suspicious" v-model:value="suspicious" class="w-44 max-w-full"
                       :options="relatedSchools.data.value.items"
                       @change="relatedCandidates.reload()"
                     />
-                    <LoadState :status="relatedCandidates.status.value" :error="relatedCandidates.error.value" :empty="relatedCandidates.items.value.length === 0" @retry="relatedCandidates.reload()">
+                    <LoadState retain-rows
+        :status="relatedCandidates.status.value" :error="relatedCandidates.error.value" :empty="relatedCandidates.items.value.length === 0" @retry="relatedCandidates.items.value.length ? relatedCandidates.loadMore() : relatedCandidates.reload()">
                       <Select
                         id="feedback-related-task"
                         show-search

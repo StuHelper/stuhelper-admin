@@ -39,10 +39,8 @@ export function useSchoolScope() {
 
 export async function fetchSchoolOptions(
   http: ReturnType<typeof useHttp>,
-  query = '',
   signal?: AbortSignal,
 ): Promise<SchoolOption[]> {
-  const needle = query.trim().normalize('NFKC').toLocaleLowerCase();
   const settled = await Promise.allSettled(
     probeCapabilities.map((capability) =>
       http.json('/api/v1/admin/school-options', parseSchoolOptions, {
@@ -71,11 +69,5 @@ export async function fetchSchoolOptions(
   if (!anySucceeded && fatalError) {
     throw fatalError;
   }
-  const items = [...byId.values()];
-  if (!needle) return items;
-  return items.filter(
-    (item) =>
-      item.name.normalize('NFKC').toLocaleLowerCase().includes(needle) ||
-      item.id.normalize('NFKC').toLocaleLowerCase().includes(needle),
-  );
+  return [...byId.values()];
 }

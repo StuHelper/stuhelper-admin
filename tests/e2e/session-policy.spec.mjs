@@ -150,6 +150,10 @@ test('phone policy preserves edits and honors the current deployment limits', as
   await expect(accountLimit).toHaveAttribute('aria-valuemax', '10');
   await expect(form.getByLabel(labels.cooldown, { exact: true })).toHaveAttribute('aria-valuemin', '60');
   await expect(save).toBeDisabled();
+  await accountLimit.fill('11');
+  await accountLimit.blur();
+  await expect(accountLimit).toHaveValue('11');
+  await expect(save).toBeDisabled();
   await accountLimit.fill('8');
   await save.click();
   await expect(form.getByRole('alert')).toBeVisible();

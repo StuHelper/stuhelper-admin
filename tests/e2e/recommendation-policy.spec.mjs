@@ -45,6 +45,12 @@ test('operates site-wide thresholds from server defaults and checks revision con
     await page.screenshot({ animations: 'disabled', path: path.join(screenshots, `${info.project.name}.png`) });
   }
   const save = page.locator('form button[type="submit"]');
+  await sample.fill('1001');
+  await sample.blur();
+  await expect(sample).toHaveValue('1001');
+  await expect(save).toBeDisabled();
+  await sample.fill('3');
+  await sample.blur();
   await strong.fill('3');
   await strong.blur();
   await expect(save).toBeDisabled();

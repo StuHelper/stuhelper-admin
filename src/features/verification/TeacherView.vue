@@ -168,6 +168,7 @@ function clearSensitive() {
   notice.value = '';
   reviewing.value = undefined;
   form.value = undefined;
+  expiry.value = undefined;
   credentialUser.value = undefined;
   credentialOptions.clear();
   credential.value = undefined;
@@ -325,6 +326,10 @@ useLeaveGuard(() => {
 function closeReview() {
   if (locked.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
   write.dismiss();
+  form.value = undefined;
+  expiry.value = undefined;
+  teacherIds.value = [];
+  teacherOptions.value = [];
   reviewing.value = undefined;
   teacherSearch.clear();
   searching.value = false;
@@ -408,6 +413,7 @@ async function lookupCredentials(user: UserMatch) {
 async function revoke() {
   const current = credential.value;
   if (!current) return;
+  if (!window.confirm([t('page.verification.revoke'), t('page.teacherVerification.revokeHint'), current.school_id, current.id].join('\n'))) return;
   const body: Schemas['CredentialActionInput'] = {
     revision: current.revision,
   };

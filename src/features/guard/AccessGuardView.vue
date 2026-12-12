@@ -71,6 +71,16 @@ const revisions = useScopedInfiniteQuery<PolicyHistoryEntry>((s) => [s.principal
   return { items: page.items, next: page.next_before ? String(page.next_before) : '' };
 });
 const rollbackOptions = computed(() => revisions.items.value.filter(item => item.revision < (manager.value?.state.value?.active.revision ?? 0)));
+function confirmRollback() {
+  const current = manager.value;
+  if (!current?.canRollback.value) return;
+  if (window.confirm([
+    t('page.accessGuard.workflow.rollback'), t('policyCenter.scope.global'),
+    t(`page.accessGuard.lane.${tab.value}`),
+    `${current.state.value?.active.revision} → ${current.rollbackTarget.value}`,
+  ].join('\n'))) void current.rollback();
+}
+
 function toggleRollback() {
   const current = manager.value;
   if (!current) return;
@@ -299,7 +309,7 @@ v-else-if="tab === 'captcha' && displayCaptcha" :model-value="displayCaptcha" :r
           </form>
         </Card>
         <Card v-if="manager?.rollbackOpen.value" :title="t('page.accessGuard.workflow.rollbackHeading')" class="min-w-0">
-          <form class="grid gap-2" @submit.prevent="manager.rollback">
+          <form class="grid gap-2" @submit.prevent="confirmRollback">
             <label for="guard-rollback-target">{{ t('page.accessGuard.workflow.rollbackTarget') }}</label>
             <select
               id="guard-rollback-target" v-model="manager.rollbackTarget.value" :class="inputClass" class="sm:w-72"

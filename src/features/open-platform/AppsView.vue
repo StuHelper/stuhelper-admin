@@ -228,6 +228,7 @@ const columns = computed(() => [
           </template>
         </Table>
         <div class="mt-4 flex justify-center">
+        <LoadState v-if="apps.items.value.length && apps.error.value" status="error" :error="apps.error.value" @retry="apps.loadMore()" />
           <Button v-if="apps.next.value" :loading="apps.appending.value" @click="apps.loadMore">{{ t('page.common.loadMore') }}</Button>
         </div>
       </template>

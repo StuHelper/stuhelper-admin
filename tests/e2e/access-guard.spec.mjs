@@ -146,6 +146,7 @@ test('a rules manager saves a draft, previews seven days, publishes and rolls ba
   expect(writes[3]).toMatchObject({ path: '/rules/publish', body: { draft_revision: 8, preview_id: 'fixture-preview' } });
   await page.getByRole('button', { name: text.workflow.rollbackHeading, exact: true }).click();
   await page.getByLabel(text.workflow.rollbackTarget, { exact: true }).selectOption('3');
+  page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: text.workflow.rollback, exact: true }).click();
   await expect(quota).toHaveValue('shadow');
   expect(writes[4]).toMatchObject({ path: '/rules/rollback', body: { expected_revision: 4, target_revision: 3 } });

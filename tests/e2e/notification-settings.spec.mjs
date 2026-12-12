@@ -151,6 +151,14 @@ test('shows the site-wide effect and compares changed durations without clamping
   await expect(diff).toContainText(days.format(180));
   await expect(page.getByText(settings.invalid)).toHaveCount(0);
   await expect(save).toBeDisabled();
+  const second = page.locator('#unread_retention_seconds');
+  const original = await second.inputValue();
+  await second.fill('0');
+  await second.press('Tab');
+  await expect(second).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByText(settings.invalid)).toBeVisible();
+  await expect(save).toBeDisabled();
+  await second.fill(original);
   await input.fill('0');
   await input.press('Tab');
   await expect(input).toHaveValue('0');

@@ -318,6 +318,7 @@ async function review(decision: Schemas['ReviewInput']['decision']) {
 }
 
 async function decideRemoval(row: RemovalRequest, approve: boolean) {
+  if (approve && !window.confirm([t('page.verification.approve'), label(`page.verification.removalKind.${row.kind}`), row.id].join('\n'))) return;
   const body: Schemas['DecisionInput'] = {
     approve,
     revision: row.revision,
@@ -419,6 +420,7 @@ async function lookupCredentials(user: UserMatch) {
 async function manageCredential(kind: 'graduate' | 'revoke') {
   const current = credential.value;
   if (!current) return;
+  if (!window.confirm([t(`page.verification.${kind}`), current.school_id, current.student_display, current.id].join('\n'))) return;
   const body: Schemas['CredentialActionInput'] = {
     revision: current.revision,
   };

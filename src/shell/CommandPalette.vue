@@ -23,7 +23,7 @@ const capabilities = useCapabilities();
 const session = useSession();
 const infoQuery = useInformationQuery();
 const { schoolId } = useSchoolScope();
-const { accessMenus, commandPaletteOpen } = useShellState();
+const { accessMenus, commandPaletteOpen, pendingLookup } = useShellState();
 
 const query = ref('');
 const activeIndex = ref(0);
@@ -161,7 +161,7 @@ const entries = computed<CommandEntry[]>(() => {
       key: `lookup:${q}`,
       label: t('shell.command.lookupUser', { target: q }),
       group: t('page.menu.lookup'),
-      to: withSchool('/system/lookup', { q }),
+      to: withSchool('/system/lookup'),
       kind: 'lookup',
     });
   }
@@ -218,10 +218,16 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   }
 });
 
-function navigate(entry: CommandEntry) {
+async function navigate(entry: CommandEntry) {
+  const term = entry.kind === 'lookup' ? query.value.trim() : '';
+  const actor = currentPrincipal.value;
   commandPaletteOpen.value = false;
-  void router.push(entry.to);
+  await router.push(entry.to);
+  if (term && actor && actor === currentPrincipal.value && router.currentRoute.value.path === entry.to.path) {
+    pendingLookup.value = term;
+  }
 }
+watch(currentPrincipal, () => { pendingLookup.value = ''; });
 </script>
 
 <template>

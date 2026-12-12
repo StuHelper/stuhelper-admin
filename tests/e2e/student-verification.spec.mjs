@@ -227,6 +227,7 @@ test('student credential lookup loads profile scopes on demand and revokes by cu
   await expect(page.getByText('School of CS')).toBeVisible();
 
   await expect(page.locator('#verificationview-field-4')).toHaveCount(0);
+  page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: v.revoke, exact: true }).click();
   await expect(page.getByText(all.common.saved, { exact: true })).toBeVisible();
   expect(writes).toEqual([
