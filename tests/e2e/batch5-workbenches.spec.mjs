@@ -602,12 +602,21 @@ test('Policy Center drops delayed 401 from prior school override write without s
     .click();
   await expect.poll(() => typeof releaseSchoolAWrite).toBe('function');
 
-  await page.evaluate(() => {
-    const next = new URL(window.location.href);
-    next.searchParams.set('school', 'school-b');
-    window.history.pushState({}, '', next.toString());
-    window.dispatchEvent(new PopStateEvent('popstate'));
-  });
+  async function confirmSchoolChange() {
+    const scopeConfirmation = page.waitForEvent('dialog').then(async dialog => {
+      const message = dialog.message();
+      await dialog.accept();
+      return message;
+    });
+    await page.evaluate(() => {
+      const next = new URL(window.location.href);
+      next.searchParams.set('school', 'school-b');
+      window.history.pushState({}, '', next.toString());
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(await scopeConfirmation).toBe(messages.page.common.leaveUnsaved);
+  }
+  await confirmSchoolChange();
   await expect.poll(() => policyReads.includes('school-b')).toBe(true);
   releaseSchoolAWrite();
   releaseSchoolAWrite = undefined;
@@ -633,12 +642,7 @@ test('Policy Center drops delayed 401 from prior school override write without s
   await expect.poll(() => typeof releaseSchoolAWrite).toBe('function');
 
   await page.locator('.ant-modal-content:visible').last().locator('.ant-modal-close').click();
-  await page.evaluate(() => {
-    const next = new URL(window.location.href);
-    next.searchParams.set('school', 'school-b');
-    window.history.pushState({}, '', next.toString());
-    window.dispatchEvent(new PopStateEvent('popstate'));
-  });
+  await confirmSchoolChange();
   await expect(input).toHaveValue('7');
   await input.fill('13');
   await input.blur();
