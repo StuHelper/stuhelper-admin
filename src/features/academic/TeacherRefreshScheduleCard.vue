@@ -135,9 +135,8 @@ async function save(retry = false) {
                 <InputNumber
                   id="teacher-refresh-schedule-minutes"
                   :value="draft.minutes ?? undefined"
-                  :min="5"
-                  :max="120"
-                  :precision="0"
+                  :aria-valuemin="5"
+                  :aria-valuemax="120"
                   @change="(value) => draft && (draft.minutes = typeof value === 'number' ? value : null)"
                 />
               </FormItem>

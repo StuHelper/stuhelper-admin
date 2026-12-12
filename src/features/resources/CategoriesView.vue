@@ -59,6 +59,7 @@ watch([() => categories.data.value, categoryParam], ([list, targetId]) => {
 
 const validForm = computed(() => {
   if (!id.value || !form.value.names['zh-CN']?.trim()) return false;
+  if (!Number.isSafeInteger(form.value.order) || form.value.order < 0 || form.value.order > 10000) return false;
   const seenKeys = new Set<string>();
   for (const field of form.value.fields) {
     const key = field.key.trim();
@@ -66,10 +67,14 @@ const validForm = computed(() => {
     seenKeys.add(key);
     if (
       field.kind === 'integer' &&
-      (typeof field.min !== 'number' || typeof field.max !== 'number' || field.min > field.max)
+      (typeof field.min !== 'number' || typeof field.max !== 'number' ||
+        !Number.isSafeInteger(field.min) || !Number.isSafeInteger(field.max) ||
+        field.min < -1000000000 || field.max > 1000000000 || field.min > field.max)
     ) {
       return false;
     }
+    if (field.kind === 'text' && (typeof field.max_length !== 'number' || !Number.isSafeInteger(field.max_length) ||
+        field.max_length < 1 || field.max_length > 1000)) return false;
     if (field.kind === 'choice') {
       const options = field.options ?? [];
       if (options.length === 0) return false;
@@ -177,7 +182,7 @@ const columns = computed(() => [
         <fieldset class="flex flex-col gap-2" :disabled="save.busy.value || save.uncertain.value">
           <div class="grid gap-4 md:grid-cols-2">
             <FormItem :label="t('page.resources.order')" html-for="categoriesview-field-2">
-              <InputNumber id="categoriesview-field-2" v-model:value="form.order" :min="0" :max="10000" :precision="0" class="w-full" />
+              <InputNumber id="categoriesview-field-2" v-model:value="form.order" :aria-valuemin="0" :aria-valuemax="10000" class="w-full" />
             </FormItem>
             <FormItem :label="t('page.resources.enabled')" html-for="categoriesview-field-3">
               <Switch id="categoriesview-field-3" v-model:checked="form.enabled" />
@@ -198,11 +203,11 @@ const columns = computed(() => [
               <Checkbox v-model:checked="field.groupable">{{ t('page.resources.groupable') }}</Checkbox>
             </Space>
             <div v-if="field.kind === 'integer'" class="grid gap-4 md:grid-cols-2">
-              <FormItem :label="t('page.resources.min')"><InputNumber v-model:value="field.min" :min="-1000000000" :max="1000000000" :precision="0" class="w-full" /></FormItem>
-              <FormItem :label="t('page.resources.max')"><InputNumber v-model:value="field.max" :min="-1000000000" :max="1000000000" :precision="0" class="w-full" /></FormItem>
+              <FormItem :label="t('page.resources.min')"><InputNumber v-model:value="field.min" :aria-valuemin="-1000000000" :aria-valuemax="1000000000" class="w-full" /></FormItem>
+              <FormItem :label="t('page.resources.max')"><InputNumber v-model:value="field.max" :aria-valuemin="-1000000000" :aria-valuemax="1000000000" class="w-full" /></FormItem>
             </div>
             <FormItem v-if="field.kind === 'text'" :label="t('page.resources.maxLength')">
-              <InputNumber v-model:value="field.max_length" :min="1" :max="1000" :precision="0" />
+              <InputNumber v-model:value="field.max_length" :aria-valuemin="1" :aria-valuemax="1000" />
             </FormItem>
             <div v-if="field.kind === 'choice'" class="flex flex-col gap-2">
               <h4 class="font-semibold">{{ t('page.resources.options') }}</h4>

@@ -12,5 +12,5 @@ export function splitDuration(seconds: number): Duration {
 }
 
 export function durationSeconds(value: Duration) {
-  return typeof value.amount === 'number' ? value.amount * factors[value.unit] : 0;
+  return typeof value.amount === 'number' && Number.isSafeInteger(value.amount) ? value.amount * factors[value.unit] : 0;
 }

@@ -129,7 +129,7 @@ watch(() => session?.state.value, (state) => {
         :help="!valid ? t('page.custodyTermPolicy.invalid') : undefined" :validate-status="!valid ? 'error' : undefined"
       >
         <div class="flex flex-wrap gap-2">
-          <InputNumber id="custody-term-limit" v-model:value="draft.amount" :min="1" :precision="0" :disabled="locked" class="w-28" />
+          <InputNumber id="custody-term-limit" v-model:value="draft.amount" :aria-valuemin="1" :disabled="locked" class="w-28" />
           <Select v-model:value="draft.unit" :options="units" :aria-label="t('contributionPolicy.timeUnit')" :disabled="locked" class="w-36 max-w-full" />
         </div>
       </FormItem>

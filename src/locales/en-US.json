@@ -1180,7 +1180,8 @@
           "inactive": "Never authorized"
         },
         "loading": "Loading school data authorization"
-      }
+      },
+      "dayBounds": "Use whole days, 0–366 for newcomers and 0–365 for school data rechecks."
     },
     "storage": {
       "title": "Storage operations",
@@ -2133,7 +2134,8 @@
         "problems": {
           "name": "Enter a group name.",
           "grace": "The grace period must be at least 1 hour.",
-          "password": "A password group needs a password."
+          "password": "A password group needs a password.",
+          "range": "Check the highlighted numbers and their allowed ranges."
         },
         "requireQqConnect": "Require a QQ Connect link"
       },

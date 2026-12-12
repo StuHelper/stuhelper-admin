@@ -80,7 +80,7 @@ async function retry() {
           <Checkbox v-model:checked="bot" :disabled="busy || !current.bot_configured">{{ t('informationQuerySettings.bot') }}</Checkbox>
         </FormItem>
         <FormItem :label="t('informationQuerySettings.retention')" html-for="query-retention-months">
-          <InputNumber id="query-retention-months" v-model:value="retention" :min="settingsRetention.minimum" :max="settingsRetention.maximum" :precision="0" :disabled="busy" />
+          <InputNumber id="query-retention-months" v-model:value="retention" :aria-valuemin="settingsRetention.minimum" :aria-valuemax="settingsRetention.maximum" :disabled="busy" />
         </FormItem>
         <FormItem>
           <Checkbox v-model:checked="pause" :disabled="busy">{{ t('informationQuerySettings.pause') }}</Checkbox>

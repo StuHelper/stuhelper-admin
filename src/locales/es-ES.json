@@ -1180,7 +1180,8 @@
           "inactive": "Sin autorización previa"
         },
         "loading": "Cargando la autorización de datos académicos"
-      }
+      },
+      "dayBounds": "Usa días enteros, de 0 a 366 para nuevos alumnos y de 0 a 365 para revisar los datos del centro."
     },
     "storage": {
       "title": "Gestión del almacenamiento",
@@ -2133,7 +2134,8 @@
         "problems": {
           "name": "Escribe un nombre de grupo.",
           "grace": "El periodo de gracia debe ser de al menos 1 hora.",
-          "password": "Un grupo con contraseña necesita una contraseña."
+          "password": "Un grupo con contraseña necesita una contraseña.",
+          "range": "Revisa los números resaltados y sus rangos permitidos."
         },
         "requireQqConnect": "Exigir vinculación con QQ Connect"
       },

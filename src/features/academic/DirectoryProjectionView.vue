@@ -152,9 +152,8 @@ async function apply(retry = false) {
                   <InputNumber
                     id="directory-cutoff-year"
                     :value="draft.cutoff_year ?? undefined"
-                    :min="2023"
-                    :max="2200"
-                    :precision="0"
+                    :aria-valuemin="2023"
+                    :aria-valuemax="2200"
                     :disabled="locked"
                     @change="(value) => draft.cutoff_year = typeof value === 'number' ? value : null"
                   />

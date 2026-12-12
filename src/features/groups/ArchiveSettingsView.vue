@@ -236,7 +236,7 @@ useLeaveGuard(() => {
               <h2 class="text-base font-semibold">{{ t('groupArchiveSettings.retention') }}</h2>
               <Checkbox v-model:checked="cleanup" :disabled="locked">{{ t('groupArchiveSettings.enableCleanup') }}</Checkbox>
               <FormItem v-if="cleanup" :label="t('groupArchiveSettings.retentionDays')" html-for="archive-retention-days" required>
-                <InputNumber id="archive-retention-days" :value="days" :min="1" :max="365" :precision="0" :disabled="locked" class="w-full" @update:value="(value) => (days = typeof value === 'number' ? value : undefined)" />
+                <InputNumber id="archive-retention-days" :value="days" :aria-valuemin="1" :aria-valuemax="365" :disabled="locked" class="w-full" @update:value="(value) => (days = typeof value === 'number' ? value : undefined)" />
               </FormItem>
             </section>
           </div>

@@ -285,7 +285,7 @@ function finish(value: CommandResult) {
         </FormItem>
         <p class="text-muted-foreground text-xs">{{ t(`page.groups.commandHints.${draft.kind}`) }}</p>
         <FormItem v-if="duration" :label="t(draft.kind === 'blacklist' ? 'page.groups.blacklistMinutes' : 'page.groups.minutes')" html-for="group-command-minutes">
-          <InputNumber id="group-command-minutes" :value="draft.minutes" :min="duration.min" :max="duration.max" :precision="0" class="w-full" :disabled="locked" @update:value="(value) => (draft.minutes = typeof value === 'number' ? value : undefined)" />
+          <InputNumber id="group-command-minutes" :value="draft.minutes" :aria-valuemin="duration.min" :aria-valuemax="duration.max" class="w-full" :disabled="locked" @update:value="(value) => (draft.minutes = typeof value === 'number' ? value : undefined)" />
         </FormItem>
         <MutationAlert :busy="command.busy.value" :error="command.error.value" :uncertain="command.uncertain.value" :success="result" @retry="retry" />
         <template v-if="unknownAction">

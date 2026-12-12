@@ -107,7 +107,10 @@ const choice = (items: CatalogObject[] | undefined) => [
   ...(items ?? []).map((item) => ({ value: item.id, label: item.name })),
 ];
 
+const validCredits = computed(() => props.entry.kind !== 'course' || fields.unknownCredits ||
+  (typeof fields.credits === 'number' && fields.credits >= 0 && fields.credits <= 100));
 async function save() {
+  if (!validCredits.value) return;
   const object = props.entry;
   success.value = '';
   const body: Correction = {
@@ -200,8 +203,8 @@ function corrected() {
           <Space>
             <InputNumber
               v-model:value="fields.credits"
-              :min="0"
-              :max="100"
+              :aria-valuemin="0"
+              :aria-valuemax="100"
               :disabled="busy || fields.unknownCredits"
             />
             <Checkbox v-model:checked="fields.unknownCredits" :disabled="busy">
@@ -250,7 +253,7 @@ function corrected() {
         :disabled="
           correcting.uncertain.value ||
           !dirty ||
-          (!fields.unknownCredits && fields.credits === undefined)
+          !validCredits
         "
       >
         {{ t('page.common.save') }}

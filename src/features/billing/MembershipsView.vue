@@ -148,7 +148,9 @@ watch(
 );
 
 const ivory = computed(() => (form.ivory.trim() ? parseMinor(form.ivory) : null));
-const ready = computed(() => !!form.name.trim() && form.days >= 1 && ivory.value !== undefined && ivory.value !== 0 && (!!form.points || !!ivory.value));
+const ready = computed(() =>
+  (form.points == null || (Number.isSafeInteger(form.points) && form.points > 0)) &&
+  Number.isSafeInteger(form.days) && form.days <= 3652 && !!form.name.trim() && form.days >= 1 && ivory.value !== undefined && ivory.value !== 0 && (!!form.points || !!ivory.value));
 async function save() {
   if (!ready.value) return;
   const body: MembershipPlan = { id: form.id, name: form.name.trim(), valid_seconds: form.days * day, enabled: form.enabled, points: form.points || null, ivory_minor: ivory.value ?? null, version: form.version };
@@ -398,10 +400,10 @@ const columns = computed(() => [
           <Input id="plan-name" v-model:value="form.name" :maxlength="128" :disabled="locked" autocomplete="off" />
         </FormItem>
         <FormItem :label="t('page.billing.memberships.days')" required html-for="plan-days">
-          <InputNumber id="plan-days" v-model:value="form.days" :min="1" :max="3652" :precision="0" :disabled="locked" />
+          <InputNumber id="plan-days" v-model:value="form.days" :aria-valuemin="1" :aria-valuemax="3652" :disabled="locked" />
         </FormItem>
         <FormItem :label="t('page.billing.memberships.pointsPrice')" :extra="t('page.billing.memberships.priceHint')" html-for="plan-points">
-          <InputNumber id="plan-points" v-model:value="form.points" :min="1" :precision="0" :disabled="locked" />
+          <InputNumber id="plan-points" v-model:value="form.points" :aria-valuemin="1" :disabled="locked" />
         </FormItem>
         <FormItem :label="t('page.billing.memberships.ivoryPrice')" :validate-status="ivory === undefined || ivory === 0 ? 'error' : undefined" :help="ivory === undefined || ivory === 0 ? t('page.billing.memberships.ivoryInvalid') : undefined" html-for="plan-ivory">
           <Input id="plan-ivory" v-model:value="form.ivory" :disabled="locked" inputmode="decimal" autocomplete="off" />

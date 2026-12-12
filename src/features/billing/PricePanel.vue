@@ -53,7 +53,9 @@ watch(() => props.resourceId, () => {
 }, { immediate: true });
 
 const ivory = computed(() => (form.ivory.trim() ? parseMinor(form.ivory) : null));
-const ready = computed(() => ivory.value !== undefined && ivory.value !== 0 && (!!form.points || !!ivory.value));
+const ready = computed(() =>
+  (form.points == null || (Number.isSafeInteger(form.points) && form.points > 0)) &&
+  ivory.value !== undefined && ivory.value !== 0 && (!!form.points || !!ivory.value));
 const dirty = computed(() => JSON.stringify(form) !== baseline.value);
 watch([dirty, write.busy, write.uncertain], () => emit('pending', dirty.value || write.busy.value || write.uncertain.value));
 
@@ -84,7 +86,7 @@ function saved(result: ResourcePrice) {
       <Alert type="info" show-icon :message="t(unpriced ? 'page.resources.price.unpriced' : 'page.resources.price.hint')" />
       <Form layout="vertical" @submit.prevent="save">
         <FormItem :label="t('page.resources.price.points')" html-for="resource-price-points">
-          <InputNumber id="resource-price-points" v-model:value="form.points" :min="1" :precision="0" :disabled="write.busy.value || write.uncertain.value" />
+          <InputNumber id="resource-price-points" v-model:value="form.points" :aria-valuemin="1" :disabled="write.busy.value || write.uncertain.value" />
         </FormItem>
         <FormItem :label="t('page.resources.price.ivory')" :validate-status="ivory === undefined || ivory === 0 ? 'error' : undefined" :help="ivory === undefined || ivory === 0 ? t('page.billing.memberships.ivoryInvalid') : undefined" html-for="resource-price-ivory">
           <Input id="resource-price-ivory" v-model:value="form.ivory" inputmode="decimal" autocomplete="off" :disabled="write.busy.value || write.uncertain.value" />

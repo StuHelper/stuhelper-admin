@@ -160,7 +160,7 @@ async function retry() {
         <p class="text-muted-foreground mb-4 text-sm">{{ t('verificationExternalIdentity.faceIDDescription') }}</p>
         <div class="grid gap-x-4 md:grid-cols-2">
           <FormItem v-for="field in fields" :key="field" :label="t(`verificationExternalIdentity.${field}`)" :html-for="`${id}-${field}`">
-            <InputNumber :id="`${id}-${field}`" v-model:value="draftLimits[field]" class="w-full" :min="1" :max="faceID.deployment_ceiling[field]" :precision="0" :disabled="locked" />
+            <InputNumber :id="`${id}-${field}`" v-model:value="draftLimits[field]" class="w-full" :aria-valuemin="1" :aria-valuemax="faceID.deployment_ceiling[field]" :disabled="locked" />
             <template #extra>
               <div>{{ t('verificationAttemptPolicy.deploymentCeiling', { limit: format.number(faceID.deployment_ceiling[field]) }) }}</div>
               <div v-if="comparing">{{ t('verificationAttemptPolicy.effectiveValue', { value: format.number(faceID.limits[field]) }) }}</div>

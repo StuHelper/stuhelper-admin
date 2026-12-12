@@ -173,7 +173,7 @@ v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.sizeUnit')"
           <div class="amount-field">
             <InputNumber
 :id="`contribution-policy-${field}`" v-model:value="draft[field].amount"
-              :min="1" :precision="0" :disabled="locked"
+              :aria-valuemin="1" :disabled="locked"
 />
             <Select
 v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.timeUnit')"
@@ -184,7 +184,7 @@ v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.timeUnit')"
         <FormItem :label="t('contributionPolicy.ownerLimit')" html-for="contribution-policy-owner-limit">
           <InputNumber
 id="contribution-policy-owner-limit" v-model:value="draft.ownerLimit" class="w-full"
-            :min="1" :max="baseline?.max_per_owner_ceiling" :precision="0" :disabled="locked"
+            :aria-valuemin="1" :aria-valuemax="baseline?.max_per_owner_ceiling" :disabled="locked"
 />
         </FormItem>
       </div>

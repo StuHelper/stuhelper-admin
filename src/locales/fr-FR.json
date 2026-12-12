@@ -1180,7 +1180,8 @@
           "inactive": "Jamais autorisée"
         },
         "loading": "Chargement de l’autorisation des données scolaires"
-      }
+      },
+      "dayBounds": "Saisissez des jours entiers, de 0 à 366 pour les nouveaux inscrits et de 0 à 365 pour la vérification des données scolaires."
     },
     "storage": {
       "title": "Gestion du stockage",
@@ -2133,7 +2134,8 @@
         "problems": {
           "name": "Saisissez un nom de groupe.",
           "grace": "Le délai de grâce doit être d’au moins 1 heure.",
-          "password": "Un groupe à mot de passe exige un mot de passe."
+          "password": "Un groupe à mot de passe exige un mot de passe.",
+          "range": "Vérifiez les nombres signalés et les plages autorisées."
         },
         "requireQqConnect": "Exiger une liaison QQ Connect"
       },

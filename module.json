@@ -337,6 +337,7 @@
     ],
     "AO-02": [
       "tests/e2e/verification-external-identity.spec.mjs#market identity policy pauses and resumes using the original receipt after a lost response",
+      "tests/e2e/verification-external-identity.spec.mjs#school day limits keep the exact draft after blur and block invalid changes",
       "tests/e2e/verification-external-identity.spec.mjs#school FaceID policy displays the deployment ceiling and resolves a revision conflict",
       "tests/e2e/verification-external-identity.spec.mjs#switching schools confirms an unsaved FaceID draft before discarding it",
       "tests/e2e/verification-attempt-policy.spec.mjs#verification attempt settings show deployment limits and compare concurrent changes before saving",

@@ -49,6 +49,7 @@ const dirty = computed(() => current.value && (
   current.value.audit_retention_months !== retention.value
 ));
 const valid = computed(() =>
+  Number.isSafeInteger(idleAmount.value) && Number.isSafeInteger(absoluteAmount.value) &&
   Number.isInteger(idle.value) && idle.value >= 60 && idle.value <= absolute.value &&
   Number.isInteger(absolute.value) && absolute.value <= year &&
   retention.value !== undefined && Number.isInteger(retention.value) &&
@@ -171,9 +172,8 @@ async function retry() {
             <InputNumber
               id="session-idle-duration"
               :value="idleAmount"
-              :min="1"
-              :max="Math.floor(year / units[idleUnit])"
-              :precision="0"
+              :aria-valuemin="1"
+              :aria-valuemax="Math.floor(year / units[idleUnit])"
               :disabled="locked"
               style="width: 100%"
               @update:value="(value) => (idleAmount = numberValue(value))"
@@ -192,9 +192,8 @@ async function retry() {
             <InputNumber
               id="session-absolute-duration"
               :value="absoluteAmount"
-              :min="1"
-              :max="Math.floor(year / units[absoluteUnit])"
-              :precision="0"
+              :aria-valuemin="1"
+              :aria-valuemax="Math.floor(year / units[absoluteUnit])"
               :disabled="locked"
               style="width: 100%"
               @update:value="(value) => (absoluteAmount = numberValue(value))"
@@ -212,9 +211,8 @@ async function retry() {
           <InputNumber
             id="session-audit-retention"
             :value="retention"
-            :min="1"
-            :max="120"
-            :precision="0"
+            :aria-valuemin="1"
+            :aria-valuemax="120"
             :disabled="locked"
             style="width: 100%"
             @update:value="(value) => (retention = numberValue(value))"

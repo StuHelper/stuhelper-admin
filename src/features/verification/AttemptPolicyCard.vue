@@ -130,9 +130,8 @@ async function retry() {
             :id="`verification-attempt-${field}`"
             v-model:value="draft[field]"
             class="w-full"
-            :min="1"
-            :max="current.deployment_ceiling[field]"
-            :precision="0"
+            :aria-valuemin="1"
+            :aria-valuemax="current.deployment_ceiling[field]"
             :disabled="locked"
           />
           <template #extra>

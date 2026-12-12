@@ -140,8 +140,11 @@ const ready = computed(() => {
     const newChannelIdentityValid = /^[\w.:-]{1,128}$/u.test(form.id) && !channels.value.some(channel => channel.id === form.id);
     return !!amounts.value && (!isNew.value || newChannelIdentityValid);
   }
-  if (editing.value === 'offer') return !!offerAmount.value && form.points > 0;
-  return form.points > 0 && form.periodDays >= 1 && form.limit >= 1;
+  if (!Number.isSafeInteger(form.points) || form.points < 1 ||
+      !Number.isSafeInteger(form.validDays) || form.validDays < 0 || form.validDays > 3652) return false;
+  if (editing.value === 'offer') return !!offerAmount.value;
+  return Number.isSafeInteger(form.periodDays) && form.periodDays >= 1 && form.periodDays <= 3652 &&
+    Number.isSafeInteger(form.limit) && form.limit >= 1;
 });
 
 async function save() {
@@ -313,18 +316,18 @@ const ruleColumns = computed(() => [
         </FormItem>
         <template v-if="editing !== 'channel'">
           <FormItem :label="t('page.billing.config.points')" required html-for="billing-config-points">
-            <InputNumber id="billing-config-points" v-model:value="form.points" :min="1" :precision="0" :disabled="locked" />
+            <InputNumber id="billing-config-points" v-model:value="form.points" :aria-valuemin="1" :disabled="locked" />
           </FormItem>
           <FormItem :label="t('page.billing.config.validDays')" :extra="t('page.billing.config.validDaysHint')" html-for="billing-config-valid">
-            <InputNumber id="billing-config-valid" v-model:value="form.validDays" :min="0" :max="3652" :precision="0" :disabled="locked" />
+            <InputNumber id="billing-config-valid" v-model:value="form.validDays" :aria-valuemin="0" :aria-valuemax="3652" :disabled="locked" />
           </FormItem>
         </template>
         <template v-if="editing === 'rule'">
           <FormItem :label="t('page.billing.config.periodDays')" required html-for="billing-config-period">
-            <InputNumber id="billing-config-period" v-model:value="form.periodDays" :min="1" :max="3652" :precision="0" :disabled="locked" />
+            <InputNumber id="billing-config-period" v-model:value="form.periodDays" :aria-valuemin="1" :aria-valuemax="3652" :disabled="locked" />
           </FormItem>
           <FormItem :label="t('page.billing.config.limit')" required :extra="t('page.billing.config.limitHint')" html-for="billing-config-limit">
-            <InputNumber id="billing-config-limit" v-model:value="form.limit" :min="1" :precision="0" :disabled="locked" />
+            <InputNumber id="billing-config-limit" v-model:value="form.limit" :aria-valuemin="1" :disabled="locked" />
           </FormItem>
           <FormItem :label="t('billingReward.scope')" html-for="billing-config-scope">
             <Select id="billing-config-scope" v-model:value="form.scope" :aria-label="t('billingReward.scope')" :options="ruleScopes" :disabled="locked || form.scope === 'legacy'" />

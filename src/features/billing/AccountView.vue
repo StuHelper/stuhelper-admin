@@ -260,7 +260,7 @@ const commerceAmount = computed(() => {
   if (!order) return undefined;
   if (order.kind === 'resource_unlock' || isMembershipGrant(order)) return order.amount_minor;
   const value = paidInPoints(order) ? commerceForm.points : parseMinor(commerceForm.amount);
-  return value !== undefined && value > 0 && value <= order.amount_minor ? value : undefined;
+  return value !== undefined && Number.isSafeInteger(value) && value > 0 && value <= order.amount_minor ? value : undefined;
 });
 async function refundCommerce() {
   const order = commerce.value;
@@ -460,7 +460,7 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
         <Form layout="vertical" @submit.prevent="refundCommerce">
           <template v-if="commerce.kind === 'membership' && !isMembershipGrant(commerce)">
             <FormItem v-if="paidInPoints(commerce)" :label="t('page.billing.accounts.refundPoints')" required html-for="commerce-refund-points">
-              <InputNumber id="commerce-refund-points" v-model:value="commerceForm.points" :min="1" :max="commerce.amount_minor" :precision="0" :disabled="locked" />
+              <InputNumber id="commerce-refund-points" v-model:value="commerceForm.points" :aria-valuemin="1" :aria-valuemax="commerce.amount_minor" :disabled="locked" />
             </FormItem>
             <FormItem v-else :label="t('page.billing.accounts.refundIvory')" required :validate-status="commerceAmount === undefined ? 'error' : undefined" html-for="commerce-refund-ivory">
               <Input id="commerce-refund-ivory" v-model:value="commerceForm.amount" inputmode="decimal" autocomplete="off" :disabled="locked" />
