@@ -133,19 +133,6 @@ const entries = computed<CommandEntry[]>(() => {
   if (!q) return routes.slice(0, 12);
 
   const actions: CommandEntry[] = [];
-  for (const user of userMatches.value) {
-    const labelParts = [user.nickname || user.short_id || t('page.userSearch.selected')];
-    if (user.nickname && user.short_id) labelParts.push(user.short_id);
-    if (user.school) labelParts.push(user.school);
-    actions.push({
-      key: `match:${user.account}`,
-      label: labelParts.join(' · '),
-      group: t('userOverview.title'),
-      to: withSchool(`/users/${encodeURIComponent(user.account)}`),
-      kind: 'user',
-    });
-  }
-
   if (isCanonicalPrincipalKey(q) && !userMatches.value.some((u) => u.account === q)) {
     actions.push({
       key: `principal:${q}`,
@@ -164,6 +151,22 @@ const entries = computed<CommandEntry[]>(() => {
       to: withSchool('/system/lookup'),
       kind: 'lookup',
     });
+  }
+
+  // Keep the direct actions in place as asynchronous search results arrive.
+  for (const user of userMatches.value) {
+    const labelParts = [user.nickname || user.short_id || t('page.userSearch.selected')];
+    if (user.nickname && user.short_id) labelParts.push(user.short_id);
+    if (user.school) labelParts.push(user.school);
+    const match: CommandEntry = {
+      key: `match:${user.account}`,
+      label: labelParts.join(' · '),
+      group: t('userOverview.title'),
+      to: withSchool(`/users/${encodeURIComponent(user.account)}`),
+      kind: 'user',
+    };
+    if (user.account === q && isCanonicalPrincipalKey(q)) actions.unshift(match);
+    else actions.push(match);
   }
 
   return [...actions, ...routes].slice(0, 14);

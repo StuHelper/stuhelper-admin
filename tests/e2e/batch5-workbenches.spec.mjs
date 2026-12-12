@@ -102,6 +102,8 @@ test('ADMIN-OVERVIEW-01 & Cmd+K: User 360 overview renders authorized domains in
   await palette.locator('input').fill('20230001');
   const candidateButton = palette.locator('ul button', { hasText: 'Alice360' });
   await expect(candidateButton).toBeVisible();
+  // An asynchronous match must not displace the lookup action under the pointer.
+  await expect(palette.getByRole('option').first()).toContainText('20230001');
   await candidateButton.click();
 
   await expect(page).toHaveURL(/\/users\/Y2FzZG9vcg%3AdXNlci0zNjAtZGVtbw\?.*school=schoolB/);
