@@ -6,162 +6,162 @@ import { teacherHomepageFixture } from './teacher-homepage-fixture.mjs';
 
 const base = 'http://127.0.0.1:18786';
 
+const storageOpsFixture = JSON.parse(readFileSync('tests/fixtures/storage-operations.example.json', 'utf8'));
+
+async function installFixtures(targetPage, isNewTab = false) {
+  const requests = {
+    catalog: [],
+    refunds: [],
+    closures: [],
+    audit: [],
+    resources: [],
+    resourceDetail: [],
+    openApps: [],
+    eventRetries: [],
+    feedback: [],
+    teacherUnmatched: [],
+    legalDocs: [],
+    legalVariables: [],
+  };
+  if (isNewTab) {
+    await targetPage.route('**/api/v1/session/admin/navigation', route =>
+      route.fulfill({ json: { all: true, paths: [] } }),
+    );
+    await targetPage.route('**/api/v1/system/capabilities', (route) =>
+      route.fulfill({ json: { api_version: 1, capabilities: ['billing.manage', 'billing.commerce', 'open-platform.manage', 'moderation.feedback', 'storage.operations.manage', 'legal.manage'] } }),
+    );
+  }
+  await schoolSession(targetPage, 'school', true, true, true);
+  await targetPage.route('**/api/v1/catalog/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/objects')) {
+      const kind = url.searchParams.get('kind') ?? '';
+      if (kind === 'course' || kind === 'teacher') {
+        requests.catalog.push({
+          kind,
+          q: url.searchParams.get('q') ?? '',
+        });
+      }
+    }
+    if (url.pathname.endsWith('/teacher-sites/unmatched')) {
+      requests.teacherUnmatched.push(url.searchParams.get('reason') ?? '');
+      return route.fulfill({ json: { items: [], next: '', total: 0, observed_at: null, reason_counts: {} } });
+    }
+    if (url.pathname.endsWith('/teacher-sites/refresh')) {
+      return route.fulfill({ json: { counts: { eligible: 0, teaching: 0, official: 0, both: 0 }, latest: null } });
+    }
+    return route.fulfill({ json: { items: [], next: '' } });
+  });
+  await targetPage.route('**/api/v1/billing/admin/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.includes('/refunds')) {
+      requests.refunds.push(url.searchParams.get('state') ?? '');
+    }
+    if (url.pathname.endsWith('/membership-plans')) {
+      return route.fulfill({
+        json: {
+          items: [
+            { id: 'plan-active', name: 'Active Plan', valid_seconds: 30 * 86_400, enabled: true, points: 100, ivory_minor: null, version: 1 },
+            { id: 'plan-off', name: 'Disabled Plan', valid_seconds: 30 * 86_400, enabled: false, points: 50, ivory_minor: null, version: 1 },
+          ],
+          next: '',
+        },
+      });
+    }
+    return route.fulfill({ json: { items: [], next: '' } });
+  });
+  await targetPage.route('**/api/v1/storage/operations**', (route) =>
+    route.fulfill({ json: storageOpsFixture }),
+  );
+  await targetPage.route('**/api/v1/storage/transfer-policy**', (route) =>
+    route.fulfill({ status: 403, json: { code: 'forbidden' } }),
+  );
+  await targetPage.route('**/api/v1/admin/legal/variables**', (route) => {
+    requests.legalVariables.push(route.request().url());
+    return route.fulfill({ json: { items: [] } });
+  });
+  await targetPage.route('**/api/v1/admin/legal/documents**', (route) => {
+    requests.legalDocs.push(route.request().url());
+    return route.fulfill({ json: { items: [] } });
+  });
+  await targetPage.route('**/api/v1/profiles/admin/closures**', (route) => {
+    const url = new URL(route.request().url());
+    requests.closures.push({
+      state: url.searchParams.get('state') ?? '',
+      actionable: url.searchParams.get('actionable') ?? '',
+    });
+    return route.fulfill({ json: { items: [], next_cursor: '' } });
+  });
+  await targetPage.route('**/api/v1/platform/admin/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.includes('/operations')) {
+      requests.audit.push({
+        sources: url.searchParams.get('sources') ?? '',
+        action: url.searchParams.get('action') ?? '',
+      });
+    }
+    return route.fulfill({ json: { items: [], next_cursor: '', partial: false, unavailable_sources: [] } });
+  });
+  await targetPage.route('**/api/v1/resources/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/res-42')) {
+      requests.resourceDetail.push('res-42');
+      return route.fulfill({ status: 404, json: { code: 'not_found' } });
+    }
+    if (url.searchParams.has('query') || url.pathname.includes('/manage')) {
+      requests.resources.push(url.searchParams.get('query') ?? '');
+    }
+    return route.fulfill({ json: { items: [], next_cursor: '' } });
+  });
+  await targetPage.route('**/api/v1/open-platform/admin/apps**', (route) => {
+    const url = new URL(route.request().url());
+    requests.openApps.push(url.searchParams.get('state') ?? '');
+    return route.fulfill({ json: { items: [], next_cursor: '' } });
+  });
+  await targetPage.route('**/api/v1/admin/event-retries**', (route) => {
+    const url = new URL(route.request().url());
+    requests.eventRetries.push(url.searchParams.get('source') ?? '');
+    return route.fulfill({ json: { items: [], next_cursor: '' } });
+  });
+  const feedbackItem = {
+    id: 'fb-1',
+    sender: 'sender@example.test',
+    subject: 'URL state check',
+    body: 'Body text',
+    authentication_results: 'spf=pass',
+    suspicious: true,
+    state: 'processing',
+    assignee: '',
+    note: '',
+    revision: 1,
+    received_at: '2026-11-15T00:00:00Z',
+    closed_at: null,
+    attachments: [],
+    replies: [],
+  };
+  await targetPage.route('**/api/v1/moderation/feedback**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/fb-1')) {
+      return route.fulfill({ json: feedbackItem });
+    }
+    requests.feedback.push({
+      state: url.searchParams.get('state') ?? '',
+      suspicious: url.searchParams.get('suspicious') ?? '',
+    });
+    return route.fulfill({ json: { items: [feedbackItem], next_cursor: '' } });
+  });
+  return requests;
+}
+
 test('ADMIN-FULL-URL-01: admin list views restore filters from URL query across reload and new tab', async ({
   context,
   page,
 }, info) => {
   const locale = info.project.metadata.locale;
   const messages = JSON.parse(readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
-  const storageOpsFixture = JSON.parse(readFileSync('tests/fixtures/storage-operations.example.json', 'utf8'));
-
-  async function installFixtures(targetPage, isNewTab = false) {
-    const requests = {
-      catalog: [],
-      refunds: [],
-      closures: [],
-      audit: [],
-      resources: [],
-      resourceDetail: [],
-      openApps: [],
-      eventRetries: [],
-      feedback: [],
-      teacherUnmatched: [],
-      legalDocs: [],
-      legalVariables: [],
-    };
-    if (isNewTab) {
-      await targetPage.route('**/api/v1/**', (route) =>
-        route.fulfill({ status: 501, json: { code: 'unmocked_fixture_route' } }),
-      );
-      await targetPage.route('**/api/v1/system/capabilities', (route) =>
-        route.fulfill({ json: { api_version: 1, capabilities: ['billing.manage', 'billing.commerce', 'open-platform.manage', 'moderation.feedback', 'storage.operations.manage', 'legal.manage'] } }),
-      );
-    }
-    await schoolSession(targetPage, 'school', true, true, true);
-    await targetPage.route('**/api/v1/catalog/**', (route) => {
-      const url = new URL(route.request().url());
-      if (url.pathname.endsWith('/objects')) {
-        const kind = url.searchParams.get('kind') ?? '';
-        if (kind === 'course' || kind === 'teacher') {
-          requests.catalog.push({
-            kind,
-            q: url.searchParams.get('q') ?? '',
-          });
-        }
-      }
-      if (url.pathname.endsWith('/teacher-sites/unmatched')) {
-        requests.teacherUnmatched.push(url.searchParams.get('reason') ?? '');
-        return route.fulfill({ json: { items: [], next: '', total: 0, observed_at: null, reason_counts: {} } });
-      }
-      if (url.pathname.endsWith('/teacher-sites/refresh')) {
-        return route.fulfill({ json: { counts: { eligible: 0, teaching: 0, official: 0, both: 0 }, latest: null } });
-      }
-      return route.fulfill({ json: { items: [], next: '' } });
-    });
-    await targetPage.route('**/api/v1/billing/admin/**', (route) => {
-      const url = new URL(route.request().url());
-      if (url.pathname.includes('/refunds')) {
-        requests.refunds.push(url.searchParams.get('state') ?? '');
-      }
-      if (url.pathname.endsWith('/membership-plans')) {
-        return route.fulfill({
-          json: {
-            items: [
-              { id: 'plan-active', name: 'Active Plan', valid_seconds: 30 * 86_400, enabled: true, points: 100, ivory_minor: null, version: 1 },
-              { id: 'plan-off', name: 'Disabled Plan', valid_seconds: 30 * 86_400, enabled: false, points: 50, ivory_minor: null, version: 1 },
-            ],
-            next: '',
-          },
-        });
-      }
-      return route.fulfill({ json: { items: [], next: '' } });
-    });
-    await targetPage.route('**/api/v1/storage/operations**', (route) =>
-      route.fulfill({ json: storageOpsFixture }),
-    );
-    await targetPage.route('**/api/v1/storage/transfer-policy**', (route) =>
-      route.fulfill({ status: 403, json: { code: 'forbidden' } }),
-    );
-    await targetPage.route('**/api/v1/admin/legal/variables**', (route) => {
-      requests.legalVariables.push(route.request().url());
-      return route.fulfill({ json: { items: [] } });
-    });
-    await targetPage.route('**/api/v1/admin/legal/documents**', (route) => {
-      requests.legalDocs.push(route.request().url());
-      return route.fulfill({ json: { items: [] } });
-    });
-    await targetPage.route('**/api/v1/profiles/admin/closures**', (route) => {
-      const url = new URL(route.request().url());
-      requests.closures.push({
-        state: url.searchParams.get('state') ?? '',
-        actionable: url.searchParams.get('actionable') ?? '',
-      });
-      return route.fulfill({ json: { items: [], next_cursor: '' } });
-    });
-    await targetPage.route('**/api/v1/platform/admin/**', (route) => {
-      const url = new URL(route.request().url());
-      if (url.pathname.includes('/operations')) {
-        requests.audit.push({
-          sources: url.searchParams.get('sources') ?? '',
-          action: url.searchParams.get('action') ?? '',
-        });
-      }
-      return route.fulfill({ json: { items: [], next_cursor: '', partial: false, unavailable_sources: [] } });
-    });
-    await targetPage.route('**/api/v1/resources/**', (route) => {
-      const url = new URL(route.request().url());
-      if (url.pathname.endsWith('/res-42')) {
-        requests.resourceDetail.push('res-42');
-        return route.fulfill({ status: 404, json: { code: 'not_found' } });
-      }
-      if (url.searchParams.has('query') || url.pathname.includes('/manage')) {
-        requests.resources.push(url.searchParams.get('query') ?? '');
-      }
-      return route.fulfill({ json: { items: [], next_cursor: '' } });
-    });
-    await targetPage.route('**/api/v1/open-platform/admin/apps**', (route) => {
-      const url = new URL(route.request().url());
-      requests.openApps.push(url.searchParams.get('state') ?? '');
-      return route.fulfill({ json: { items: [], next_cursor: '' } });
-    });
-    await targetPage.route('**/api/v1/admin/event-retries**', (route) => {
-      const url = new URL(route.request().url());
-      requests.eventRetries.push(url.searchParams.get('source') ?? '');
-      return route.fulfill({ json: { items: [], next_cursor: '' } });
-    });
-    const feedbackItem = {
-      id: 'fb-1',
-      sender: 'sender@example.test',
-      subject: 'URL state check',
-      body: 'Body text',
-      authentication_results: 'spf=pass',
-      suspicious: true,
-      state: 'processing',
-      assignee: '',
-      note: '',
-      revision: 1,
-      received_at: '2026-11-15T00:00:00Z',
-      closed_at: null,
-      attachments: [],
-      replies: [],
-    };
-    await targetPage.route('**/api/v1/moderation/feedback**', (route) => {
-      const url = new URL(route.request().url());
-      if (url.pathname.endsWith('/fb-1')) {
-        return route.fulfill({ json: feedbackItem });
-      }
-      requests.feedback.push({
-        state: url.searchParams.get('state') ?? '',
-        suspicious: url.searchParams.get('suspicious') ?? '',
-      });
-      return route.fulfill({ json: { items: [feedbackItem], next_cursor: '' } });
-    });
-    return requests;
-  }
-
   const reqs = await installFixtures(page);
 
-  // 1. Catalog: set query via UI -> URL updates -> reload preserves query & sends it to API
+  // Catalog: set query via UI -> URL updates -> reload preserves query & sends it to API
   await page.goto(`${base}/catalog?lang=${locale}&school=school`);
   await expect.poll(() => reqs.catalog.length).toBeGreaterThanOrEqual(1);
   const catalogInput = page.locator('#catalogview-field-1');
@@ -169,9 +169,10 @@ test('ADMIN-FULL-URL-01: admin list views restore filters from URL query across 
   await catalogInput.press('Enter');
   await expect(page).toHaveURL(/[?&]q=Euler/);
   const catalogDeepLink = page.url();
+  const beforeReload = reqs.catalog.length;
   await page.reload();
   await expect(catalogInput).toHaveValue('Euler');
-  await expect.poll(() => reqs.catalog.some((r) => r.q === 'Euler')).toBe(true);
+  await expect.poll(() => reqs.catalog.slice(beforeReload).some((r) => r.q === 'Euler')).toBe(true);
 
   // Same-route URL query update via popstate updates input & re-runs search
   const beforeSameRoute = reqs.catalog.length;
@@ -203,12 +204,24 @@ test('ADMIN-FULL-URL-01: admin list views restore filters from URL query across 
   // Open copied deep link in a brand-new tab and verify filter restoration
   const tabPage = await context.newPage();
   const tabReqs = await installFixtures(tabPage, true);
-  await tabPage.goto(catalogDeepLink);
+  const restored = tabPage.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/v1/catalog/admin/objects' && url.searchParams.get('q') === 'Euler' && response.ok();
+  });
+  await Promise.all([restored, tabPage.goto(catalogDeepLink)]);
   await expect(tabPage.locator('#catalogview-field-1')).toHaveValue('Euler');
   await expect.poll(() => tabReqs.catalog.some((r) => r.q === 'Euler')).toBe(true);
   await tabPage.close();
+});
 
-  // 2. Deep-link restoration across Refunds (+ first school selection from unscoped URL stays ready), Closures, Access Audit (+ same-route action sync even when draft matches), Resources (+ selected drawer), Open Platform, and Event Retries
+test('ADMIN-FULL-URL-01: worklists restore deep links and preserve unapplied edits', async ({
+  page,
+}, info) => {
+  const locale = info.project.metadata.locale;
+  const messages = JSON.parse(readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
+  const reqs = await installFixtures(page);
+
+  // Deep-link restoration across Refunds (+ first school selection from unscoped URL stays ready), Closures, Access Audit (+ same-route action sync even when draft matches), Resources (+ selected drawer), Open Platform, and Event Retries
   await page.goto(`${base}/billing/refunds?lang=${locale}&state=awaiting_manual`);
   await expect.poll(() => reqs.refunds.includes('awaiting_manual')).toBe(true);
   await expect(page.getByText(messages.billing.refunds.empty)).toBeVisible();
@@ -249,7 +262,7 @@ test('ADMIN-FULL-URL-01: admin list views restore filters from URL query across 
   await page.goto(`${base}/system/event-retries?lang=${locale}&source=catalog`);
   await expect.poll(() => reqs.eventRetries.includes('catalog')).toBe(true);
 
-  // 3. Feedback: ?state= filters the list and editing detail state draft MUST NOT mutate URL ?state=
+  // Feedback: ?state= filters the list and editing detail state draft MUST NOT mutate URL ?state=
   await page.goto(`${base}/moderation/feedback?lang=${locale}&state=processing&suspicious=true`);
   await expect.poll(() => reqs.feedback.some((r) => r.state === 'processing' && r.suspicious === 'true')).toBe(true);
   await page.getByRole('button').filter({ hasText: 'URL state check' }).click();
@@ -259,8 +272,15 @@ test('ADMIN-FULL-URL-01: admin list views restore filters from URL query across 
     .getByTitle(messages.feedback.resolved, { exact: true })
     .click();
   await expect(page).toHaveURL(/[?&]state=processing/);
+});
 
-  // 4. Wave R3 non-PII URL query restoration across Storage, TeacherSites, Memberships, Legal Variables, and Billing Account tabs (with PII zero-leak)
+test('ADMIN-FULL-URL-01: storage and configuration preserve filters and omit private lookups', async ({
+  page,
+}, info) => {
+  const locale = info.project.metadata.locale;
+  const messages = JSON.parse(readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
+  const reqs = await installFixtures(page);
+
   await page.goto(`${base}/storage?lang=${locale}&tab=objects`);
   await expect(page).toHaveURL(/[?&]tab=objects/);
   await page.reload();
@@ -298,7 +318,7 @@ test('ADMIN-FULL-URL-01: admin list views restore filters from URL query across 
   expect(page.url()).not.toContain('20261234');
   expect(page.url()).not.toContain('example.edu');
 
-  // 5. Teacher matching: teacher/site search queries must NEVER appear in the URL
+  // Teacher matching: teacher/site search queries must NEVER appear in the URL
   await teacherHomepageFixture(page);
   await page.goto(`${base}/catalog/teacher-sites/matching?lang=${locale}&school=school&siteStatus=decided`);
   const teacherSearchInput = page.getByRole('textbox', { name: messages.teacherHomepage.match.searchTeachers });

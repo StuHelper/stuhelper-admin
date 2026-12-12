@@ -90,6 +90,12 @@ describe('cancel pending school data rechecks', () => {
     expect(posts).toHaveLength(0);
   });
 
+  it('removes the entire school form when the configuration read is denied', async () => {
+    const { root } = await openConfiguration({ configStatus: 403 });
+    await vi.waitFor(() => expect(root.textContent).toContain('page.errors.'));
+    expect(root.querySelector('#verificationview-field-5')).toBeNull();
+  });
+
   it('keeps cancellation hidden when a missing configuration opens the create form', async () => {
     const { root, button, posts } = await openConfiguration({ configStatus: 404 });
     const save = () => [...root.querySelectorAll('button')].find(el => el.textContent?.includes('page.common.save'));
