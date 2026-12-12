@@ -201,6 +201,9 @@
     "operationAudit": "Operation audit"
   },
   "notificationSettings": {
+    "description": "These settings apply site-wide. Retention starts when a notification is marked as read, or at creation for unread notifications. Similar interactions on the same content are grouped within the selected window.",
+    "change": "Change from {before} to {after}",
+    "maximum": "The maximum duration is {limit}.",
     "title": "Notification settings",
     "readRetention": "Read notification retention",
     "unreadRetention": "Unread notification retention",

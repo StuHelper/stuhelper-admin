@@ -246,7 +246,7 @@ const languageItems = computed(() =>
 
           <Button
             size="small"
-            class="inline-flex items-center gap-1.5 text-muted-foreground"
+            class="!inline-flex items-center gap-1.5 text-muted-foreground"
             :aria-label="t('shell.command.trigger')"
             data-testid="shell-command-trigger"
             @click="commandPaletteOpen = true"

@@ -201,6 +201,9 @@
     "operationAudit": "Auditoría de operaciones"
   },
   "notificationSettings": {
+    "description": "Estos ajustes se aplican a todo el sitio. El plazo empieza al marcar una notificación como leída o, si sigue sin leerse, al crearla. Las interacciones similares en el mismo contenido se agrupan durante el intervalo elegido.",
+    "change": "Cambio de {before} a {after}",
+    "maximum": "La duración máxima es de {limit}.",
     "title": "Ajustes de notificaciones",
     "readRetention": "Conservación de notificaciones leídas",
     "unreadRetention": "Conservación de notificaciones no leídas",

@@ -1,4 +1,4 @@
-import { test as base, expect } from 'playwright/test';
+import { test as playwright, expect } from 'playwright/test';
 
 export function defaultAdminOverview(schoolId = 'school') {
   return {
@@ -19,22 +19,44 @@ export function defaultAdminOverview(schoolId = 'school') {
   };
 }
 
+// The shell probes capabilities and optional management areas on every route.
+// Tests that exercise these areas install their own responses on the page.
+function backgroundRead({ pathname }) {
+  switch (pathname) {
+    case '/api/v1/admin/legal/documents': return { json: { items: [] } };
+    case '/api/v1/platform/admin/role-templates': return { json: [] };
+    case '/api/v1/session/admin/navigation': return { json: { all: false, paths: [] } };
+    case '/api/v1/admin/verification/market-policy':
+      return { status: 403, json: { code: 'forbidden' } };
+  }
+  if (/^\/api\/v1\/(?:catalog\/admin\/schools\/[^/]+\/teacher-sites\/(?:review\/sites|allowlist)|admin\/verification\/schools\/[^/]+\/faceid-policy|billing\/resource-prices\/[^/]+)$/.test(pathname)) {
+    return { status: 403, json: { code: 'forbidden' } };
+  }
+}
+
+const base = playwright.extend({
+  context: async ({ context }, use) => {
+    const missing = new Set();
+    await context.route('**/api/**', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (request.method() === 'GET') {
+        const response = backgroundRead(url);
+        if (response) return route.fulfill(response);
+      }
+      const key = request.method() + ' ' + url.pathname;
+      missing.add(key);
+      await route.fulfill({ status: 501, json: { code: 'unmocked_fixture_route' } });
+    });
+    await use(context);
+    expect([...missing], 'Unmocked API calls').toEqual([]);
+  },
+});
+
 // These suites isolate business-page behavior with HTTP fixtures. The formal
 // backend suite exercises actual login, current sessions and revocation.
 export const test = base.extend({
   page: async ({ page }, use) => {
-    // Lowest-priority guard prevents unmocked background probes from hitting 127.0.0.1:8080
-    // while returning 501 (never 401/403/404) so spec-level denial assertions cannot be masked.
-    await page.route('**/api/v1/**', route => {
-      const request = route.request();
-      return route.fulfill({
-        status: 501,
-        json: {
-          code: 'unmocked_fixture_route',
-          detail: `${request.method()} ${new URL(request.url()).pathname}`,
-        },
-      });
-    });
     // Default healthy overview for shell HealthBadge; individual specs override via LIFO page.route().
     await page.route('**/api/v1/admin/overview**', route => {
       const schoolId = new URL(route.request().url()).searchParams.get('school_id') || 'school';

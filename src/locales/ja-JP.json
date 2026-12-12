@@ -201,6 +201,9 @@
     "operationAudit": "操作監査"
   },
   "notificationSettings": {
+    "description": "全サイトに適用されます。保存期間は既読通知では既読にした時点から、未読通知では作成時点から数えます。指定した時間内の同じコンテンツへの同種の反応はまとめて表示します。",
+    "change": "{before} から {after} に変更",
+    "maximum": "設定できる上限は {limit} です。",
     "title": "通知設定",
     "readRetention": "既読通知の保持期間",
     "unreadRetention": "未読通知の保持期間",

@@ -201,6 +201,9 @@
     "operationAudit": "操作审计"
   },
   "notificationSettings": {
+    "description": "此设置对全站生效。已读通知从标记已读时起计算，未读通知从创建时起计算。聚合窗口内，同一内容的同类互动会合并显示。",
+    "change": "从 {before} 改为 {after}",
+    "maximum": "最长可设为 {limit}。",
     "title": "通知设置",
     "readRetention": "已读通知留存",
     "unreadRetention": "未读通知留存",

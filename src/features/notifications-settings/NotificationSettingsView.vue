@@ -24,14 +24,17 @@ import {
   Spin,
 } from 'ant-design-vue';
 
-import { parseSchema } from '#/shared/api/validate';
+import { safeParse } from 'valibot';
+
+import { createFormatters } from '#/locales/formatting';
+import { parseWith } from '#/shared/api/validate';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { sessionKey, useHttp } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
-import { notificationsSchemas } from '#/shared/api/schemas/notifications';
+import { s_NotificationSettings as schema } from '#/shared/api/schemas/notifications';
 
 type Settings = components['schemas']['NotificationSettings'];
 type SettingsField = Exclude<keyof Settings, 'revision'>;
@@ -41,37 +44,16 @@ interface Duration {
   value?: number;
 }
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
 const http = useHttp();
 const session = inject(sessionKey, undefined);
 const errorText = useErrorText();
 const url = '/api/v1/notifications/admin/settings';
-const parse = parseSchema<Settings>(
-  notificationsSchemas,
-  'NotificationSettings',
-);
-
-const bounds = {
-  read_retention_seconds: { minimum: 1, maximum: 15_552_000 },
-  unread_retention_seconds: { minimum: 1, maximum: 31_536_000 },
-  aggregation_seconds: { minimum: 1, maximum: 31_536_000 },
-} as const;
+const parse = parseWith<Settings>(schema);
 const fields = [
-  {
-    key: 'read_retention_seconds',
-    label: 'notificationSettings.readRetention',
-    maximum: bounds.read_retention_seconds.maximum,
-  },
-  {
-    key: 'unread_retention_seconds',
-    label: 'notificationSettings.unreadRetention',
-    maximum: bounds.unread_retention_seconds.maximum,
-  },
-  {
-    key: 'aggregation_seconds',
-    label: 'notificationSettings.aggregation',
-    maximum: bounds.aggregation_seconds.maximum,
-  },
+  { key: 'read_retention_seconds', label: 'notificationSettings.readRetention' },
+  { key: 'unread_retention_seconds', label: 'notificationSettings.unreadRetention' },
+  { key: 'aggregation_seconds', label: 'notificationSettings.aggregation' },
 ] as const;
 
 const units: Record<DurationUnit, number> = {
@@ -110,16 +92,46 @@ const locked = computed(
 
 const duration = (key: SettingsField) =>
   (draft[key].value ?? 0) * units[draft[key].unit];
-const valid = computed(
-  () =>
-    fields.every(
-      ({ key, maximum }) =>
-        Number.isInteger(draft[key].value) &&
-        duration(key) >= 1 &&
-        duration(key) <= maximum,
-    ) &&
-    duration('aggregation_seconds') <= duration('unread_retention_seconds'),
+const proposal = computed<Settings>(() => ({
+  revision: current.value?.revision ?? 0,
+  read_retention_seconds: duration('read_retention_seconds'),
+  unread_retention_seconds: duration('unread_retention_seconds'),
+  aggregation_seconds: duration('aggregation_seconds'),
+}));
+const validation = computed(() => safeParse(schema, proposal.value));
+const valid = computed(() =>
+  validation.value.success &&
+  fields.every(({ key }) => Number.isSafeInteger(draft[key].value)) &&
+  proposal.value.aggregation_seconds <= proposal.value.unread_retention_seconds,
 );
+
+function splitDuration(seconds: number) {
+  const unit = unitOrder.find(candidate => seconds % units[candidate] === 0) ?? 'seconds';
+  return { unit, value: seconds / units[unit] };
+}
+
+const format = computed(() => createFormatters(locale.value));
+function formatDuration(seconds: number) {
+  const { unit, value } = splitDuration(seconds);
+  return format.value.number(value, { style: 'unit', unit: unit.slice(0, -1), unitDisplay: 'long' });
+}
+
+const formFields = computed(() => fields.map(field => {
+  const { key } = field;
+  const issue = validation.value.issues?.find(i => i.path?.[0]?.key === key && i.type === 'max_value');
+  const maximum = issue?.requirement;
+  const before = current.value?.[key];
+  const after = proposal.value[key];
+  const error = typeof maximum === 'number';
+  const message = error
+    ? t('notificationSettings.maximum', { limit: formatDuration(maximum) })
+    : valid.value && before !== undefined && before !== after
+      ? t('notificationSettings.change', { before: formatDuration(before), after: formatDuration(after) })
+      : '';
+  return { ...field, error, message, messageId: message ? key + '-change' : undefined };
+}));
+const hasLimitError = computed(() => formFields.value.some(field => field.error));
+
 const edited = computed(
   () =>
     current.value &&
@@ -164,13 +176,7 @@ function clearSettings() {
 }
 
 function apply(settings: Settings) {
-  for (const { key } of fields) {
-    const seconds = settings[key];
-    const unit =
-      unitOrder.find((candidate) => seconds % units[candidate] === 0) ??
-      'seconds';
-    draft[key] = { unit, value: seconds / units[unit] };
-  }
+  for (const { key } of fields) draft[key] = splitDuration(settings[key]);
   current.value = settings;
 }
 
@@ -206,14 +212,8 @@ async function save() {
     conflicted.value
   )
     return;
-  const body: Settings = {
-    revision: current.value.revision,
-    read_retention_seconds: duration('read_retention_seconds'),
-    unread_retention_seconds: duration('unread_retention_seconds'),
-    aggregation_seconds: duration('aggregation_seconds'),
-  };
   processSave(
-    await write.run('notification-settings', body, (frozen, key) =>
+    await write.run('notification-settings', proposal.value, (frozen, key) =>
       http.json(url, parse, { method: 'PUT', body: frozen, key }),
     ),
   );
@@ -228,26 +228,26 @@ onMounted(refresh);
 </script>
 
 <template>
-  <AdminPage :title="t('notificationSettings.title')">
+  <AdminPage :title="t('notificationSettings.title')" :description="t('notificationSettings.description')">
     <Card class="w-full max-w-2xl">
       <Spin :spinning="loading" :aria-label="t('page.common.loading')">
         <Alert
           v-if="error"
-          class="mb-4"
+          class="!mb-4"
           :message="error"
           show-icon
           type="error"
         />
         <Alert
           v-if="saved"
-          class="mb-4"
+          class="!mb-4"
           :message="t('notificationSettings.saved')"
           show-icon
           type="success"
         />
         <Form v-if="current" layout="vertical" @submit.prevent="save">
           <FormItem
-            v-for="field in fields"
+            v-for="field in formFields"
             :key="field.key"
             :label="t(field.label)"
             :html-for="field.key"
@@ -257,9 +257,8 @@ onMounted(refresh);
                 :id="field.key"
                 v-model:value="draft[field.key].value"
                 :disabled="locked || conflicted"
-                :min="1"
-                :max="Math.floor(field.maximum / units[draft[field.key].unit])"
-                :precision="0"
+                :aria-describedby="field.messageId"
+                :aria-invalid="field.error"
                 class="!w-full"
               />
               <label class="sr-only" :for="`${field.key}-unit`">
@@ -270,20 +269,30 @@ onMounted(refresh);
                 v-model:value="draft[field.key].unit"
                 :disabled="locked || conflicted"
                 :options="unitOptions"
+                :aria-describedby="field.messageId"
                 class="w-full"
               />
             </div>
+            <div
+              v-if="field.message"
+              :id="field.messageId"
+              :role="field.error ? 'alert' : 'status'"
+              class="mt-1 text-sm"
+              :class="field.error ? 'text-destructive' : 'text-muted-foreground'"
+            >
+              {{ field.message }}
+            </div>
           </FormItem>
           <Alert
-            v-if="edited && !valid"
-            class="mb-4"
+            v-if="edited && !valid && !hasLimitError"
+            class="!mb-4"
             :message="t('notificationSettings.invalid')"
             show-icon
             type="error"
           />
           <Alert
-            v-else-if="edited && shrinksRetention"
-            class="mb-4"
+            v-else-if="valid && shrinksRetention"
+            class="!mb-4"
             :message="t('notificationSettings.retentionWarning')"
             show-icon
             type="warning"

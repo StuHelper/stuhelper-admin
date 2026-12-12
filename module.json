@@ -5,21 +5,35 @@
     "platform"
   ],
   "optional": [
+    "identity",
+    "legal",
+    "profiles",
+    "verification",
+    "storage",
+    "storage-contribution",
     "catalog",
     "reviews",
     "guard",
     "moderation",
-    "storage",
     "media",
-    "storage-contribution",
     "resources",
+    "favorites",
+    "billing",
+    "open-platform",
+    "qq-binding",
+    "information-query",
     "notifications",
-    "legal"
+    "groups"
   ],
   "specifications": [
     "README.md"
   ],
   "scenario_tests": {
+    "NT-13": [
+      "tests/e2e/notification-settings.spec.mjs#shows the site-wide effect and compares changed durations without clamping out-of-range input",
+      "tests/e2e/notification-settings.spec.mjs#loads and saves notification settings without an operator reason",
+      "tests/e2e/notification-settings.spec.mjs#reloads after a revision conflict and clears the form when access is lost"
+    ],
     "WP-36": [
       "tests/e2e/billing.spec.mjs#an account lookup shows the wallet and a reward is granted once per event",
       "tests/e2e/billing.spec.mjs#reward rule settings choose a typed scope and lock legacy mapping"
@@ -284,6 +298,8 @@
       "tests/e2e/account-navigation.spec.mjs#lookup jumps to the selected user in billing without URL query params or exposed account keys",
       "tests/e2e/account-navigation.spec.mjs#handoff uses authorized page destinations and requires confirmation for session logout",
       "tests/e2e/student-verification.spec.mjs#student verification reviews manual materials and clears private materials immediately on permission revocation",
+      "src/features/verification/CancelPendingRechecks.test.ts#removes the entire school form when the configuration read is denied",
+      "src/features/verification/applicationReview.test.ts#discards the previous form and expiry on change and skips stale material reads",
       "src/features/verification/VerificationView.test.ts#a late material response cannot restore a closed verification review after the session ends",
       "src/features/verification/VerificationView.test.ts#a late teacher material response cannot reopen the review or submit a decision after the session ends",
       "tests/e2e/student-verification.spec.mjs#student credential lookup loads profile scopes on demand and revokes by current revision"
@@ -413,6 +429,8 @@
       "tests/e2e/lookup.spec.mjs#catalog is optional for self in one school and clears when the search target changes"
     ],
     "CACHE-SCOPE-01": [
+      "src/shared/composables/async.test.ts#ends pagination when a cursor returns to an earlier page",
+      "src/shared/composables/async.test.ts#shares an in-flight next page across repeated requests",
       "src/app/queryClient.test.ts#clears all cached queries on account logout or switch and clears previous school scope on school switch"
     ],
     "URL-STATE-01": [
@@ -432,7 +450,9 @@
       "src/shared/shell.test.ts#removes Vben multi-package directories and uses a single TypeScript 5.9 compiler"
     ],
     "ADMIN-FULL-URL-01": [
-      "tests/e2e/admin-url-state.spec.mjs#ADMIN-FULL-URL-01: admin list views restore filters from URL query across reload and new tab"
+      "tests/e2e/admin-url-state.spec.mjs#ADMIN-FULL-URL-01: admin list views restore filters from URL query across reload and new tab",
+      "tests/e2e/admin-url-state.spec.mjs#ADMIN-FULL-URL-01: worklists restore deep links and preserve unapplied edits",
+      "tests/e2e/admin-url-state.spec.mjs#ADMIN-FULL-URL-01: storage and configuration preserve filters and omit private lookups"
     ]
   }
 }
