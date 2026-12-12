@@ -1,4 +1,5 @@
-import { createApp, h, nextTick } from 'vue';
+import { createStandaloneApp } from '../../../tests/support/query-app';
+import { h, nextTick } from 'vue';
 
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -46,7 +47,7 @@ async function settle() {
 async function mount() {
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp({ render: () => h(PolicyView) });
+  const app = createStandaloneApp({ render: () => h(PolicyView) });
   app.mount(root);
   cleanup = () => {
     app.unmount();

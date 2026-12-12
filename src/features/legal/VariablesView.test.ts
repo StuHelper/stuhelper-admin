@@ -2,7 +2,8 @@ import type { Window as HappyWindow } from 'happy-dom';
 
 import type { AdminDocumentMetadata, Variable } from './api';
 
-import { createApp, defineComponent, h, nextTick } from 'vue';
+import { createStandaloneApp } from '../../../tests/support/query-app';
+import { defineComponent, h, nextTick } from 'vue';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -84,7 +85,7 @@ afterEach(async () => {
 async function mount() {
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp(VariablesView);
+  const app = createStandaloneApp(VariablesView);
   app.mount(root);
   function unmount() {
     cleanups.delete(unmount);

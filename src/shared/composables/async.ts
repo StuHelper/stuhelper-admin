@@ -56,13 +56,7 @@ function isCurrentFetchToken(
 
 function resolveQueryClient(explicit?: QueryClient): QueryClient {
   if (explicit) return explicit;
-  if (getCurrentInstance()) {
-    try {
-      return useQueryClient();
-    } catch {
-      // Isolated unit test without VueQueryPlugin.
-    }
-  }
+  if (getCurrentInstance()) return useQueryClient();
   return createAdminQueryClient();
 }
 

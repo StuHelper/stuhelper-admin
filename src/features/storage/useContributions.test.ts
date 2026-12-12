@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick } from 'vue';
+import { createStandaloneApp } from '../../../tests/support/query-app';
+import { h, nextTick } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -24,7 +25,7 @@ function fixture() {
 }
 function mount(api: ReturnType<typeof fixture>) {
   let model: ReturnType<typeof useContributions> | undefined;
-  const app = createApp({
+  const app = createStandaloneApp({
     setup() {
       model = useContributions(api);
       return () => h('div');

@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import type { FunctionalComponent } from 'vue';
 
-import { createApp, h, nextTick } from 'vue';
+import { createStandaloneApp } from '../../tests/support/query-app';
+import { h, nextTick } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -222,7 +223,7 @@ describe('SessionControls nickname editing (A-12)', () => {
     });
     await store.reload();
 
-    const app = createApp(SessionControls);
+    const app = createStandaloneApp(SessionControls);
     app.provide(sessionKey, store);
     const root = document.createElement('div');
     document.body.append(root);

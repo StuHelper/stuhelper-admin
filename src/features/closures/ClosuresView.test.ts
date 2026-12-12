@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import type { Closure } from './api';
 
-import { createApp, h, nextTick, ref } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
+import { h, nextTick, ref } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -102,7 +103,7 @@ async function mountView() {
   });
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp({ render: () => h(RouterView) });
+  const app = createQueryApp({ render: () => h(RouterView) });
   app.use(router);
   await router.push('/system/closures');
   app.mount(root);

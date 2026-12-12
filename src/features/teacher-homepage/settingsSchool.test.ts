@@ -1,6 +1,7 @@
 import type { AllowlistField, AllowlistInput } from './settingsApi';
 
-import { createApp, h, nextTick, ref } from 'vue';
+import { createStandaloneApp } from '../../../tests/support/query-app';
+import { h, nextTick, ref } from 'vue';
 
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -41,7 +42,7 @@ async function settle() {
 async function mount() {
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp({ render: () => h(SettingsSchool, { school: 'school' }) });
+  const app = createStandaloneApp({ render: () => h(SettingsSchool, { school: 'school' }) });
   app.mount(root);
   cleanup = () => {
     app.unmount();

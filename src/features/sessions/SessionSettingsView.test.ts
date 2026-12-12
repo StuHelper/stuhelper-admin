@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { createApp, nextTick } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
+import { nextTick } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -76,7 +77,7 @@ describe('SessionSettingsView idempotency and SessionMutationResult check (A-07)
     const store = createSessionStore(fetcher);
     const root = document.createElement('div');
     document.body.append(root);
-    const app = createApp(SessionSettingsView);
+    const app = createQueryApp(SessionSettingsView);
     app.provide(sessionKey, store);
     app.mount(root);
     cleanups.push(() => {

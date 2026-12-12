@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { createApp, ref } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
+import { ref } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -88,7 +89,7 @@ describe('ImportView >1000 items, localized preview and import_conflict handling
     const store = createSessionStore(fetcher);
     const root = document.createElement('div');
     document.body.append(root);
-    const app = createApp(ImportView);
+    const app = createQueryApp(ImportView);
     app.provide(sessionKey, store);
     app.mount(root);
     cleanups.push(() => {

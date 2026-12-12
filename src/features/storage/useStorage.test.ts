@@ -1,4 +1,5 @@
-import { createApp, h, nextTick } from 'vue';
+import { createStandaloneApp } from '../../../tests/support/query-app';
+import { h, nextTick } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,7 +17,7 @@ function mount(
   session?: ReturnType<typeof createSessionStore>,
 ) {
   let model: ReturnType<typeof useStorage> | undefined;
-  const app = createApp({ setup() { model = useStorage(api); return () => h('div'); } });
+  const app = createStandaloneApp({ setup() { model = useStorage(api); return () => h('div'); } });
   if (session) app.provide(sessionKey, session);
   const container = document.createElement('div');
   app.mount(container);

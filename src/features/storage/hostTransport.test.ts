@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick } from 'vue';
+import { createStandaloneApp } from '../../../tests/support/query-app';
+import { h, nextTick } from 'vue';
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -25,7 +26,7 @@ describe('shared host transport', () => {
     };
     let custody: ReturnType<typeof useCustody> | undefined;
     let contributions: ReturnType<typeof useContributions> | undefined;
-    const app = createApp({ setup() {
+    const app = createStandaloneApp({ setup() {
       custody = useCustody();
       contributions = useContributions();
       return () => h('div');

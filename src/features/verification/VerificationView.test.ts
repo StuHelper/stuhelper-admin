@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { createApp, nextTick } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
+import { nextTick } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -233,7 +234,7 @@ describe('VerificationView security, revocation cleanup and idempotent locking (
 
     const root = document.createElement('div');
     document.body.append(root);
-    const app = createApp(VerificationView);
+    const app = createQueryApp(VerificationView);
     app.provide(sessionKey, sessionStore);
     app.mount(root);
     cleanups.push(() => {
@@ -399,7 +400,7 @@ async function checkLateMaterialAfterSessionEnds(audience: 'student' | 'teacher'
   await store.reload();
   const mount = document.createElement('div');
   document.body.append(mount);
-  const app = createApp(teacher ? TeacherView : VerificationView);
+  const app = createQueryApp(teacher ? TeacherView : VerificationView);
   app.provide(sessionKey, store);
   app.mount(mount);
   cleanups.push(() => {

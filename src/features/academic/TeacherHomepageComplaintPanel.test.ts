@@ -3,7 +3,8 @@ import type { PropType, SetupContext } from 'vue';
 
 import type { Decision, Task } from './api';
 
-import { createApp, h, nextTick, ref } from 'vue';
+import { createStandaloneApp } from '../../../tests/support/query-app';
+import { h, nextTick, ref } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -93,7 +94,7 @@ function mount(fetcher: typeof fetch) {
   const panel = document.createElement('main');
   document.body.append(panel);
   const pending = vi.fn();
-  const app = createApp(TeacherHomepageComplaintPanel, {
+  const app = createStandaloneApp(TeacherHomepageComplaintPanel, {
     onPending: pending,
     schoolId: report.school_id,
     taskId: report.id,

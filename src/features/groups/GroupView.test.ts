@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick, ref } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
+import { h, nextTick, ref } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -172,7 +173,7 @@ describe('GroupView route switching, uncertain write locking, and rule localizat
     const store = createSessionStore(fetcher);
     const root = document.createElement('div');
     document.body.append(root);
-    const app = createApp({
+    const app = createQueryApp({
       setup: () => () => h(GroupView, { id: groupId.value }),
     });
     app.provide(sessionKey, store);
@@ -281,7 +282,7 @@ function mountGroup(fetcher: typeof fetch) {
   vi.stubGlobal('fetch', fetcher);
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp(() => h(GroupView, { id: 'g1' }));
+  const app = createQueryApp(() => h(GroupView, { id: 'g1' }));
   app.provide(sessionKey, createSessionStore(fetcher));
   app.mount(root);
   cleanups.push(() => {

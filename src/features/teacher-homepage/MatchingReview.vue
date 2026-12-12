@@ -546,7 +546,6 @@ useLeaveGuard(() => {
         />
         <LoadState
           v-if="siteSide.status.value !== 'loading' || !siteSide.appending.value"
-          class="mt-3"
           :status="siteSide.status.value"
           :error="siteSide.error.value"
           :empty="siteSide.items.value.length === 0"
@@ -620,7 +619,6 @@ useLeaveGuard(() => {
         />
         <LoadState
           v-if="teacherSide.status.value !== 'loading' || !teacherSide.appending.value"
-          class="mt-3"
           :status="teacherSide.status.value"
           :error="teacherSide.error.value"
           :empty="teacherSide.items.value.length === 0"

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { createApp, h, ref } from 'vue';
+import { createStandaloneApp } from '../../../tests/support/query-app';
+import { h, ref } from 'vue';
 
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -25,7 +26,7 @@ function mountAuthorization(fetcher: typeof fetch) {
   const credentialId = ref('credential-a');
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp({
+  const app = createStandaloneApp({
     render: () => h(SchoolDataAuthorization, { credentialId: credentialId.value }),
   });
   app.provide(hostFetchKey, fetcher);

@@ -1,6 +1,7 @@
 import type { Ref } from 'vue';
 
-import { createApp, h, nextTick } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
+import { h, nextTick } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
 import { describe, expect, it, vi } from 'vitest';
@@ -41,7 +42,7 @@ describe('Manual event delivery', () => {
       history: createMemoryHistory(),
       routes: [{ path: '/', component: EventRetriesView }],
     });
-    const app = createApp({ render: () => h(RouterView) });
+    const app = createQueryApp({ render: () => h(RouterView) });
     app.use(router);
     await router.push('/');
     const item = { id: 'fixture', attempts: 4, first_failure: '2026-10-01T00:00:00Z', last_error_code: 'timeout' };

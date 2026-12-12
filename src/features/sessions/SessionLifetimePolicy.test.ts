@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createApp } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
 
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -38,7 +38,7 @@ it('loads effective settings on demand and saves an idempotent write in human-re
   vi.stubGlobal('fetch', fetcher);
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp(SessionLifetimePolicy);
+  const app = createQueryApp(SessionLifetimePolicy);
   app.provide(sessionKey, createSessionStore(fetcher));
   app.mount(root);
   const button = (key: string) =>
