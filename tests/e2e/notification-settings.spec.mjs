@@ -149,6 +149,12 @@ test('shows the site-wide effect and compares changed durations without clamping
   await expect(input).toHaveValue('181');
   const days = new Intl.NumberFormat(info.project.metadata.locale, { style: 'unit', unit: 'day', unitDisplay: 'long' });
   await expect(diff).toContainText(days.format(180));
+  await expect(page.getByText(settings.invalid)).toHaveCount(0);
+  await expect(save).toBeDisabled();
+  await input.fill('0');
+  await input.press('Tab');
+  await expect(input).toHaveValue('0');
+  await expect(diff).toHaveCount(0);
   await expect(page.getByText(settings.invalid)).toBeVisible();
   await expect(save).toBeDisabled();
   await expect(page.getByText(settings.description, { exact: true })).toBeVisible();

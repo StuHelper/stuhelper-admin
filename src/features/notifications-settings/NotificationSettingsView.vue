@@ -116,12 +116,21 @@ function formatDuration(seconds: number) {
   return format.value.number(value, { style: 'unit', unit: unit.slice(0, -1), unitDisplay: 'long' });
 }
 
-function maximumError(key: SettingsField) {
+const formFields = computed(() => fields.map(field => {
+  const { key } = field;
   const issue = validation.value.issues?.find(i => i.path?.[0]?.key === key && i.type === 'max_value');
-  return typeof issue?.requirement === 'number'
-    ? t('notificationSettings.maximum', { limit: formatDuration(issue.requirement) })
-    : '';
-}
+  const maximum = issue?.requirement;
+  const before = current.value?.[key];
+  const after = proposal.value[key];
+  const error = typeof maximum === 'number';
+  const message = error
+    ? t('notificationSettings.maximum', { limit: formatDuration(maximum) })
+    : valid.value && before !== undefined && before !== after
+      ? t('notificationSettings.change', { before: formatDuration(before), after: formatDuration(after) })
+      : '';
+  return { ...field, error, message, messageId: message ? key + '-change' : undefined };
+}));
+const hasLimitError = computed(() => formFields.value.some(field => field.error));
 
 const edited = computed(
   () =>
@@ -224,21 +233,21 @@ onMounted(refresh);
       <Spin :spinning="loading" :aria-label="t('page.common.loading')">
         <Alert
           v-if="error"
-          class="mb-4"
+          class="!mb-4"
           :message="error"
           show-icon
           type="error"
         />
         <Alert
           v-if="saved"
-          class="mb-4"
+          class="!mb-4"
           :message="t('notificationSettings.saved')"
           show-icon
           type="success"
         />
         <Form v-if="current" layout="vertical" @submit.prevent="save">
           <FormItem
-            v-for="field in fields"
+            v-for="field in formFields"
             :key="field.key"
             :label="t(field.label)"
             :html-for="field.key"
@@ -248,7 +257,8 @@ onMounted(refresh);
                 :id="field.key"
                 v-model:value="draft[field.key].value"
                 :disabled="locked || conflicted"
-                :aria-describedby="maximumError(field.key) || (valid && current[field.key] !== duration(field.key)) ? field.key + '-change' : undefined"
+                :aria-describedby="field.messageId"
+                :aria-invalid="field.error"
                 class="!w-full"
               />
               <label class="sr-only" :for="`${field.key}-unit`">
@@ -259,33 +269,30 @@ onMounted(refresh);
                 v-model:value="draft[field.key].unit"
                 :disabled="locked || conflicted"
                 :options="unitOptions"
+                :aria-describedby="field.messageId"
                 class="w-full"
               />
             </div>
-            <p v-if="maximumError(field.key)" :id="field.key + '-change'" class="mt-1 text-sm text-destructive" role="alert">
-              {{ maximumError(field.key) }}
-            </p>
-            <output
-              v-else-if="valid && current[field.key] !== duration(field.key)"
-              :id="field.key + '-change'"
-              class="mt-1 block text-sm text-muted-foreground"
+            <div
+              v-if="field.message"
+              :id="field.messageId"
+              :role="field.error ? 'alert' : 'status'"
+              class="mt-1 text-sm"
+              :class="field.error ? 'text-destructive' : 'text-muted-foreground'"
             >
-              {{ t('notificationSettings.change', {
-                before: formatDuration(current[field.key]),
-                after: formatDuration(duration(field.key)),
-              }) }}
-            </output>
+              {{ field.message }}
+            </div>
           </FormItem>
           <Alert
-            v-if="edited && !valid"
-            class="mb-4"
+            v-if="edited && !valid && !hasLimitError"
+            class="!mb-4"
             :message="t('notificationSettings.invalid')"
             show-icon
             type="error"
           />
           <Alert
-            v-else-if="edited && shrinksRetention"
-            class="mb-4"
+            v-else-if="valid && shrinksRetention"
+            class="!mb-4"
             :message="t('notificationSettings.retentionWarning')"
             show-icon
             type="warning"
