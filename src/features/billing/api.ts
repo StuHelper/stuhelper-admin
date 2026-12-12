@@ -1,3 +1,4 @@
+import { collectPages } from '@stuhelper/sdk/transport';
 import type { components } from '@stuhelper/sdk/generated/billing';
 
 import { type Http, segment } from '#/shared/api/http';
@@ -198,17 +199,11 @@ export class BillingAdmin {
     return this.http.json(`/api/v1/billing/admin/rules/${segment(body.id)}`, parse.rule, { method: 'POST', body, key });
   }
 
-  /** Every page of a configuration list, including disabled items; at most ten pages. */
+  /** Every page of a configuration list, including disabled items. */
   private async all<T>(path: string, parser: (value: unknown) => { items: T[]; next: string }, signal?: AbortSignal) {
-    const items: T[] = [];
-    let after = '';
-    for (let page = 0; page < 10; page++) {
-      const result = await this.http.json(path, parser, { query: { after: after || undefined, limit: 100 }, signal });
-      items.push(...result.items);
-      if (!result.next || result.next === after) return items;
-      after = result.next;
-    }
-    return items;
+    return collectPages(after => this.http.json(path, parser, {
+      query: { after: after || undefined, limit: 100 }, signal,
+    }), signal);
   }
 }
 

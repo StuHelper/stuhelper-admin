@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumberChange from '#/shared/ui/NumberChange.vue';
 import type { components } from '@stuhelper/sdk/generated/guard';
 
 import { computed, useId, watch } from 'vue';
@@ -12,7 +13,7 @@ import { GUARD_SIGNAL_BOUNDS } from './constraints';
 type Signal = components['schemas']['SignalPolicy'];
 type Parameter = 'decay_seconds' | 'weight';
 
-const props = defineProps<{ disabled?: boolean; modelValue: Signal[] }>();
+const props = defineProps<{ active?: Signal[]; disabled?: boolean; modelValue: Signal[] }>();
 const emit = defineEmits<{ 'update:modelValue': [Signal[]]; validity: [boolean] }>();
 const { t } = useI18n();
 const format = useFormat();
@@ -54,9 +55,15 @@ function change(rule: Signal['rule'], field: Parameter, event: Event) {
           :max="bounds[field.key].maximum"
           step="1"
           :aria-invalid="!isValid(field.key, signal[field.key])"
-          :aria-describedby="!isValid(field.key, signal[field.key]) ? `${id}-${signal.rule}-${field.key}-error` : undefined"
+          :aria-describedby="!isValid(field.key, signal[field.key]) ? `${id}-${signal.rule}-${field.key}-error` : `${id}-${signal.rule}-${field.key}-change`"
           class="ant-input w-full disabled:cursor-not-allowed disabled:opacity-60"
           @input="change(signal.rule, field.key, $event)"
+        />
+        <NumberChange
+          v-if="active && isValid(field.key, signal[field.key])"
+          :id="`${id}-${signal.rule}-${field.key}-change`"
+          :before="active.find(item => item.rule === signal.rule)?.[field.key]"
+          :after="signal[field.key]"
         />
         <p v-if="!isValid(field.key, signal[field.key])" :id="`${id}-${signal.rule}-${field.key}-error`" class="text-destructive text-sm">
           {{ t('page.accessGuard.integerRange', { min: format.number(bounds[field.key].minimum), max: format.number(bounds[field.key].maximum) }) }}

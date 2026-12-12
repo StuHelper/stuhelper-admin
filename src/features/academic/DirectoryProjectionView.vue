@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { DirectoryProjectionRebuild, DirectoryProjectionRun } from './directoryProjectionApi';
 
 import { computed, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Checkbox, Form, FormItem, Input, InputNumber, Select } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, Form, FormItem, Input, Select } from 'ant-design-vue';
 
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
@@ -27,6 +28,7 @@ const session = useSession();
 const school = useCampusId();
 const account = computed(() => session.session.value?.profile.id);
 const draft = ref(directoryPolicyDraft());
+const originalYear = ref(draft.value.cutoff_year);
 const original = ref(JSON.stringify(draft.value));
 const dirty = computed(() => JSON.stringify(draft.value) !== original.value);
 const policy = computed(() => buildDirectoryPolicy(draft.value));
@@ -52,6 +54,7 @@ function newPublication() {
 
 function setDraft(value: ReturnType<typeof directoryPolicyDraft>) {
   draft.value = value;
+  originalYear.value = value.cutoff_year;
   original.value = JSON.stringify(value);
 }
 
@@ -149,14 +152,13 @@ async function apply(retry = false) {
             <Card :title="t('directoryProjection.visibility')" :bordered="false" size="small">
               <div class="grid gap-x-4 sm:grid-cols-2">
                 <FormItem :label="t('directoryProjection.cutoffYear')" html-for="directory-cutoff-year">
-                  <InputNumber
+                  <NumericDraft :before="originalYear"
                     id="directory-cutoff-year"
                     :value="draft.cutoff_year ?? undefined"
-                    :min="2023"
-                    :max="2200"
-                    :precision="0"
+                    :minimum="2023"
+                    :maximum="2200"
                     :disabled="locked"
-                    @change="(value) => draft.cutoff_year = typeof value === 'number' ? value : null"
+                    @update:value="(value) => draft.cutoff_year = typeof value === 'number' ? value : null"
                   />
                 </FormItem>
                 <FormItem :label="t('directoryProjection.cutoffSeason')" html-for="directory-cutoff-season">

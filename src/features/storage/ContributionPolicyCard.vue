@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AmountDraft from '#/shared/ui/AmountDraft.vue';
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { Duration } from './duration';
 import type { QuotaUnit } from './quota';
 
@@ -8,7 +10,7 @@ import { computed, onMounted, ref, shallowRef, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Form, FormItem, Input, InputNumber, Select, Space } from 'ant-design-vue';
+import { Alert, Button, Card, Form, FormItem, Select, Space } from 'ant-design-vue';
 
 import { parseSchema } from '#/shared/api/validate';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
@@ -19,7 +21,7 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { contributionSchemas } from '#/shared/api/schemas/contribution';
-import { durationSeconds, durationUnits, splitDuration } from './duration';
+import { factors, durationSeconds, durationUnits, splitDuration } from './duration';
 import { defaultQuotaUnit, formatQuotaPlaceholder, parseQuotaBytes } from './quota';
 const _instanceId = useId();
 
@@ -42,6 +44,10 @@ const endpoint = '/api/v1/storage-contributions/admin/policy';
 const parsePolicy = parseSchema<Policy>(contributionSchemas, 'AdminPolicy');
 const parseRevision = parseSchema<Revision>(contributionSchemas, 'PolicyRevision');
 const byteFields = ['minBytes', 'maxBytes'] as const;
+const secondsKeys = {
+  minTerm: 'min_term_seconds', maxTerm: 'max_term_seconds',
+  exitTarget: 'exit_target_seconds', renewalNotice: 'renewal_notice_seconds',
+} as const;
 const termFields = ['minTerm', 'maxTerm', 'exitTarget'] as const;
 const quotaOptions = ['B', 'GB', 'TB'].map(value => ({ value, label: value }));
 const maxBytes = 2 ** 46;
@@ -86,12 +92,24 @@ function clear() {
   saved.value = false;
   revoked.value = true;
 }
+const byteValues = computed(() => {
+  const value = draft.value;
+  if (!value) return { minBytes: 0, maxBytes: 0 };
+  return {
+    minBytes: parseQuotaBytes(value.minBytes.amount, value.minBytes.unit) ?? 0,
+    maxBytes: parseQuotaBytes(value.maxBytes.amount, value.maxBytes.unit) ?? 0,
+  };
+});
+function invalidQuota(field: typeof byteFields[number]) {
+  const value = byteValues.value[field];
+  const { minBytes, maxBytes: upper } = byteValues.value;
+  return value < 1 || value > maxBytes || (upper > 0 && minBytes > upper);
+}
 const payload = computed<undefined | Update>(() => {
   const details = draft.value;
   const initial = baseline.value;
   if (!details || !initial) return undefined;
-  const min_bytes = parseQuotaBytes(details.minBytes.amount, details.minBytes.unit) ?? 0;
-  const max_bytes = parseQuotaBytes(details.maxBytes.amount, details.maxBytes.unit) ?? 0;
+  const { minBytes: min_bytes, maxBytes: max_bytes } = byteValues.value;
   const min_term_seconds = durationSeconds(details.minTerm);
   const max_term_seconds = durationSeconds(details.maxTerm);
   const exit_target_seconds = durationSeconds(details.exitTarget);
@@ -162,7 +180,14 @@ id="contribution-policy-adapters" v-model:value="draft.adapters" mode="multiple"
       <div class="grid gap-x-4 md:grid-cols-2">
         <FormItem v-for="field in byteFields" :key="field" :label="t(`contributionPolicy.${field}`)" :html-for="`contribution-policy-${field}`">
           <div class="amount-field">
-            <Input :id="`contribution-policy-${field}`" v-model:value="draft[field].amount" inputmode="decimal" :disabled="locked" />
+            <AmountDraft
+              :id="`contribution-policy-${field}`"
+              v-model:value="draft[field].amount"
+              :before="baseline && formatQuotaPlaceholder(baseline.current.settings[field === 'minBytes' ? 'min_bytes' : 'max_bytes'], draft[field].unit)"
+              :invalid="invalidQuota(field)"
+              inputmode="decimal"
+              :disabled="locked"
+            />
             <Select
 v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.sizeUnit')"
               :options="quotaOptions" :disabled="locked"
@@ -171,10 +196,15 @@ v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.sizeUnit')"
         </FormItem>
         <FormItem v-for="field in durationFields" :key="field" :label="t(`contributionPolicy.${field}`)" :html-for="`contribution-policy-${field}`">
           <div class="amount-field">
-            <InputNumber
-:id="`contribution-policy-${field}`" v-model:value="draft[field].amount"
-              :min="1" :precision="0" :disabled="locked"
-/>
+            <NumericDraft
+              :id="`contribution-policy-${field}`"
+              v-model:value="draft[field].amount"
+              :before="(baseline?.current.settings[secondsKeys[field]] ?? 0) / factors[draft[field].unit]"
+              :minimum="1"
+              :maximum="Math.floor(maxSeconds / factors[draft[field].unit])"
+              :disabled="locked"
+              class="w-full"
+            />
             <Select
 v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.timeUnit')"
               :options="termOptions" :disabled="locked"
@@ -182,9 +212,9 @@ v-model:value="draft[field].unit" :aria-label="t('contributionPolicy.timeUnit')"
           </div>
         </FormItem>
         <FormItem :label="t('contributionPolicy.ownerLimit')" html-for="contribution-policy-owner-limit">
-          <InputNumber
+          <NumericDraft :before="baseline?.current.settings.max_per_owner"
 id="contribution-policy-owner-limit" v-model:value="draft.ownerLimit" class="w-full"
-            :min="1" :max="baseline?.max_per_owner_ceiling" :precision="0" :disabled="locked"
+            :minimum="1" :maximum="baseline?.max_per_owner_ceiling" :disabled="locked"
 />
         </FormItem>
       </div>

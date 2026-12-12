@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { Schemas } from './api';
 
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, useId, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Form, FormItem, InputNumber, Switch, Tag } from 'ant-design-vue';
+import { Alert, Button, Form, FormItem, Switch, Tag } from 'ant-design-vue';
 
 import { errorCode } from '#/shared/api/errors';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
@@ -160,7 +161,7 @@ async function retry() {
         <p class="text-muted-foreground mb-4 text-sm">{{ t('verificationExternalIdentity.faceIDDescription') }}</p>
         <div class="grid gap-x-4 md:grid-cols-2">
           <FormItem v-for="field in fields" :key="field" :label="t(`verificationExternalIdentity.${field}`)" :html-for="`${id}-${field}`">
-            <InputNumber :id="`${id}-${field}`" v-model:value="draftLimits[field]" class="w-full" :min="1" :max="faceID.deployment_ceiling[field]" :precision="0" :disabled="locked" />
+            <NumericDraft :before="faceID.limits[field]" :id="`${id}-${field}`" v-model:value="draftLimits[field]" class="w-full" :minimum="1" :maximum="faceID.deployment_ceiling[field]" :disabled="locked" />
             <template #extra>
               <div>{{ t('verificationAttemptPolicy.deploymentCeiling', { limit: format.number(faceID.deployment_ceiling[field]) }) }}</div>
               <div v-if="comparing">{{ t('verificationAttemptPolicy.effectiveValue', { value: format.number(faceID.limits[field]) }) }}</div>

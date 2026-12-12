@@ -4,7 +4,6 @@ import type {
   Schemas,
   School,
   TeacherCredential,
-  TeacherForm,
 } from './api';
 
 import type { CatalogObject } from '#/features/academic/api';
@@ -15,8 +14,6 @@ import {
   computed,
   getCurrentInstance,
   inject,
-  onBeforeUnmount,
-  onMounted,
   ref,
   shallowRef,
   watch,
@@ -28,39 +25,40 @@ import {
   Alert,
   Button,
   Card,
-  Checkbox,
-  DatePicker,
   Descriptions,
   DescriptionsItem,
-  Drawer,
   Form,
   FormItem,
   Result,
   Select,
-  Space,
   Table,
   TabPane,
   Tabs,
   Tag,
 } from 'ant-design-vue';
 
+import { useCatalogReadAccess } from '#/features/academic/catalogReadAccess';
 import { useAcademicAdmin } from '#/features/academic/api';
 import UserSearch from '#/features/information-query/UserSearch.vue';
-import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
-import { useLatestRequest, useMutation, useScopedInfiniteQuery, useTask } from '#/shared/composables/async';
+import { ApiError, errorCode } from '#/shared/api/errors';
+import { useLatestRequest, useScopedInfiniteQuery, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useEnumRouteQuery } from '#/shared/route-query';
 import { sessionKey } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
-import MaterialPreview from '#/shared/ui/MaterialPreview.vue';
+import TeacherReviewDrawer from './TeacherReviewDrawer.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
 
 import { useVerification } from './api';
-import { loadReviewPictures, type Picture, revokeReviewPictures } from './material-preview';
+import { useReviewTarget } from './applicationReview';
 import SchoolSelect from './SchoolSelect.vue';
+import { useCredentialOptions } from './verificationLists';
+import { useVerificationSchool } from './verificationSchool';
+import { useReviewNavigation } from './reviewNavigation';
+import { useVerificationWrite } from './verificationWrite';
 
 /**
  * Teacher verification per school: review photographed teaching evidence and
@@ -76,37 +74,30 @@ const format = useFormat();
 const errorText = useErrorText();
 const api = useVerification();
 const catalog = useAcademicAdmin();
+const { canMaintain, loading: checkingCatalog } = useCatalogReadAccess();
 const session = getCurrentInstance()
   ? inject(sessionKey, undefined)
   : undefined;
-const write = useMutation();
+const { schoolDirectory, access, accessError, schools, schoolId, selectSchool } = useVerificationSchool(api);
+const { write, runWrite, retryWrite, error, notice } = useVerificationWrite(() => locked.value, clearSensitive);
 
-const access = ref<'allowed' | 'checking' | 'denied' | 'error'>('checking');
-const accessError = ref('');
-const schools = ref<School[]>([]);
-const schoolId = ref('');
 const tab = useEnumRouteQuery<Tab>('tab', ['reviews', 'credentials'] as const, 'reviews');
 const stateFilter = useEnumRouteQuery<'' | Application['state']>(
   'state',
   ['', ...applicationStates] as const,
   '',
 );
-const autoNext = ref(true);
 const readTask = useTask({ onDenied: deniedList });
 const busy = readTask.busy;
-const error = ref('');
-const notice = ref('');
-
-let pendingApply: ((result: unknown) => Promise<void> | void) | undefined;
 
 const activeError = computed(() => error.value || (tab.value === 'credentials' ? credentialOptions.error.value : '') || applications.error.value);
-const locked = computed(
-  () => busy.value || applications.status.value === 'loading' || write.busy.value || write.uncertain.value,
+const locked = computed<boolean>(
+  () => busy.value || checkingCatalog.value || applications.status.value === 'loading' || write.busy.value || write.uncertain.value,
 );
 
 // Pending teacher applications of the chosen school, ordered by ID.
 const applications = useScopedInfiniteQuery<Application>(
-  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "TeacherView", "applications"], async (after, signal) => {
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "TeacherView", schoolId.value, "applications"], async (after, signal) => {
     if (!schoolId.value) return { items: [], next: '' };
     return api.list(
       'Application',
@@ -118,25 +109,17 @@ const applications = useScopedInfiniteQuery<Application>(
 );
 
 // Review drawer: the submitted form, its materials and the teacher profiles to bind.
-const reviewing = shallowRef<Application>();
-const form = shallowRef<TeacherForm>();
-const pictures = ref<Picture[]>([]);
-const expiry = ref<string>();
+const { reviewing, form, pictures, expiry, loadReviewTarget: readTarget, clearReview } = useReviewTarget(api, async (id, signal) => {
+  const form = await api.get('TeacherForm', `/api/v1/admin/verification/applications/${id}/teacher-form`, signal);
+  return { form, materials: form.material_ids.map(id => ({ id, type: 'application/pdf' })) };
+});
 const teacherIds = ref<string[]>([]);
 const teacherOptions = ref<CatalogObject[]>([]);
 const searching = ref(false);
 const teacherSearch = useLatestRequest();
 
 // Qualification lookup and revocation.
-const credentialUser = shallowRef<UserMatch>();
-const credentialOptions = useScopedInfiniteQuery<TeacherCredential>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "verification", "TeacherView", "credentialOptions"], (after, signal) => {
-  const user = credentialUser.value;
-  if (!user) return Promise.resolve({ items: [], next: '' });
-  const school = schools.value.find(item => item.id === user.school || item.name === user.school)?.id ?? schoolId.value;
-  if (!school) return Promise.resolve({ items: [], next: '' });
-  const query = new URLSearchParams({ owner: user.account, school_id: school });
-  return api.list('TeacherCredential', `/api/v1/admin/verification/teacher-credentials?${query}`, { after, signal });
-}, { onDenied: deniedList });
+const { credentialOptions, credentialUser } = useCredentialOptions(api, 'TeacherCredential', schoolId, schools, deniedList);
 const credential = shallowRef<TeacherCredential>();
 const credentialNames = ref(new Map<string, CatalogObject>());
 
@@ -148,9 +131,12 @@ const stateOptions = computed(() => [
   ...applicationStates.map((value) => ({ value, label: t(`page.verification.states.${value}`) })),
 ]);
 
-function clearPictures() {
-  revokeReviewPictures(pictures.value);
-  pictures.value = [];
+function resetTeacherReview() {
+  teacherSearch.clear();
+  searching.value = false;
+  teacherIds.value = [];
+  teacherOptions.value = [];
+  clearReview();
 }
 
 function deniedList(cause: ApiError) {
@@ -161,18 +147,12 @@ function deniedList(cause: ApiError) {
 function clearSensitive() {
   readTask.clear();
   applications.clear();
-  teacherSearch.clear();
-  searching.value = false;
-  teacherIds.value = [];
-  teacherOptions.value = [];
+  resetTeacherReview();
   notice.value = '';
-  reviewing.value = undefined;
-  form.value = undefined;
   credentialUser.value = undefined;
   credentialOptions.clear();
   credential.value = undefined;
   credentialNames.value = new Map();
-  clearPictures();
 }
 
 watch(
@@ -192,52 +172,6 @@ async function readAction(work: (request: ReadRequest) => Promise<void>) {
   if (readTask.error.value) error.value = readTask.error.value;
 }
 
-async function runWrite<B, R>(
-  signature: string,
-  body: B,
-  send: (frozen: B, key: string) => Promise<R>,
-  apply: (result: R) => Promise<void> | void,
-) {
-  if (locked.value) return;
-  error.value = '';
-  notice.value = '';
-  pendingApply = (result) => apply(result as R);
-  const result = await write.run(signature, body, send);
-  if (result !== undefined) {
-    pendingApply = undefined;
-    await apply(result);
-    return;
-  }
-  if (!write.uncertain.value) {
-    pendingApply = undefined;
-    if (isDeniedCode(write.error.value)) {
-      const deniedErr = write.error.value;
-      clearSensitive();
-      write.dismiss();
-      error.value = deniedErr;
-    }
-  }
-}
-
-async function retryWrite() {
-  const result = await write.retry();
-  if (result !== undefined) {
-    const apply = pendingApply;
-    pendingApply = undefined;
-    await apply?.(result);
-    return;
-  }
-  if (!write.uncertain.value) {
-    pendingApply = undefined;
-    if (isDeniedCode(write.error.value)) {
-      const deniedErr = write.error.value;
-      clearSensitive();
-      write.dismiss();
-      error.value = deniedErr;
-    }
-  }
-}
-
 async function load(append = false) {
   if (write.uncertain.value || write.busy.value) return;
   error.value = '';
@@ -248,42 +182,14 @@ async function load(append = false) {
 }
 
 async function loadReviewTarget(row: Application, request: ReadRequest) {
-  clearPictures();
-  const id = encodeURIComponent(row.id);
-  const submitted = await api.get('TeacherForm', `/api/v1/admin/verification/applications/${id}/teacher-form`, request.signal);
-  const images = await loadReviewPictures(
-    submitted.material_ids.map(id => ({ id, type: 'application/pdf' })),
-    (id, signal) => api.material(id, signal),
-    request,
-  );
-  if (!images) return;
-  if (!request.isCurrent()) {
-    revokeReviewPictures(images);
-    return;
-  }
-  reviewing.value = row;
-  form.value = submitted;
-  pictures.value = images;
-  expiry.value = undefined;
-  teacherIds.value = [];
-  teacherOptions.value = [];
-  void searchTeachers(submitted.name);
+  resetTeacherReview();
+  await readTarget(row, request);
+  if (request.isCurrent() && form.value) void searchTeachers(form.value.name);
 }
 
 async function downloadMaterial(id: string, size?: number) {
   const application = reviewing.value;
   if (application) await readAction(({ signal }) => api.downloadMaterial(application.id, id, size, signal));
-}
-function neighbour(step: number) {
-  const rows = visibleApplications.value;
-  const index = rows.findIndex((item) => item.id === reviewing.value?.id);
-  return index === -1 ? undefined : rows[index + step];
-}
-async function moveReview(step: number) {
-  const target = neighbour(step);
-  if (!target || locked.value) return;
-  if (dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
-  await openReview(target);
 }
 async function openReview(row: Application) {
   await readAction(request => loadReviewTarget(row, request));
@@ -299,7 +205,7 @@ async function searchTeachers(query: string) {
       school_id: school,
       q: query.trim() || undefined,
       limit: 20,
-    }, signal);
+    }, signal, canMaintain(school));
     if (!isCurrent()) return;
     // Keep chosen profiles visible while the search shows other names.
     const chosen = teacherOptions.value.filter((item) =>
@@ -317,6 +223,9 @@ async function searchTeachers(query: string) {
 }
 
 const dirty = computed(() => Boolean(reviewing.value && (expiry.value || teacherIds.value.length > 0)));
+const { autoNext, neighbour, moveReview, finishReview } = useReviewNavigation(
+  applications, visibleApplications, reviewing, readTask, loadReviewTarget, resetTeacherReview, dirty, locked, error,
+);
 useLeaveGuard(() => {
   if (write.uncertain.value) return t('page.common.leaveUncertain');
   return dirty.value || locked.value ? t('page.common.leaveUnsaved') : '';
@@ -325,16 +234,12 @@ useLeaveGuard(() => {
 function closeReview() {
   if (locked.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
   write.dismiss();
-  reviewing.value = undefined;
-  teacherSearch.clear();
-  searching.value = false;
-  clearPictures();
+  resetTeacherReview();
 }
 
 async function review(decision: Schemas['TeacherReviewInput']['decision']) {
   const row = reviewing.value;
   if (!row) return;
-  const following = neighbour(1);
   const body: Schemas['TeacherReviewInput'] = {
     decision,
     revision: row.revision,
@@ -353,26 +258,8 @@ async function review(decision: Schemas['TeacherReviewInput']['decision']) {
         key,
       ),
     async () => {
-      applications.items.value = applications.items.value.filter(
-        (item) => item.id !== row.id,
-      );
-      reviewing.value = undefined;
-      teacherSearch.clear();
-      searching.value = false;
-      clearPictures();
       notice.value = t(`page.teacherVerification.done.${decision}`);
-      if (!autoNext.value) return;
-      await readTask.run(async (request) => {
-        let next = following;
-        if (!next && applications.next.value) {
-          await applications.loadMore();
-          if (applications.status.value !== 'ready') return;
-          next = visibleApplications.value.find((item) => item.id !== row.id && item.state === 'pending_review')
-            ?? visibleApplications.value.find((item) => item.id !== row.id);
-        }
-        if (next && request.isCurrent()) await loadReviewTarget(next, request);
-      });
-      if (readTask.error.value) error.value = readTask.error.value;
+      await finishReview(row);
     },
   );
 }
@@ -384,12 +271,13 @@ async function openCredential(row: TeacherCredential) {
     const found = await api.get('TeacherCredential', `/api/v1/admin/verification/teacher-credentials/${encodeURIComponent(row.id)}`, signal);
     if (!isCurrent()) return;
     credential.value = found;
-    const names = await catalog.lookup(found.teacher_ids, signal);
+    const names = await catalog.lookup(found.teacher_ids, signal, canMaintain(found.school_id));
     if (isCurrent()) credentialNames.value = names;
   });
 }
 
 function selectCredentialUser(user: undefined | UserMatch) {
+  error.value = '';
   readTask.clear();
   credentialOptions.clear();
   credential.value = undefined;
@@ -400,14 +288,15 @@ function selectCredentialUser(user: undefined | UserMatch) {
 
 async function lookupCredentials(user: UserMatch) {
   await credentialOptions.reload();
-  if (credentialUser.value !== user) return;
+  if (credentialUser.value !== user || credentialOptions.error.value) return;
   const [only] = credentialOptions.items.value;
   if (only && credentialOptions.items.value.length === 1 && !credentialOptions.next.value) await openCredential(only);
 }
 
 async function revoke() {
   const current = credential.value;
-  if (!current) return;
+  if (!current || locked.value || current.state !== 'active') return;
+  if (!window.confirm([t('page.verification.revoke'), t('page.teacherVerification.revokeHint'), current.school_id, current.id].join('\n'))) return;
   const body: Schemas['CredentialActionInput'] = {
     revision: current.revision,
   };
@@ -430,33 +319,14 @@ async function revoke() {
   );
 }
 
-
-
 watch(schoolId, () => {
   clearSensitive();
   if (write.uncertain.value) return;
-  void load();
+  if (schoolId.value && tab.value === 'reviews') void load();
 });
-
-async function init() {
-  access.value = 'checking';
-  accessError.value = '';
-  try {
-    await api.consoleAccess();
-    access.value = 'allowed';
-    const page = await api.list('School', '/api/v1/verification/schools', {
-      limit: 100,
-    });
-    schools.value = page.items;
-    schoolId.value = schools.value[0]?.id ?? '';
-  } catch (error_) {
-    accessError.value = errorCode(error_);
-    access.value = isDeniedCode(accessError.value) ? 'denied' : 'error';
-  }
-}
-
-onMounted(init);
-onBeforeUnmount(clearPictures);
+watch(tab, () => {
+  if (schoolId.value && tab.value === 'reviews') void load();
+});
 
 const schoolName = (id: string) =>
   schools.value.find((item) => item.id === id)?.name ?? id;
@@ -473,10 +343,7 @@ const disclosureText = (items: readonly string[]) =>
       )
     : t('page.teacherVerification.nothingPublic');
 function chooseSchool(school: School) {
-  schools.value = [
-    ...new Map([...schools.value, school].map((item) => [item.id, item])).values(),
-  ];
-  schoolId.value = school.id;
+  if (!locked.value) selectSchool(school);
 }
 </script>
 
@@ -499,7 +366,7 @@ function chooseSchool(school: School) {
       :sub-title="errorText(accessError)"
     >
       <template v-if="access === 'error'" #extra>
-        <Button type="primary" @click="init">
+        <Button type="primary" @click="schoolDirectory.reload">
           {{ t('page.common.retry') }}
         </Button>
       </template>
@@ -598,6 +465,9 @@ function chooseSchool(school: School) {
               :disabled="locked"
               @update:model-value="selectCredentialUser"
             />
+            <Button v-if="credentialOptions.error.value && credentialUser" :disabled="locked" @click="credentialOptions.next.value ? credentialOptions.retry() : lookupCredentials(credentialUser)">
+              {{ t('page.common.retry') }}
+            </Button>
             <p v-if="credentialOptions.status.value === 'loading'" role="status">{{ t('page.common.loading') }}</p>
             <p v-if="credentialOptions.status.value === 'ready' && credentialOptions.items.value.length === 0" class="text-muted-foreground">{{ t('page.common.empty') }}</p>
             <ul v-if="credentialOptions.items.value.length > 1 || credentialOptions.next.value" class="mb-4 flex flex-col items-start gap-2">
@@ -673,134 +543,29 @@ function chooseSchool(school: School) {
       </Card>
     </div>
 
-    <Drawer
-      :open="!!reviewing"
-      :width="760"
-      :title="t('page.teacherVerification.reviewTitle')"
-      :closable="!locked"
-      :keyboard="!locked"
-      :mask-closable="false"
-      destroy-on-close
+    <TeacherReviewDrawer
+      v-model:auto-next="autoNext"
+      v-model:teacher-ids="teacherIds"
+      v-model:expiry="expiry"
+      :reviewing="reviewing"
+      :form="form"
+      :school-name="schoolName"
+      :disclosure-text="disclosureText"
+      :pictures="pictures"
+      :previous="!!neighbour(-1)"
+      :next="!!neighbour(1)"
+      :locked="locked"
+      :busy="busy"
+      :teacher-options="teacherOptions"
+      :searching="searching"
+      :write="write"
+      :active-error="activeError"
+      @move="moveReview"
       @close="closeReview"
-    >
-      <div v-if="reviewing && form" class="flex flex-col gap-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <Checkbox v-model:checked="autoNext" :disabled="locked">{{ t('page.moderation.autoNext') }}</Checkbox>
-          <Space>
-            <Button size="small" :disabled="locked || !neighbour(-1)" @click="moveReview(-1)">{{ t('page.moderation.previous') }}</Button>
-            <Button size="small" :disabled="locked || !neighbour(1)" @click="moveReview(1)">{{ t('page.moderation.next') }}</Button>
-          </Space>
-        </div>
-        <Descriptions :column="{ xs: 1, sm: 2 }" size="small" bordered>
-          <DescriptionsItem :label="t('page.common.school')">
-            {{ schoolName(reviewing.school_id) }}
-          </DescriptionsItem>
-          <DescriptionsItem :label="t('page.verification.name')">
-            {{ form.name }}
-          </DescriptionsItem>
-          <DescriptionsItem :label="t('page.teacherVerification.organization')">
-            {{ form.organization }}
-          </DescriptionsItem>
-          <DescriptionsItem :label="t('page.teacherVerification.gender')">
-            {{ form.gender || t('page.common.notProvided') }}
-          </DescriptionsItem>
-          <DescriptionsItem :label="t('page.verification.email')">
-            {{ form.email }}
-          </DescriptionsItem>
-          <DescriptionsItem :label="t('page.verification.materialType')">
-            {{ form.material_type }}
-          </DescriptionsItem>
-          <DescriptionsItem :label="t('page.teacherVerification.public')">
-            {{ disclosureText(form.disclosures) }}
-          </DescriptionsItem>
-        </Descriptions>
-        <div class="flex flex-col gap-3">
-          <MaterialPreview
-            v-for="(picture, index) in pictures"
-            :key="picture.id"
-            :content-type="picture.type"
-            :label="t('page.verification.material', { index: index + 1 })"
-            :size="picture.size"
-            :too-large="picture.tooLarge"
-            :url="picture.url"
-          >
-            <template #download>
-              <Button :loading="busy" :disabled="locked" @click="downloadMaterial(picture.id, picture.size)">{{ t('page.resources.downloadFile') }}</Button>
-            </template>
-          </MaterialPreview>
-        </div>
-        <Form layout="vertical">
-          <FormItem
-            :label="t('page.teacherVerification.profiles')"
-            :extra="t('page.teacherVerification.profilesHint')"
-            html-for="teacher-profiles"
-          >
-            <Select
-              id="teacher-profiles"
-              v-model:value="teacherIds"
-              mode="multiple"
-              show-search
-              :filter-option="false"
-              :loading="searching"
-              :disabled="locked"
-              :options="
-                teacherOptions.map((item) => ({ value: item.id, label: item.name }))
-              "
-              :not-found-content="t('page.teacherVerification.noTeachers')"
-              @search="searchTeachers"
-            />
-          </FormItem>
-          <FormItem
-            :label="t('page.verification.expiresAt')"
-            :extra="t('page.teacherVerification.expiryHint')"
-            html-for="teacher-expiry"
-          >
-            <DatePicker
-              id="teacher-expiry"
-              v-model:value="expiry"
-              show-time
-              value-format="YYYY-MM-DDTHH:mm:ssZ"
-              :disabled="locked"
-            />
-          </FormItem>
-        </Form>
-        <Space wrap>
-          <Button
-            type="primary"
-            :loading="write.busy.value"
-            :disabled="locked || teacherIds.length === 0"
-            @click="review('approve')"
-          >
-            {{ t('page.verification.approve') }}
-          </Button>
-          <Button
-            :disabled="locked"
-            @click="review('supplement')"
-          >
-            {{ t('page.verification.supplement') }}
-          </Button>
-          <Button
-            danger
-            :disabled="locked"
-            @click="review('reject')"
-          >
-            {{ t('page.verification.reject') }}
-          </Button>
-        </Space>
-        <MutationAlert
-          :busy="write.busy.value"
-          :error="write.error.value"
-          :uncertain="write.uncertain.value"
-          @retry="retryWrite"
-        />
-        <Alert
-          v-if="activeError"
-          type="error"
-          show-icon
-          role="alert"
-          :message="errorText(activeError)"
-        />
-      </div>
-    </Drawer>
+      @review="review"
+      @download="downloadMaterial"
+      @retry="retryWrite"
+      @search="searchTeachers"
+    />
   </AdminPage>
 </template>

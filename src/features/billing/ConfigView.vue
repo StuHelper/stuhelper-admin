@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AmountDraft from '#/shared/ui/AmountDraft.vue';
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { Channel, Offer, RewardObjectType, Rule, RuleInput } from './api';
 
 import { scopedKey, staleTimes } from '@stuhelper/sdk/query-keys';
@@ -6,7 +8,7 @@ import { computed, reactive, ref } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Checkbox, Drawer, Form, FormItem, Input, InputNumber, Select, Switch, Table, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, Drawer, Form, FormItem, Input, Select, Switch, Table, Tag } from 'ant-design-vue';
 
 import { useCapabilities } from '#/shared/capabilities';
 import { useMutation, useScopedQuery } from '#/shared/composables/async';
@@ -17,6 +19,7 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { minorText, newBillingConfigId, parseMinor, rewardObjectTypes, useBillingAdmin } from './api';
+import { durationEditor, secondsPerDay, useDurationLabel } from './duration';
 import { useMoney } from './money';
 
 /**
@@ -33,7 +36,7 @@ const money = useMoney();
 const api = useBillingAdmin();
 const capabilities = useCapabilities();
 const ledgerOnly = computed(() => capabilities.has('billing.ledger-only') && capabilities.status.value === 'ready');
-const day = 86_400;
+const durationLabel = useDurationLabel();
 
 const channelsQuery = useScopedQuery<Channel[]>(
   (scope) => scopedKey(scope, 'billing', 'channels'),
@@ -87,25 +90,27 @@ async function load() {
 const editing = ref<Kind>();
 const isNew = ref(false);
 const form = reactive(snapshotFor('rule'));
-const baseline = ref('');
+const original = ref<typeof form>();
+const period = computed(() => durationEditor(original.value?.periodSeconds));
+const validity = computed(() => durationEditor(original.value?.validSeconds));
 const write = useMutation();
 const comparing = ref(false);
 const success = ref('');
 const locked = computed(() => write.busy.value || write.uncertain.value);
-const dirty = computed(() => !!editing.value && JSON.stringify(form) !== baseline.value);
+const dirty = computed(() => !!editing.value && JSON.stringify(form) !== JSON.stringify(original.value));
 useLeaveGuard(() => (write.uncertain.value ? t('page.common.leaveUncertain') : (dirty.value || write.busy.value ? t('page.common.leaveUnsaved') : '')));
 
 function snapshotFor(kind: Kind, item?: Channel | Offer | Rule, id = '') {
-  const base = { id, enabled: true, amounts: '', originalRefunds: true, amount: '', points: 0, validDays: 0, periodDays: 1, limit: 1, scope: 'account' as RuleScope, version: 0 };
+  const base = { id, enabled: true, amounts: '', originalRefunds: true, amount: '', points: 0, validSeconds: 0, periodSeconds: secondsPerDay, limit: 1, scope: 'account' as RuleScope, version: 0 };
   if (kind === 'channel' && item) {
     const channel = item as Channel;
     Object.assign(base, { id: channel.id, enabled: channel.enabled, amounts: channel.amounts_minor.map((value) => minorText(value)).join(', '), originalRefunds: channel.original_refunds });
   } else if (kind === 'offer' && item) {
     const offer = item as Offer;
-    Object.assign(base, { id: offer.id, enabled: offer.enabled, amount: minorText(offer.amount_minor), points: offer.points, validDays: offer.valid_seconds / day, version: offer.version });
+    Object.assign(base, { id: offer.id, enabled: offer.enabled, amount: minorText(offer.amount_minor), points: offer.points, validSeconds: offer.valid_seconds, version: offer.version });
   } else if (kind === 'rule' && item) {
     const rule = item as Rule;
-    Object.assign(base, { id: rule.id, enabled: rule.enabled, points: rule.points, validDays: rule.valid_seconds / day, periodDays: rule.period_seconds / day, limit: rule.limit, scope: rule.object_scoped ? rule.object_type ?? 'legacy' : 'account', version: rule.version });
+    Object.assign(base, { id: rule.id, enabled: rule.enabled, points: rule.points, validSeconds: rule.valid_seconds, periodSeconds: rule.period_seconds, limit: rule.limit, scope: rule.object_scoped ? rule.object_type ?? 'legacy' : 'account', version: rule.version });
   }
   return base;
 }
@@ -118,7 +123,7 @@ function edit(kind: Kind, item?: Channel | Offer | Rule) {
   write.dismiss();
   const id = !item && kind !== 'channel' ? newBillingConfigId(kind) : '';
   Object.assign(form, snapshotFor(kind, item, id));
-  baseline.value = JSON.stringify(form);
+  original.value = { ...form };
 }
 function close() {
   if (!locked.value) editing.value = undefined;
@@ -140,8 +145,11 @@ const ready = computed(() => {
     const newChannelIdentityValid = /^[\w.:-]{1,128}$/u.test(form.id) && !channels.value.some(channel => channel.id === form.id);
     return !!amounts.value && (!isNew.value || newChannelIdentityValid);
   }
-  if (editing.value === 'offer') return !!offerAmount.value && form.points > 0;
-  return form.points > 0 && form.periodDays >= 1 && form.limit >= 1;
+  if (!Number.isSafeInteger(form.points) || form.points < 1 ||
+      !validity.value.valid(form.validSeconds, 0)) return false;
+  if (editing.value === 'offer') return !!offerAmount.value;
+  return period.value.valid(form.periodSeconds, 1) &&
+    Number.isSafeInteger(form.limit) && form.limit >= 1;
 });
 
 async function save() {
@@ -152,13 +160,13 @@ async function save() {
     const body: Channel = { id: form.id, enabled: form.enabled, amounts_minor: amounts.value ?? [], original_refunds: form.originalRefunds };
     result = await write.run(`channel:${body.id}`, body, (value, key) => api.saveChannel(value, key));
   } else if (kind === 'offer') {
-    const body: Offer = { id: form.id, enabled: form.enabled, amount_minor: offerAmount.value ?? 0, points: form.points, valid_seconds: Math.round(form.validDays * day), version: form.version };
+    const body: Offer = { id: form.id, enabled: form.enabled, amount_minor: offerAmount.value ?? 0, points: form.points, valid_seconds: form.validSeconds, version: form.version };
     result = await write.run(`offer:${body.id}:${body.version}`, body, (value, key) => api.saveOffer(value, key));
   } else {
     const body: RuleInput = {
       id: form.id, enabled: form.enabled, points: form.points,
-      valid_seconds: Math.round(form.validDays * day),
-      period_seconds: Math.round(form.periodDays * day),
+      valid_seconds: form.validSeconds,
+      period_seconds: form.periodSeconds,
       limit: form.limit, object_scoped: form.scope !== 'account', version: form.version,
       ...(form.scope !== 'account' && form.scope !== 'legacy' ? { object_type: form.scope } : {}),
     };
@@ -179,7 +187,7 @@ function saved(kind: Kind, result: Channel | Offer | Rule) {
   if ('version' in result) form.version = result.version;
   isNew.value = false;
   comparing.value = false;
-  baseline.value = JSON.stringify(form);
+  original.value = { ...form };
   success.value = t('page.common.saved');
 }
 
@@ -193,7 +201,7 @@ async function reloadCompare() {
   else if (kind === 'offer') latest = offers.value.find((item) => item.id === form.id);
   else latest = rules.value.find((item) => item.id === form.id);
   if (latest && 'version' in latest) form.version = latest.version;
-  baseline.value = JSON.stringify(snapshotFor(kind, latest, form.id));
+  original.value = snapshotFor(kind, latest, form.id);
   write.dismiss();
   comparing.value = true;
 }
@@ -206,16 +214,15 @@ const savedSummary = computed(() => {
   }
   if (kind === 'offer') {
     const current = offers.value.find((item) => item.id === form.id);
-    return current ? `${money.ivory(current.amount_minor)} · ${money.points(current.points)} · ${days(current.valid_seconds)}` : t('page.common.empty');
+    return current ? `${money.ivory(current.amount_minor)} · ${money.points(current.points)} · ${durationLabel(current.valid_seconds)}` : t('page.common.empty');
   }
   if (kind === 'rule') {
     const current = rules.value.find((item) => item.id === form.id);
-    return current ? `${money.points(current.points)} · ${t('page.billing.config.limitText', { limit: format.value.number(current.limit), period: days(current.period_seconds) })}` : t('page.common.empty');
+    return current ? `${money.points(current.points)} · ${t('page.billing.config.limitText', { limit: format.value.number(current.limit), period: durationLabel(current.period_seconds) })}` : t('page.common.empty');
   }
   return '';
 });
 
-const days = (seconds: number) => (seconds ? t('page.billing.config.days', { days: format.value.number(seconds / day, { maximumFractionDigits: 2 }) }) : t('page.billing.config.noExpiry'));
 const channelColumns = computed(() => [
   { key: 'channel', title: t('page.billing.channel') },
   { key: 'enabled', title: t('page.common.status') },
@@ -267,7 +274,7 @@ const ruleColumns = computed(() => [
               <template v-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
               <template v-else-if="column.key === 'price'">{{ money.ivory(record.amount_minor) }}</template>
               <template v-else-if="column.key === 'points'">{{ money.points(record.points) }}</template>
-              <template v-else-if="column.key === 'valid'">{{ days(record.valid_seconds) }}</template>
+              <template v-else-if="column.key === 'valid'">{{ durationLabel(record.valid_seconds) }}</template>
               <template v-else-if="column.key === 'version'">{{ format.number(record.version) }}</template>
               <template v-else-if="column.key === 'action'"><Button type="link" size="small" @click="edit('offer', record as Offer)">{{ t('page.common.edit') }}</Button></template>
             </template>
@@ -280,10 +287,10 @@ const ruleColumns = computed(() => [
               <template v-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
               <template v-else-if="column.key === 'points'">{{ money.points(record.points) }}</template>
               <template v-else-if="column.key === 'limit'">
-                {{ t('page.billing.config.limitText', { limit: format.number(record.limit), period: days(record.period_seconds) }) }}
+                {{ t('page.billing.config.limitText', { limit: format.number(record.limit), period: durationLabel(record.period_seconds) }) }}
                 · {{ t(`billingReward.${record.object_scoped ? record.object_type ?? 'legacy' : 'account'}`) }}
               </template>
-              <template v-else-if="column.key === 'valid'">{{ days(record.valid_seconds) }}</template>
+              <template v-else-if="column.key === 'valid'">{{ durationLabel(record.valid_seconds) }}</template>
               <template v-else-if="column.key === 'effective'">{{ format.dateTime(record.effective_at) }}</template>
               <template v-else-if="column.key === 'action'"><Button type="link" size="small" @click="edit('rule', record as Rule)">{{ t('page.common.edit') }}</Button></template>
             </template>
@@ -302,29 +309,45 @@ const ruleColumns = computed(() => [
         </FormItem>
         <template v-if="editing === 'channel'">
           <FormItem :label="t('page.billing.config.amounts')" required :extra="t('page.billing.config.amountsHint')" html-for="billing-config-amounts">
-            <Input id="billing-config-amounts" v-model:value="form.amounts" :disabled="locked" autocomplete="off" />
+            <AmountDraft :before="original?.amounts" :invalid="!amounts" id="billing-config-amounts" v-model:value="form.amounts" :disabled="locked" autocomplete="off" />
           </FormItem>
           <FormItem :label="t('page.billing.config.originalRefunds')" :extra="t('page.billing.config.originalRefundsHint')" html-for="billing-config-refunds">
             <Switch id="billing-config-refunds" v-model:checked="form.originalRefunds" :disabled="locked" />
           </FormItem>
         </template>
         <FormItem v-if="editing === 'offer'" :label="t('page.billing.config.price')" required :extra="t('page.billing.config.priceHint')" html-for="billing-config-price">
-          <Input id="billing-config-price" v-model:value="form.amount" :disabled="locked" inputmode="decimal" autocomplete="off" />
+          <AmountDraft :before="original?.amount" :invalid="!offerAmount" id="billing-config-price" v-model:value="form.amount" :disabled="locked" inputmode="decimal" autocomplete="off" />
         </FormItem>
         <template v-if="editing !== 'channel'">
           <FormItem :label="t('page.billing.config.points')" required html-for="billing-config-points">
-            <InputNumber id="billing-config-points" v-model:value="form.points" :min="1" :precision="0" :disabled="locked" />
+            <NumericDraft :before="original?.points" id="billing-config-points" v-model:value="form.points" :minimum="1" :disabled="locked" />
           </FormItem>
-          <FormItem :label="t('page.billing.config.validDays')" :extra="t('page.billing.config.validDaysHint')" html-for="billing-config-valid">
-            <InputNumber id="billing-config-valid" v-model:value="form.validDays" :min="0" :max="3652" :precision="0" :disabled="locked" />
+          <FormItem :label="t(validity.days ? 'page.billing.config.validDays' : 'page.billing.config.validSeconds')" :extra="t('page.billing.config.validDaysHint')" html-for="billing-config-valid">
+            <NumericDraft
+              id="billing-config-valid"
+              :before="validity.before"
+              :value="validity.amount(form.validSeconds)"
+              :minimum="0"
+              :maximum="validity.maximum"
+              :disabled="locked"
+              @update:value="form.validSeconds = validity.seconds($event)"
+            />
           </FormItem>
         </template>
         <template v-if="editing === 'rule'">
-          <FormItem :label="t('page.billing.config.periodDays')" required html-for="billing-config-period">
-            <InputNumber id="billing-config-period" v-model:value="form.periodDays" :min="1" :max="3652" :precision="0" :disabled="locked" />
+          <FormItem :label="t(period.days ? 'page.billing.config.periodDays' : 'page.billing.config.periodSeconds')" required html-for="billing-config-period">
+            <NumericDraft
+              id="billing-config-period"
+              :before="period.before"
+              :value="period.amount(form.periodSeconds)"
+              :minimum="1"
+              :maximum="period.maximum"
+              :disabled="locked"
+              @update:value="form.periodSeconds = period.seconds($event)"
+            />
           </FormItem>
           <FormItem :label="t('page.billing.config.limit')" required :extra="t('page.billing.config.limitHint')" html-for="billing-config-limit">
-            <InputNumber id="billing-config-limit" v-model:value="form.limit" :min="1" :precision="0" :disabled="locked" />
+            <NumericDraft :before="original?.limit" id="billing-config-limit" v-model:value="form.limit" :minimum="1" :disabled="locked" />
           </FormItem>
           <FormItem :label="t('billingReward.scope')" html-for="billing-config-scope">
             <Select id="billing-config-scope" v-model:value="form.scope" :aria-label="t('billingReward.scope')" :options="ruleScopes" :disabled="locked || form.scope === 'legacy'" />

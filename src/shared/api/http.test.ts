@@ -329,3 +329,68 @@ describe('HTTP boundary', () => {
     expect(onUnavailable).not.toHaveBeenCalled();
   });
 });
+
+it('shares SDK problem parsing for admin writes, preserving receipts and typed extensions', async () => {
+  const operationId = 'a'.repeat(64);
+  const fetcher = vi.fn<typeof fetch>().mockImplementation(async () =>
+    Response.json({
+      type: 'https://example.test/problems/unavailable',
+      title: 'Service unavailable',
+      status: 503,
+      code: 'dependency_unavailable',
+      subcode: 'upstream_busy',
+      request_id: 'trace-24',
+      operation_id: operationId,
+      retry_after_seconds: 12,
+    }, {
+      status: 503,
+      headers: { 'Content-Type': 'application/problem+json', 'Retry-After': '30', 'Cache-Control': 'no-store' },
+    }),
+  );
+  const client = new Http(fetcher);
+  const options = { method: 'POST', body: { count: 1 }, key: 'retry-key' };
+  for (const call of [
+    () => client.json('/api/v1/test', anything, options),
+    () => client.send('/api/v1/test', options),
+    () => client.blob('/api/v1/test', 1024, options),
+  ]) {
+    await expect(call()).rejects.toMatchObject({
+      code: 'unavailable',
+      status: 503,
+      operationId,
+      uncertain: false,
+      subcode: 'upstream_busy',
+      retryAfter: 12,
+      requestId: 'trace-24',
+      details: { code: 'dependency_unavailable', title: 'Service unavailable' },
+    });
+  }
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  for (const [, init] of fetcher.mock.calls) {
+    expect(new Headers(init?.headers).get('Idempotency-Key')).toBe('retry-key');
+    expect(init?.body).toBe('{"count":1}');
+  }
+});
+
+it('does not revoke an admin session for a structured guard challenge', async () => {
+  const onDenied = vi.fn();
+  const client = new Http(async () => Response.json({
+    type: 'https://example.test/problems/forbidden',
+    title: 'Challenge required',
+    status: 403,
+    code: 'forbidden',
+    subcode: 'challenge_required',
+    challenge: {
+      nonce: 'fixture-nonce',
+      level: 'L1',
+      provider: 'tencent_captcha',
+      captcha_app_id: 'example',
+      category: 'review.read',
+      expires_at: '2030-01-01T00:00:00Z',
+    },
+  }, { status: 403, headers: { 'Content-Type': 'application/problem+json' } }), { onDenied });
+  await expect(client.json('/api/v1/test', anything)).rejects.toMatchObject({
+    code: 'challenge_required', denied: false, isChallengeRequired: true,
+  });
+  expect(onDenied).not.toHaveBeenCalled();
+});

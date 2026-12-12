@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { Schemas } from './api';
 
 import { computed, reactive, ref, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Form, FormItem, InputNumber } from 'ant-design-vue';
+import { Alert, Button, Form, FormItem } from 'ant-design-vue';
 
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
@@ -126,13 +127,12 @@ async function retry() {
           :label="t(`verificationAttemptPolicy.${field}`)"
           :html-for="`verification-attempt-${field}`"
         >
-          <InputNumber
+          <NumericDraft :before="current.limits[field]"
             :id="`verification-attempt-${field}`"
             v-model:value="draft[field]"
             class="w-full"
-            :min="1"
-            :max="current.deployment_ceiling[field]"
-            :precision="0"
+            :minimum="1"
+            :maximum="current.deployment_ceiling[field]"
             :disabled="locked"
           />
           <template #extra>

@@ -1,9 +1,11 @@
 ARG NODE_VERSION
 FROM node:${NODE_VERSION}-alpine3.24 AS build
 ARG APP_VERSION=development
+ARG VITE_BASE=/
 ARG VITE_MEDIA_ORIGIN=https://media.stuhelper.com
 WORKDIR /src
 ENV LEFTHOOK=0
+ENV VITE_BASE=${VITE_BASE}
 ENV VITE_APP_VERSION=${APP_VERSION}
 RUN apk add --no-cache git
 COPY . .

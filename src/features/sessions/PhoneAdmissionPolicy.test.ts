@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createApp } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
 
 import { expect, it, vi } from 'vitest';
 
@@ -37,7 +37,7 @@ it('defaults to the effective policy and retries the original authorized write',
   };
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp(PhoneAdmissionPolicy);
+  const app = createQueryApp(PhoneAdmissionPolicy);
   app.provide(sessionKey, createSessionStore(fetcher));
   app.provide(hostFetchKey, fetcher);
   app.mount(root);

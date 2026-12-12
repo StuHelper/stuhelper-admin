@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumberChange from '#/shared/ui/NumberChange.vue';
 import type { components } from '@stuhelper/sdk/generated/guard';
 
 import { computed, useId, watch } from 'vue';
@@ -13,7 +14,7 @@ import { GUARD_TIDE_MODES, GUARD_TIDE_MULTIPLIER_BOUNDS } from './constraints';
 type Category = components['schemas']['ReadingCategory'];
 type Tide = components['schemas']['TidePolicy'];
 
-const props = defineProps<{ category: Category; disabled?: boolean; modelValue: Tide[] }>();
+const props = defineProps<{ active?: Tide[]; category: Category; disabled?: boolean; modelValue: Tide[] }>();
 const emit = defineEmits<{ 'update:modelValue': [Tide[]]; validity: [boolean] }>();
 const { t } = useI18n();
 const { fromInstant, toInstant, zone } = useDateTimeInput();
@@ -103,9 +104,15 @@ function changeDate(tide: Tide, field: 'end_at' | 'start_at', event: Event) {
           step="1"
           :disabled="selected.mode === 'normal'"
           :aria-invalid="!validMultiplier(selected)"
-          :aria-describedby="!validMultiplier(selected) ? `${id}-multiplier-error` : undefined"
+          :aria-describedby="!validMultiplier(selected) ? `${id}-multiplier-error` : `${id}-multiplier-change`"
           class="ant-input w-full disabled:cursor-not-allowed disabled:opacity-60"
           @input="changeMultiplier(selected, $event)"
+        />
+        <NumberChange
+          v-if="active && validMultiplier(selected)"
+          :id="`${id}-multiplier-change`"
+          :before="active.find(item => item.category === category)?.multiplier"
+          :after="selected.multiplier"
         />
         <p v-if="!validMultiplier(selected)" :id="`${id}-multiplier-error`" class="text-destructive text-sm">
           {{ t('page.accessGuard.integerRange', { min: format.number(bounds.minimum), max: format.number(bounds.maximum) }) }}

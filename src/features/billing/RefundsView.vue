@@ -227,6 +227,7 @@ const columns = computed(() => [
             <template v-else-if="column.key === 'action'"><Button type="link" size="small" @click="open(record as AdminOrder)">{{ t('page.billing.refunds.handle') }}</Button></template>
           </template>
         </Table>
+        <LoadState v-if="refunds.items.value.length && refunds.error.value" status="error" :error="refunds.error.value" @retry="refunds.loadMore()" />
         <div class="mt-4 flex justify-center">
           <Button v-if="refunds.next.value" :loading="refunds.appending.value" @click="refunds.loadMore">{{ t('page.common.loadMore') }}</Button>
         </div>

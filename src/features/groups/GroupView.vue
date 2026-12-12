@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { Action, Blacklist, CommandResult, Hit, ManageCommand, Member, Report } from './api';
 
 import { computed, reactive, ref, shallowRef, watch } from 'vue';
@@ -6,7 +7,7 @@ import { RouterLink } from 'vue-router';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Form, FormItem, InputNumber, Modal, TabPane, Tabs, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Form, FormItem, Modal, TabPane, Tabs, Tag } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
@@ -79,7 +80,8 @@ const durationBounds: Partial<Record<Kind, { max: number; min: number }>> = {
   extend: { min: 1, max: 525_600 },
   mute: { min: 1, max: 43_200 },
 };
-const draft = reactive({ open: false, group: '', groupName: '', target: '', displayLabel: '', kind: 'recheck' as Kind, minutes: 60 as number | undefined });
+const initialMinutes = 60;
+const draft = reactive({ open: false, group: '', groupName: '', target: '', displayLabel: '', kind: 'recheck' as Kind, minutes: initialMinutes as number | undefined });
 const duration = computed(() => durationBounds[draft.kind]);
 const command = useMutation();
 const result = ref('');
@@ -128,7 +130,7 @@ watch(
 
 function start(target: string, displayLabel?: string, kind: Kind = 'recheck') {
   if (locked.value) return;
-  Object.assign(draft, { open: true, group: props.id, groupName: config.value?.name ?? '', target, displayLabel: displayLabel ?? '', kind, minutes: 60 });
+  Object.assign(draft, { open: true, group: props.id, groupName: config.value?.name ?? '', target, displayLabel: displayLabel ?? '', kind, minutes: initialMinutes });
   command.dismiss();
   result.value = '';
 }
@@ -285,7 +287,7 @@ function finish(value: CommandResult) {
         </FormItem>
         <p class="text-muted-foreground text-xs">{{ t(`page.groups.commandHints.${draft.kind}`) }}</p>
         <FormItem v-if="duration" :label="t(draft.kind === 'blacklist' ? 'page.groups.blacklistMinutes' : 'page.groups.minutes')" html-for="group-command-minutes">
-          <InputNumber id="group-command-minutes" :value="draft.minutes" :min="duration.min" :max="duration.max" :precision="0" class="w-full" :disabled="locked" @update:value="(value) => (draft.minutes = typeof value === 'number' ? value : undefined)" />
+          <NumericDraft :before="initialMinutes" id="group-command-minutes" :value="draft.minutes" :minimum="duration.min" :maximum="duration.max" class="w-full" :disabled="locked" @update:value="(value) => (draft.minutes = typeof value === 'number' ? value : undefined)" />
         </FormItem>
         <MutationAlert :busy="command.busy.value" :error="command.error.value" :uncertain="command.uncertain.value" :success="result" @retry="retry" />
         <template v-if="unknownAction">

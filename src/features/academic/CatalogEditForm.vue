@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { CatalogObject, Correction } from './api';
 
 import { computed, reactive, ref, watch } from 'vue';
@@ -12,7 +13,6 @@ import {
   Form,
   FormItem,
   Input,
-  InputNumber,
   Select,
   Space,
   Textarea,
@@ -107,7 +107,10 @@ const choice = (items: CatalogObject[] | undefined) => [
   ...(items ?? []).map((item) => ({ value: item.id, label: item.name })),
 ];
 
+const validCredits = computed(() => props.entry.kind !== 'course' || fields.unknownCredits ||
+  (typeof fields.credits === 'number' && fields.credits >= 0 && fields.credits <= 100));
 async function save() {
+  if (!validCredits.value) return;
   const object = props.entry;
   success.value = '';
   const body: Correction = {
@@ -198,10 +201,10 @@ function corrected() {
           :extra="t('page.catalog.creditsHint')"
         >
           <Space>
-            <InputNumber
+            <NumericDraft :before="entry.credits" decimal :optional="fields.unknownCredits" id="catalog-course-credits" :aria-label="t('page.catalog.credits')"
               v-model:value="fields.credits"
-              :min="0"
-              :max="100"
+              :minimum="0"
+              :maximum="100"
               :disabled="busy || fields.unknownCredits"
             />
             <Checkbox v-model:checked="fields.unknownCredits" :disabled="busy">
@@ -250,7 +253,7 @@ function corrected() {
         :disabled="
           correcting.uncertain.value ||
           !dirty ||
-          (!fields.unknownCredits && fields.credits === undefined)
+          !validCredits
         "
       >
         {{ t('page.common.save') }}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SelectValue } from 'ant-design-vue/es/select';
 
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, onScopeDispose } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { Select } from 'ant-design-vue';
@@ -25,29 +25,38 @@ const loading = ref(false);
 const fetchedOnce = ref(false);
 let controller: AbortController | undefined;
 
-async function loadOptions(query = '') {
+async function loadOptions() {
   if (session.state.value !== 'member') return;
   controller?.abort();
-  controller = new AbortController();
+  const current = new AbortController();
+  controller = current;
   loading.value = true;
   try {
-    options.value = await fetchSchoolOptions(http, query, controller.signal);
+    const list = await fetchSchoolOptions(http, current.signal);
+    if (current.signal.aborted) return;
+    options.value = list;
     fetchedOnce.value = true;
   } catch {
     // Gracefully stay usable when a scoped admin or test fixture does not expose school-options.
   } finally {
-    loading.value = false;
+    if (controller === current) loading.value = false;
   }
 }
 
 watch(
   () => session.session.value?.profile.id,
   () => {
+    controller?.abort();
     options.value = [];
     knownSchools.value = {};
     fetchedOnce.value = false;
   },
 );
+
+onScopeDispose(() => controller?.abort());
+watch([schoolId, session.state], ([id, state]) => {
+  if (id && state === 'member' && !knownSchools.value[id] && !fetchedOnce.value && !loading.value) void loadOptions();
+}, { immediate: true });
 
 const selectOptions = computed(() => {
   const map = new Map<string, string>();
@@ -58,18 +67,10 @@ const selectOptions = computed(() => {
   return [...map.entries()].map(([value, label]) => ({ label, value }));
 });
 
-const displayValue = computed(() =>
-  schoolId.value && selectOptions.value.some((item) => item.value === schoolId.value)
-    ? schoolId.value
-    : undefined,
-);
+const displayValue = computed(() => schoolId.value || undefined);
 
 function onDropdownVisibleChange(open: boolean) {
-  if (open && !fetchedOnce.value) void loadOptions();
-}
-
-function onSearch(value: string) {
-  void loadOptions(value.trim());
+  if (open && !loading.value && !fetchedOnce.value) void loadOptions();
 }
 
 function onChange(value: SelectValue) {
@@ -82,7 +83,7 @@ function onChange(value: SelectValue) {
     :value="displayValue"
     allow-clear
     show-search
-    :filter-option="false"
+    option-filter-prop="label"
     :loading="loading"
     :options="selectOptions"
     :placeholder="t('shell.schoolSwitcher.all')"
@@ -91,7 +92,6 @@ function onChange(value: SelectValue) {
     size="small"
     data-testid="shell-school-switcher"
     @dropdown-visible-change="onDropdownVisibleChange"
-    @search="onSearch"
     @change="onChange"
   />
 </template>

@@ -348,6 +348,7 @@ async function retrySave() {
                 <Button
                   size="small"
                   type="text"
+                  class="!inline-flex shrink-0 items-center justify-center"
                   :aria-label="t('page.teacherHomepage.settings.remove', { label: entry.label })"
                   :disabled="disabled"
                   @click="remove(entry)"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumberChange from '#/shared/ui/NumberChange.vue';
 import type { PurposePolicy, PurposePolicyView } from './quota-api';
 
 import type { ApiError } from '#/shared/api/errors';
@@ -259,6 +260,7 @@ onMounted(reload);
             @input="updateSize"
           />
           <div id="media-purpose-max-size-limit" class="text-muted-foreground text-sm">
+            <NumberChange v-if="sizeValid" :before="selected.policy.max_size / MiB" :after="currentDraft.max_size_mib" />
             {{ t('mediaPurposePolicy.ceiling', { value: format.number(selected.limits.max_size / MiB, { maximumFractionDigits: 6 }) }) }}
           </div>
         </div>

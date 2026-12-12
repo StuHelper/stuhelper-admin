@@ -1,3 +1,4 @@
+import { isVerificationProblem } from '@stuhelper/sdk/validators'
 import type { components } from '@stuhelper/sdk/generated/verification'
 
 import { verificationSchemas as verificationSchemas } from '#/shared/api/schemas/verification';
@@ -83,7 +84,7 @@ const checks: Record<Entity, (v: Record<string, unknown>) => boolean> = {
   Suggestion: (v) => text(v.id) && text(v.name) && text(v.website) && oneOf(v.state, ['pending', 'approved', 'rejected']) && text(v.note) && count(v.revision),
   EmailInput: (v) => sized(v.student_id, 1, 64) && sized(v.name, 0, 100) && (v.locale === undefined || oneOf(v.locale, ['zh-CN', 'en-US', 'fr-FR', 'ru-RU', 'ja-JP', 'ko-KR', 'es-ES', 'ar-EG'])),
   AdminOverview: (v) => ['pending_student_applications', 'pending_teacher_applications', 'pending_removal_requests', 'pending_suggestions', 'abnormal_jobs'].every(key => count(v[key])),
-  Problem: (v) => text(v.code) && (v.operation_id === undefined || text(v.operation_id)) && (v.remaining_attempts === undefined || count(v.remaining_attempts)) && (v.retry_after_seconds === undefined || count(v.retry_after_seconds)),
+  Problem: isVerificationProblem,
   EmailChallenge: (v) => (v.resend_available_at === undefined || instant(v.resend_available_at)) && (v.remaining_attempts === undefined || count(v.remaining_attempts)) && text(v.id) && text(v.application_id) && instant(v.expires_at) && oneOf(v.state, ['queued', 'waiting', 'delivered', 'used', 'failed']) && text(v.masked_email) && text(v.target_address),
   CaptureSession: (v) => text(v.token) && /^[A-Za-z0-9_-]{43}$/.test(v.token) && instant(v.expires_at),
   Material: (v) => text(v.id) && text(v.application_id) && oneOf(v.content_type, ['image/jpeg', 'image/png', 'application/pdf']) && count(v.size) && instant(v.created_at),
@@ -200,7 +201,7 @@ export class VerificationApi {
         const operation = await this.get('Operation', `/api/v1/verification/operations/${receipt.id}`, signal)
           .catch((error: unknown) => {
             if (error instanceof ApiError) {
-              throw new ApiError(error.code, true, error.status, receipt.id, error.detail, error.retryAfter)
+              throw new ApiError(error.code, true, error.status, receipt.id, error.retryAfter, error.retryAt, error.details)
             }
             throw new ApiError(errorCode(error), true, undefined, receipt.id)
           })

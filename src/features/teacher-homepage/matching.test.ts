@@ -2,7 +2,8 @@ import type { SetupContext } from 'vue';
 
 import type { ReviewSite } from './matchingApi';
 
-import { createApp, h, nextTick } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
+import { h, nextTick } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -96,7 +97,7 @@ async function mount(fetcher: typeof fetch, mayWrite = true) {
   mock.http = new Http(fetcher);
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp(MatchingReview, { mayWrite, school: 'school-a' });
+  const app = createQueryApp(MatchingReview, { mayWrite, school: 'school-a' });
   app.mount(root);
   cleanups.push(() => {
     app.unmount();
@@ -286,4 +287,14 @@ describe('teacher homepage matching review', () => {
     expect(root.textContent).not.toContain(`${prefix}.action.reject`);
     expect(root.textContent).not.toContain(`${prefix}.profile`);
   });
+});
+
+it('finds an exact site after ten nonmatching pages without scanning past the match', async () => {
+  let page = 0;
+  const api = new TeacherMatchingApi(new Http(async () => {
+    page++;
+    return Response.json(sitePage(page === 11 ? [site] : [], String(page)));
+  }));
+  await expect(api.site('school-a', siteId, new AbortController().signal)).resolves.toEqual(site);
+  expect(page).toBe(11);
 });

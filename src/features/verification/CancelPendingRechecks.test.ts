@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createApp } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -56,7 +56,7 @@ async function openConfiguration(options: { affected?: number; cancelStatus?: nu
   };
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp(VerificationView);
+  const app = createQueryApp(VerificationView);
   app.provide(hostFetchKey, fetcher);
   app.mount(root);
   cleanup = () => { app.unmount(); root.remove(); };

@@ -38,10 +38,10 @@ watch(lane, () => { void Promise.all([history.reload(), audit.reload()]); }, { i
     </select>
     <Card :title="t('page.accessGuard.history.published')" class="min-w-0">
       <LoadState
-        :status="history.status.value"
+        retain-rows :status="history.status.value"
         :error="history.error.value"
         :empty="history.items.value.length === 0"
-        @retry="history.reload"
+        @retry="history.retry"
       >
         <ul class="grid gap-3">
           <li v-for="item in history.items.value" :key="item.revision" class="border-b pb-2">
@@ -51,11 +51,11 @@ watch(lane, () => { void Promise.all([history.reload(), audit.reload()]); }, { i
             </div>
           </li>
         </ul>
-        <Button v-if="history.next.value" class="mt-3" @click="history.loadMore">{{ t('page.common.loadMore') }}</Button>
+        <Button v-if="history.next.value" class="mt-3" :loading="history.appending.value" @click="history.loadMore">{{ t('page.common.loadMore') }}</Button>
       </LoadState>
     </Card>
     <Card :title="t('page.accessGuard.history.audit')" class="min-w-0">
-      <LoadState :status="audit.status.value" :error="audit.error.value" :empty="audit.items.value.length === 0" @retry="audit.reload">
+      <LoadState retain-rows :status="audit.status.value" :error="audit.error.value" :empty="audit.items.value.length === 0" @retry="audit.retry">
         <ul class="grid gap-3">
           <li v-for="item in audit.items.value" :key="item.sequence" class="border-b pb-2">
             <div class="flex flex-wrap gap-x-2 font-medium">
@@ -65,7 +65,7 @@ watch(lane, () => { void Promise.all([history.reload(), audit.reload()]); }, { i
             </div>
           </li>
         </ul>
-        <Button v-if="audit.next.value" class="mt-3" @click="audit.loadMore">{{ t('page.common.loadMore') }}</Button>
+        <Button v-if="audit.next.value" class="mt-3" :loading="audit.appending.value" @click="audit.loadMore">{{ t('page.common.loadMore') }}</Button>
       </LoadState>
     </Card>
   </div>

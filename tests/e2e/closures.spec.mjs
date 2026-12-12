@@ -110,6 +110,7 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
     drawer.getByText(c.modules['open-platform'], { exact: true }),
   ).toBeVisible();
 
+  page.once('dialog', dialog => dialog.accept());
   await drawer.getByRole('button', { name: c.process, exact: true }).click();
   await expect(drawer.getByText(all.common.uncertain, { exact: true })).toBeVisible();
   await drawer

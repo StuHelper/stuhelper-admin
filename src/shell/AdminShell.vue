@@ -8,6 +8,7 @@ import { Button, Dropdown, Layout, LayoutContent, LayoutHeader, LayoutSider, Men
 import { Languages, Menu as MenuIcon, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from 'lucide-vue-next';
 
 import { setLocale, supportedLocales, type SupportedLocale } from '#/locales';
+import { useSession } from '#/shared/session';
 import { useShellState } from '#/shared/shell-state';
 import {
   preferences as uiPrefs,
@@ -26,6 +27,7 @@ const brandIconUrl = `${import.meta.env.BASE_URL}brand.png`;
 const route = useRoute();
 const router = useRouter();
 const prefsStore = usePreferencesStore();
+const session = useSession();
 const { accessMenus, commandPaletteOpen } = useShellState();
 
 const isMobile = useMediaQuery('(max-width: 767px)');
@@ -184,6 +186,7 @@ const languageItems = computed(() =>
         <Button
           type="text"
           size="small"
+          class="!inline-flex items-center justify-center"
           :aria-label="t('page.common.close')"
           @click="mobileMenuOpen = false"
         >
@@ -235,7 +238,7 @@ const languageItems = computed(() =>
           <Button
             type="text"
             size="small"
-            class="inline-flex items-center justify-center"
+            class="!inline-flex items-center justify-center"
             :aria-label="sidebarToggleLabel"
             @click="toggleSidebar"
           >
@@ -265,7 +268,7 @@ const languageItems = computed(() =>
           <Button
             type="text"
             size="small"
-            class="theme-toggle inline-flex items-center justify-center"
+            class="theme-toggle !inline-flex items-center justify-center"
             :aria-label="themeLabel"
             @click="toggleThemeMode"
           >
@@ -277,7 +280,7 @@ const languageItems = computed(() =>
             <Button
               type="text"
               size="small"
-              class="inline-flex items-center justify-center"
+              class="!inline-flex items-center justify-center"
               :aria-label="t('preferences.language')"
             >
               <Languages class="size-4" aria-hidden="true" />
@@ -308,7 +311,9 @@ const languageItems = computed(() =>
       </div>
 
       <LayoutContent class="min-w-0 overflow-x-clip">
-        <RouterView />
+        <!-- A page owns its initial reads and drafts for one signed-in account. -->
+        <p v-if="session.state.value === 'loading'" class="p-4" role="status">{{ t('page.common.loading') }}</p>
+        <RouterView v-else :key="session.session.value?.profile.id ?? 'anon'" />
       </LayoutContent>
     </Layout>
 

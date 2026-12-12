@@ -973,6 +973,7 @@
       }
     },
     "verification": {
+      "credentialImpact": "Le statut étudiant prendra fin. Les droits d’accès qui en dépendent seront immédiatement révoqués.",
       "title": "Gestion des vérifications",
       "intro": "Examinez les pièces, gérez les droits et configurez la vérification par établissement.",
       "noAccess": "Ce compte ne peut pas gérer la vérification étudiante.",
@@ -1180,7 +1181,8 @@
           "inactive": "Jamais autorisée"
         },
         "loading": "Chargement de l’autorisation des données scolaires"
-      }
+      },
+      "dayBounds": "Saisissez des jours entiers, de 0 à 366 pour les nouveaux inscrits et de 0 à 365 pour la vérification des données scolaires."
     },
     "storage": {
       "title": "Gestion du stockage",
@@ -1653,11 +1655,13 @@
         "price": "Prix (Ivory)",
         "priceHint": "En yuans, deux décimales au plus.",
         "points": "Nombre de points",
+        "validSeconds": "Validité (secondes)",
         "validDays": "Validité (jours)",
         "validDaysHint": "0 signifie sans expiration.",
         "validity": "Validité",
         "days": "{days} jours",
         "noExpiry": "Sans expiration",
+        "periodSeconds": "Période de décompte (secondes)",
         "periodDays": "Période de décompte (jours)",
         "limit": "Limite par période",
         "limitHint": "Nombre de fois qu’un compte peut l’obtenir sur une période.",
@@ -2096,7 +2100,7 @@
         "acceptAlumni": "Accepter les anciens élèves",
         "acceptTemporary": "Accepter les nouveaux inscrits provisoires",
         "graceHours": "Délai de grâce (heures)",
-        "graceHint": "Les nouveaux membres se vérifient dans ce délai.",
+        "graceHint": "Les membres non vérifiés ou dont le statut a expiré doivent se faire vérifier dans ce délai. Ceux qui ne remplissent toujours pas les conditions seront retirés du groupe.",
         "reminderHours": "Intervalle de rappel (heures)",
         "retentionDays": "Conservation des messages (jours)",
         "retentionHint": "0 ne conserve aucun contenu de message.",
@@ -2133,7 +2137,8 @@
         "problems": {
           "name": "Saisissez un nom de groupe.",
           "grace": "Le délai de grâce doit être d’au moins 1 heure.",
-          "password": "Un groupe à mot de passe exige un mot de passe."
+          "password": "Un groupe à mot de passe exige un mot de passe.",
+          "range": "Vérifiez les nombres signalés et les plages autorisées."
         },
         "requireQqConnect": "Exiger une liaison QQ Connect"
       },
@@ -2342,6 +2347,7 @@
       "checkCatalog": "Vérifier dans le répertoire"
     },
     "closures": {
+      "resumeImpact": "Les étapes restantes de la clôture du compte reprendront. Les données supprimées ne pourront pas être récupérées.",
       "title": "Gestion des clôtures de compte",
       "intro": "Consultez les demandes de clôture du compte applicatif, les étapes terminées et les blocages. Après le délai de réflexion de sept jours, un administrateur peut relancer le traitement ; le SSO partagé reste intact.",
       "detailTitle": "Détail de la demande de clôture",
@@ -3548,6 +3554,10 @@
           }
         },
         "guard": {
+          "shared_network_accounts": {
+            "title": "Seuil quotidien de comptes par réseau partagé",
+            "description": "Indicateur complémentaire sans effet sur les quotas individuels. Saisissez 0 pour utiliser la règle publiée."
+          },
           "tide_mode": {
             "title": "Palier de protection de charge",
             "description": "Mode de protection actif du garde d’accès (normal, inscriptions ou examens)."

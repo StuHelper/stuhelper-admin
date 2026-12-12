@@ -15,7 +15,7 @@ import { parseSchema } from '#/shared/api/validate';
 import { useMutation, useScopedInfiniteQuery, useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
-import { useOptionalRouteQuery } from '#/shared/route-query';
+import { useAccountJump } from '#/shared/account-jump';
 import { useHttp } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
@@ -35,11 +35,8 @@ const errorText = useErrorText();
 const current = ref<Case>();
 const stage = ref<'open' | 'resolved'>('open');
 const action = ref<Decision['action']>();
-const principalQuery = useOptionalRouteQuery('principal', '', 'replace');
-const initialPrincipal = principalQuery.value.trim();
-const person = ref<UserMatch | undefined>(
-  initialPrincipal ? userFromJump({ principalKey: initialPrincipal }) : undefined,
-);
+const target = useAccountJump().consume('readingCases');
+const person = ref<UserMatch | undefined>(target ? userFromJump(target) : undefined);
 let selectionEpoch = 0;
 const confirmed = ref(false);
 const saved = ref(false);
@@ -57,14 +54,18 @@ function clearPrivate() {
 }
 
 const cases = useScopedInfiniteQuery<Case>(
-  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "guard", "ReadingCasesView", "cases"], async (after, signal) => {
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "guard", "ReadingCasesView", "cases", stage.value, person.value?.account], async (after, signal) => {
     const page = await http.json(base, parsePage, { query: { after, stage: stage.value, subject: person.value?.account }, signal });
     return { items: page.items, next: page.next_cursor ?? '' };
   },
   { onDenied: clearPrivate },
 );
-const opening = useTask({ onDenied: clearPrivate });
-const deciding = useMutation({ onDenied: clearPrivate });
+function denyDetail() {
+  cases.clear();
+  clearPrivate();
+}
+const opening = useTask({ onDenied: denyDetail });
+const deciding = useMutation({ onDenied: denyDetail });
 const busy = computed(() => cases.status.value === 'loading' || opening.busy.value || deciding.busy.value);
 const error = computed(() => deciding.error.value || opening.error.value || cases.error.value);
 const dirty = computed(() => Boolean(action.value));
@@ -83,7 +84,9 @@ const actions = computed(() => current.value?.allowed_actions.map((value) => ({
 async function open(id: string) {
   if (busy.value || deciding.uncertain.value) return;
   if (current.value?.id !== id && dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
-  const detail = await opening.run(() => http.json(`${base}/${segment(id)}`, parseCase));
+  const epoch = selectionEpoch;
+  const detail = await opening.run(({ signal }) => http.json(`${base}/${segment(id)}`, parseCase, { signal }));
+  if (epoch !== selectionEpoch) return;
   if (detail) {
     const preserveDraft = current.value?.id === id;
     const newer = current.value?.revision !== detail.revision;
@@ -125,35 +128,20 @@ async function save() {
   // filter and keep the committed detail visible as the operation receipt.
   await cases.reload();
   if (!current.value || epoch !== selectionEpoch) return;
-  const latest = await opening.run(() => http.json(`${base}/${segment(item.id)}`, parseCase));
+  const latest = await opening.run(({ signal }) => http.json(`${base}/${segment(item.id)}`, parseCase, { signal }));
   if (latest && epoch === selectionEpoch) current.value = latest;
 }
 
 onMounted(() => {
   void cases.reload();
 });
-watch(person, () => {
-  const nextAccount = person.value?.account?.trim() ?? '';
-  if (principalQuery.value.trim() !== nextAccount) {
-    principalQuery.value = nextAccount;
-  }
+watch([person, stage], () => {
   opening.clear();
   deciding.dismiss();
   saved.value = false;
   clearPrivate();
   void cases.reload();
 }, { flush: 'sync' });
-watch(principalQuery, (raw) => {
-  const next = raw.trim();
-  const currentAccount = person.value?.account ?? '';
-  if (currentAccount === next) return;
-  // Never discard an in-flight or uncertain decision when the same-route query changes.
-  if (deciding.busy.value || deciding.uncertain.value) {
-    principalQuery.value = currentAccount;
-    return;
-  }
-  person.value = next ? userFromJump({ principalKey: next }) : undefined;
-});
 </script>
 
 <template>
@@ -163,14 +151,16 @@ watch(principalQuery, (raw) => {
       <Alert v-if="saved" type="success" role="status" show-icon :message="t('page.readingCases.saved')" />
       <UserSearch v-model="person" selector :disabled="busy || dirty || deciding.uncertain.value" />
       <Space wrap>
+        <label for="reading-cases-stage">{{ t('page.readingCases.queueFilter') }}</label>
         <Select
-v-model:value="stage" class="w-48 max-w-full" :aria-label="t('page.readingCases.queueFilter')"
-          :options="filters" :disabled="busy" @change="cases.reload"
-/>
+          id="reading-cases-stage"
+          v-model:value="stage" class="w-48 max-w-full"
+          :options="filters" :disabled="busy || dirty || deciding.uncertain.value"
+        />
         <Button :disabled="busy" @click="cases.reload">{{ t('page.readingCases.refresh') }}</Button>
       </Space>
       <p v-if="busy" role="status">{{ t('page.readingCases.loading') }}</p>
-      <p v-else-if="cases.items.value.length === 0">{{ t('page.readingCases.empty') }}</p>
+      <p v-else-if="!error && cases.items.value.length === 0">{{ t('page.readingCases.empty') }}</p>
       <div class="grid min-w-0 gap-4 lg:grid-cols-2">
         <section class="min-w-0" :aria-label="t('page.readingCases.title')">
           <ul class="flex flex-col gap-2">
@@ -228,9 +218,9 @@ type="button" class="bg-card hover:border-primary flex w-full flex-col gap-1 rou
             <Form v-if="actions.length > 0 || deciding.uncertain.value" layout="vertical" @submit.prevent="save">
               <FormItem :label="t('page.readingCases.decision')" html-for="reading-case-decision">
                 <Select
-id="reading-case-decision" v-model:value="action" :aria-label="t('page.readingCases.decision')"
+                  id="reading-case-decision" v-model:value="action"
                   :options="actions" :disabled="busy || deciding.uncertain.value" @change="confirmed = false"
-/>
+                />
               </FormItem>
               <FormItem v-if="action === 'permanent'">
                 <Checkbox v-model:checked="confirmed" :disabled="busy || deciding.uncertain.value">

@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import type {
   AdminEntry,
-  BatchPreview,
-  BatchRequest,
-  Decision,
   Task,
 } from './api';
 
-import { computed, onBeforeUnmount, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -17,37 +14,31 @@ import {
   Button,
   Card,
   Checkbox,
-  DatePicker,
   Drawer,
-  Form,
-  FormItem,
-  List,
-  ListItem,
-  Select,
   Space,
   Table,
   Tag,
 } from 'ant-design-vue';
 
-import { ApiError } from '#/shared/api/errors';
-import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
+import { useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
-import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
+import ModerationFilters from './ModerationFilters.vue';
+import { useModerationRows } from './moderationRows';
 import { useFormat } from '#/shared/format';
 import { useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
-import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import ModerationBatch from './ModerationBatch.vue';
+import { isReviewShortcut } from '#/shared/ui/reviewShortcuts';
 import { stateColor } from '#/shared/ui/state-color';
 
-import { pageSize, useAcademicAdmin } from './api';
+import { useReceiptTracker } from './receiptTracker';
 import { useCampusId } from './campus';
 import CampusPending from './CampusPending.vue';
 import CategoryCounts from './CategoryCounts.vue';
 import DecisionPanel from './DecisionPanel.vue';
 import TeacherHomepageComplaintPanel from './TeacherHomepageComplaintPanel.vue';
-import { violationCategories } from './violationCategories';
 
 /**
  * Moderation workbench. "queue" lists moderation tasks (reviews, reports,
@@ -59,72 +50,12 @@ const props = withDefaults(
 );
 const { t, te } = useI18n();
 const format = useFormat();
-const { invalid, toInstant, zone } = useDateTimeInput();
 const errorText = useErrorText();
-const api = useAcademicAdmin();
 const school = useCampusId();
-const compactFilters = useMediaQuery('(max-width: 767px)');
 const splitPane = useMediaQuery('(min-width: 1024px)');
 const categoryCounts = useTemplateRef('categoryCounts');
 const decisionPanel = useTemplateRef('decisionPanel');
 const selectedQuery = useOptionalRouteQuery('selected', '', 'replace');
-const stateQuery = useOptionalRouteQuery('state', props.mode === 'queue' ? 'waiting' : '', 'replace');
-const kindQuery = useOptionalRouteQuery('type', '', 'replace');
-const taskKindQuery = useOptionalRouteQuery('task_kind', '', 'replace');
-const categoryQuery = useOptionalRouteQuery('category', '', 'replace');
-const fromQuery = useOptionalRouteQuery('from', '', 'replace');
-const untilQuery = useOptionalRouteQuery('until', '', 'replace');
-function parseQueueStateQuery(value: string): string {
-  if (value === 'all') return '';
-  return value || 'waiting';
-}
-const filters = reactive({
-  state: props.mode === 'queue' ? parseQueueStateQuery(stateQuery.value) : stateQuery.value || '',
-  kind: kindQuery.value || '',
-  taskKind: taskKindQuery.value || '',
-  category: categoryQuery.value || '',
-  range: (fromQuery.value && untilQuery.value
-    ? [fromQuery.value, untilQuery.value]
-    : undefined) as [string, string] | undefined,
-});
-let syncingFromUrl = false;
-watch(
-  () => [filters.state, filters.kind, filters.taskKind, filters.category, filters.range?.[0] ?? '', filters.range?.[1] ?? ''] as const,
-  ([st, kd, tk, cat, fr, un]) => {
-    if (props.mode !== 'queue' || syncingFromUrl) return;
-    stateQuery.value = st === '' ? 'all' : st;
-    kindQuery.value = kd;
-    taskKindQuery.value = tk;
-    categoryQuery.value = cat;
-    fromQuery.value = fr;
-    untilQuery.value = un;
-  },
-);
-watch(
-  [stateQuery, kindQuery, taskKindQuery, categoryQuery, fromQuery, untilQuery],
-  ([st, kd, tk, cat, fr, un]) => {
-    if (props.mode !== 'queue') return;
-    const nextState = parseQueueStateQuery(st);
-    const nextRange: [string, string] | undefined = fr && un ? [fr, un] : undefined;
-    const changed =
-      filters.state !== nextState ||
-      filters.kind !== kd ||
-      filters.taskKind !== tk ||
-      filters.category !== cat ||
-      (filters.range?.[0] ?? '') !== (nextRange?.[0] ?? '') ||
-      (filters.range?.[1] ?? '') !== (nextRange?.[1] ?? '');
-    if (!changed) return;
-    syncingFromUrl = true;
-    filters.state = nextState;
-    filters.kind = kd;
-    filters.taskKind = tk;
-    filters.category = cat;
-    filters.range = nextRange;
-    syncingFromUrl = false;
-    if (school.value && !invalidRange.value) void rows.reload();
-  },
-);
-const invalidRange = computed(() => invalid(...(filters.range ?? [])));
 interface Selection {
   entryId?: string;
   taskId?: string;
@@ -135,73 +66,10 @@ const panelUncertain = ref(false);
 const panelBusy = ref(false);
 const panelDirty = ref(false);
 
-const maxSkippedEmptyPages = 5;
-function selectedFilters() {
-  const [from, until] = filters.range?.map(value => toInstant(value)) ?? [];
-  return { ...filters, from, until };
-}
-let appliedFilters = selectedFilters();
-
-const rows = useScopedInfiniteQuery<AdminEntry | Task>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "ModerationView", "rows"], async (after, signal) => {
-  if (!school.value) return { items: [], next: '' };
-  // Keep the submitted filters paired with their pagination cursor.
-  if (!after) appliedFilters = selectedFilters();
-  if (props.mode === 'queue') {
-    const { from, until } = appliedFilters;
-    const query = {
-      school_id: school.value,
-      state: appliedFilters.state,
-      kind: appliedFilters.taskKind,
-      category: appliedFilters.category,
-      content_kind: appliedFilters.kind,
-      from,
-      until,
-      after,
-      limit: pageSize,
-    };
-    if (query.content_kind === 'teacher_homepage') {
-      const page = await api.taskPage(query, signal);
-      return { items: page.items, next: page.next_cursor };
-    }
-    let cursor = after;
-    for (let step = 0; step < maxSkippedEmptyPages; step++) {
-      const page = await api.taskPage(
-        { ...query, after: cursor, include_teacher_homepage: true },
-        signal,
-      );
-      const next = page.next_cursor;
-      // Resource reviews have their own queue.
-      const visible = page.items.filter((task) => task.content_kind !== 'resource');
-      if (visible.length > 0 || !next || next === cursor) {
-        return { items: visible, next };
-      }
-      cursor = next;
-    }
-    return { items: [], next: cursor };
-  }
-  const page = await api.entries(
-    {
-      school_id: school.value,
-      kind: appliedFilters.kind,
-      state: appliedFilters.state,
-      after,
-      limit: pageSize,
-    },
-    signal,
-  );
-  return { items: page.items, next: page.next };
-}, {
-  onDenied: () => {
-    selected.value = undefined;
-    chosen.value = [];
-  },
+const { rows, tasks, entries, filters, invalidRange } = useModerationRows(props, school, () => {
+  selected.value = undefined;
+  chosen.value = [];
 });
-const tasks = computed(() =>
-  rows.items.value.filter((row): row is Task => 'submission' in row),
-);
-const entries = computed(() =>
-  rows.items.value.filter((row): row is AdminEntry => 'input' in row),
-);
 const locked = computed(
   () =>
     panelBusy.value ||
@@ -245,55 +113,7 @@ function refreshQueue() {
   void categoryCounts.value?.reload();
   return rows.reload();
 }
-const pendingReceipts = new Map<string, { controller: AbortController; timer?: ReturnType<typeof setTimeout> }>();
-
-function stopReceiptPoll(taskId: string) {
-  const entry = pendingReceipts.get(taskId);
-  if (!entry) return;
-  if (entry.timer) clearTimeout(entry.timer);
-  entry.controller.abort();
-  pendingReceipts.delete(taskId);
-}
-
-function trackPendingReceipt(task: Task) {
-  stopReceiptPoll(task.id);
-  const controller = new AbortController();
-  const state = { controller, timer: undefined as ReturnType<typeof setTimeout> | undefined };
-  pendingReceipts.set(task.id, state);
-  let attempts = 0;
-  const poll = () => {
-    state.timer = setTimeout(async () => {
-      attempts += 1;
-      try {
-        const latest = await api.task(task.id, controller.signal);
-        if (controller.signal.aborted) return;
-        if (latest.state !== 'decided') {
-          lastResult.value = `${t(`page.moderation.taskKind.${latest.submission.kind}`)} · ${t(`page.moderation.taskState.${latest.state}`)}`;
-          stopReceiptPoll(task.id);
-          void refreshQueue();
-          return;
-        }
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        // Stop immediately on terminal auth/not-found failures; retry transient 5xx/network errors.
-        if (error instanceof ApiError && (error.status === 401 || error.status === 403 || error.status === 404)) {
-          stopReceiptPoll(task.id);
-          return;
-        }
-      }
-      if (attempts < 6 && !controller.signal.aborted) {
-        poll();
-      } else {
-        stopReceiptPoll(task.id);
-      }
-    }, 2500);
-  };
-  poll();
-}
-
-onBeforeUnmount(() => {
-  for (const taskId of [...pendingReceipts.keys()]) stopReceiptPoll(taskId);
-});
+const trackPendingReceipt = useReceiptTracker(lastResult, refreshQueue);
 
 // A decision may remove its row from the filter, so find the next row before reloading.
 async function decided(message: string, result?: Task) {
@@ -352,16 +172,8 @@ watch(
   { immediate: true },
 );
 
-function isEditableElement(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  return target.isContentEditable || Boolean(target.closest('[contenteditable="true"], .ant-modal-root'));
-}
-
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  if (!props.active || props.mode !== 'queue' || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (isEditableElement(event.target)) return;
+  if (!props.active || props.mode !== 'queue' || !isReviewShortcut(event)) return;
   const key = event.key.toLowerCase();
   if (key === 'j') {
     event.preventDefault();
@@ -396,53 +208,8 @@ function pending(busy: boolean, dirty: boolean, uncertain = false) {
   panelUncertain.value = uncertain;
 }
 
-// Batch decisions: preview each item first, then apply with the preview token.
-const batch = useMutation();
+const batch = useMutation({ schoolScoped: true });
 const chosen = ref<string[]>([]);
-const batchAction = ref<Decision['action']>('hide');
-interface BatchTarget {
-  action: Decision['action'];
-  title: string;
-}
-function describeBatch(result: BatchPreview, targets: Map<string, BatchTarget>) {
-  return result.items.map((item) => ({ ...item, target: targets.get(item.id) }));
-}
-const completed = shallowRef<ReturnType<typeof describeBatch>>();
-const preview = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "ModerationView", "preview"], async (signal) => {
-  const { value: action } = batchAction;
-  const selection = chosen.value.map((id) => {
-    const task = tasks.value.find((item) => item.id === id);
-    if (task?.state !== 'waiting' || task.content_kind === 'teacher_homepage') {
-      throw new ApiError('invalid_input');
-    }
-    return { id, revision: task.revision, objectId: task.submission.object_id };
-  });
-  const items: BatchRequest['items'] = [];
-  const targets = new Map<string, BatchTarget>();
-  for (const { id, revision, objectId } of selection) {
-    const entry = await api.entry(objectId, signal);
-    signal.throwIfAborted();
-    items.push({
-      id,
-      revision,
-      decision: { object_id: entry.id, revision: entry.revision, action },
-    });
-    targets.set(id, { action, title: entry.input.title || entry.id });
-  }
-  const result = await api.previewBatch({ items }, crypto.randomUUID(), signal);
-  return {
-    request: { items, preview_token: result.preview_token },
-    rows: describeBatch(result, targets),
-    targets,
-  };
-});
-const previewing = computed(() => preview.status.value === 'loading');
-const batchRows = computed(() => completed.value ?? preview.data.value?.rows);
-watch([chosen, batchAction], () => {
-  preview.clear();
-  completed.value = undefined;
-  batch.dismiss();
-}, { flush: 'sync' });
 watch(
   school,
   () => {
@@ -454,40 +221,9 @@ watch(
   { immediate: true, flush: 'sync' },
 );
 
-async function applyBatch() {
-  const draft = preview.data.value;
-  if (!draft) return;
-  await batch.run('batch', draft.request, async (value, key) => {
-    const result = await api.applyBatch(value, key);
-    if (preview.data.value !== draft) return;
-    chosen.value = [];
-    completed.value = describeBatch(result, draft.targets);
-    void refreshQueue();
-  });
-}
-
 function label(key: string) {
   return te(key) ? t(key) : (key.split('.').at(-1) ?? '');
 }
-const stateOptions = computed(() =>
-  (props.mode === 'queue'
-    ? ['waiting', 'decided', 'applied', 'failed']
-    : ['pending', 'published', 'hidden', 'deleted']
-  ).map((value) => ({
-    value,
-    label: label(props.mode === 'queue' ? `page.moderation.taskState.${value}` : `page.moderation.state.${value}`),
-  })),
-);
-const contentKindOptions = computed(() => {
-  const options = ['course', 'mentor', 'reply'].map((value) => ({
-    value,
-    label: t(`page.moderation.kind.${value}`),
-  }));
-  if (props.mode === 'queue') {
-    options.push({ value: 'teacher_homepage', label: t('page.teacherHomepage.moderation.kind') });
-  }
-  return options;
-});
 const taskColumns = computed(() => [
   { key: 'kind', title: t('page.moderation.taskType') },
   { key: 'category', title: t('page.moderation.category') },
@@ -516,100 +252,14 @@ const entryColumns = computed(() => [
   >
     <div class="flex min-w-0 flex-col gap-3">
       <Alert v-if="lastResult" type="success" show-icon closable :message="lastResult" @close="lastResult = ''" />
-      <Card :bordered="false">
-        <Form
-          :layout="compactFilters ? 'vertical' : 'inline'"
-          class="moderation-filters flex flex-wrap gap-y-3"
-          @submit.prevent="!invalidRange && rows.reload()"
-        >
-          <FormItem :label="t('page.common.status')" html-for="moderationview-field-1">
-            <Select
-id="moderationview-field-1"
-              v-model:value="filters.state"
-              class="w-full md:w-40"
-              :disabled="locked"
-              :options="[
-                { value: '', label: t('page.common.all') },
-                ...stateOptions,
-              ]"
-            />
-          </FormItem>
-          <FormItem :label="t('page.moderation.contentKind')" html-for="moderationview-field-2">
-            <Select
-id="moderationview-field-2"
-              v-model:value="filters.kind"
-              class="w-full md:w-36"
-              :disabled="locked"
-              :options="[
-                { value: '', label: t('page.common.all') },
-                ...contentKindOptions,
-              ]"
-            />
-          </FormItem>
-          <template v-if="mode === 'queue'">
-            <FormItem :label="t('page.moderation.taskType')" html-for="moderationview-field-3">
-              <Select
-id="moderationview-field-3"
-                v-model:value="filters.taskKind"
-                class="w-full md:w-36"
-                :disabled="locked"
-                :options="[
-                  { value: '', label: t('page.common.all') },
-                  ...[
-                    'review',
-                    'report',
-                    'edit_request',
-                    'delete_request',
-                    'appeal',
-                  ].map((value) => ({
-                    value,
-                    label: t(`page.moderation.taskKind.${value}`),
-                  })),
-                ]"
-              />
-            </FormItem>
-            <FormItem :label="t('page.moderation.category')" html-for="moderationview-field-category">
-              <Select
-                id="moderationview-field-category"
-                v-model:value="filters.category"
-                class="w-full md:w-44"
-                show-search
-                option-filter-prop="label"
-                :disabled="locked"
-                :options="[
-                  { value: '', label: t('page.common.all') },
-                  ...violationCategories.map((value) => ({ value, label: t(`page.moderation.categories.${value}`) })),
-                ]"
-              />
-            </FormItem>
-            <FormItem
-              :label="t('page.moderation.timeRange')"
-              class="moderation-filters-wide max-w-full"
-              :extra="t('page.common.timeZoneInput', { zone })"
-              :help="invalidRange ? t('page.common.invalidWallTime', { zone }) : undefined"
-              html-for="moderationview-field-4"
-            >
-              <DatePicker.RangePicker
-                id="moderationview-field-4"
-                v-model:value="filters.range"
-                class="moderation-range w-full max-w-full md:w-auto"
-                show-time
-                :value-format="wallTimeFormat"
-                :disabled="locked"
-              />
-            </FormItem>
-          </template>
-          <FormItem class="moderation-filters-wide">
-            <Button
-              type="primary"
-              html-type="submit"
-              :disabled="locked || !school || invalidRange"
-              >
-{{ t('page.common.search') }}
-</Button>
-          </FormItem>
-        </Form>
-      </Card>
+      <ModerationFilters
+        :filters="filters"
+        :mode="mode"
+        :school="school"
+        :locked="locked"
+        :invalid-range="invalidRange"
+        @submit="rows.reload"
+      />
 
       <CampusPending v-if="!school" @ready="school = $event" />
       <CategoryCounts
@@ -776,104 +426,14 @@ id="moderationview-field-3"
         </template>
       </Card>
 
-      <Card
-        v-if="mode === 'queue' && school && (chosen.length > 0 || completed)"
-        :bordered="false"
-        :title="t('page.moderation.batchTitle')"
-      >
-        <p class="text-muted-foreground mb-4 text-sm">
-          {{
-            t('page.moderation.batchHint', {
-              count: format.number(chosen.length),
-            })
-          }}
-        </p>
-        <Form layout="vertical">
-          <FormItem :label="t('page.moderation.action')" html-for="moderationview-field-5">
-            <Select
-id="moderationview-field-5"
-              v-model:value="batchAction"
-              :disabled="batch.busy.value || batch.uncertain.value"
-              :options="
-                [
-                  'publish',
-                  'hide',
-                  'restore',
-                  'delete',
-                  'feature',
-                  'unfeature',
-                  'dismiss',
-                ].map((value) => ({
-                  value,
-                  label: t(`page.moderation.actions.${value}`),
-                }))
-              "
-            />
-          </FormItem>
-        </Form>
-        <p v-if="preview.error.value" class="text-destructive mb-2" role="alert">
-          {{ errorText(preview.error.value) }}
-        </p>
-        <List
-          v-if="batchRows"
-          size="small"
-          bordered
-          class="mb-4"
-          :data-source="batchRows"
-        >
-          <template #renderItem="{ item }">
-            <ListItem>
-              <div class="flex w-full min-w-0 flex-wrap items-center gap-2">
-                <div class="w-full min-w-0 break-words md:w-auto md:min-w-36 md:flex-1">
-                  <div v-if="item.target">{{ item.target.title }}</div>
-                  <span class="font-mono text-xs">{{ item.id }}</span>
-                </div>
-                <Tag v-if="item.target" class="max-w-full whitespace-normal">
-                  {{ t(`page.moderation.actions.${item.target.action}`) }}
-                </Tag>
-                <Tag :color="item.code ? 'red' : 'green'" class="max-w-full whitespace-normal">
-                  {{ label(`page.moderation.batchState.${item.state}`) }}
-                </Tag>
-                <span v-if="item.code" class="text-destructive break-words text-sm">{{ errorText(item.code) }}</span>
-              </div>
-            </ListItem>
-          </template>
-        </List>
-        <MutationAlert
-          :busy="batch.busy.value"
-          :error="batch.error.value"
-          :uncertain="batch.uncertain.value"
-          @retry="batch.retry"
-        />
-        <Space class="mt-4" wrap>
-          <Button
-            :loading="previewing"
-            :disabled="
-              batch.busy.value ||
-              batch.uncertain.value ||
-              chosen.length === 0
-            "
-            @click="preview.reload"
-            >
-{{ t('page.moderation.previewBatch') }}
-</Button>
-          <Button
-            v-if="preview.data.value"
-            type="primary"
-            :loading="batch.busy.value"
-            :disabled="batch.busy.value || batch.uncertain.value"
-            @click="applyBatch"
-            >
-{{ t('page.moderation.applyBatch') }}
-</Button>
-          <Button
-            :disabled="batch.busy.value || batch.uncertain.value"
-            @click="chosen = []"
-            >
-{{ t('page.common.cancel') }}
-</Button>
-        </Space>
-      </Card>
+          <ModerationBatch
+            v-if="mode === 'queue' && school"
+            :key="school"
+            v-model:chosen="chosen"
+            :tasks="tasks"
+            :batch="batch"
+            @changed="refreshQueue"
+          />
         </div>
 
         <div
@@ -924,7 +484,6 @@ id="moderationview-field-5"
       :width="760"
       :title="t('page.moderation.detailTitle')"
       :mask-closable="false"
-      destroy-on-close
       @close="close"
     >
       <!-- Navigation sits in the body so narrow screens keep the title and close button readable. -->
@@ -958,31 +517,3 @@ id="moderationview-field-5"
     </Drawer>
   </component>
 </template>
-
-<style scoped>
-.moderation-filters-wide :deep(.ant-form-item-control),
-.moderation-range :deep(.ant-picker-input) {
-  min-inline-size: 0;
-}
-
-@media (max-width: 767px) {
-  .moderation-filters {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-    gap: 0.75rem;
-  }
-
-  .moderation-filters > :deep(.ant-form-item) {
-    min-inline-size: 0;
-    margin-block-end: 0;
-  }
-
-  .moderation-filters-wide {
-    grid-column: 1 / -1;
-  }
-
-  .moderation-range :deep(.ant-picker-input) {
-    flex: 1 1 0;
-  }
-}
-</style>

@@ -44,9 +44,9 @@ function label(key: string) {
     :closable="!locked"
     :keyboard="!locked"
     :mask-closable="false"
-    destroy-on-close
     @close="emit('close')"
   >
+    <p v-if="reviewing && busy && !manual" role="status">{{ t('page.common.loading') }}</p>
     <div v-if="reviewing && manual" class="flex flex-col gap-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <Checkbox v-model:checked="autoNext" :disabled="locked">{{ t('page.moderation.autoNext') }}</Checkbox>

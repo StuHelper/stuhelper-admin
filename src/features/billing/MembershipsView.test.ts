@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, ref } from 'vue';
-import { createMemoryHistory, createRouter } from 'vue-router';
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
 import { VueQueryPlugin } from '@tanstack/vue-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -108,7 +108,7 @@ describe('MembershipsView coverage preservation on plan creation', () => {
 
     const root = document.createElement('div');
     document.body.append(root);
-    const app = createApp({ render: () => h(MembershipsView) });
+    const app = createApp({ render: () => h(RouterView) });
     app.use(router);
     app.use(VueQueryPlugin, { queryClient });
     app.provide(sessionKey, session);

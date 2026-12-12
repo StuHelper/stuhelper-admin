@@ -122,15 +122,19 @@ const formFields = computed(() => fields.map(field => {
   const maximum = issue?.requirement;
   const before = current.value?.[key];
   const after = proposal.value[key];
-  const error = typeof maximum === 'number';
-  const message = error
+  const error = !Number.isSafeInteger(draft[key].value) ||
+    validation.value.issues?.some(i => i.path?.[0]?.key === key) === true;
+  const message = typeof maximum === 'number'
     ? t('notificationSettings.maximum', { limit: formatDuration(maximum) })
     : valid.value && before !== undefined && before !== after
       ? t('notificationSettings.change', { before: formatDuration(before), after: formatDuration(after) })
       : '';
-  return { ...field, error, message, messageId: message ? key + '-change' : undefined };
+  return { ...field, error, limit: typeof maximum === 'number', message, messageId: message ? key + '-change' : undefined };
 }));
-const hasLimitError = computed(() => formFields.value.some(field => field.error));
+const onlyLimitErrors = computed(() =>
+  formFields.value.some(field => field.limit) && formFields.value.every(field => !field.error || field.limit) &&
+  proposal.value.aggregation_seconds <= proposal.value.unread_retention_seconds,
+);
 
 const edited = computed(
   () =>
@@ -284,7 +288,7 @@ onMounted(refresh);
             </div>
           </FormItem>
           <Alert
-            v-if="edited && !valid && !hasLimitError"
+            v-if="edited && !valid && !onlyLimitErrors"
             class="!mb-4"
             :message="t('notificationSettings.invalid')"
             show-icon

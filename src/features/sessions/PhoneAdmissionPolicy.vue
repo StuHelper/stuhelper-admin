@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { components } from '@stuhelper/sdk/generated/session';
 
 import { computed, ref, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, InputNumber } from 'ant-design-vue';
+import { Alert, Button, Card } from 'ant-design-vue';
 
 import { parseSchema } from '#/shared/api/validate';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
@@ -179,13 +180,13 @@ function setField(key: Field, value: unknown) {
         <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
           <div v-for="field in fields" :key="field.key" class="flex flex-col gap-1">
             <label :for="`phone-policy-${field.key}`">{{ t(`page.phoneAdmission.${field.label}`) }}</label>
-            <InputNumber
+            <NumericDraft :before="current.effective[field.key]"
               :id="`phone-policy-${field.key}`"
               :aria-describedby="`phone-policy-limit-${field.key}`"
               :value="draft[field.key]"
-              :min="minValue(field.key, current.deployment_limits)"
-              :max="maxValue(field.key, current.deployment_limits)"
-              :precision="0"
+              :minimum="minValue(field.key, current.deployment_limits)"
+              :maximum="maxValue(field.key, current.deployment_limits)"
+
               :disabled="locked"
               style="width: 100%"
               @update:value="(value) => setField(field.key, value)"

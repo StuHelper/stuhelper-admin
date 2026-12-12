@@ -146,7 +146,11 @@ describe('production verification contract', () => {
     expect(() => parseEntity('IdentityInput',{...minimal, extra:true})).toThrow('incompatible');
   });
   it('validates the absolute retry time and the positive retry interval in a problem', () => {
-    expect(() => parseEntity('Problem', {code:'limited',retry_at:'yesterday'})).toThrow('incompatible');
-    expect(() => parseEntity('Problem', {code:'limited',retry_after_seconds:0})).toThrow('incompatible');
+    const problem = {
+      type: 'about:blank', title: 'Too Many Requests', status: 429,
+      request_id: 'fixture', code: 'rate_limited',
+    };
+    expect(() => parseEntity('Problem', { ...problem, retry_at: 'yesterday' })).toThrow('incompatible');
+    expect(() => parseEntity('Problem', { ...problem, retry_after_seconds: 0 })).toThrow('incompatible');
   });
 });

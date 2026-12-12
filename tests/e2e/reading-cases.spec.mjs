@@ -58,6 +58,7 @@ test('confirms permanent restriction and reuses the original key after uncertain
 
   const locale = info.project.metadata.locale;
   await page.goto(`${base}/moderation/reading-cases?lang=${locale}`);
+  await expect(page.getByRole('combobox', { name: text.queueFilter, exact: true })).toBeVisible();
   const card = page.getByRole('button').filter({ hasText: fixture.id });
   await card.focus();
   await card.press('Enter');
@@ -134,4 +135,6 @@ test('filters reading cases by a selected user without showing their internal ac
   await expect(page.getByText(target.nickname, { exact: true })).toBeVisible();
   await expect(page.getByText(target.account, { exact: true })).toHaveCount(0);
   await expect.poll(() => searches.at(-1)).toBe(target.account);
+  expect(new URL(page.url()).searchParams.has("principal")).toBe(false);
+  expect(page.url()).not.toContain(target.account);
 });

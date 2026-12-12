@@ -973,6 +973,7 @@
       }
     },
     "verification": {
+      "credentialImpact": "Se anulará la condición de estudiante y se revocarán de inmediato los permisos de acceso que dependan de ella.",
       "title": "Gestión de verificaciones",
       "intro": "Revisa documentos, gestiona elegibilidad y configura la verificación por centro.",
       "noAccess": "Esta cuenta no puede gestionar la verificación.",
@@ -1180,7 +1181,8 @@
           "inactive": "Sin autorización previa"
         },
         "loading": "Cargando la autorización de datos académicos"
-      }
+      },
+      "dayBounds": "Usa días enteros, de 0 a 366 para nuevos alumnos y de 0 a 365 para revisar los datos del centro."
     },
     "storage": {
       "title": "Gestión del almacenamiento",
@@ -1653,11 +1655,13 @@
         "price": "Precio (Ivory)",
         "priceHint": "En yuanes, con dos decimales como máximo.",
         "points": "Cantidad de puntos",
+        "validSeconds": "Validez (segundos)",
         "validDays": "Validez (días)",
         "validDaysHint": "0 significa sin caducidad.",
         "validity": "Validez",
         "days": "{days} días",
         "noExpiry": "Sin caducidad",
+        "periodSeconds": "Periodo de cómputo (segundos)",
         "periodDays": "Periodo de recuento (días)",
         "limit": "Límite por periodo",
         "limitHint": "Cuántas veces puede obtenerla una cuenta dentro de un periodo.",
@@ -2096,7 +2100,7 @@
         "acceptAlumni": "Aceptar exalumnos",
         "acceptTemporary": "Aceptar nuevos alumnos provisionales",
         "graceHours": "Periodo de gracia (horas)",
-        "graceHint": "Los nuevos miembros se verifican en este plazo.",
+        "graceHint": "Los miembros sin verificar o cuya acreditación haya caducado deben verificarse en este plazo. Si al finalizar el plazo no cumplen los requisitos, se les eliminará del grupo.",
         "reminderHours": "Intervalo de recordatorio (horas)",
         "retentionDays": "Conservación de mensajes (días)",
         "retentionHint": "0 no conserva el contenido de los mensajes.",
@@ -2133,7 +2137,8 @@
         "problems": {
           "name": "Escribe un nombre de grupo.",
           "grace": "El periodo de gracia debe ser de al menos 1 hora.",
-          "password": "Un grupo con contraseña necesita una contraseña."
+          "password": "Un grupo con contraseña necesita una contraseña.",
+          "range": "Revisa los números resaltados y sus rangos permitidos."
         },
         "requireQqConnect": "Exigir vinculación con QQ Connect"
       },
@@ -2342,6 +2347,7 @@
       "checkCatalog": "Revisar en el catálogo"
     },
     "closures": {
+      "resumeImpact": "Se reanudarán los pasos pendientes para cerrar la cuenta. Los datos eliminados no se podrán recuperar.",
       "title": "Administración de cierres de cuenta",
       "intro": "Revise las solicitudes de cierre de cuenta de la aplicación, los pasos completados y los bloqueos. Tras los siete días de reflexión, el administrador puede reanudar las solicitudes bloqueadas sin afectar al SSO compartido.",
       "detailTitle": "Detalle de solicitud de cierre",
@@ -3548,6 +3554,10 @@
           }
         },
         "guard": {
+          "shared_network_accounts": {
+            "title": "Umbral diario de cuentas por red compartida",
+            "description": "Solo es una señal adicional. No cambia las cuotas individuales. Usa 0 para aplicar la regla publicada."
+          },
           "tide_mode": {
             "title": "Modo de marea de protección",
             "description": "Nivel activo de protección del acceso (normal, matrícula o exámenes)."

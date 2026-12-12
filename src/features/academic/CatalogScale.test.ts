@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { createApp, h, ref } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
+import { h, ref } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -161,7 +162,7 @@ describe('CatalogView and DirectoriesView >1000 courses scale (A-06)', () => {
     const store = createSessionStore(fetcher);
     const root = document.createElement('div');
     document.body.append(root);
-    const app = createApp({
+    const app = createQueryApp({
       setup() {
         return () =>
           mode.value === 'directories' ? h(DirectoriesView) : h(CatalogView);

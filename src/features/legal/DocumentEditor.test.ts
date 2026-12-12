@@ -1,6 +1,7 @@
 import type { AdminDocument } from './api';
 
-import { createApp, nextTick, ref } from 'vue';
+import { createStandaloneApp } from '../../../tests/support/query-app';
+import { nextTick, ref } from 'vue';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -75,7 +76,7 @@ async function mount(value = draft) {
   api.getVersion.mockResolvedValueOnce(value);
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp(DocumentEditor, {
+  const app = createStandaloneApp(DocumentEditor, {
     selection: { slug: value.slug, version: value.version },
   });
   app.mount(root);

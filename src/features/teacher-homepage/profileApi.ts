@@ -16,7 +16,7 @@ async function readImage(http: Http, path: string, limit: number, signal?: Abort
       return await http.blob(path, limit, { redirect: 'follow', signal });
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 429 || attempt >= 2) throw error;
-      const seconds = error.retryAfter && /^\d+$/.test(error.retryAfter) ? Number(error.retryAfter) : 5;
+      const seconds = error.retryAfter ?? 5;
       await new Promise<void>((resolve, reject) => {
         if (signal?.aborted) return reject(new ApiError('cancelled'));
         const abort = () => {

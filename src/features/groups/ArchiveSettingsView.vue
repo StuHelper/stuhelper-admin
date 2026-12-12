@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { ArchiveSettings, ArchiveSettingsInput, ArchiveSettingsRead } from './api';
 
 import { scopedKey, staleTimes } from '@stuhelper/sdk/query-keys';
@@ -7,7 +8,7 @@ import { RouterLink } from 'vue-router';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Checkbox, Form, FormItem, InputNumber, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, Form, FormItem, Tag } from 'ant-design-vue';
 
 import { useMutation, useScopedQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
@@ -236,7 +237,7 @@ useLeaveGuard(() => {
               <h2 class="text-base font-semibold">{{ t('groupArchiveSettings.retention') }}</h2>
               <Checkbox v-model:checked="cleanup" :disabled="locked">{{ t('groupArchiveSettings.enableCleanup') }}</Checkbox>
               <FormItem v-if="cleanup" :label="t('groupArchiveSettings.retentionDays')" html-for="archive-retention-days" required>
-                <InputNumber id="archive-retention-days" :value="days" :min="1" :max="365" :precision="0" :disabled="locked" class="w-full" @update:value="(value) => (days = typeof value === 'number' ? value : undefined)" />
+                <NumericDraft :before="saved?.retention_days" id="archive-retention-days" :value="days" :minimum="1" :maximum="365" :disabled="locked" class="w-full" @update:value="(value) => (days = typeof value === 'number' ? value : undefined)" />
               </FormItem>
             </section>
           </div>

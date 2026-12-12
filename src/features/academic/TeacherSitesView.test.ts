@@ -1,4 +1,5 @@
-import { createApp, h, nextTick, ref } from 'vue';
+import { createStandaloneApp } from '../../../tests/support/query-app';
+import { h, nextTick, ref } from 'vue';
 
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -28,7 +29,7 @@ afterEach(async () => {
 async function settle() { for (let i = 0; i < 3; i++) { await Promise.resolve(); await nextTick(); await new Promise((resolve) => setTimeout(resolve, 0)); } }
 async function mount() {
   const root = document.createElement('div'); document.body.append(root);
-  const app = createApp({ render: () => h(TeacherSitesView) });
+  const app = createStandaloneApp({ render: () => h(TeacherSitesView) });
   app.mount(root); await settle();
   cleanups.push(() => { app.unmount(); root.remove(); });
   return root;

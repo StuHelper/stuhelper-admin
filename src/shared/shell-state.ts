@@ -13,6 +13,7 @@ export interface ShellState {
   accessMenus: Ref<MenuRecord[]>;
   health: Ref<ShellHealthSnapshot>;
   commandPaletteOpen: Ref<boolean>;
+  pendingLookup: Ref<string>;
   knownSchools: Ref<Record<string, string>>;
 }
 
@@ -23,6 +24,7 @@ export function createShellState(): ShellState {
     accessMenus: ref<MenuRecord[]>([]),
     health: ref<ShellHealthSnapshot>({ degradedModules: [] }),
     commandPaletteOpen: ref(false),
+    pendingLookup: ref(''),
     knownSchools: ref<Record<string, string>>({}),
   };
 }

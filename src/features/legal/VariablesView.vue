@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type {
-  AdminDocumentMetadata,
   CreateVariable,
   Variable,
   VariableContent,
@@ -31,6 +30,8 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
+import VariableImpact from './VariableImpact.vue';
+import { useVariableImpact } from './variableImpact';
 import { useLegalApi } from './api';
 
 type Dialog =
@@ -73,38 +74,7 @@ const variables = useScopedInfiniteQuery<Variable>(
   { onDenied: deny },
 );
 
-const impactBatchSize = 5;
-const impact = useScopedInfiniteQuery<AdminDocumentMetadata>(
-  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "legal", "VariablesView", "impact"], async (cursor, signal) => {
-    const key = impactKey.value;
-    const items: AdminDocumentMetadata[] = [];
-    let offset = Number(cursor);
-    for (let index = 0; index < impactBatchSize; index++) {
-      const page = await api.listDocuments(offset, signal, 100);
-      items.push(
-        ...page.items.filter(
-          (version) =>
-            version.status === 'published' &&
-            version.changed_variables.includes(key),
-        ),
-      );
-      if (page.next_offset === undefined) return { items, next: '' };
-      if (page.next_offset <= offset) throw new ApiError('incompatible');
-      offset = page.next_offset;
-    }
-    return { items, next: String(offset) };
-  },
-  { onDenied: deny },
-);
-
-function versionKey(version: AdminDocumentMetadata) {
-  return `${version.slug}/${version.version}`;
-}
-const impactVersions = computed(() => [
-  ...new Map(
-    impact.items.value.map((version) => [versionKey(version), version]),
-  ).values(),
-]);
+const impact = useVariableImpact(api, impactKey, deny);
 
 const current = computed(() =>
   dialog.value?.kind === 'create' ? undefined : dialog.value?.variable,
@@ -356,54 +326,12 @@ async function retryOriginal() {
             )
           "
         />
-        <p class="text-muted-foreground mb-3">
-          {{
-            t('page.legal.variables.impactedDescription', { key: impactKey })
-          }}
-        </p>
-        <LoadState
-          v-if="impact.status.value !== 'ready'"
-          :status="impact.status.value"
-          :error="impact.error.value"
+        <VariableImpact
+          :impact="impact"
+          :impact-key="impactKey"
+          :locked="!!dialog || locked"
           @retry="retryImpact"
         />
-        <p
-          v-if="
-            impact.status.value === 'ready' &&
-            !impact.next.value &&
-            impactVersions.length === 0
-          "
-        >
-          {{ t('page.legal.variables.noImpact') }}
-        </p>
-        <ul v-if="impactVersions.length > 0" class="divide-border divide-y">
-          <li
-            v-for="version in impactVersions"
-            :key="versionKey(version)"
-            class="py-2 [overflow-wrap:anywhere]"
-          >
-            <bdi>{{
-              t('page.legal.variables.documentVersion', {
-                title: version.title,
-                slug: version.slug,
-                version: version.version,
-              })
-            }}</bdi>
-          </li>
-        </ul>
-        <template v-if="impact.next.value">
-          <p class="text-muted-foreground mb-2 mt-3">
-            {{ t('page.legal.variables.impactPartial') }}
-          </p>
-          <Button
-            v-if="impact.status.value !== 'error'"
-            :disabled="!!dialog || locked || impact.status.value === 'loading'"
-            :loading="impact.appending.value"
-            @click="impact.loadMore"
-          >
-            {{ t('page.legal.variables.continueImpact') }}
-          </Button>
-        </template>
       </Card>
 
       <Card :bordered="false">

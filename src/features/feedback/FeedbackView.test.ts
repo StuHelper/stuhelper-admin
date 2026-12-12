@@ -1,4 +1,5 @@
-import { createApp, h, nextTick } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
+import { h, nextTick } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
 import { afterEach, expect, it, vi } from 'vitest';
@@ -24,7 +25,7 @@ async function settle() { await Promise.resolve(); await nextTick(); await new P
 async function mount() {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/feedback', component: FeedbackView }, { path: '/', component: { template: '<p>Home</p>' } }] });
   const root = document.createElement('div'); document.body.append(root);
-  const app = createApp({ render: () => h(RouterView) }); app.use(router);
+  const app = createQueryApp({ render: () => h(RouterView) }); app.use(router);
   await router.push('/feedback'); app.mount(root); await settle();
   const button = [...root.querySelectorAll('button')].find((value) => value.textContent?.includes('Synthetic'));
   if (!button) throw new Error('Message button missing');

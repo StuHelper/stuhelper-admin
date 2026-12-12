@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumberChange from '#/shared/ui/NumberChange.vue';
 import type { components } from '@stuhelper/sdk/generated/guard';
 
 import { computed, useId, watchEffect } from 'vue';
@@ -95,7 +96,7 @@ function changeSource(rule: Rule, threshold: Threshold, event: Event) {
 
 function changeNumber(rule: Rule, threshold: Threshold, key: 'auto_max' | 'auto_min' | 'manual_value', event: Event) {
   const value = (event.target as HTMLInputElement).valueAsNumber;
-  changeThreshold(rule, threshold, { [key]: Number.isNaN(value) ? 0 : value });
+  changeThreshold(rule, threshold, { [key]: value });
 }
 
 function formatThreshold(rule: Rule, value: number) {
@@ -150,10 +151,17 @@ function fieldId(rule: Rule, field: string, window?: number) {
                 :min="minThreshold"
                 :max="maxThreshold"
                 step="1"
-                :value="threshold.manual_value || ''"
+                :value="Number.isFinite(threshold.manual_value) ? threshold.manual_value : ''"
+                :aria-describedby="fieldId(rule, 'manual-change', threshold.window_seconds)"
                 :aria-invalid="!validNumber(threshold.manual_value)"
                 :disabled="disabled"
                 @input="changeNumber(rule, threshold, 'manual_value', $event)"
+              />
+              <NumberChange
+                v-if="active && validNumber(threshold.manual_value)"
+                :id="fieldId(rule, 'manual-change', threshold.window_seconds)"
+                :before="active.manual_value"
+                :after="threshold.manual_value"
               />
               <p v-if="!validNumber(threshold.manual_value)" class="text-sm text-destructive">{{ t('page.accessGuard.rules.numericError', { min: format.number(minThreshold), max: format.number(maxThreshold) }) }}</p>
             </div>
@@ -168,10 +176,17 @@ function fieldId(rule: Rule, field: string, window?: number) {
                 :min="minThreshold"
                 :max="maxThreshold"
                 step="1"
-                :value="threshold[key] || ''"
+                :value="Number.isFinite(threshold[key]) ? threshold[key] : ''"
+                :aria-describedby="fieldId(rule, key + '-change', threshold.window_seconds)"
                 :aria-invalid="!validBounds(threshold)"
                 :disabled="disabled"
                 @input="changeNumber(rule, threshold, key, $event)"
+              />
+              <NumberChange
+                v-if="active && validBounds(threshold)"
+                :id="fieldId(rule, key + '-change', threshold.window_seconds)"
+                :before="active[key]"
+                :after="threshold[key]"
               />
             </div>
             <p v-if="!validBounds(threshold)" class="text-sm text-destructive sm:col-span-2">{{ t('page.accessGuard.rules.boundsError', { min: format.number(minThreshold), max: format.number(maxThreshold) }) }}</p>

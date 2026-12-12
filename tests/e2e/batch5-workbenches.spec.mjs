@@ -67,7 +67,7 @@ test('ADMIN-OVERVIEW-01 & Cmd+K: User 360 overview renders authorized domains in
         profile: { authorized: true, profile_id: 'prof-1', nickname: 'Alice360' },
         qq_binding: { authorized: false },
         content: { authorized: true, review_count: 7, resource_count: 3 },
-        billing: { authorized: true, degraded: true },
+        billing: { authorized: true, degraded: true, ivory_minor: 1230 },
         guard: { authorized: true, degraded: true, open_cases: 0 },
         degraded_domains: ['billing', 'guard'],
       },
@@ -81,7 +81,11 @@ test('ADMIN-OVERVIEW-01 & Cmd+K: User 360 overview renders authorized domains in
   const command = page.getByTestId('shell-command-trigger');
   const tide = page.getByTestId('shell-health-badge').locator('.ant-tag').first();
   await expect(tide).toBeVisible();
-  for (const control of [command, tide]) {
+  const overviewTide = page.getByTestId('overview-tide');
+  await expect(overviewTide).toBeVisible();
+  const iconButtons = page.locator('.ant-layout-header button:visible').filter({ has: page.locator('svg.lucide') });
+  expect(await iconButtons.count()).toBeGreaterThan(1);
+  for (const control of [command, tide, overviewTide, ...await iconButtons.all()]) {
     const aligned = await control.evaluate((element) => {
       const frame = element.getBoundingClientRect();
       const visible = [...element.children].map(child => child.getBoundingClientRect()).filter(rect => rect.width > 0);
@@ -98,11 +102,17 @@ test('ADMIN-OVERVIEW-01 & Cmd+K: User 360 overview renders authorized domains in
   await palette.locator('input').fill('20230001');
   const candidateButton = palette.locator('ul button', { hasText: 'Alice360' });
   await expect(candidateButton).toBeVisible();
+  // An asynchronous match must not displace the lookup action under the pointer.
+  await expect(palette.getByRole('option').first()).toContainText('20230001');
   await candidateButton.click();
 
   await expect(page).toHaveURL(/\/users\/Y2FzZG9vcg%3AdXNlci0zNjAtZGVtbw\?.*school=schoolB/);
   await expect(page.getByTestId('user-domain-account')).toBeVisible();
   await expect(page.getByTestId('user-domain-profile')).toContainText('Alice360');
+  await expect(page.locator('main header').first()).not.toContainText('Y2FzZG9vcg:dXNlci0zNjAtZGVtbw');
+  await expect(page.getByTestId('user-domain-billing')).toContainText(
+    messages.page.billing.ivoryAmount.replace('{amount}', new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(12.3)),
+  );
   await expect(page.getByTestId('user-domain-qq')).toHaveCount(0);
   await expect(page.getByTestId('user-overview-degraded')).toBeVisible();
   await expect(page.getByTestId('user-overview-jumps')).toBeVisible();
@@ -110,6 +120,13 @@ test('ADMIN-OVERVIEW-01 & Cmd+K: User 360 overview renders authorized domains in
   await expect(page.getByTestId('user-domain-guard')).toContainText(messages.page.common.notProvided);
   expect(searchCalls).toBeGreaterThanOrEqual(1);
   expect(userOverviewCalls).toBe(1);
+
+  await page.getByTestId('shell-command-trigger').click();
+  await palette.locator('input').fill('lookup-example-246');
+  await palette.locator('ul button', { hasText: 'lookup-example-246' }).first().click();
+  await expect(page).toHaveURL(/system\/lookup/);
+  expect(page.url()).not.toContain('lookup-example-246');
+  await expect(page.locator('main').getByText('Alice360', { exact: false }).first()).toBeVisible();
 });
 
 test('POLICY-SCHEMA-01 & URL-STATE-01: Dynamic Policy Center validates bounds/reason, handles 409 conflict, saves with diff and rolls back', async ({
@@ -207,6 +224,7 @@ test('POLICY-SCHEMA-01 & URL-STATE-01: Dynamic Policy Center validates bounds/re
       },
     });
   });
+  const retried = [];
   await page.route('**/api/v1/platform/admin/policies/reviews.edit_withdraw_window_seconds**', async (route) => {
     if (route.request().method() !== 'PUT') return route.fallback();
     const body = route.request().postDataJSON();
@@ -225,6 +243,8 @@ test('POLICY-SCHEMA-01 & URL-STATE-01: Dynamic Policy Center validates bounds/re
         },
       });
     }
+    retried.push(route.request().headers()['idempotency-key']);
+    if (retried.length === 1) return route.abort('failed');
     const prev = currentValue;
     currentValue = body.value;
     currentRevision += 1;
@@ -287,10 +307,18 @@ test('POLICY-SCHEMA-01 & URL-STATE-01: Dynamic Policy Center validates bounds/re
   await expect(modalBody).toContainText('360');
   await expect(modalBody).toContainText('600');
 
-  // Confirm with preserved draft against refreshed revision 2 -> succeeds at revision 3
+  // Reopening the same write after a lost reply preserves its idempotency key.
+  await modalRoot.getByRole('button', { name: messages.policyCenter.diffModal.confirm, exact: true }).click();
+  await expect(page.getByTestId('policy-error-alert')).toBeVisible();
+  await modalRoot.locator('.ant-modal-close').click();
+  await expect(modalBody).toBeHidden();
+  await saveButton.click();
+  await page.getByTestId('policy-reason-input').fill('Extend edit window for ticket #101');
   await modalRoot.getByRole('button', { name: messages.policyCenter.diffModal.confirm, exact: true }).click();
   await expect(modalBody).toBeHidden();
   await expect(page.getByTestId('policy-save-success')).toBeVisible();
+  expect(retried[0]).toBeTruthy();
+  expect(retried).toEqual([retried[0], retried[0]]);
   expect(currentValue).toBe(600);
   expect(currentRevision).toBe(3);
 
@@ -299,6 +327,10 @@ test('POLICY-SCHEMA-01 & URL-STATE-01: Dynamic Policy Center validates bounds/re
   const drawer = page.getByTestId('policy-history-drawer');
   await expect(drawer).toBeVisible();
   await page.getByTestId('policy-rollback-reason-input').fill('Rollback to baseline 5m');
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.getByTestId('policy-rollback-1').click();
+  expect(rollbackCalls).toBe(0);
+  page.once('dialog', dialog => dialog.accept());
   await page.getByTestId('policy-rollback-1').click();
   await expect.poll(() => rollbackCalls).toBe(1);
   expect(currentValue).toBe(300);
@@ -546,7 +578,13 @@ test('Policy Center drops delayed 401 from prior school override write without s
 
   // 1. Switch to global scope ("全站默认") while school A's write is in flight -> delayed 401 MUST NOT sign out.
   await page.locator('.ant-modal-content:visible').last().locator('.ant-modal-close').click();
-  await page.getByRole('button', { name: messages.policyCenter.scope.global, exact: true }).click();
+  const globalScope = page.getByRole('button', { name: messages.policyCenter.scope.global, exact: true });
+  page.once('dialog', dialog => dialog.dismiss());
+  await globalScope.click();
+  await expect(input).toHaveValue('10');
+  await expect(globalScope).not.toHaveClass(/ant-btn-primary/);
+  page.once('dialog', dialog => dialog.accept());
+  await globalScope.click();
   await expect(page.getByRole('button', { name: messages.policyCenter.scope.global, exact: true })).toHaveClass(/ant-btn-primary/);
   releaseSchoolAWrite();
   releaseSchoolAWrite = undefined;
@@ -608,4 +646,18 @@ test('Policy Center drops delayed 401 from prior school override write without s
   releaseSchoolAWrite = undefined;
   await expect(input).toHaveValue('13');
   await expect(page.getByTestId('policy-save-success')).toHaveCount(0);
+});
+
+test('policy search links to the authorized specialist page and preserves the selected school', async ({ page }, info) => {
+  await schoolSession(page);
+  const messages = readAll(info.project.metadata.locale);
+  await page.route('**/api/v1/platform/admin/policies**', route => route.fulfill({ json: [] }));
+  await page.goto(`${base}/system/policies?school=school&lang=${info.project.metadata.locale}`);
+  const search = page.getByPlaceholder(messages.policyCenter.searchPlaceholder);
+  await search.fill(messages.navigation.sessions);
+  const destinations = page.getByTestId('policy-settings-links');
+  const link = destinations.getByRole('link', { name: messages.navigation.sessions, exact: true });
+  await expect(link).toHaveAttribute('href', /\/system\/sessions\?school=school/);
+  await search.fill('no-such-setting-at-all');
+  await expect(destinations.getByRole('link')).toHaveCount(0);
 });

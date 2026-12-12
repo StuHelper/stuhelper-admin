@@ -174,7 +174,8 @@ const canResume = computed(
 
 async function resume() {
   const current = selected.value;
-  if (!current || !canProcessClosure(current, props.now())) return;
+  if (write.busy.value || write.uncertain.value || !current || !canProcessClosure(current, props.now())) return;
+  if (!window.confirm([t('page.closures.process'), t('page.closures.resumeImpact'), closureReference(current.id), t(`page.closures.states.${current.state}`)].join('\n'))) return;
   success.value = '';
   detailError.value = '';
   const version = accessVersion;
@@ -298,7 +299,7 @@ const columns = computed(() => [
 
       <Card :bordered="false">
         <LoadState
-          v-if="closures.status.value !== 'ready' || rows.length === 0"
+          v-if="rows.length === 0"
           :status="closures.status.value === 'idle' ? 'loading' : closures.status.value"
           :error="closures.error.value"
           :empty="true"

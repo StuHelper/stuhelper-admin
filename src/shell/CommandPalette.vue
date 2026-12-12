@@ -23,7 +23,7 @@ const capabilities = useCapabilities();
 const session = useSession();
 const infoQuery = useInformationQuery();
 const { schoolId } = useSchoolScope();
-const { accessMenus, commandPaletteOpen } = useShellState();
+const { accessMenus, commandPaletteOpen, pendingLookup } = useShellState();
 
 const query = ref('');
 const activeIndex = ref(0);
@@ -133,19 +133,6 @@ const entries = computed<CommandEntry[]>(() => {
   if (!q) return routes.slice(0, 12);
 
   const actions: CommandEntry[] = [];
-  for (const user of userMatches.value) {
-    const labelParts = [user.nickname || user.short_id || t('page.userSearch.selected')];
-    if (user.nickname && user.short_id) labelParts.push(user.short_id);
-    if (user.school) labelParts.push(user.school);
-    actions.push({
-      key: `match:${user.account}`,
-      label: labelParts.join(' · '),
-      group: t('userOverview.title'),
-      to: withSchool(`/users/${encodeURIComponent(user.account)}`),
-      kind: 'user',
-    });
-  }
-
   if (isCanonicalPrincipalKey(q) && !userMatches.value.some((u) => u.account === q)) {
     actions.push({
       key: `principal:${q}`,
@@ -161,9 +148,25 @@ const entries = computed<CommandEntry[]>(() => {
       key: `lookup:${q}`,
       label: t('shell.command.lookupUser', { target: q }),
       group: t('page.menu.lookup'),
-      to: withSchool('/system/lookup', { q }),
+      to: withSchool('/system/lookup'),
       kind: 'lookup',
     });
+  }
+
+  // Keep the direct actions in place as asynchronous search results arrive.
+  for (const user of userMatches.value) {
+    const labelParts = [user.nickname || user.short_id || t('page.userSearch.selected')];
+    if (user.nickname && user.short_id) labelParts.push(user.short_id);
+    if (user.school) labelParts.push(user.school);
+    const match: CommandEntry = {
+      key: `match:${user.account}`,
+      label: labelParts.join(' · '),
+      group: t('userOverview.title'),
+      to: withSchool(`/users/${encodeURIComponent(user.account)}`),
+      kind: 'user',
+    };
+    if (user.account === q && isCanonicalPrincipalKey(q)) actions.unshift(match);
+    else actions.push(match);
   }
 
   return [...actions, ...routes].slice(0, 14);
@@ -218,10 +221,16 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   }
 });
 
-function navigate(entry: CommandEntry) {
+async function navigate(entry: CommandEntry) {
+  const term = entry.kind === 'lookup' ? query.value.trim() : '';
+  const actor = currentPrincipal.value;
   commandPaletteOpen.value = false;
-  void router.push(entry.to);
+  await router.push(entry.to);
+  if (term && actor && actor === currentPrincipal.value && router.currentRoute.value.path === entry.to.path) {
+    pendingLookup.value = term;
+  }
 }
+watch(currentPrincipal, () => { pendingLookup.value = ''; });
 </script>
 
 <template>

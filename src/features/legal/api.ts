@@ -35,6 +35,7 @@ const schemas = legalSchemas;
 export const documentLocales: DocumentLocale[] = [...LEGAL_DOCUMENT_LOCALES];
 export const defaultDocumentLocale: DocumentLocale = 'zh-CN';
 const parse = {
+  issues: parseSchema<ValidationIssue[]>(schemas, 'ValidationIssue', true),
   current: parseSchema<PublicDocument>(schemas, 'PublicDocument'),
   document: parseSchema<AdminDocument>(schemas, 'AdminDocument'),
   documents: parseSchema<AdminDocumentPage>(schemas, 'AdminDocumentPage'),
@@ -95,13 +96,15 @@ export function validationIssues(error: unknown): ValidationIssue[] {
     !(error instanceof ApiError) ||
     error.status !== 422 ||
     error.code !== 'validation_failed' ||
-    !schemas.Error ||
-    !isValidWith(schemas.Error, error.detail)
+    !error.details?.issues
   ) {
     return [];
   }
-  // The error payload matched the same schema as the generated type.
-  return (error.detail as Schemas['Error']).issues ?? [];
+  try {
+    return parse.issues(error.details.issues);
+  } catch {
+    return [];
+  }
 }
 
 export class LegalApi {
@@ -261,7 +264,9 @@ export class LegalApi {
           false,
           error.status,
           error.operationId,
-          error.detail,
+          error.retryAfter,
+          error.retryAt,
+          error.details,
         );
       }
       throw error;

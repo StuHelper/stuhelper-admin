@@ -1,93 +1,35 @@
-/**
- * Client-side failure codes. Business rejections keep the server's stable code;
- * transport and parsing failures use the codes below.
- */
-export const clientCodes = [
-  'network',
-  'timeout',
-  'incompatible',
-  'cancelled',
-  'retry_required',
-] as const;
+import {
+  ApiError,
+  normalizeCode as normalizeSdkCode,
+  serverCode as sdkServerCode,
+} from '@stuhelper/sdk/errors';
 
-// Modules name the same HTTP meanings differently. Pages handle one spelling.
-const aliases: Record<string, string> = {
-  authentication_required: 'unauthenticated',
-  permission_denied: 'forbidden',
-  payload_too_large: 'capacity_exceeded',
-  dependency_unavailable: 'unavailable',
-  identity_unavailable: 'identity',
-  revision_conflict: 'conflict',
-};
+export {
+  ApiError, clientCodes, errorCode, isDeniedCode, isUncertain,
+} from '@stuhelper/sdk/errors';
 
-const statusCodes: Record<number, string> = {
-  400: 'invalid_input',
-  401: 'unauthenticated',
-  403: 'forbidden',
-  404: 'not_found',
-  409: 'conflict',
-  413: 'capacity_exceeded',
-  429: 'rate_limited',
-};
-
-const deniedCodePattern =
-  /^(?:.+_)?(?:unauthenticated|authentication_required|forbidden|permission_denied)$/;
-
-export function isDeniedCode(code: string) {
-  return deniedCodePattern.test(code);
-}
-
-export class ApiError extends Error {
-  /** The current account lost access, so pages clear private data. */
-  get denied() {
-    return (
-      this.status === 401 ||
-      this.status === 403 ||
-      isDeniedCode(this.code)
-    );
-  }
-
-  constructor(
-    readonly code: string,
-    /** The write may have taken effect; only the original request may be retried. */
-    readonly uncertain = false,
-    readonly status?: number,
-    readonly operationId?: string,
-    /** Parsed JSON error payload for typed contract recovery (never shown as raw text). */
-    readonly detail?: unknown,
-    readonly retryAfter?: null | string,
-  ) {
-    super(code);
-    this.name = 'ApiError';
-  }
-}
-
-// Some modules prefix codes with their own name, for example "resources_not_found".
-const modulePrefix =
-  /^(?:catalog|reviews|moderation|resources|media|storage|contribution|verification|profiles|groups)_(.+)$/;
-
+// Admin has module-specific messages for access failures and common conflict labels.
 export function normalizeCode(code: string) {
-  const bare = modulePrefix.exec(code)?.[1] ?? code;
-  return aliases[bare] ?? bare;
+  if (/^(?:billing|qq_binding|favorites|search|notifications|open_platform|session|platform|guard)_/.test(code))
+    return code;
+  const normalized = normalizeSdkCode(code);
+  if (normalized === 'revision_conflict') return 'conflict';
+  if (normalized === 'payload_too_large') return 'capacity_exceeded';
+  return normalized;
 }
 
-/** Accept only short snake_case codes so server text never reaches the page. */
 export function serverCode(body: unknown, status: number) {
-  if (typeof body === 'object' && body !== null && 'code' in body) {
-    const code = body.code;
-    if (typeof code === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(code))
-      return normalizeCode(code);
-  }
-  return statusCodes[status] ?? 'unavailable';
+  return sdkServerCode(body, status, normalizeCode);
 }
 
-export function errorCode(error: unknown) {
-  if (error instanceof ApiError) return error.code;
-  if (error instanceof DOMException && error.name === 'AbortError')
-    return 'cancelled';
-  return 'unavailable';
-}
-
-export function isUncertain(error: unknown) {
-  return error instanceof ApiError && error.uncertain;
+export function adminFailure(error: unknown): never {
+  if (!(error instanceof ApiError)) throw error;
+  const code = error.details?.code && error.status
+    ? serverCode(error.details, error.status)
+    : error.code === 'write_response_unrecognized' ? 'incompatible' : error.code;
+  if (code === error.code) throw error;
+  throw new ApiError(
+    code, error.uncertain, error.status, error.operationId,
+    error.retryAfter, error.retryAt, error.details,
+  );
 }

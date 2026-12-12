@@ -1,3 +1,4 @@
+import { collectPages } from '@stuhelper/sdk/transport';
 import type { components as Resources } from '@stuhelper/sdk/generated/resources';
 
 import { ApiError } from '#/shared/api/errors';
@@ -77,25 +78,12 @@ export class ResourcesApi {
     signal?: AbortSignal,
     includeDisabled = false,
   ): Promise<Category[]> {
-    const items: Category[] = [];
-    let after = '';
-    for (let page = 0; page < 10; page++) {
-      const result = await this.http.json(
-        '/api/v1/resources/categories',
-        parse.categories,
-        {
-          query: {
-            limit: 100,
-            after,
-            include_disabled: includeDisabled || undefined,
-          },
-          signal,
-        },
-      );
-      items.push(...result.items);
-      if (!result.next_cursor || result.next_cursor === after) break;
-      after = result.next_cursor;
-    }
+    const items = await collectPages(after => this.http.json(
+      '/api/v1/resources/categories', parse.categories, {
+        query: { limit: 100, after, include_disabled: includeDisabled || undefined },
+        signal,
+      },
+    ), signal);
     return items.toSorted((a, b) => a.order - b.order);
   }
 

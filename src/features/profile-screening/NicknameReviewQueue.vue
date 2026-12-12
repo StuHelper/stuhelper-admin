@@ -78,11 +78,11 @@ async function retry() {
       @retry="retry"
     />
     <LoadState
-      :status="rows.status.value === 'idle' ? 'loading' : rows.status.value"
+      retain-rows :status="rows.status.value === 'idle' ? 'loading' : rows.status.value"
       :error="rows.error.value"
       :empty="rows.items.value.length === 0"
       :empty-text="t('page.nicknameReview.empty')"
-      @retry="rows.reload"
+      @retry="rows.retry"
     >
       <List :data-source="rows.items.value" size="small">
         <template #renderItem="{ item }">

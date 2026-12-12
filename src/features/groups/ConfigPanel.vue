@@ -1,14 +1,19 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { GroupConfig, GroupConfigInput } from './api';
 
 import { computed, reactive, ref, shallowRef, watch } from 'vue';
 
+import { queryKeys } from '@stuhelper/sdk/query-keys';
+import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Checkbox, CheckboxGroup, Divider, Form, FormItem, Input, InputNumber, Radio, RadioGroup, Select, Space, Switch, Textarea } from 'ant-design-vue';
+import { Alert, Button, Checkbox, CheckboxGroup, Divider, Form, FormItem, Input, Radio, RadioGroup, Select, Space, Switch, Textarea } from 'ant-design-vue';
 
 import { errorCode } from '#/shared/api/errors';
-import { useMutation } from '#/shared/composables/async';
+import { usePolicyCenterApi } from '#/features/policies/api';
+import { useNavigation } from '#/shared/navigation';
+import { useMutation, useScopedQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -29,12 +34,23 @@ const save = useMutation();
 const status = ref<'error' | 'loading' | 'ready'>('loading');
 const loadError = ref('');
 const saved = shallowRef<GroupConfig>();
+const navigation = useNavigation();
+const graceKey = 'groups.grace_period_days';
+const policyApi = usePolicyCenterApi(() => saved.value?.school);
+const mayViewPolicy = computed(() => !!saved.value?.grace_policy_managed && navigation.canShow('/system/policies'));
+const schema = useScopedQuery(
+  scope => queryKeys.policies.schema({ ...scope, schoolId: saved.value?.school }),
+  signal => policyApi.listSchema(saved.value?.school, signal),
+  { immediate: true, enabled: mayViewPolicy },
+);
+const canEditGrace = computed(() => mayViewPolicy.value && schema.status.value === 'ready' &&
+  schema.data.value?.some(desc => desc.key === graceKey));
 const comparing = ref(false);
 const success = ref('');
 const password = ref('');
 const autoActions = ['warn', 'recall', 'mute', 'kick', 'blacklist'] as const;
 
-type Draft = Omit<GroupConfig, 'grace_seconds' | 'id' | 'number' | 'password_set' | 'reminder_seconds' | 'retention_seconds' | 'revision' | 'school'> & { grace_hours: number; reminder_hours: number; retention_days: number };
+type Draft = Omit<GroupConfig, 'grace_policy_managed' | 'grace_seconds' | 'id' | 'number' | 'password_set' | 'reminder_seconds' | 'retention_seconds' | 'revision' | 'school'> & { grace_hours: number; reminder_hours: number; retention_days: number };
 const form = reactive({} as Draft);
 const hour = 3600;
 const day = 86_400;
@@ -42,7 +58,7 @@ const day = 86_400;
 function fill(value: GroupConfig) {
   saved.value = value;
   comparing.value = false;
-  const { grace_seconds, reminder_seconds, retention_seconds, id: _id, number: _number, password_set: _set, revision: _revision, school: _school, ...rest } = value;
+  const { grace_policy_managed: _managed, grace_seconds, reminder_seconds, retention_seconds, id: _id, number: _number, password_set: _set, revision: _revision, school: _school, ...rest } = value;
   Object.assign(form, structuredClone(rest), { grace_hours: grace_seconds / hour, reminder_hours: reminder_seconds / hour, retention_days: retention_seconds / day });
   password.value = '';
 }
@@ -76,7 +92,7 @@ function input(): GroupConfigInput | undefined {
     school: base.school,
     name: rest.name.trim(),
     keywords: [...new Set(rest.keywords.map((word) => word.trim()).filter(Boolean))],
-    grace_seconds: Math.round(grace_hours * hour),
+    grace_seconds: base.grace_policy_managed ? base.grace_seconds : Math.round(grace_hours * hour),
     reminder_seconds: Math.round(reminder_hours * hour),
     retention_seconds: Math.round(retention_days * day),
     expected_revision: base.revision,
@@ -88,12 +104,34 @@ const dirty = computed(() => {
   const next = input();
   if (!base || !next) return false;
   const { expected_revision: _r, password: _p, ...fields } = next;
-  return !!password.value || Object.entries(fields).some(([key, value]) => JSON.stringify(value) !== JSON.stringify(base[key as keyof GroupConfig]));
+  return !!problem.value || !!password.value || Object.entries(fields).some(([key, value]) => JSON.stringify(value) !== JSON.stringify(base[key as keyof GroupConfig]));
 });
+const bounds = {
+  grace_hours: [1, 8760],
+  reminder_hours: [0, 8760],
+  retention_days: [0, 365],
+  frequency_seconds: [0, 86400],
+  frequency_limit: [0, 10000],
+  repeat_threshold: [0, 1000],
+  warning_limit: [0, 10000],
+  dice_sides: [0, 1000000],
+  mute_probability: [0, 100],
+  mute_seconds: [0, 2592000],
+  cooldown_seconds: [0, 31536000],
+  pity: [0, 10000],
+} as const;
+function withinBounds(key: keyof typeof bounds) {
+  if (key === 'grace_hours' && saved.value?.grace_policy_managed) return true;
+  const value = form[key];
+  const [minimum, maximum] = bounds[key];
+  const factor = key === 'retention_days' ? day : key === 'grace_hours' || key === 'reminder_hours' ? hour : 1;
+  return typeof value === 'number' && Number.isSafeInteger(value * factor) && value >= minimum && value <= maximum;
+}
 // A password group needs a password, either one already set or one typed now.
 const problem = computed(() => {
   if (!form.name?.trim()) return 'name';
-  if (form.grace_hours <= 0) return 'grace';
+  if (!withinBounds('grace_hours')) return 'grace';
+  if ((Object.keys(bounds) as (keyof typeof bounds)[]).some(key => !withinBounds(key))) return 'range';
   if (form.mode === 'password' && !saved.value?.password_set && !password.value) return 'password';
   return '';
 });
@@ -159,9 +197,32 @@ const savedSummary = computed(() => {
       <Checkbox v-model:checked="form.accept_temporary" :disabled="locked || !form.require_student">{{ t('page.groups.config.acceptTemporary') }}</Checkbox>
     </Space>
     <div class="grid gap-x-4 md:grid-cols-3">
-      <FormItem :label="t('page.groups.config.graceHours')" :extra="t('page.groups.config.graceHint')" html-for="group-grace"><InputNumber id="group-grace" v-model:value="form.grace_hours" :min="1" :max="8760" class="w-full" :disabled="locked" /></FormItem>
-      <FormItem :label="t('page.groups.config.reminderHours')" html-for="group-reminder"><InputNumber id="group-reminder" v-model:value="form.reminder_hours" :min="0" :max="8760" class="w-full" :disabled="locked" /></FormItem>
-      <FormItem :label="t('page.groups.config.retentionDays')" :extra="t('page.groups.config.retentionHint')" html-for="group-retention"><InputNumber id="group-retention" v-model:value="form.retention_days" :min="0" :max="365" class="w-full" :disabled="locked" /></FormItem>
+      <FormItem :label="t('page.groups.config.graceHours')" :extra="t('page.groups.config.graceHint')" html-for="group-grace">
+        <template v-if="saved?.grace_policy_managed">
+          <Input id="group-grace" :value="String(saved.grace_seconds / hour)" readonly />
+          <RouterLink
+            v-if="canEditGrace"
+            :to="{ path: '/system/policies', query: { school: saved.school, q: graceKey } }"
+            class="text-primary hover:underline"
+          >
+            {{ t('policyCenter.title') }} · {{ t('policyCenter.descriptors.policy.groups.grace_period_days.title') }}
+          </RouterLink>
+        </template>
+        <NumericDraft
+          v-else
+          id="group-grace"
+          v-model:value="form.grace_hours"
+          :before="(saved?.grace_seconds ?? 0) / hour"
+          decimal
+          :minimum="bounds.grace_hours[0]"
+          :maximum="bounds.grace_hours[1]"
+          :invalid="!withinBounds('grace_hours')"
+          class="w-full"
+          :disabled="locked"
+        />
+      </FormItem>
+      <FormItem :label="t('page.groups.config.reminderHours')" html-for="group-reminder"><NumericDraft :before="(saved?.reminder_seconds ?? 0) / hour" decimal id="group-reminder" v-model:value="form.reminder_hours" :minimum="bounds.reminder_hours[0]" :maximum="bounds.reminder_hours[1]" :invalid="!withinBounds('reminder_hours')" class="w-full" :disabled="locked" /></FormItem>
+      <FormItem :label="t('page.groups.config.retentionDays')" :extra="t('page.groups.config.retentionHint')" html-for="group-retention"><NumericDraft :before="(saved?.retention_seconds ?? 0) / day" decimal id="group-retention" v-model:value="form.retention_days" :minimum="bounds.retention_days[0]" :maximum="bounds.retention_days[1]" :invalid="!withinBounds('retention_days')" class="w-full" :disabled="locked" /></FormItem>
     </div>
     <FormItem :label="t('page.groups.config.welcome')" html-for="group-welcome"><Textarea id="group-welcome" v-model:value="form.welcome" :rows="2" :maxlength="2048" :disabled="locked" /></FormItem>
     <FormItem :label="t('page.groups.config.rules')" html-for="group-rules"><Textarea id="group-rules" v-model:value="form.rules_template" :rows="3" :maxlength="8192" :disabled="locked" /></FormItem>
@@ -180,10 +241,10 @@ const savedSummary = computed(() => {
     </FormItem>
     <Checkbox v-model:checked="form.block_links" class="mb-4" :disabled="locked">{{ t('page.groups.config.blockLinks') }}</Checkbox>
     <div class="grid gap-x-4 md:grid-cols-4">
-      <FormItem :label="t('page.groups.config.frequencySeconds')" html-for="group-frequency-seconds"><InputNumber id="group-frequency-seconds" v-model:value="form.frequency_seconds" :min="0" :max="86400" class="w-full" :disabled="locked" /></FormItem>
-      <FormItem :label="t('page.groups.config.frequencyLimit')" html-for="group-frequency-limit"><InputNumber id="group-frequency-limit" v-model:value="form.frequency_limit" :min="0" :max="10000" class="w-full" :disabled="locked" /></FormItem>
-      <FormItem :label="t('page.groups.config.repeatThreshold')" html-for="group-repeat"><InputNumber id="group-repeat" v-model:value="form.repeat_threshold" :min="0" :max="1000" class="w-full" :disabled="locked" /></FormItem>
-      <FormItem :label="t('page.groups.config.warningLimit')" html-for="group-warnings"><InputNumber id="group-warnings" v-model:value="form.warning_limit" :min="0" :max="10000" class="w-full" :disabled="locked" /></FormItem>
+      <FormItem :label="t('page.groups.config.frequencySeconds')" html-for="group-frequency-seconds"><NumericDraft :before="saved?.frequency_seconds" id="group-frequency-seconds" v-model:value="form.frequency_seconds" :minimum="bounds.frequency_seconds[0]" :maximum="bounds.frequency_seconds[1]" :invalid="!withinBounds('frequency_seconds')" class="w-full" :disabled="locked" /></FormItem>
+      <FormItem :label="t('page.groups.config.frequencyLimit')" html-for="group-frequency-limit"><NumericDraft :before="saved?.frequency_limit" id="group-frequency-limit" v-model:value="form.frequency_limit" :minimum="bounds.frequency_limit[0]" :maximum="bounds.frequency_limit[1]" :invalid="!withinBounds('frequency_limit')" class="w-full" :disabled="locked" /></FormItem>
+      <FormItem :label="t('page.groups.config.repeatThreshold')" html-for="group-repeat"><NumericDraft :before="saved?.repeat_threshold" id="group-repeat" v-model:value="form.repeat_threshold" :minimum="bounds.repeat_threshold[0]" :maximum="bounds.repeat_threshold[1]" :invalid="!withinBounds('repeat_threshold')" class="w-full" :disabled="locked" /></FormItem>
+      <FormItem :label="t('page.groups.config.warningLimit')" html-for="group-warnings"><NumericDraft :before="saved?.warning_limit" id="group-warnings" v-model:value="form.warning_limit" :minimum="bounds.warning_limit[0]" :maximum="bounds.warning_limit[1]" :invalid="!withinBounds('warning_limit')" class="w-full" :disabled="locked" /></FormItem>
     </div>
     <p class="text-muted-foreground -mt-2 mb-3 text-xs">{{ t('page.groups.config.zeroOff') }}</p>
     <FormItem :label="t('page.groups.config.autoActions')" :extra="t('page.groups.config.autoActionsHint')">
@@ -194,11 +255,11 @@ const savedSummary = computed(() => {
 
     <Divider orientation="left">{{ t('page.groups.config.games') }}</Divider>
     <div class="grid gap-x-4 md:grid-cols-5">
-      <FormItem :label="t('page.groups.config.diceSides')" html-for="group-dice"><InputNumber id="group-dice" v-model:value="form.dice_sides" :min="0" :max="1000000" class="w-full" :disabled="locked" /></FormItem>
-      <FormItem :label="t('page.groups.config.muteProbability')" html-for="group-mute-probability"><InputNumber id="group-mute-probability" v-model:value="form.mute_probability" :min="0" :max="100" class="w-full" :disabled="locked" /></FormItem>
-      <FormItem :label="t('page.groups.config.muteSeconds')" html-for="group-mute-seconds"><InputNumber id="group-mute-seconds" v-model:value="form.mute_seconds" :min="0" :max="2592000" class="w-full" :disabled="locked" /></FormItem>
-      <FormItem :label="t('page.groups.config.cooldownSeconds')" html-for="group-cooldown"><InputNumber id="group-cooldown" v-model:value="form.cooldown_seconds" :min="0" :max="31536000" class="w-full" :disabled="locked" /></FormItem>
-      <FormItem :label="t('page.groups.config.pity')" html-for="group-pity"><InputNumber id="group-pity" v-model:value="form.pity" :min="0" :max="10000" class="w-full" :disabled="locked" /></FormItem>
+      <FormItem :label="t('page.groups.config.diceSides')" html-for="group-dice"><NumericDraft :before="saved?.dice_sides" id="group-dice" v-model:value="form.dice_sides" :minimum="bounds.dice_sides[0]" :maximum="bounds.dice_sides[1]" :invalid="!withinBounds('dice_sides')" class="w-full" :disabled="locked" /></FormItem>
+      <FormItem :label="t('page.groups.config.muteProbability')" html-for="group-mute-probability"><NumericDraft :before="saved?.mute_probability" id="group-mute-probability" v-model:value="form.mute_probability" :minimum="bounds.mute_probability[0]" :maximum="bounds.mute_probability[1]" :invalid="!withinBounds('mute_probability')" class="w-full" :disabled="locked" /></FormItem>
+      <FormItem :label="t('page.groups.config.muteSeconds')" html-for="group-mute-seconds"><NumericDraft :before="saved?.mute_seconds" id="group-mute-seconds" v-model:value="form.mute_seconds" :minimum="bounds.mute_seconds[0]" :maximum="bounds.mute_seconds[1]" :invalid="!withinBounds('mute_seconds')" class="w-full" :disabled="locked" /></FormItem>
+      <FormItem :label="t('page.groups.config.cooldownSeconds')" html-for="group-cooldown"><NumericDraft :before="saved?.cooldown_seconds" id="group-cooldown" v-model:value="form.cooldown_seconds" :minimum="bounds.cooldown_seconds[0]" :maximum="bounds.cooldown_seconds[1]" :invalid="!withinBounds('cooldown_seconds')" class="w-full" :disabled="locked" /></FormItem>
+      <FormItem :label="t('page.groups.config.pity')" html-for="group-pity"><NumericDraft :before="saved?.pity" id="group-pity" v-model:value="form.pity" :minimum="bounds.pity[0]" :maximum="bounds.pity[1]" :invalid="!withinBounds('pity')" class="w-full" :disabled="locked" /></FormItem>
     </div>
 
     <Alert v-if="problem && dirty" class="mb-3" type="warning" show-icon :message="t(`page.groups.config.problems.${problem}`)" />

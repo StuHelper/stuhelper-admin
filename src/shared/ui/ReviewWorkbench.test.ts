@@ -20,7 +20,7 @@ async function settle() {
 
 function mountRender(view: () => VNode) {
   const root = document.createElement('div');
-  document.body.append(root);
+  // Keep the preview detached so happy-dom only checks markup and never navigates the iframe.
   const app = createApp({ render: view });
   app.mount(root);
   cleanups.push(() => {

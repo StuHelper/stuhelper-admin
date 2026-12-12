@@ -196,3 +196,21 @@ test('school FaceID policy clears on revocation and leaves the school settings a
   await expect(faceID).toHaveCount(0);
   await expect(page.getByLabel(pageText.verification.schoolName, { exact: true })).toHaveValue(school.name);
 });
+
+test('school day limits keep the exact draft after blur and block invalid changes', async ({ page }, info) => {
+  await page.route(marketPath, route => route.fulfill(forbidden));
+  await page.route(faceIDPath, route => route.fulfill(missing));
+  await verificationSettings(page, info.project.metadata.locale);
+  const days = page.locator('#verificationview-field-9');
+  const save = days.locator('xpath=ancestor::form').locator('button[type=submit]').last();
+  await expect(days).toHaveValue('90');
+  for (const value of ['367', '-1', '1.5', '']) {
+    await days.fill(value);
+    await days.blur();
+    await expect(days).toHaveValue(value);
+    await expect(save).toBeDisabled();
+  }
+  await days.fill('366');
+  await days.blur();
+  await expect(save).toBeEnabled();
+});

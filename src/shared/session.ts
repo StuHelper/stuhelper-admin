@@ -199,13 +199,9 @@ export function createSessionStore(fetcher: typeof fetch) {
         (error.status === 409 || error.code === 'conflict')
       ) {
         let updatedFromBody = false;
-        if (
-          typeof error.detail === 'object' &&
-          error.detail !== null &&
-          'current' in error.detail
-        ) {
+        if (error.details?.current) {
           try {
-            const current = parseProfile(error.detail.current);
+            const current = parseProfile(error.details.current);
             if (session.value) {
               authenticatedSession.value = { ...session.value, profile: current };
               updatedFromBody = true;

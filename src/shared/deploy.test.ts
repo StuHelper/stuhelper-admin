@@ -65,6 +65,11 @@ describe('container and nginx runtime configuration', () => {
 
     const buildStage = stages[0] ?? '';
     const runtimeStage = stages[1] ?? '';
+    expect(buildStage).toContain('ARG VITE_BASE=/');
+    expect(buildStage).toContain('ENV VITE_BASE=${VITE_BASE}');
+    const nginx = fs.readFileSync(path.join(repoRoot, 'deploy/nginx.conf'), 'utf8');
+    expect(nginx).toContain('location /admin/');
+    expect(nginx).toContain('rewrite ^/admin/(.*)$ /$1 last;');
     expect(buildStage).toMatch(/^\s*ARG\s+APP_VERSION\b/m);
     expect(buildStage).toMatch(/^\s*ENV\s+VITE_APP_VERSION=\$\{APP_VERSION\}/m);
     expect(runtimeStage).toContain('COPY --from=build /src/dist /usr/share/nginx/html');

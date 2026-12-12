@@ -1,7 +1,8 @@
 import type { UserMatch } from '#/features/information-query/api';
-import type { Application, Credential, Job, RemovalRequest, School, Suggestion, VerificationApi } from './api';
+import type { Application, Job, RemovalRequest, Schemas, School, Suggestion, VerificationApi } from './api';
 import { computed, shallowRef, type Ref } from 'vue';
 import { errorCode, type ApiError } from '#/shared/api/errors';
+import { useQueryScope } from '#/shared/query';
 import { useScopedInfiniteQuery, useScopedQuery } from '#/shared/composables/async';
 
 export type Tab =
@@ -76,17 +77,39 @@ export function useVerificationLists(
     if (tab.value === 'suggestions') return suggestions;
     return undefined;
   });
-  const credentialUser = shallowRef<UserMatch>();
-  const credentialOptions = useScopedInfiniteQuery<Credential>((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'verification', schoolId.value, 'credentialOptions', credentialUser.value?.account, credentialUser.value?.school], (after, signal) => {
-    const user = credentialUser.value;
-    if (!user) return Promise.resolve({ items: [], next: '' });
-    const school = schools.value.find(item => item.id === user.school || item.name === user.school)?.id ?? schoolId.value;
-    if (!school) return Promise.resolve({ items: [], next: '' });
-    const query = new URLSearchParams({ owner: user.account, school_id: school });
-    return api.list('Credential', `/api/v1/admin/verification/credentials?${query}`, { after, signal });
-  }, { onDenied: deniedList });
+  const { credentialOptions, credentialUser } = useCredentialOptions(api, 'Credential', schoolId, schools, deniedList);
   return {
     applications, removals, jobs, suggestions, schoolConfig, currentPaged,
     credentialOptions, credentialUser,
   };
+}
+
+export function useCredentialOptions<K extends 'Credential' | 'TeacherCredential'>(
+  api: VerificationApi,
+  kind: K,
+  schoolId: Ref<string>,
+  schools: Ref<School[]>,
+  onDenied: (cause: ApiError) => void,
+) {
+  const scope = useQueryScope();
+  const credentialUser = shallowRef<UserMatch>();
+  const selectedSchool = computed(() => {
+    const userSchool = credentialUser.value?.school;
+    return scope.value.schoolId ||
+      schools.value.find(item => item.id === userSchool || item.name === userSchool)?.id ||
+      schoolId.value;
+  });
+  const credentialOptions = useScopedInfiniteQuery<Schemas[K]>(
+    s => [s.principalId ?? 'anon', selectedSchool.value || 'global', 'verification', kind, credentialUser.value?.account],
+    (after, signal) => {
+      const user = credentialUser.value;
+      const school = selectedSchool.value;
+      if (!user || !school) return Promise.resolve({ items: [], next: '' });
+      const query = new URLSearchParams({ owner: user.account, school_id: school });
+      const path = kind === 'Credential' ? 'credentials' : 'teacher-credentials';
+      return api.list(kind, `/api/v1/admin/verification/${path}?${query}`, { after, signal });
+    },
+    { onDenied },
+  );
+  return { credentialUser, credentialOptions };
 }

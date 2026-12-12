@@ -192,7 +192,7 @@ onScopeDispose(() => clearTimeout(typing));
       type="error"
     >
       <template #action>
-        <Button size="small" @click="candidates.reload">
+        <Button size="small" @click="candidates.retry">
           {{ t('page.common.retry') }}
         </Button>
       </template>

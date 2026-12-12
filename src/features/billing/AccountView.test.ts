@@ -1,4 +1,5 @@
-import { createApp, h, ref } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
+import { h, ref } from 'vue';
 
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -72,7 +73,7 @@ it('shows the points debit and revokes a free membership without manual input an
   vi.stubGlobal('fetch', fetcher);
   const root = document.createElement('div');
   document.body.append(root);
-  const app = createApp(() => h(AccountView));
+  const app = createQueryApp(() => h(AccountView));
   const jump = createAccountJumpStore();
   jump.prepare('billing', { ...fromIssuerSubject(target.issuer, target.subject), nickname: 'Commerce tester' });
   app.provide(accountJumpKey, jump);

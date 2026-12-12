@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Button, Checkbox, CheckboxGroup, DatePicker, Form, FormItem, Input, InputNumber, Switch } from 'ant-design-vue';
-import { ref } from 'vue';
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
+import { Button, Checkbox, CheckboxGroup, DatePicker, Form, FormItem, Input, Space, Switch } from 'ant-design-vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useFormat } from '#/shared/format';
 import { methods, schoolDataSchoolId, type School } from './api';
@@ -19,7 +20,13 @@ const teacherMaterials = ref((props.school.teacher_material_types ?? []).join(',
 function materialList(value: string) {
   return value.split(',').map(item => item.trim()).filter(Boolean);
 }
+const validDays = computed(() => {
+  const { newcomer_days: newcomer, school_data_recheck_days: recheck } = config.value;
+  return Number.isSafeInteger(newcomer) && newcomer >= 0 && newcomer <= 366 &&
+    Number.isSafeInteger(recheck) && recheck >= 0 && recheck <= 365;
+});
 function save() {
+  if (props.locked || !config.value.id || !validDays.value) return;
   emit('save', {
     ...config.value,
     methods: [...config.value.methods],
@@ -86,12 +93,11 @@ function label(key: string) {
         :label="t('page.verification.newcomerDays')"
         html-for="verificationview-field-9"
       >
-        <InputNumber
+        <NumericDraft :before="school.newcomer_days"
           id="verificationview-field-9"
           v-model:value="config.newcomer_days"
-          :min="0"
-          :max="366"
-          :precision="0"
+          :minimum="0"
+          :maximum="366"
           :disabled="locked"
         />
       </FormItem>
@@ -113,12 +119,11 @@ function label(key: string) {
         html-for="verificationview-field-school-data"
       >
         <Space wrap>
-          <InputNumber
+          <NumericDraft :before="school.school_data_recheck_days ?? 0"
             id="verificationview-field-school-data"
             v-model:value="config.school_data_recheck_days"
-            :min="0"
-            :max="365"
-            :precision="0"
+            :minimum="0"
+            :maximum="365"
             :disabled="locked"
           />
           <Button :disabled="locked" @click="emit('recheck')">
@@ -167,11 +172,14 @@ function label(key: string) {
         })
       }}
     </p>
+    <p v-if="!validDays" role="alert" class="text-destructive mb-3">
+      {{ t('page.verification.dayBounds') }}
+    </p>
     <Button
       type="primary"
       html-type="submit"
       :loading="saving"
-      :disabled="locked || !config.id"
+      :disabled="locked || !config.id || !validDays"
     >
       {{ t('page.common.save') }}
     </Button>

@@ -47,6 +47,10 @@ describe('directory publication rules', () => {
     project.source_codes = [];
     expect(buildDirectoryPolicy(draft)).toBeUndefined();
     draft.sports = undefined;
+    for (const year of [2201, 2024.5, Number.NaN]) {
+      draft.cutoff_year = year;
+      expect(buildDirectoryPolicy(draft)).toBeUndefined();
+    }
     draft.cutoff_year = 2023;
     expect(buildDirectoryPolicy(draft)).toBeUndefined();
   });

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick, ref } from 'vue';
+import { createQueryApp } from '../../../tests/support/query-app';
+import { h, nextTick, ref } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -327,7 +328,7 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
     const store = createSessionStore(fetcher);
     const root = document.createElement('div');
     document.body.append(root);
-    const app = createApp({
+    const app = createQueryApp({
       setup() {
         return () => {
           switch (view.value) {

@@ -11,6 +11,7 @@ import { Button, Card } from 'ant-design-vue';
 
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import LoadState from '#/shared/ui/LoadState.vue';
+import NumberChange from '#/shared/ui/NumberChange.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { lifecycleBounds, useMediaLifecycleApi } from './quota-api';
@@ -122,7 +123,7 @@ onMounted(reload);
             <input
               :id="`media-lifecycle-${field.key}`"
               v-model="draft[field.key]"
-              :aria-describedby="bounded && !ordered ? 'media-lifecycle-range media-lifecycle-order' : 'media-lifecycle-range'"
+              :aria-describedby="`media-lifecycle-range media-lifecycle-change-${field.key}${bounded && !ordered ? ' media-lifecycle-order' : ''}`"
               :aria-invalid="!isBounded(field.key)"
               :max="lifecycleBounds[field.key].maximum"
               :min="lifecycleBounds[field.key].minimum"
@@ -132,6 +133,7 @@ onMounted(reload);
               step="1"
               type="number"
             />
+            <NumberChange v-if="isBounded(field.key)" :id="`media-lifecycle-change-${field.key}`" :before="current?.[field.key]" :after="draft[field.key]" />
           </div>
         </fieldset>
         <p id="media-lifecycle-range" class="text-sm" :class="bounded ? 'text-muted-foreground' : 'text-destructive'">{{ t('mediaLifecycle.range') }}</p>

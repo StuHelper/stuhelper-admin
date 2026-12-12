@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import AmountDraft from '#/shared/ui/AmountDraft.vue';
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { ResourcePrice } from './api';
 
 import { computed, reactive, ref, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Form, FormItem, Input, InputNumber } from 'ant-design-vue';
+import { Alert, Button, Form, FormItem } from 'ant-design-vue';
 
 import { errorCode } from '#/shared/api/errors';
 import { useMutation } from '#/shared/composables/async';
@@ -25,17 +27,21 @@ const errorText = useErrorText();
 const api = useBillingAdmin();
 const write = useMutation();
 const form = reactive({ points: undefined as number | undefined, ivory: '' });
-const baseline = ref('');
+const original = ref<typeof form>();
 const loadError = ref('');
 const unpriced = ref(false);
 const success = ref('');
 
 async function load() {
+  const resource = props.resourceId;
+  original.value = undefined;
   loadError.value = '';
   unpriced.value = false;
   try {
-    show(await api.resourcePrice(props.resourceId));
+    const price = await api.resourcePrice(resource);
+    if (resource === props.resourceId) show(price);
   } catch (error) {
+    if (resource !== props.resourceId) return;
     const code = errorCode(error);
     if (code === 'billing_not_found' || code === 'not_found') {
       unpriced.value = true;
@@ -45,7 +51,7 @@ async function load() {
 }
 function show(price: ResourcePrice) {
   Object.assign(form, { points: price.points ?? undefined, ivory: price.ivory_minor ? minorText(price.ivory_minor) : '' });
-  baseline.value = JSON.stringify(form);
+  original.value = { ...form };
 }
 watch(() => props.resourceId, () => {
   success.value = '';
@@ -53,8 +59,10 @@ watch(() => props.resourceId, () => {
 }, { immediate: true });
 
 const ivory = computed(() => (form.ivory.trim() ? parseMinor(form.ivory) : null));
-const ready = computed(() => ivory.value !== undefined && ivory.value !== 0 && (!!form.points || !!ivory.value));
-const dirty = computed(() => JSON.stringify(form) !== baseline.value);
+const ready = computed(() =>
+  (form.points == null || (Number.isSafeInteger(form.points) && form.points > 0)) &&
+  ivory.value !== undefined && ivory.value !== 0 && (!!form.points || !!ivory.value));
+const dirty = computed(() => !!original.value && JSON.stringify(form) !== JSON.stringify(original.value));
 watch([dirty, write.busy, write.uncertain], () => emit('pending', dirty.value || write.busy.value || write.uncertain.value));
 
 async function save() {
@@ -80,14 +88,14 @@ function saved(result: ResourcePrice) {
     <Alert v-if="loadError" type="error" show-icon :message="errorText(loadError)">
       <template #action><Button size="small" @click="load">{{ t('page.common.retry') }}</Button></template>
     </Alert>
-    <template v-else>
+    <template v-else-if="original">
       <Alert type="info" show-icon :message="t(unpriced ? 'page.resources.price.unpriced' : 'page.resources.price.hint')" />
       <Form layout="vertical" @submit.prevent="save">
         <FormItem :label="t('page.resources.price.points')" html-for="resource-price-points">
-          <InputNumber id="resource-price-points" v-model:value="form.points" :min="1" :precision="0" :disabled="write.busy.value || write.uncertain.value" />
+          <NumericDraft :before="original?.points" :optional="!!ivory" id="resource-price-points" v-model:value="form.points" :minimum="1" :disabled="write.busy.value || write.uncertain.value" />
         </FormItem>
         <FormItem :label="t('page.resources.price.ivory')" :validate-status="ivory === undefined || ivory === 0 ? 'error' : undefined" :help="ivory === undefined || ivory === 0 ? t('page.billing.memberships.ivoryInvalid') : undefined" html-for="resource-price-ivory">
-          <Input id="resource-price-ivory" v-model:value="form.ivory" inputmode="decimal" autocomplete="off" :disabled="write.busy.value || write.uncertain.value" />
+          <AmountDraft :before="original.ivory" :invalid="ivory === undefined || ivory === 0 || (!form.points && !ivory)" id="resource-price-ivory" v-model:value="form.ivory" inputmode="decimal" autocomplete="off" :disabled="write.busy.value || write.uncertain.value" />
         </FormItem>
         <MutationAlert :busy="write.busy.value" :error="write.error.value" :uncertain="write.uncertain.value" :success="success" @retry="retry" />
         <Button class="mt-3" type="primary" html-type="submit" :loading="write.busy.value" :disabled="!ready || !dirty || write.uncertain.value">{{ t('page.resources.price.save') }}</Button>

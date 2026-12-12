@@ -2,11 +2,9 @@
 import type {
   Application,
   Credential,
-  RemovalRequest,
   Schemas,
   School,
   StudentProfile,
-  Suggestion,
 } from './api';
 
 import type { UserMatch } from '#/features/information-query/api';
@@ -28,22 +26,16 @@ import {
   Alert,
   Button,
   Card,
-  Descriptions,
-  DescriptionsItem,
   Form,
   FormItem,
   Result,
-  Select,
-  Space,
-  Table,
   TabPane,
   Tabs,
-  Tag,
 } from 'ant-design-vue';
 
 import UserSearch from '#/features/information-query/UserSearch.vue';
-import { ApiError, errorCode, isDeniedCode } from '#/shared/api/errors';
-import { useMutation, useScopedQuery, useTask } from '#/shared/composables/async';
+import { ApiError, errorCode } from '#/shared/api/errors';
+import { useTask } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useEnumRouteQuery } from '#/shared/route-query';
@@ -52,8 +44,10 @@ import { sessionKey } from '#/shared/session';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
-import { stateColor } from '#/shared/ui/state-color';
-import { safeExternalUrl } from '#/shared/url';
+import VerificationJobs from './VerificationJobs.vue';
+import StudentReviewQueue from './StudentReviewQueue.vue';
+import SchoolSuggestions from './SchoolSuggestions.vue';
+import RemovalQueue from './RemovalQueue.vue';
 
 import { schoolDataSchoolId, useVerification } from './api';
 import AttemptPolicyCard from './AttemptPolicyCard.vue';
@@ -61,8 +55,11 @@ import ExternalIdentityPolicyCard from './ExternalIdentityPolicyCard.vue';
 import { useApplicationReview } from './applicationReview';
 import ApplicationReviewDrawer from './ApplicationReviewDrawer.vue';
 import SchoolConfigurationForm from './SchoolConfigurationForm.vue';
-import SchoolDataAuthorization from './SchoolDataAuthorization.vue';
+import StudentCredential from './StudentCredential.vue';
 import SchoolSelect from './SchoolSelect.vue';
+import { useVerificationSchool } from './verificationSchool';
+import { useReviewNavigation } from './reviewNavigation';
+import { useVerificationWrite } from './verificationWrite';
 
 /**
  * Student verification administration per school: manual material review,
@@ -77,7 +74,8 @@ const api = useVerification();
 const session = getCurrentInstance()
   ? inject(sessionKey, undefined)
   : undefined;
-const write = useMutation();
+const { schoolDirectory, access, accessError, schools, schoolId, selectSchool } = useVerificationSchool(api);
+const { write, runWrite, retryWrite, error, notice } = useVerificationWrite(() => locked.value, clearSensitive);
 
 const tab = useEnumRouteQuery<Tab>(
   'tab',
@@ -89,23 +87,6 @@ const stateFilter = useEnumRouteQuery<'' | Application['state']>(
   ['', ...applicationStates] as const,
   '',
 );
-const schoolDirectory = useScopedQuery(
-  (scope) => [scope.principalId ?? 'anon', scope.schoolId ?? 'global', 'verification', 'schools'],
-  async (signal) => {
-    await api.consoleAccess(signal);
-    const page = await api.list('School', '/api/v1/verification/schools', { limit: 100, signal });
-    return page.items;
-  },
-  { immediate: true },
-);
-const accessError = schoolDirectory.error;
-const access = computed(() => {
-  if (accessError.value) return isDeniedCode(accessError.value) ? 'denied' : 'error';
-  return schoolDirectory.data.value ? 'allowed' : 'checking';
-});
-const schools = ref<School[]>([]);
-const schoolId = ref('');
-const autoNext = ref(true);
 const readTask = useTask({ onDenied: deniedList });
 const profileRead = useTask({
   onDenied: (cause) => {
@@ -114,8 +95,6 @@ const profileRead = useTask({
   },
 });
 const busy = computed(() => readTask.busy.value || profileRead.busy.value);
-const error = ref('');
-const notice = ref('');
 const {
   applications, removals, jobs, suggestions, schoolConfig, currentPaged,
   credentialOptions, credentialUser,
@@ -123,15 +102,20 @@ const {
 const { reviewing, manual, pictures, expiry, loadReviewTarget, clearReview, decisionBody } = useApplicationReview(api);
 const credential = shallowRef<Credential>();
 const studentProfile = shallowRef<StudentProfile>();
-let pendingApply: ((result: unknown) => Promise<void> | void) | undefined;
 
 const activeError = computed(() => error.value || (tab.value === 'credentials' ? credentialOptions.error.value : '') || (tab.value === 'configuration' ? schoolConfig.error.value : currentPaged.value?.error.value));
 const faceIDPolicyBusy = ref(false);
 const faceIDPolicy = useTemplateRef<InstanceType<typeof ExternalIdentityPolicyCard>>('faceIDPolicy');
-const locked = computed(
+const locked = computed<boolean>(
   () => busy.value || schoolConfig.status.value === 'loading' || currentPaged.value?.status.value === 'loading' || write.busy.value || write.uncertain.value || faceIDPolicyBusy.value,
 );
 const dirty = computed(() => Boolean(reviewing.value && expiry.value));
+const visibleApplications = computed(() =>
+  stateFilter.value ? applications.items.value.filter((item) => item.state === stateFilter.value) : applications.items.value,
+);
+const { autoNext, neighbour, moveReview, finishReview } = useReviewNavigation(
+  applications, visibleApplications, reviewing, readTask, loadReviewTarget, clearReview, dirty, locked, error,
+);
 useLeaveGuard(() => {
   if (write.uncertain.value) return t('page.common.leaveUncertain');
   return dirty.value || locked.value ? t('page.common.leaveUnsaved') : '';
@@ -140,14 +124,6 @@ useLeaveGuard(() => {
 function label(key: string) {
   return te(key) ? t(key) : (key.split('.').at(-1) ?? '');
 }
-
-const visibleApplications = computed(() =>
-  stateFilter.value ? applications.items.value.filter((item) => item.state === stateFilter.value) : applications.items.value,
-);
-const stateOptions = computed(() => [
-  { value: '', label: t('page.common.all') },
-  ...applicationStates.map((value) => ({ value, label: label(`page.verification.states.${value}`) })),
-]);
 
 function deniedList(cause: ApiError) {
   clearSensitive();
@@ -191,52 +167,6 @@ async function readAction(
   if (task.error.value) error.value = task.error.value;
 }
 
-async function runWrite<B, R>(
-  signature: string,
-  body: B,
-  send: (frozen: B, key: string) => Promise<R>,
-  apply: (result: R) => Promise<void> | void,
-) {
-  if (locked.value) return;
-  error.value = '';
-  notice.value = '';
-  pendingApply = (result) => apply(result as R);
-  const result = await write.run(signature, body, send);
-  if (result !== undefined) {
-    pendingApply = undefined;
-    await apply(result);
-    return;
-  }
-  if (!write.uncertain.value) {
-    pendingApply = undefined;
-    if (isDeniedCode(write.error.value)) {
-      const deniedErr = write.error.value;
-      clearSensitive();
-      write.dismiss();
-      error.value = deniedErr;
-    }
-  }
-}
-
-async function retryWrite() {
-  const result = await write.retry();
-  if (result !== undefined) {
-    const apply = pendingApply;
-    pendingApply = undefined;
-    await apply?.(result);
-    return;
-  }
-  if (!write.uncertain.value) {
-    pendingApply = undefined;
-    if (isDeniedCode(write.error.value)) {
-      const deniedErr = write.error.value;
-      clearSensitive();
-      write.dismiss();
-      error.value = deniedErr;
-    }
-  }
-}
-
 async function load(append = false) {
   if (write.uncertain.value || write.busy.value) return;
   error.value = '';
@@ -257,17 +187,6 @@ async function downloadMaterial(id: string, size?: number) {
   const application = reviewing.value;
   if (application) await readAction(({ signal }) => api.downloadMaterial(application.id, id, size, signal));
 }
-function neighbour(step: number) {
-  const rows = visibleApplications.value;
-  const index = rows.findIndex((item) => item.id === reviewing.value?.id);
-  return index === -1 ? undefined : rows[index + step];
-}
-async function moveReview(step: number) {
-  const target = neighbour(step);
-  if (!target || locked.value) return;
-  if (dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
-  await openReview(target);
-}
 async function openReview(row: Application) {
   await readAction(request => loadReviewTarget(row, request));
 }
@@ -280,7 +199,6 @@ function closeReview() {
 async function review(decision: Schemas['ReviewInput']['decision']) {
   const row = reviewing.value;
   if (!row) return;
-  const following = neighbour(1);
   const body = decisionBody(decision);
   if (!body) return;
   await runWrite(
@@ -296,73 +214,8 @@ async function review(decision: Schemas['ReviewInput']['decision']) {
         key,
       ),
     async () => {
-      applications.items.value = applications.items.value.filter(
-        (item) => item.id !== row.id,
-      );
-      clearReview();
       notice.value = t('page.common.saved');
-      if (!autoNext.value) return;
-      await readTask.run(async (request) => {
-        let next = following;
-        if (!next && applications.next.value) {
-          await applications.loadMore();
-          if (applications.status.value !== 'ready') return;
-          next = visibleApplications.value.find((item) => item.id !== row.id && item.state === 'pending_review')
-            ?? visibleApplications.value.find((item) => item.id !== row.id);
-        }
-        if (next && request.isCurrent()) await loadReviewTarget(next, request);
-      });
-      if (readTask.error.value) error.value = readTask.error.value;
-    },
-  );
-}
-
-async function decideRemoval(row: RemovalRequest, approve: boolean) {
-  const body: Schemas['DecisionInput'] = {
-    approve,
-    revision: row.revision,
-  };
-  await runWrite(
-    `removal:${row.id}:${row.revision}`,
-    body,
-    (frozen, key) =>
-      api.write(
-        'RemovalRequest',
-        `/api/v1/admin/verification/requests/${encodeURIComponent(row.id)}/review`,
-        frozen,
-        'POST',
-        undefined,
-        key,
-      ),
-    () => {
-      removals.items.value = removals.items.value.filter((item) => item.id !== row.id);
-      notice.value = t('page.common.saved');
-    },
-  );
-}
-
-async function decideSuggestion(row: Suggestion, approve: boolean) {
-  const body: Schemas['DecisionInput'] = {
-    approve,
-    revision: row.revision,
-  };
-  await runWrite(
-    `suggestion:${row.id}:${row.revision}`,
-    body,
-    (frozen, key) =>
-      api.write(
-        'Suggestion',
-        `/api/v1/admin/verification/suggestions/${encodeURIComponent(row.id)}/review`,
-        frozen,
-        'POST',
-        undefined,
-        key,
-      ),
-    (saved) => {
-      suggestions.items.value = suggestions.items.value.map((item) =>
-        item.id === saved.id ? saved : item,
-      );
-      notice.value = t('page.common.saved');
+      await finishReview(row);
     },
   );
 }
@@ -400,6 +253,7 @@ async function openCredential(row: Credential) {
 }
 
 function selectCredentialUser(user: undefined | UserMatch) {
+  error.value = '';
   readTask.clear();
   credentialOptions.clear();
   credential.value = undefined;
@@ -411,14 +265,15 @@ function selectCredentialUser(user: undefined | UserMatch) {
 
 async function lookupCredentials(user: UserMatch) {
   await credentialOptions.reload();
-  if (credentialUser.value !== user) return;
+  if (credentialUser.value !== user || credentialOptions.error.value) return;
   const [only] = credentialOptions.items.value;
   if (only && credentialOptions.items.value.length === 1 && !credentialOptions.next.value) await openCredential(only);
 }
 
 async function manageCredential(kind: 'graduate' | 'revoke') {
   const current = credential.value;
-  if (!current) return;
+  if (!current || locked.value || current.state !== 'active') return;
+  if (!window.confirm([t(`page.verification.${kind}`), t('page.verification.credentialImpact'), current.school_id, current.student_display, current.id].join('\n'))) return;
   const body: Schemas['CredentialActionInput'] = {
     revision: current.revision,
   };
@@ -493,25 +348,9 @@ async function showProfile(mode: 'basic' | 'document' | 'full' | 'raw') {
   }, true);
 }
 
-function profileValue(value: unknown, field: string) {
-  if (value === null || value === undefined || value === '')
-    return t('page.common.notProvided');
-  if (
-    field === 'identity_valid_until' &&
-    typeof value === 'string' &&
-    Number.isFinite(Date.parse(value))
-  ) {
-    return format.value.dateTime(value);
-  }
-  return typeof value === 'string' ? value : JSON.stringify(value);
-}
-
 watch(schoolId, () => {
   clearSensitive();
   if (write.uncertain.value) return;
-  removals.clear();
-  jobs.clear();
-  if (tab.value === 'credentials') selectCredentialUser(undefined);
   if (access.value === 'allowed' && schoolId.value) void load();
 });
 watch(tab, () => {
@@ -521,37 +360,11 @@ watch(tab, () => {
   if (schoolId.value) void load();
 });
 
-watch(schoolDirectory.data, (items) => {
-  schools.value = items ?? [];
-  schoolId.value = schools.value[0]?.id ?? '';
-}, { immediate: true });
-
-const applicationColumns = computed(() => [
-  { key: 'method', title: t('page.verification.method') },
-  { key: 'study', title: t('page.verification.study') },
-  { key: 'state', title: t('page.common.status') },
-  { key: 'updated', title: t('page.common.updatedAt') },
-  { key: 'action', title: t('page.common.operation') },
-]);
-const jobColumns = computed(() => [
-  { key: 'kind', title: t('page.verification.jobKind') },
-  { key: 'state', title: t('page.common.status') },
-  {
-    dataIndex: 'attempts',
-    key: 'attempts',
-    title: t('page.verification.attempts'),
-  },
-  { key: 'code', title: t('page.verification.resultCode') },
-]);
-// Ant Design Vue types table rows as Record<string, any>; each row comes from this page's typed data source.
 function chooseSchool(school: School) {
   if (locked.value) return;
   if (school.id !== schoolId.value && faceIDPolicy.value?.changed &&
     !window.confirm(t('page.common.leaveUnsaved'))) return;
-  schools.value = [
-    ...new Map([...schools.value, school].map((item) => [item.id, item])).values(),
-  ];
-  schoolId.value = school.id;
+  selectSchool(school);
 }
 </script>
 
@@ -611,7 +424,11 @@ function chooseSchool(school: School) {
         show-icon
         role="alert"
         :message="errorText(activeError)"
-      />
+      >
+        <template v-if="currentPaged?.error.value || (tab === 'configuration' && schoolConfig.error.value)" #action>
+          <Button size="small" :disabled="locked" @click="load(!!currentPaged?.next.value)">{{ t('page.common.retry') }}</Button>
+        </template>
+      </Alert>
       <Card :bordered="false">
         <Tabs v-model:active-key="tab">
           <TabPane
@@ -619,88 +436,26 @@ function chooseSchool(school: School) {
             :tab="t('page.verification.tabs.reviews')"
             :disabled="locked"
           >
-            <Form layout="inline" class="mb-4 flex flex-wrap gap-y-2">
-              <FormItem :label="t('page.common.status')" html-for="verification-state-filter">
-                <Select id="verification-state-filter" v-model:value="stateFilter" class="w-44 max-w-full" :disabled="locked" :options="stateOptions" />
-              </FormItem>
-              <FormItem>
-                <Button :disabled="locked || !schoolId" @click="load()">{{ t('page.common.refresh') }}</Button>
-              </FormItem>
-            </Form>
-            <Table
-              :columns="applicationColumns"
-              :data-source="visibleApplications"
-              :pagination="false"
-              row-key="id"
-              size="middle"
+            <StudentReviewQueue
+              v-model:state-filter="stateFilter"
+              :locked="locked || !schoolId"
+              :rows="visibleApplications"
               :loading="applications.status.value === 'loading' && !applications.appending.value"
-              :scroll="{ x: 640 }"
-              :locale="{ emptyText: t('page.verification.noApplications') }"
-            >
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'method'">
-                  {{ label(`page.verification.methods.${record.method}`) }}
-                </template>
-                <template v-else-if="column.key === 'study'">
-                  {{ label(`page.verification.stages.${record.stage}`) }} ·
-                  {{ label(`page.verification.kinds.${record.kind}`) }}
-                </template>
-                <template v-else-if="column.key === 'state'">
-                  <Tag :color="stateColor(record.state)">{{ label(`page.verification.states.${record.state}`) }}</Tag>
-                </template>
-                <template v-else-if="column.key === 'updated'">
-                  {{ format.dateTime(record.updated_at) }}
-                </template>
-                <template v-else-if="column.key === 'action'">
-                  <Button
-                    type="link"
-                    size="small"
-                    :disabled="locked"
-                    @click="openReview(record as Application)"
-                  >
-                    {{ t('page.verification.review') }}
-                  </Button>
-                </template>
-              </template>
-            </Table>
+              @open="openReview"
+              @refresh="load()"
+            />
           </TabPane>
           <TabPane
             key="requests"
             :tab="t('page.verification.tabs.requests')"
             :disabled="locked"
           >
-            <p
-              v-if="removals.items.value.length === 0 && !busy"
-              class="text-muted-foreground"
-            >
-              {{ t('page.verification.noRequests') }}
-            </p>
-            <Card
-              v-for="row in removals.items.value"
-              :key="row.id"
-              size="small"
-              class="mb-3"
-              :title="label(`page.verification.removalKind.${row.kind}`)"
-            >
-              <p class="whitespace-pre-wrap">{{ row.reason }}</p>
-              <p class="text-muted-foreground text-xs">{{ format.dateTime(row.created_at) }}</p>
-              <Space>
-                <Button
-                  type="primary"
-                  :disabled="locked"
-                  @click="decideRemoval(row, true)"
-                >
-                  {{ t('page.verification.approve') }}
-                </Button>
-                <Button
-                  danger
-                  :disabled="locked"
-                  @click="decideRemoval(row, false)"
-                >
-                  {{ t('page.verification.reject') }}
-                </Button>
-              </Space>
-            </Card>
+            <RemovalQueue
+              :removals="removals"
+              :locked="locked"
+              :submit="runWrite"
+              @saved="notice = t('page.common.saved')"
+            />
           </TabPane>
           <TabPane
             key="credentials"
@@ -715,6 +470,9 @@ function chooseSchool(school: School) {
               :disabled="locked"
               @update:model-value="selectCredentialUser"
             />
+            <Button v-if="credentialOptions.error.value && credentialUser" :disabled="locked" @click="credentialOptions.next.value ? credentialOptions.retry() : lookupCredentials(credentialUser)">
+              {{ t('page.common.retry') }}
+            </Button>
             <p v-if="credentialOptions.status.value === 'loading'" role="status">{{ t('page.common.loading') }}</p>
             <p v-if="credentialOptions.status.value === 'ready' && credentialOptions.items.value.length === 0" class="text-muted-foreground">{{ t('page.common.empty') }}</p>
             <ul v-if="credentialOptions.items.value.length > 1 || credentialOptions.next.value" class="mb-4 flex flex-col items-start gap-2">
@@ -727,121 +485,15 @@ function chooseSchool(school: School) {
             <Button v-if="credentialOptions.next.value" class="mb-4" :disabled="locked || credentialOptions.appending.value" @click="credentialOptions.loadMore()">
               {{ t('page.common.loadMore') }}
             </Button>
-            <template v-if="credential">
-              <Descriptions
-                :column="{ xs: 1, sm: 2 }"
-                size="small"
-                bordered
-                class="mb-4"
-              >
-                <DescriptionsItem :label="t('page.verification.student')">
-                  {{ credential.student_display }}
-                </DescriptionsItem>
-                <DescriptionsItem :label="t('page.common.status')">
-                  <Tag :color="stateColor(credential.state)">{{ label(`page.verification.states.${credential.state}`) }}</Tag>
-                </DescriptionsItem>
-                <DescriptionsItem :label="t('page.verification.study')">
-                  {{ label(`page.verification.stages.${credential.stage}`) }} ·
-                  {{ label(`page.verification.kinds.${credential.kind}`) }}
-                </DescriptionsItem>
-                <DescriptionsItem :label="t('page.verification.method')">
-                  {{ label(`page.verification.methods.${credential.method}`) }}
-                </DescriptionsItem>
-                <DescriptionsItem :label="t('page.verification.verifiedAt')">
-                  {{ format.dateTime(credential.verified_at) }}
-                </DescriptionsItem>
-                <DescriptionsItem :label="t('page.verification.expiresAt')">
-                  {{
-                    credential.expires_at
-                      ? format.dateTime(credential.expires_at)
-                      : t('page.verification.permanent')
-                  }}
-                </DescriptionsItem>
-              </Descriptions>
-              <Space class="mb-4" wrap>
-                <Button :disabled="locked" @click="showProfile('basic')">
-                  {{ t('page.verification.profileBasic') }}
-                </Button>
-                <Button :disabled="locked" @click="showProfile('full')">
-                  {{ t('page.verification.profileFull') }}
-                </Button>
-                <Button :disabled="locked" @click="showProfile('document')">
-                  {{ t('page.verification.profileDocument') }}
-                </Button>
-                <Button :disabled="locked" @click="showProfile('raw')">
-                  {{ t('page.verification.profileRaw') }}
-                </Button>
-              </Space>
-              <Card
-                v-if="studentProfile"
-                size="small"
-                class="mb-4"
-                :title="t('page.verification.profileTitle')"
-              >
-                <p class="text-muted-foreground mb-2 text-sm">
-                  {{
-                    label(
-                      `page.verification.profileStatus.${studentProfile.data_status}`,
-                    )
-                  }}
-                  <template v-if="studentProfile.collected_at">
-                    · {{ format.dateTime(studentProfile.collected_at) }}
-                  </template>
-                </p>
-                <Descriptions :column="{ xs: 1, sm: 2 }" size="small" bordered>
-                  <DescriptionsItem
-                    v-for="(value, field) in studentProfile.fields"
-                    :key="field"
-                    :label="label(`page.verification.profileFields.${String(field)}`)"
-                  >
-                    {{ profileValue(value, String(field)) }}
-                    <span
-                      v-if="studentProfile.field_sources[field]"
-                      class="text-muted-foreground ms-1 text-xs"
-                    >
-                      ·
-                      {{
-                        label(
-                          `page.verification.profileSources.${studentProfile.field_sources[field] ?? ''}`,
-                        )
-                      }}
-                    </span>
-                  </DescriptionsItem>
-                </Descriptions>
-                <pre
-                  v-if="studentProfile.raw_data"
-                  class="bg-muted mt-3 max-h-80 overflow-auto rounded p-3 text-xs"
-                >{{ studentProfile.raw_data }}</pre>
-              </Card>
-              <SchoolDataAuthorization
-                v-if="credential.school_id === schoolDataSchoolId"
-                :credential-id="credential.id"
-              />
-              <Space wrap>
-                <Button
-                  v-if="credential.school_id === schoolDataSchoolId"
-                  :disabled="locked || credential.state !== 'active'"
-                  @click="scheduleSchoolDataRecheck('credential')"
-                >
-                  {{ t('page.verification.schoolData.recheckOne') }}
-                </Button>
-                <Button
-                  :disabled="locked || credential.state !== 'active'"
-                  @click="manageCredential('graduate')"
-                >
-                  {{ t('page.verification.graduate') }}
-                </Button>
-                <Button
-                  danger
-                  :disabled="
-                    locked || credential.state !== 'active'
-                  "
-                  @click="manageCredential('revoke')"
-                >
-                  {{ t('page.verification.revoke') }}
-                </Button>
-              </Space>
-            </template>
+            <StudentCredential
+              v-if="credential"
+              :credential="credential"
+              :student-profile="studentProfile"
+              :locked="locked"
+              @profile="showProfile"
+              @manage="manageCredential"
+              @recheck="scheduleSchoolDataRecheck('credential')"
+            />
           </TabPane>
           <TabPane
             key="configuration"
@@ -878,82 +530,19 @@ function chooseSchool(school: School) {
             :tab="t('page.verification.tabs.jobs')"
             :disabled="locked"
           >
-            <Table
-              :columns="jobColumns"
-              :data-source="jobs.items.value"
-              :pagination="false"
-              row-key="id"
-              size="middle"
-              :loading="jobs.status.value === 'loading' && !jobs.appending.value"
-              :scroll="{ x: 560 }"
-              :locale="{ emptyText: t('page.common.empty') }"
-            >
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'kind'">
-                  {{ label(`page.verification.jobKinds.${record.kind}`) }}
-                </template>
-                <template v-else-if="column.key === 'state'">
-                  <Tag :color="record.state === 'failed' ? 'red' : 'default'">
-                    {{ label(`page.verification.jobStates.${record.state}`) }}
-                  </Tag>
-                </template>
-                <template v-else-if="column.key === 'code'">
-                  <span class="font-mono text-xs">{{ record.code }}</span>
-                </template>
-</template>
-            </Table>
+            <VerificationJobs :jobs="jobs" />
           </TabPane>
           <TabPane
             key="suggestions"
             :tab="t('page.verification.tabs.suggestions')"
             :disabled="locked"
           >
-            <p
-              v-if="suggestions.items.value.length === 0 && !busy"
-              class="text-muted-foreground"
-            >
-              {{ t('page.common.empty') }}
-            </p>
-            <Card
-              v-for="row in suggestions.items.value"
-              :key="row.id"
-              size="small"
-              class="mb-3"
-              :title="row.name"
-            >
-              <a
-                v-if="safeExternalUrl(row.website)"
-                :href="safeExternalUrl(row.website)"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="break-all"
-              >
-                {{ row.website }}
-              </a>
-              <span v-else class="break-all">{{ row.website }}</span>
-              <p class="mt-2">
-                <Tag :color="stateColor(row.state)">{{ label(`page.verification.states.${row.state}`) }}</Tag>
-                <span v-if="row.note" class="ms-2 text-sm">{{ row.note }}</span>
-              </p>
-              <template v-if="row.state === 'pending'">
-                <Space>
-                  <Button
-                    type="primary"
-                    :disabled="locked"
-                    @click="decideSuggestion(row, true)"
-                  >
-                    {{ t('page.verification.approve') }}
-                  </Button>
-                  <Button
-                    danger
-                    :disabled="locked"
-                    @click="decideSuggestion(row, false)"
-                  >
-                    {{ t('page.verification.reject') }}
-                  </Button>
-                </Space>
-              </template>
-            </Card>
+            <SchoolSuggestions
+              :suggestions="suggestions"
+              :locked="locked"
+              :submit="runWrite"
+              @saved="notice = t('page.common.saved')"
+            />
           </TabPane>
         </Tabs>
         <div class="mt-4 flex justify-center">

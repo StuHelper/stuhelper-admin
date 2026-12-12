@@ -100,3 +100,16 @@ describe('catalog 0.10.0 course identity fields', () => {
     expect(preview.changes).toHaveLength(1500);
   });
 });
+
+it('keeps the maintenance scope when catalog options span eleven pages', async () => {
+  let page = 0;
+  const api = new AcademicAdminApi(new Http(async input => {
+    const url = new URL(String(input), 'https://example.test');
+    expect(url.pathname).toBe('/api/v1/catalog/admin/objects');
+    expect(url.searchParams.get('after')).toBe(page ? String(page) : null);
+    page++;
+    return Response.json({ items: [], next: page < 11 ? String(page) : '' });
+  }));
+  await api.options({ kind: 'teacher', school_id: 'school' }, undefined, true);
+  expect(page).toBe(11);
+});

@@ -973,6 +973,7 @@
       }
     },
     "verification": {
+      "credentialImpact": "此操作将终止该项在校资格，依赖此资格的访问权限随即失效。",
       "title": "学生认证管理",
       "intro": "按学校处理材料审核、资格变更和认证配置。",
       "noAccess": "当前账号没有学生认证管理权限。",
@@ -1180,7 +1181,8 @@
           "inactive": "从未授权"
         },
         "loading": "正在读取学校数据认证状态"
-      }
+      },
+      "dayBounds": "新生期限须为 0 至 366 的整数，学校数据复查间隔须为 0 至 365 的整数。"
     },
     "storage": {
       "title": "存储运营管理",
@@ -1653,11 +1655,13 @@
         "price": "价格（Ivory）",
         "priceHint": "以元为单位，最多两位小数。",
         "points": "积分数量",
+        "validSeconds": "有效期（秒）",
         "validDays": "有效天数",
         "validDaysHint": "填 0 表示长期有效。",
         "validity": "有效期",
         "days": "{days} 天",
         "noExpiry": "长期有效",
+        "periodSeconds": "统计周期（秒）",
         "periodDays": "统计周期（天）",
         "limit": "周期内上限",
         "limitHint": "同一账号在一个统计周期内最多获得的次数。",
@@ -2096,7 +2100,7 @@
         "acceptAlumni": "接受校友",
         "acceptTemporary": "接受临时新生",
         "graceHours": "宽限期（小时）",
-        "graceHint": "新成员在此期限内完成认证。",
+        "graceHint": "已入群成员尚未完成认证或资格失效时，需在此期限内补齐。到期仍不符合要求将被移出群。",
         "reminderHours": "提醒间隔（小时）",
         "retentionDays": "消息保留天数",
         "retentionHint": "0 表示不保留消息内容。",
@@ -2133,7 +2137,8 @@
         "problems": {
           "name": "请填写群名称。",
           "grace": "宽限期至少 1 小时。",
-          "password": "口令入群需要设置口令。"
+          "password": "口令入群需要设置口令。",
+          "range": "请检查标记的数字及允许范围。"
         },
         "requireQqConnect": "要求 QQ 互联"
       },
@@ -2342,6 +2347,7 @@
       "checkCatalog": "去目录核对"
     },
     "closures": {
+      "resumeImpact": "将继续执行该账号剩余的注销清理步骤，已清理的数据无法恢复。",
       "title": "账号注销管理",
       "intro": "查看本应用业务账号的注销申请、已完成步骤与阻塞原因。7 天冷静期结束后，管理员可对阻塞申请继续执行清理；共享 SSO 与其他应用不受影响。",
       "detailTitle": "注销申请详情",
@@ -3548,6 +3554,10 @@
           }
         },
         "guard": {
+          "shared_network_accounts": {
+            "title": "共享网络每日账号数参考值",
+            "description": "仅作为辅助信号，不改变个人额度。填 0 沿用已发布的规则。"
+          },
           "tide_mode": {
             "title": "全站潮汐保护档位",
             "description": "控制当前站点的访问风控潮汐模式（常规、选课期或考试周）。"
