@@ -201,6 +201,9 @@
     "operationAudit": "작업 감사"
   },
   "notificationSettings": {
+    "description": "사이트 전체에 적용됩니다. 읽은 알림은 읽음으로 표시한 시점부터, 읽지 않은 알림은 생성한 시점부터 보관 기간을 계산합니다. 지정한 시간 내에 같은 콘텐츠에 달린 같은 유형의 반응을 모아서 표시합니다.",
+    "change": "{before}에서 {after}(으)로 변경",
+    "maximum": "최대 {limit}까지 설정할 수 있습니다.",
     "title": "알림 설정",
     "readRetention": "읽은 알림 보관 기간",
     "unreadRetention": "읽지 않은 알림 보관 기간",

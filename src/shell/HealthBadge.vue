@@ -79,7 +79,7 @@ const schoolQuery = computed(() => (schoolId.value ? { school: schoolId.value } 
       :to="{ path: '/system/access-guard', query: schoolQuery }"
       class="inline-flex items-center"
     >
-      <Tag :color="tideColor" class="!m-0 inline-flex items-center gap-1">
+      <Tag :color="tideColor" class="!m-0 !inline-flex items-center gap-1">
         <Activity class="size-3.5" aria-hidden="true" />
         <span>{{ t('shell.health.tide', { mode: tideLabel }) }}</span>
       </Tag>
@@ -89,7 +89,7 @@ const schoolQuery = computed(() => (schoolId.value ? { school: schoolId.value } 
       :to="{ path: '/', query: schoolQuery }"
       class="inline-flex items-center"
     >
-      <Tag color="warning" class="!m-0 inline-flex items-center gap-1">
+      <Tag color="warning" class="!m-0 !inline-flex items-center gap-1">
         <ShieldAlert class="size-3.5" aria-hidden="true" />
         <span>{{ t('shell.health.degraded', { count: degradedCount }) }}</span>
       </Tag>

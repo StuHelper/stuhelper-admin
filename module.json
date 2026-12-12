@@ -5,21 +5,35 @@
     "platform"
   ],
   "optional": [
+    "identity",
+    "legal",
+    "profiles",
+    "verification",
+    "storage",
+    "storage-contribution",
     "catalog",
     "reviews",
     "guard",
     "moderation",
-    "storage",
     "media",
-    "storage-contribution",
     "resources",
+    "favorites",
+    "billing",
+    "open-platform",
+    "qq-binding",
+    "information-query",
     "notifications",
-    "legal"
+    "groups"
   ],
   "specifications": [
     "README.md"
   ],
   "scenario_tests": {
+    "NT-13": [
+      "tests/e2e/notification-settings.spec.mjs#shows the site-wide effect and compares changed durations without clamping out-of-range input",
+      "tests/e2e/notification-settings.spec.mjs#loads and saves notification settings without an operator reason",
+      "tests/e2e/notification-settings.spec.mjs#reloads after a revision conflict and clears the form when access is lost"
+    ],
     "WP-36": [
       "tests/e2e/billing.spec.mjs#an account lookup shows the wallet and a reward is granted once per event",
       "tests/e2e/billing.spec.mjs#reward rule settings choose a typed scope and lock legacy mapping"
@@ -413,6 +427,8 @@
       "tests/e2e/lookup.spec.mjs#catalog is optional for self in one school and clears when the search target changes"
     ],
     "CACHE-SCOPE-01": [
+      "src/shared/composables/async.test.ts#ends pagination when a cursor returns to an earlier page",
+      "src/shared/composables/async.test.ts#shares an in-flight next page across repeated requests",
       "src/app/queryClient.test.ts#clears all cached queries on account logout or switch and clears previous school scope on school switch"
     ],
     "URL-STATE-01": [

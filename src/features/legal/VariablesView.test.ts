@@ -1,3 +1,5 @@
+import type { Window as HappyWindow } from 'happy-dom';
+
 import type { AdminDocumentMetadata, Variable } from './api';
 
 import { createApp, defineComponent, h, nextTick } from 'vue';
@@ -65,14 +67,18 @@ function version(
   };
 }
 
+declare const window: HappyWindow;
+
 const cleanups = new Set<() => void>();
 beforeEach(() => {
   vi.resetAllMocks();
   api.listVariables.mockResolvedValue({ items: [variable] });
   api.listDocuments.mockResolvedValue({ items: [] });
 });
-afterEach(() => {
+afterEach(async () => {
   for (const cleanup of cleanups) cleanup();
+  // Ant Dialog schedules transition callbacks beyond Vue's unmount tick.
+  await window.happyDOM.waitUntilComplete();
 });
 
 async function mount() {

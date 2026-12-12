@@ -15,6 +15,47 @@ import {
 } from './async';
 
 describe('TanStack Vue Query scoped loaders (useScopedQuery / useScopedInfiniteQuery / useScopedMutation)', () => {
+  it('ends pagination when a cursor returns to an earlier page', async () => {
+    const queryClient = createAdminQueryClient();
+    const scope = effectScope();
+    const cursors: string[] = [];
+    const paged = scope.run(() => useScopedInfiniteQuery(
+      () => ['member', 'school', 'cyclic-list'],
+      async (cursor) => {
+        cursors.push(cursor);
+        return { items: [cursor || 'first'], next: cursor === 'a' ? 'b' : 'a' };
+      },
+      { immediate: false, queryClient },
+    ))!;
+    await paged.reload();
+    await paged.loadMore();
+    await paged.loadMore();
+    expect(paged.next.value).toBe('');
+    await paged.loadMore();
+    expect(cursors).toEqual(['', 'a', 'b']);
+    expect(paged.items.value).toEqual(['first', 'a', 'b']);
+    scope.stop();
+  });
+
+  it('shares an in-flight next page across repeated requests', async () => {
+    const queryClient = createAdminQueryClient();
+    const scope = effectScope();
+    const cursors: string[] = [];
+    const paged = scope.run(() => useScopedInfiniteQuery(
+      () => ['member', 'school', 'same-page'],
+      async (cursor) => {
+        cursors.push(cursor);
+        return { items: [cursor || 'first'], next: cursor ? '' : 'a' };
+      },
+      { queryClient },
+    ))!;
+    await paged.reload();
+    await Promise.all([paged.loadMore(), paged.loadMore()]);
+    expect(cursors).toEqual(['', 'a']);
+    expect(paged.items.value).toEqual(['first', 'a']);
+    scope.stop();
+  });
+
   it('appends pages and keeps shown rows when the next page fails', async () => {
     const queryClient = createAdminQueryClient();
     const scope = effectScope();

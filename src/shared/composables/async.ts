@@ -460,10 +460,8 @@ export function useScopedInfiniteQuery<T, P extends PageResult<T> = PageResult<T
         : {}),
       retry: false as const,
       refetchOnWindowFocus: false as const,
-      getNextPageParam: (lastPage: P, _allPages: P[], lastPageParam: string) => {
-        const candidate = lastPage.next;
-        return candidate && candidate !== lastPageParam ? candidate : undefined;
-      },
+      getNextPageParam: (lastPage: P, _pages: P[], _param: string, pageParams: string[]) =>
+        lastPage.next && !pageParams.includes(lastPage.next) ? lastPage.next : undefined,
       placeholderData: (keepRows
         ? (prev: InfiniteData<P, string> | undefined) => {
             if (!prev) return undefined;
@@ -548,12 +546,7 @@ export function useScopedInfiniteQuery<T, P extends PageResult<T> = PageResult<T
     ) {
       return '';
     }
-    const pageList = query.data.value?.pages;
-    const pageParams = query.data.value?.pageParams;
-    if (!pageList || pageList.length === 0) return '';
-    const lastPage = pageList[pageList.length - 1]!;
-    const lastParam = pageParams?.[pageList.length - 1] ?? '';
-    return lastPage.next && lastPage.next !== lastParam ? lastPage.next : '';
+    return query.hasNextPage.value ? query.data.value?.pages.at(-1)?.next ?? '' : '';
   });
 
   const appending = computed(
@@ -632,7 +625,7 @@ export function useScopedInfiniteQuery<T, P extends PageResult<T> = PageResult<T
     const mySeq = ++opSeq;
     appendingLocal.value = true;
     try {
-      await query.fetchNextPage({ cancelRefetch: true });
+      await query.fetchNextPage({ cancelRefetch: false });
     } catch {
       // Errors are captured on query.error.
     } finally {

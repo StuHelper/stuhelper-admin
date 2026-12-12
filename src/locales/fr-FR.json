@@ -201,6 +201,9 @@
     "operationAudit": "Audit des opérations"
   },
   "notificationSettings": {
+    "description": "Ces réglages s’appliquent à tout le site. La conservation débute à la lecture ou, pour les notifications non lues, à la création. Les interactions similaires sur le même contenu sont regroupées pendant la période choisie.",
+    "change": "Passage de {before} à {after}",
+    "maximum": "La durée maximale est de {limit}.",
     "title": "Paramètres des notifications",
     "readRetention": "Conservation des notifications lues",
     "unreadRetention": "Conservation des notifications non lues",

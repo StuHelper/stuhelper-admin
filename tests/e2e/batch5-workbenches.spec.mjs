@@ -78,6 +78,19 @@ test('ADMIN-OVERVIEW-01 & Cmd+K: User 360 overview renders authorized domains in
   await expect(page.getByTestId('overview-todo-grid')).toBeVisible();
   expect(overviewCalls).toBe(1);
 
+  const command = page.getByTestId('shell-command-trigger');
+  const tide = page.getByTestId('shell-health-badge').locator('.ant-tag').first();
+  await expect(tide).toBeVisible();
+  for (const control of [command, tide]) {
+    const aligned = await control.evaluate((element) => {
+      const frame = element.getBoundingClientRect();
+      const visible = [...element.children].map(child => child.getBoundingClientRect()).filter(rect => rect.width > 0);
+      return visible.every(rect => rect.top >= frame.top - 1 && rect.bottom <= frame.bottom + 1
+        && Math.abs((rect.top + rect.bottom - frame.top - frame.bottom) / 2) <= 2);
+    });
+    expect(aligned, 'header icons, labels and shortcuts fit on one centered line').toBe(true);
+  }
+
   // Open Cmd+K palette, resolve student ID via server search, preserve ?school=schoolB
   await page.getByTestId('shell-command-trigger').click();
   const palette = page.getByTestId('command-palette-modal');

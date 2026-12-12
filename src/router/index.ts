@@ -3,6 +3,7 @@ import type { RouteRecordRaw } from 'vue-router';
 import { createRouter, createWebHistory } from 'vue-router';
 
 import { withAdminSchool } from '#/features/academic/scoped-route';
+import NotFoundView from '#/features/overview/NotFoundView.vue';
 
 import { pageTitles } from '../navigation';
 
@@ -105,7 +106,7 @@ export const router = createRouter({
       meta: { fullPathKey: false, hideInBreadcrumb: true, title: 'page.framework.title' },
       children: applyMenuTitles(children),
     },
-    { name: 'NotFound', path: '/:pathMatch(.*)*', component: () => import('#/features/overview/NotFoundView.vue'), meta: { title: 'page.framework.unavailable' } },
+    { name: 'NotFound', path: '/:pathMatch(.*)*', component: NotFoundView, meta: { title: 'page.framework.unavailable' } },
   ],
   scrollBehavior: () => ({ top: 0 }),
 });
