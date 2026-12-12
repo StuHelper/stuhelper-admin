@@ -8,7 +8,7 @@ const origin = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:1
 const owner = 'owner:' + 'a'.repeat(64);
 const target = '**/api/v1/storage/contribution-admission-policy';
 const policyTarget = /\/api\/v1\/storage\/contribution-admission-policy(?:\?.*)?$/u;
-const text = ({ project }) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${project.metadata.locale}/page.json`, 'utf8'));
+const text = ({ project }) => JSON.parse(fs.readFileSync(`src/locales/${project.metadata.locale}.json`, 'utf8')).page;
 
 const principal = { issuer: 'https://id.example.invalid', subject: 'contributor-user' };
 const encoded = `${Buffer.from(principal.issuer).toString('base64url')}:${Buffer.from(principal.subject).toString('base64url')}`;
@@ -34,7 +34,7 @@ async function openSelect(page, field) {
 
 test('edits account and group admissions and retries the original revision', async ({ page }, info) => {
   const labels = text(info);
-  const navigation = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/navigation.json`, 'utf8'));
+  const navigation = JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).navigation;
   await schoolSession(page);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({
     json: { api_version: 1, capabilities: ['storage.admissions'] },

@@ -7,7 +7,7 @@ const base = 'http://127.0.0.1:18786';
 
 test('saves information query runtime settings with the current revision and no reason', async ({ page }, info) => {
   const locale = info.project.metadata.locale;
-  const l = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/informationQuerySettings.json`, 'utf8'));
+  const l = JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).informationQuerySettings;
   await schoolSession(page);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ json: { api_version: 1, capabilities: ['information-query.settings.manage'] } }));
   let settings = { revision: '7', bot_enabled: false, bot_configured: true, retention_months: 12, prune_paused: false };

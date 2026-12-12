@@ -2,7 +2,7 @@ import fs from 'node:fs';
 
 import { expect, test } from '../session-fixture.mjs';
 
-const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
+const catalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 const base = process.env.STUHELPER_CONTRIB_PREVIEW ?? 'http://127.0.0.1:18786';
 function watch(page) {
   const errors = [];
@@ -14,7 +14,7 @@ async function fits(page, info) {
   await expect(page.locator('html')).toHaveAttribute('dir', info.project.metadata.locale === 'ar-EG' ? 'rtl' : 'ltr');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
-const example = JSON.parse(fs.readFileSync('contracts/contribution.example.json', 'utf8'));
+const example = JSON.parse(fs.readFileSync('tests/fixtures/contribution.example.json', 'utf8'));
 
 test('operator retry preserves conditions, retains uncertain request and clears revoked inventory', async ({ page }, info) => {
   const all = catalogue(info); const m = all.contribution; const c = all.common; const errors = watch(page); const requests = [];
@@ -83,7 +83,7 @@ test('operator login boundary recovers to an empty page', async ({ page }, info)
 
 test('an operator publishes the live contribution policy without a manual reason', async ({ page }, info) => {
   const locale = info.project.metadata.locale;
-  const labels = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/contributionPolicy.json`, 'utf8'));
+  const labels = JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).contributionPolicy;
   const common = catalogue(info).common;
   const errors = watch(page);
   const requests = [];
@@ -128,4 +128,52 @@ test('an operator publishes the live contribution policy without a manual reason
   if (process.env.STUHELPER_CONTRIB_SCREENSHOTS && ['ar-EG', 'zh-CN'].includes(locale)) {
     await card.screenshot({ path: `${process.env.STUHELPER_CONTRIB_SCREENSHOTS}/${info.project.name}.png` });
   }
+});
+
+test('platform contribution retry clears inventory on real 403 even after header school switch', async ({ page }, info) => {
+  const all = catalogue(info);
+  const m = all.contribution;
+  const c = all.common;
+  const item = example.page.items[0];
+  let releaseRetry;
+
+  await page.route('**/api/v1/storage-contributions**', async (route) => {
+    if (route.request().method() === 'POST') {
+      await new Promise((resolve) => { releaseRetry = resolve; });
+      return route.fulfill({ status: 403, json: { code: 'denied' } });
+    }
+    return route.fulfill({
+      json: {
+        ...example.page,
+        items: [{
+          ...item,
+          state: 'blocked',
+          reason: 'authorization_required',
+          desired_state: 'exiting',
+          exit_target_at: '2030-01-02T00:00:00Z',
+          observation: { ...item.observation, observed_at: null },
+        }],
+      },
+    });
+  });
+
+  await page.goto(`${base}/storage/contributions?lang=${info.project.metadata.locale}&school=school-a`);
+  await expect(page.locator('article')).toContainText(m.reasons.authorization_required);
+  await page.getByRole('button', { name: m.actions.retry, exact: true }).click();
+  await page.getByRole('button', { name: c.confirm, exact: true }).click();
+  await expect.poll(() => typeof releaseRetry).toBe('function');
+
+  // Switch header school while the platform-wide contribution retry is in flight.
+  await page.evaluate(() => {
+    const next = new URL(window.location.href);
+    next.searchParams.set('school', 'school-b');
+    window.history.pushState({}, '', next.toString());
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  releaseRetry();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('article')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText(all.errors.forbidden);
+  await expect(page.getByRole('button', { name: c.retryOriginal, exact: true })).toHaveCount(0);
 });

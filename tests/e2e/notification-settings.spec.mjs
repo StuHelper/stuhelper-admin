@@ -28,9 +28,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 function labels(info) {
-  const files = `apps/web-antd/src/locales/langs/${info.project.metadata.locale}`;
-  const read = (name) => JSON.parse(readFileSync(join(files, name), 'utf8'));
-  return { ...read('page.json'), settings: read('notificationSettings.json') };
+  const all = JSON.parse(readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8'));
+  return { ...all.page, settings: all.notificationSettings };
 }
 
 async function open(page, info) {
@@ -130,4 +129,52 @@ test('reloads after a revision conflict and clears the form when access is lost'
   await page.getByRole('button', { name: common.save, exact: true }).click();
   await expect(page.getByText(errors.forbidden)).toBeVisible();
   await expect(aggregation).toHaveCount(0);
+});
+
+test('shows the site-wide effect and compares changed durations without clamping out-of-range input', async ({ page }, info) => {
+  const { common, settings } = labels(info);
+  const writes = [];
+  await page.route(settingsURL, route => {
+    const req = route.request();
+    if (req.method() !== 'GET') writes.push(req.postDataJSON());
+    return route.fulfill({ json: defaults });
+  });
+  await open(page, info);
+  const input = page.locator('#read_retention_seconds');
+  const save = page.getByRole('button', { name: common.save, exact: true });
+  const diff = page.locator('#read_retention_seconds-change');
+  await expect(input).toHaveValue('180');
+  await input.fill('181');
+  await input.press('Tab');
+  await expect(input).toHaveValue('181');
+  const days = new Intl.NumberFormat(info.project.metadata.locale, { style: 'unit', unit: 'day', unitDisplay: 'long' });
+  await expect(diff).toContainText(days.format(180));
+  await expect(page.getByText(settings.invalid)).toHaveCount(0);
+  await expect(save).toBeDisabled();
+  const second = page.locator('#unread_retention_seconds');
+  const original = await second.inputValue();
+  await second.fill('0');
+  await second.press('Tab');
+  await expect(second).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByText(settings.invalid)).toBeVisible();
+  await expect(save).toBeDisabled();
+  await second.fill(original);
+  await input.fill('0');
+  await input.press('Tab');
+  await expect(input).toHaveValue('0');
+  await expect(diff).toHaveCount(0);
+  await expect(page.getByText(settings.invalid)).toBeVisible();
+  await expect(save).toBeDisabled();
+  await expect(page.getByText(settings.description, { exact: true })).toBeVisible();
+  await input.fill('179');
+  await input.press('Tab');
+  await expect(diff).toContainText(days.format(180));
+  await expect(diff).toContainText(days.format(179));
+  await expect(page.locator('#aggregation_seconds-change')).toHaveCount(0);
+  await expect(save).toBeEnabled();
+  await input.fill('180');
+  await input.press('Tab');
+  await expect(diff).toHaveCount(0);
+  await expect(save).toBeDisabled();
+  expect(writes).toEqual([]);
 });

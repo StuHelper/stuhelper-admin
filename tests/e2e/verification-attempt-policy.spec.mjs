@@ -16,7 +16,7 @@ const school = {
 };
 
 function language(locale, file) {
-  return JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/${file}.json`, 'utf8'));
+  return JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8'))[file];
 }
 
 async function selectSettings(page, localeText) {
@@ -115,7 +115,8 @@ test('verification attempt settings hide the global policy without authorization
   await expect(page.getByLabel(l.verification.schoolName, { exact: true })).toHaveValue(school.name);
   denied = false;
   await page.reload();
-  await selectSettings(page, l);
+  const configTab = page.getByRole('tab', { name: l.verification.tabs.configuration, exact: true });
+  await expect(configTab).toHaveAttribute('aria-selected', 'true');
   const source = card.getByLabel(policy.ip_attempts_per_hour, { exact: true });
   await expect(source).toHaveValue('60');
   await source.fill('30');

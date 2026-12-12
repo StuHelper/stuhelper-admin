@@ -1,5 +1,11 @@
+import { defaultAdminOverview } from './session-fixture.mjs';
+
 // A server-selected community school for school-scoped administration fixtures.
 export async function schoolSession(page, school = 'school', administrator = true, eventRetryOperator = false, eventRetryReader = eventRetryOperator) {
+  await page.route('**/api/v1/admin/overview**', route => {
+    const schoolId = new URL(route.request().url()).searchParams.get('school_id') || school;
+    return route.fulfill({ json: defaultAdminOverview(schoolId) });
+  });
   await page.route('**/api/v1/admin/school-options?**', route => route.fulfill({ json: {
     items: [{ id: school, name: 'Demo University' }],
     default_school_id: school,

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
-const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
+const catalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 const base = process.env.STUHELPER_CANDIDATES_ORIGIN ?? 'http://127.0.0.1:18786';
 test.beforeEach(async ({ page }) => { await schoolSession(page); });
 function watch(page) {
@@ -28,7 +28,13 @@ async function open(page, info, path, configure = () => {}) {
 }
 const lost = (s) => { s.lose = true; };
 
+async function waitForDrawerSettled(page) {
+  await expect(page.locator('.ant-drawer-content:visible')).toBeVisible();
+  await expect(page.locator('.ant-drawer-content-wrapper[class*="ant-drawer-panel-motion-"]')).toHaveCount(0);
+}
+
 async function chooseReviewAction(page, label) {
+  await waitForDrawerSettled(page);
   const action = page.locator('#reviewview-field-2');
   await action.scrollIntoViewIfNeeded();
   await action.press('ArrowDown');
@@ -256,6 +262,7 @@ test('review downloads the selected attachment and can reject the submitted vers
   const attachment = drawer.getByRole('row').filter({ hasText: 'answers.txt' });
   await attachment.getByRole('button', { name: m.downloadFile, exact: true }).click();
   await expect.poll(() => s.calls.find((call) => call.path === '/review/version/file')?.query).toEqual({ file_version_id: 'second-file' });
+  await waitForDrawerSettled(page);
   await drawer.locator('#reviewview-field-2').press('ArrowDown');
   const actions = page.locator('.ant-select-dropdown:visible');
   await expect(actions.getByText(m.reviewActions.hide, { exact: true })).toHaveCount(0);

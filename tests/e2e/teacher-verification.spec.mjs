@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
-const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
+const catalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 function fill(text, values) {
   let out = text;
   for (const [key, value] of Object.entries(values)) out = out.replaceAll(`{${key}}`, value);
@@ -35,7 +35,7 @@ async function server(page) {
     state.userQueries.push(route.request().postDataJSON());
     return route.fulfill({ json: { items: [user], has_more: false } });
   });
-  await page.route('**/api/v1/catalog/objects**', (route) => {
+  await page.route('**/api/v1/catalog/admin/objects**', (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/lookup')) return route.fulfill({ json: { items: [teacher('p1', 'Prof. Lin')], missing_ids: [] } });
     state.searches.push(Object.fromEntries(url.searchParams));
@@ -136,6 +136,7 @@ test('a teacher qualification found by selecting an account can be revoked by re
   const revoke = page.getByRole('button', { name: all.verification.revoke, exact: true });
   await expect(revoke).toBeEnabled();
   await expect(page.getByLabel(all.common.reason)).toHaveCount(0);
+  page.once('dialog', dialog => dialog.accept());
   await revoke.click();
   await expect(page.getByText(v.revoked, { exact: true })).toBeVisible();
   await expect(page.getByText(all.verification.states.revoked, { exact: true })).toBeVisible();

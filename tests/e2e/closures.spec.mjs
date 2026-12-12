@@ -4,12 +4,7 @@ import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) =>
-  JSON.parse(
-    fs.readFileSync(
-      `apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,
-      'utf8',
-    ),
-  );
+  JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 
 const base = process.env.STUHELPER_CLOSURE_PREVIEW ?? 'http://127.0.0.1:18786';
 
@@ -115,6 +110,7 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
     drawer.getByText(c.modules['open-platform'], { exact: true }),
   ).toBeVisible();
 
+  page.once('dialog', dialog => dialog.accept());
   await drawer.getByRole('button', { name: c.process, exact: true }).click();
   await expect(drawer.getByText(all.common.uncertain, { exact: true })).toBeVisible();
   await drawer

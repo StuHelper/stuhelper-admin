@@ -5,7 +5,7 @@ import { expect, test } from '../session-fixture.mjs';
 
 const base = `http://127.0.0.1:${process.env.STUHELPER_PREVIEW_PORT ?? '18786'}`;
 const endpoint = '**/api/v1/qq-binding/admin/code-guide/bots';
-const translations = (locale, catalogue) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/${catalogue}.json`, 'utf8'));
+const translations = (locale, catalogue) => JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8'))[catalogue];
 
 test('publishes reply settings for a selected OneBot and retries the original request', async ({ page }, info) => {
   const locale = info.project.metadata.locale;

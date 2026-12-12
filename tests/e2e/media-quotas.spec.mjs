@@ -23,7 +23,7 @@ const initial = {
 };
 
 async function setup(page, locale) {
-  const read = (name) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/${name}.json`, 'utf8'));
+  const read = (name) => JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8'))[name];
   await schoolSession(page);
   await page.route('**/api/v1/admin/legal/documents?*', (route) => route.fulfill({ json: { items: [] } }));
   await page.context().addCookies([{ name: 'stuhelper_csrf', url: base, value: 'a'.repeat(43) }]);

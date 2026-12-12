@@ -12,9 +12,7 @@ const schools = [
 ];
 test.setTimeout(60_000);
 
-const copy = (locale) => JSON.parse(
-  fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/page.json`, 'utf8'),
-);
+const copy = (locale) => JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
 
 test('school scope starts at the server default and switches only to a named authorized candidate', async ({ page }, info) => {
   await schoolSession(page, 'unavailable-session-school', false);

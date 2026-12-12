@@ -26,9 +26,3 @@ updates:
         update-types:
           - minor
           - patch
-  - package-ecosystem: npm
-    directory: /scripts/contracts
-    schedule:
-      interval: weekly
-    target-branch: develop
-    open-pull-requests-limit: 3

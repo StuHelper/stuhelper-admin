@@ -15,7 +15,7 @@ const limits = {
 
 test('edits resource upload and package settings in every language without exposing internal fields', async ({ page }, info) => {
   const locale = info.project.metadata.locale;
-  const fromLocale = (name) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/${name}.json`, 'utf8'));
+  const fromLocale = (name) => JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8'))[name];
   const m = fromLocale('resourcePolicy');
   const { common } = fromLocale('page');
   const errors = [];

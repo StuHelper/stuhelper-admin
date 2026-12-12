@@ -15,7 +15,7 @@ async function heatAccess(page, locale) {
     route.fulfill({ json: { all: false, paths: ['/system/operations', '/system/heat-weights'] } }));
   await page.route('**/api/v1/system/capabilities', route =>
     route.fulfill({ json: { api_version: 1, capabilities: ['reviews.heat-weights'] } }));
-  return JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/heatWeights.json`, 'utf8'));
+  return JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).heatWeights;
 }
 
 async function openHeatPage(page, locale, title) {
@@ -56,6 +56,12 @@ test('loads and saves published heat weights with scope, validation, and revisio
     await page.screenshot({ animations: 'disabled', path: path.join(screenshots, `${info.project.name}.png`) });
   }
 
+  await views.fill('1000001');
+  await views.blur();
+  expect(Number(await views.inputValue())).toBe(1000001);
+  await expect(save).toBeDisabled();
+  await views.fill('2');
+  await views.blur();
   for (const field of [views, favorites, reviews]) {
     await field.fill('0');
     await field.blur();
@@ -123,6 +129,12 @@ test('shortens the displayed window and restores it only with verified coverage'
   if (screenshots && ['ar-EG', 'zh-CN'].includes(locale)) {
     await page.screenshot({ animations: 'disabled', path: path.join(screenshots, `${info.project.name}.png`) });
   }
+  await field.fill('31');
+  await field.blur();
+  await expect(field).toHaveValue('31');
+  await expect(save).toBeDisabled();
+  await field.fill('30');
+  await field.blur();
   await field.fill('7');
   await field.blur();
   await save.click();

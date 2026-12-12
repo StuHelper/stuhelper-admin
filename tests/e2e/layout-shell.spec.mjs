@@ -6,16 +6,9 @@ import { expect, test } from '../session-fixture.mjs';
 const base = 'http://127.0.0.1:18786';
 const policy = JSON.parse(fs.readFileSync('locale-policy.json', 'utf8'));
 const pageCatalogue = (locale) =>
-  JSON.parse(
-    fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/page.json`, 'utf8'),
-  );
+  JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
 const prefsCatalogue = (locale) =>
-  JSON.parse(
-    fs.readFileSync(
-      `packages/locales/src/langs/${locale}/preferences.json`,
-      'utf8',
-    ),
-  );
+  JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).preferences;
 
 const feedbackFixture = () => ({
   id: 'case-shell',

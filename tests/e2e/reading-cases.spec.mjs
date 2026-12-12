@@ -19,9 +19,7 @@ const fixture = {
   audit: [{ action: 'automatic', at: stamp }],
 };
 
-const messages = (info) => JSON.parse(fs.readFileSync(
-  `apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8',
-)).readingCases;
+const messages = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page.readingCases;
 
 test.beforeEach(async ({ page }) => {
   await schoolSession(page);
@@ -60,6 +58,7 @@ test('confirms permanent restriction and reuses the original key after uncertain
 
   const locale = info.project.metadata.locale;
   await page.goto(`${base}/moderation/reading-cases?lang=${locale}`);
+  await expect(page.getByRole('combobox', { name: text.queueFilter, exact: true })).toBeVisible();
   const card = page.getByRole('button').filter({ hasText: fixture.id });
   await card.focus();
   await card.press('Enter');
@@ -116,7 +115,7 @@ test('a decision-only reviewer can decide a case without receiving technical evi
 });
 
 test('filters reading cases by a selected user without showing their internal account key', async ({ page }, info) => {
-  const { userSearch } = JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
+  const { userSearch } = JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
   const target = { account: 'fixture-key', nickname: 'Synthetic Student', short_id: 'st42' };
   const searches = [];
   await page.route('**/api/v1/information-query/users/search', async route => {
@@ -136,4 +135,6 @@ test('filters reading cases by a selected user without showing their internal ac
   await expect(page.getByText(target.nickname, { exact: true })).toBeVisible();
   await expect(page.getByText(target.account, { exact: true })).toHaveCount(0);
   await expect.poll(() => searches.at(-1)).toBe(target.account);
+  expect(new URL(page.url()).searchParams.has("principal")).toBe(false);
+  expect(page.url()).not.toContain(target.account);
 });

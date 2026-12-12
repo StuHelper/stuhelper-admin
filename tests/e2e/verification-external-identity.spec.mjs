@@ -19,7 +19,7 @@ const initialFaceID = { revision: 1, limits: { ...ceiling }, deployment_ceiling:
 const initialMarket = { revision: 1, paused: false, available: true };
 
 function localeText(locale, file) {
-  return JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/${file}.json`, 'utf8'));
+  return JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8'))[file];
 }
 
 async function verificationSettings(page, locale, global = false, schools = [school]) {
@@ -195,4 +195,22 @@ test('school FaceID policy clears on revocation and leaves the school settings a
   await faceID.getByRole('button', { name: pageText.common.save, exact: true }).click();
   await expect(faceID).toHaveCount(0);
   await expect(page.getByLabel(pageText.verification.schoolName, { exact: true })).toHaveValue(school.name);
+});
+
+test('school day limits keep the exact draft after blur and block invalid changes', async ({ page }, info) => {
+  await page.route(marketPath, route => route.fulfill(forbidden));
+  await page.route(faceIDPath, route => route.fulfill(missing));
+  await verificationSettings(page, info.project.metadata.locale);
+  const days = page.locator('#verificationview-field-9');
+  const save = days.locator('xpath=ancestor::form').locator('button[type=submit]').last();
+  await expect(days).toHaveValue('90');
+  for (const value of ['367', '-1', '1.5', '']) {
+    await days.fill(value);
+    await days.blur();
+    await expect(days).toHaveValue(value);
+    await expect(save).toBeDisabled();
+  }
+  await days.fill('366');
+  await days.blur();
+  await expect(save).toBeEnabled();
 });

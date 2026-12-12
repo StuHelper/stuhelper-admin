@@ -21,7 +21,7 @@ const quota = {
 
 test('saves media lifetime separately from quotas and keeps revocation and ordering safe', async ({ page }, info) => {
   const locale = info.project.metadata.locale;
-  const read = (name) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${locale}/${name}.json`, 'utf8'));
+  const read = (name) => JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8'))[name];
   const media = read('mediaQuotas');
   const lifetime = read('mediaLifecycle');
   const { common } = read('page');

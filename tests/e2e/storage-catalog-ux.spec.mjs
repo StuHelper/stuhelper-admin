@@ -5,15 +5,10 @@ import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) =>
-  JSON.parse(
-    fs.readFileSync(
-      `apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,
-      'utf8',
-    ),
-  );
+  JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const storageExample = JSON.parse(
-  fs.readFileSync('contracts/storage-operations.example.json', 'utf8'),
+  fs.readFileSync('tests/fixtures/storage-operations.example.json', 'utf8'),
 );
 
 async function fits(page, info) {
@@ -71,7 +66,10 @@ test('storage quota accepts binary GB and TB units and submits exact byte counts
   // Crossing one TB during refresh must preserve the unit of the active draft.
   const saveLimit = async () => {
     await page.getByRole('button', { name: m.actions.quota, exact: true }).click();
-    await page.getByRole('button', { name: all.common.confirm, exact: true }).click();
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible();
+    await modal.getByRole('button', { name: all.common.confirm, exact: true }).click();
+    await expect(modal).toBeHidden();
   };
   await quota.fill('1024');
   await saveLimit();
@@ -182,10 +180,7 @@ test('unmatched teacher homepage jumps to catalog teacher search in page state w
   await schoolSession(page);
   const all = catalogue(info);
   const catalogQueries = [];
-  const scheduleLabels = JSON.parse(fs.readFileSync(
-    `apps/web-antd/src/locales/langs/${info.project.metadata.locale}/teacherRefreshSchedule.json`,
-    'utf8',
-  ));
+  const scheduleLabels = JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).teacherRefreshSchedule;
   await page.route('**/api/v1/catalog/**', async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/teacher-sites/refresh')) {
@@ -289,7 +284,7 @@ test('unmatched teacher homepage jumps to catalog teacher search in page state w
   await fits(page, info);
 });
 
-test('catalog import preview displays state counts and filters rows by change status in page state', async ({
+test('catalog import preview displays state counts and filters rows by change status in URL query', async ({
   page,
 }, info) => {
   await schoolSession(page);
@@ -366,7 +361,9 @@ test('catalog import preview displays state counts and filters rows by change st
     .locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')
     .filter({ hasText: all.catalog.changeState.conflict })
     .click();
-  expect(new URL(page.url()).searchParams.get('state')).toBeNull();
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get('state'))
+    .toBe('conflict');
   expect(new URL(page.url()).hash).toBe('');
   await expect(page.getByRole('cell', { name: 'c-new', exact: true })).toHaveCount(0);
   await expect(

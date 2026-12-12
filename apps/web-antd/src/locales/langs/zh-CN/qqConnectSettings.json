@@ -1,7 +1,0 @@
-{
-  "title": "QQ 互联绑定",
-  "enabled": "允许新的 QQ 互联绑定",
-  "description": "暂停后，未完成的授权将失效。现有绑定和登录可继续使用。",
-  "unavailable": "此部署尚未接入 QQ 互联。",
-  "saved": "QQ 互联设置已保存。"
-}

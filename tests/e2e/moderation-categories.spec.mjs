@@ -9,12 +9,7 @@ const tasksPath = /\/api\/v1\/moderation\/tasks\/page(?:\?|$)/;
 const summaryPath = /\/api\/v1\/moderation\/tasks\/summary(?:\?|$)/;
 
 const catalogue = (locale) =>
-  JSON.parse(
-    fs.readFileSync(
-      `apps/web-antd/src/locales/langs/${locale}/page.json`,
-      'utf8',
-    ),
-  );
+  JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
 
 function categoryCard(page, messages) {
   return page.locator('.ant-card').filter({

@@ -1,9 +1,0 @@
-{
-  "title": "사이트 전체 인증 시도 한도",
-  "description": "저장하면 즉시 적용됩니다. 이미 집계된 시도는 계속 포함됩니다.",
-  "account_attempts_per_hour": "계정별 시간당",
-  "account_attempts_per_day": "계정별 일일",
-  "ip_attempts_per_hour": "출발지 IP별 시간당",
-  "deploymentCeiling": "배포 환경의 상한: {limit}",
-  "effectiveValue": "현재 적용 한도: {value}"
-}

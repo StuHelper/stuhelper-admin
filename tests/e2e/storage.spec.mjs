@@ -2,7 +2,7 @@ import fs from 'node:fs';
 
 import { expect, test } from '../session-fixture.mjs';
 
-const catalogue = (info) => JSON.parse(fs.readFileSync(`apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8'));
+const catalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 const base = 'http://127.0.0.1:18786';
 function watch(page) {
   const errors = [];
@@ -14,7 +14,7 @@ async function fits(page, info) {
   await expect(page.locator('html')).toHaveAttribute('dir', info.project.metadata.locale === 'ar-EG' ? 'rtl' : 'ltr');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
-const example = JSON.parse(fs.readFileSync('contracts/storage-operations.example.json', 'utf8'));
+const example = JSON.parse(fs.readFileSync('tests/fixtures/storage-operations.example.json', 'utf8'));
 const endpoint = '**/api/v1/storage/operations**';
 
 test('translated operation, original-request retry, pagination and permission revocation', async ({ page }, info) => {

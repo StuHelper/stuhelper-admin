@@ -6,10 +6,8 @@ import { expect, test } from '../session-fixture.mjs';
 test('directory display rules publish the current school policy', async ({ page }, info) => {
   await schoolSession(page);
   const locale = info.project.metadata.locale;
-  const labels = JSON.parse(readFileSync(
-    `apps/web-antd/src/locales/langs/${locale}/directoryProjection.json`, 'utf8',
-  ));
-  const { common } = JSON.parse(readFileSync(`apps/web-antd/src/locales/langs/${locale}/page.json`, 'utf8'));
+  const labels = JSON.parse(readFileSync(`src/locales/${locale}.json`, 'utf8')).directoryProjection;
+  const { common } = JSON.parse(readFileSync(`src/locales/${locale}.json`, 'utf8')).page;
   const time = '2026-12-04T16:00:00Z';
   const numbers = [
     'objects', 'courses', 'teachers', 'variants', 'relations', 'teaching_history', 'summaries',

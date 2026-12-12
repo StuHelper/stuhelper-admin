@@ -9,9 +9,25 @@ const endpoint = '/api/v1/guard/admin/policy';
 const stamp = '2026-12-01T12:00:00Z';
 const start = '2026-11-24T12:00:00Z';
 const category = 'catalog.list';
-const schemas = JSON.parse(fs.readFileSync('contracts/guard.openapi.json', 'utf8')).components.schemas;
-const categories = schemas.ReadingCategory.enum;
-const kinds = schemas.RuleKind.enum;
+const categories = [
+  'catalog.list',
+  'catalog.detail',
+  'teacher.list',
+  'teacher.detail',
+  'review.read',
+  'resource.meta',
+  'resource.download',
+  'search',
+];
+const kinds = [
+  'quota',
+  'script',
+  'coverage',
+  'network',
+  'download_bytes',
+  'download_repeats',
+  'download_connections',
+];
 const thresholdFor = (window_seconds) => ({ window_seconds, source: 'automatic', auto_min: 1, auto_max: 200 });
 const config = {
   rules: categories.flatMap((category) => kinds.map((rule) => ({
@@ -37,9 +53,7 @@ const threshold = {
 };
 const forbidden = { status: 403, json: { code: 'forbidden' } };
 
-const messages = (info) => JSON.parse(fs.readFileSync(
-  `apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`, 'utf8',
-));
+const messages = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 const target = (info) => `${base}/system/access-guard?lang=${info.project.metadata.locale}`;
 
 function mockPolicy(page, handler) {
@@ -132,6 +146,7 @@ test('a rules manager saves a draft, previews seven days, publishes and rolls ba
   expect(writes[3]).toMatchObject({ path: '/rules/publish', body: { draft_revision: 8, preview_id: 'fixture-preview' } });
   await page.getByRole('button', { name: text.workflow.rollbackHeading, exact: true }).click();
   await page.getByLabel(text.workflow.rollbackTarget, { exact: true }).selectOption('3');
+  page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: text.workflow.rollback, exact: true }).click();
   await expect(quota).toHaveValue('shadow');
   expect(writes[4]).toMatchObject({ path: '/rules/rollback', body: { expected_revision: 4, target_revision: 3 } });

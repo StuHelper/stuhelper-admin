@@ -1,9 +1,0 @@
-{
-  "title": "Лимиты попыток проверки для всего сайта",
-  "description": "Изменения вступают в силу после сохранения. Уже учтённые попытки продолжают учитываться.",
-  "account_attempts_per_hour": "На аккаунт в час",
-  "account_attempts_per_day": "На аккаунт в сутки",
-  "ip_attempts_per_hour": "На исходный IP в час",
-  "deploymentCeiling": "Предел развёртывания: {limit}",
-  "effectiveValue": "Действующий лимит: {value}"
-}

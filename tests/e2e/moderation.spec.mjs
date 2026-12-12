@@ -5,12 +5,7 @@ import { expect, test } from '../session-fixture.mjs';
 import { queueSummary } from './resource-fixture.mjs';
 
 const catalogue = (info) =>
-  JSON.parse(
-    fs.readFileSync(
-      `apps/web-antd/src/locales/langs/${info.project.metadata.locale}/page.json`,
-      'utf8',
-    ),
-  );
+  JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const entryId = 'EnTrY0000001';
 
@@ -122,7 +117,7 @@ test('moderation previews and applies multiple teachers from the review term', a
   });
   await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}`);
   await page.getByRole('button', { name: all.common.open, exact: true }).click();
-  const drawer = page.locator('.ant-drawer-content');
+  const drawer = page.locator('[data-testid="moderation-split-detail"], .ant-drawer-content:visible').first();
   await expect(drawer.getByText('Professor 1', { exact: true })).toBeVisible();
   const dropdown = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)');
   await drawer.locator('#decisionpanel-field-1').click();
@@ -272,7 +267,7 @@ test('queue batch preview applies decisions per item and content view handles un
   ).toBeVisible();
   await expect(row).not.toContainText('1970');
   await row.getByRole('button', { name: all.common.open, exact: true }).click();
-  const drawer = page.locator('.ant-drawer-content:visible');
+  const drawer = page.locator('[data-testid="moderation-split-detail"], .ant-drawer-content:visible').first();
   await drawer.locator('#decisionpanel-field-1').click();
   await page.locator('.ant-select-dropdown:visible').getByText(m.actions.publish, { exact: true }).click();
   await drawer.getByRole('button', { name: m.applyDecision, exact: true }).click();
@@ -516,7 +511,7 @@ test('a moderator rejects the selected follow-up without deciding its sibling or
   });
   await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}`);
   await page.getByRole('row').filter({ hasText: 'Review second' }).getByRole('button', { name: messages.common.open }).click();
-  const drawer = page.locator('.ant-drawer-content:visible');
+  const drawer = page.locator('[data-testid="moderation-split-detail"], .ant-drawer-content:visible').first();
   await expect(drawer.getByText('Follow-up second', { exact: true })).toBeVisible();
   await expect(drawer.getByText('Follow-up first', { exact: true })).toHaveCount(0);
   const selector = drawer.locator('.ant-select').filter({ has: page.locator('#decisionpanel-field-1') });
