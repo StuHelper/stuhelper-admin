@@ -355,7 +355,7 @@ function leaveMessage() {
     ? t('page.common.leaveUnsaved')
     : '';
 }
-useLeaveGuard(leaveMessage);
+useLeaveGuard(leaveMessage, { guardSchool: true });
 
 function selectScope(next: 'global' | 'school') {
   if (scopeMode.value === next) return;

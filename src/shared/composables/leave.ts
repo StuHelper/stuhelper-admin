@@ -9,7 +9,7 @@ export const scopeLeaveChecks: InjectionKey<Set<() => boolean>> = Symbol('scope 
  * Ask before leaving a page with unsaved input or a write whose outcome is not
  * yet known. `message` returns the question, or '' when leaving is safe.
  */
-export function useLeaveGuard(message: () => string) {
+export function useLeaveGuard(message: () => string, { guardSchool = false } = {}) {
   const allow = () => {
     const question = message();
     return !question || window.confirm(question);
@@ -18,7 +18,10 @@ export function useLeaveGuard(message: () => string) {
   scopeChecks?.add(allow);
   onBeforeUnmount(() => scopeChecks?.delete(allow));
   onBeforeRouteLeave(allow);
-  onBeforeRouteUpdate((to, from) => (to.path === from.path ? true : allow()));
+  onBeforeRouteUpdate((to, from) => {
+    if (to.path !== from.path || (guardSchool && to.query.school !== from.query.school)) return allow();
+    return true;
+  });
   const beforeUnload = (event: BeforeUnloadEvent) => {
     if (message()) event.preventDefault();
   };

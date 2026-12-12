@@ -3,6 +3,7 @@ import type { SelectValue } from 'ant-design-vue/es/select';
 
 import { computed, ref, watch, onScopeDispose } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 
 import { Select } from 'ant-design-vue';
 
@@ -15,6 +16,7 @@ import { useHttp, useSession } from '#/shared/session';
 import { useShellState } from '#/shared/shell-state';
 
 const { t } = useI18n();
+const router = useRouter();
 const http = useHttp();
 const session = useSession();
 const { schoolId } = useSchoolScope();
@@ -74,7 +76,10 @@ function onDropdownVisibleChange(open: boolean) {
 }
 
 function onChange(value: SelectValue) {
-  schoolId.value = typeof value === 'string' ? value : '';
+  // Keep the controlled select on the committed route until navigation guards agree.
+  const school = typeof value === 'string' ? value.trim() : '';
+  const { query, hash } = router.currentRoute.value;
+  void router.replace({ query: { ...query, school: school || undefined }, hash });
 }
 </script>
 
