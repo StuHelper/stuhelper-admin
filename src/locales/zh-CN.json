@@ -3548,6 +3548,10 @@
           }
         },
         "guard": {
+          "shared_network_accounts": {
+            "title": "共享网络每日账号数参考值",
+            "description": "仅作为辅助信号，不改变个人额度。填 0 沿用已发布的规则。"
+          },
           "tide_mode": {
             "title": "全站潮汐保护档位",
             "description": "控制当前站点的访问风控潮汐模式（常规、选课期或考试周）。"

@@ -29,7 +29,7 @@
     "check": "pnpm run check:resources && pnpm run check:i18n && pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build"
   },
   "dependencies": {
-    "@stuhelper/sdk": "git+https://github.com/StuHelper/stuhelper-sdk-ts.git#852453e7cffe1dd891db57f6a68324c5fc89b85e",
+    "@stuhelper/sdk": "git+https://github.com/StuHelper/stuhelper-sdk-ts.git#4fadb950cd7770f17784098058e61e466d65cad0",
     "@tanstack/vue-query": "5.108.7",
     "@vueuse/core": "15.1.0",
     "@vueuse/router": "15.1.0",

@@ -55,7 +55,7 @@ watch(
 
 onScopeDispose(() => controller?.abort());
 watch([schoolId, session.state], ([id, state]) => {
-  if (id && state === 'member' && !fetchedOnce.value && !loading.value) void loadOptions();
+  if (id && state === 'member' && !knownSchools.value[id] && !fetchedOnce.value && !loading.value) void loadOptions();
 }, { immediate: true });
 
 const selectOptions = computed(() => {

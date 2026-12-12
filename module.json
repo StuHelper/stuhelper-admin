@@ -437,6 +437,7 @@
       "tests/e2e/batch5-workbenches.spec.mjs#POLICY-SCHEMA-01 & URL-STATE-01: Dynamic Policy Center validates bounds/reason, handles 409 conflict, saves with diff and rolls back"
     ],
     "POLICY-SCHEMA-01": [
+      "tests/e2e/batch5-workbenches.spec.mjs#policy search links to the authorized specialist page and preserves the selected school",
       "tests/e2e/batch5-workbenches.spec.mjs#POLICY-SCHEMA-01 & URL-STATE-01: Dynamic Policy Center validates bounds/reason, handles 409 conflict, saves with diff and rolls back"
     ],
     "ADMIN-OVERVIEW-01": [

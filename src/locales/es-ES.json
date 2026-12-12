@@ -3548,6 +3548,10 @@
           }
         },
         "guard": {
+          "shared_network_accounts": {
+            "title": "Umbral diario de cuentas por red compartida",
+            "description": "Solo es una señal adicional. No cambia las cuotas individuales. Usa 0 para aplicar la regla publicada."
+          },
           "tide_mode": {
             "title": "Modo de marea de protección",
             "description": "Nivel activo de protección del acceso (normal, matrícula o exámenes)."

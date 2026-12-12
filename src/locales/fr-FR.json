@@ -3548,6 +3548,10 @@
           }
         },
         "guard": {
+          "shared_network_accounts": {
+            "title": "Seuil quotidien de comptes par réseau partagé",
+            "description": "Indicateur complémentaire sans effet sur les quotas individuels. Saisissez 0 pour utiliser la règle publiée."
+          },
           "tide_mode": {
             "title": "Palier de protection de charge",
             "description": "Mode de protection actif du garde d’accès (normal, inscriptions ou examens)."

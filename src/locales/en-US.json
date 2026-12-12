@@ -3548,6 +3548,10 @@
           }
         },
         "guard": {
+          "shared_network_accounts": {
+            "title": "Daily account threshold per shared network",
+            "description": "An additional signal only. Individual quotas stay unchanged. Enter 0 to use the published rule."
+          },
           "tide_mode": {
             "title": "Site tide protection mode",
             "description": "Active access-guard tide tier (normal, enrollment, or exam period)."

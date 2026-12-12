@@ -637,3 +637,17 @@ test('Policy Center drops delayed 401 from prior school override write without s
   await expect(input).toHaveValue('13');
   await expect(page.getByTestId('policy-save-success')).toHaveCount(0);
 });
+
+test('policy search links to the authorized specialist page and preserves the selected school', async ({ page }, info) => {
+  await schoolSession(page);
+  const messages = readAll(info.project.metadata.locale);
+  await page.route('**/api/v1/platform/admin/policies**', route => route.fulfill({ json: [] }));
+  await page.goto(`${base}/system/policies?school=school&lang=${info.project.metadata.locale}`);
+  const search = page.getByPlaceholder(messages.policyCenter.searchPlaceholder);
+  await search.fill(messages.navigation.sessions);
+  const destinations = page.getByTestId('policy-settings-links');
+  const link = destinations.getByRole('link', { name: messages.navigation.sessions, exact: true });
+  await expect(link).toHaveAttribute('href', /\/system\/sessions\?school=school/);
+  await search.fill('no-such-setting-at-all');
+  await expect(destinations.getByRole('link')).toHaveCount(0);
+});

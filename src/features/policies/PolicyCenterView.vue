@@ -32,7 +32,10 @@ import { ArrowRight, History, RotateCcw, Save } from 'lucide-vue-next';
 import LifecyclePolicyCard from '#/features/media/LifecyclePolicyCard.vue';
 import { ApiError, errorCode } from '#/shared/api/errors';
 import { useScopedInfiniteQuery, useScopedQuery } from '#/shared/composables/async';
-import { useCapabilities } from '#/shared/capabilities';
+import { RouterLink } from 'vue-router';
+import { pageTitles, runtimeSettings } from '#/navigation';
+import { useNavigation } from '#/shared/navigation';
+import { routeCapabilityAvailable, useCapabilities } from '#/shared/capabilities';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useOptionalRouteQuery } from '#/shared/route-query';
@@ -206,6 +209,27 @@ function descriptorTitle(desc: PolicyDescriptor): string {
 function descriptorDescription(desc: PolicyDescriptor): string {
   return resolvePolicyText(desc.description_key, desc.key);
 }
+
+const navigation = useNavigation();
+const specialistSettings = [
+  ...runtimeSettings,
+  ...[
+    '/verification', '/catalog/timetable', '/catalog/teacher-sites', '/moderation/presentation',
+    '/moderation/policies', '/resources/categories', '/resources/directories', '/billing/config',
+    '/billing/memberships', '/storage/custody', '/storage/contributions', '/storage/admissions',
+    '/system/sessions', '/system/eligibility', '/system/operations', '/system/access-guard',
+    '/system/legal/documents', '/system/legal/variables', '/qq/groups',
+  ].map(path => ({ path, title: pageTitles[path]! })),
+];
+const destinations = computed(() => {
+  const term = searchFilter.value.trim().toLowerCase();
+  const module = moduleFilter.value.trim();
+  return specialistSettings.filter(({ path, title }) => {
+    if (!navigation.canShow(path) || !routeCapabilityAvailable(path, capabilities.has)) return false;
+    const keys = [path, title, t(title)].join(' ').toLowerCase();
+    return (!module || keys.includes(module)) && (!term || keys.includes(term));
+  });
+});
 
 const modules = computed(() => {
   const set = new Set<string>();
@@ -693,6 +717,17 @@ const historyColumns = computed(() => [
                 @change="moduleFilter = typeof $event === 'string' ? $event : ''"
               />
             </div>
+
+            <nav v-if="destinations.length" data-testid="policy-settings-links" :aria-label="t('navigation.operations')" class="flex flex-wrap gap-x-4 gap-y-2">
+              <RouterLink
+                v-for="item in destinations"
+                :key="item.path"
+                :to="{ path: item.path, query: effectiveSchoolId ? { school: effectiveSchoolId } : {} }"
+                class="text-primary hover:underline"
+              >
+                {{ t(item.title) }}
+              </RouterLink>
+            </nav>
 
             <div class="grid gap-3">
               <Card
