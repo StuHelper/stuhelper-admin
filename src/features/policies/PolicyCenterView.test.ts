@@ -77,6 +77,26 @@ it('guards lifecycle edits on scope change and leaving the policy center', async
   await vi.waitFor(() => expect(root.querySelector<HTMLInputElement>(field)?.value).toBe('60'));
 });
 
+it('protects lifecycle drafts when the header changes the school query', async () => {
+  const { root, router } = await start('/?school=school&tab=media-lifecycle');
+  const field = '#media-lifecycle-upload_ttl_seconds';
+  await vi.waitFor(() => expect(root.querySelector(field)).toBeTruthy());
+  await fillNumber(root.querySelector<HTMLInputElement>(field)!, '90');
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal('confirm', confirm);
+  await router.replace({ query: { ...router.currentRoute.value.query, q: 'filter' } });
+  expect(confirm).not.toHaveBeenCalled();
+  const query = { ...router.currentRoute.value.query, school: 'other' };
+  await router.replace({ query });
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(router.currentRoute.value.query.school).toBe('school');
+  expect(root.querySelector<HTMLInputElement>(field)?.value).toBe('90');
+  confirm.mockReturnValue(true);
+  await router.replace({ query });
+  expect(router.currentRoute.value.query.school).toBe('other');
+  await vi.waitFor(() => expect(root.querySelector<HTMLInputElement>(field)?.value).toBe('60'));
+});
+
 it('checks every array element and keeps invalid tokens when cancelling a scope switch', async () => {
   const { root } = await start();
   await vi.waitFor(() => expect(root.querySelector('input[aria-label="test.list"]')).toBeTruthy());
