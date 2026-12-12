@@ -21,6 +21,7 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import MaterialPreview from '#/shared/ui/MaterialPreview.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import { isReviewShortcut } from '#/shared/ui/reviewShortcuts';
 import { stateColor } from '#/shared/ui/state-color';
 
 import { useAcademicAdmin } from '../academic/api';
@@ -61,7 +62,8 @@ const categoryOptions = computed(() => violationCategories.map((value) => ({ val
 const selected = shallowRef<Task>();
 const entry = shallowRef<Resource>();
 const superseded = ref(false);
-const drawerOpen = computed(() => !!selected.value && (superseded.value || !!entry.value));
+const opening = ref(false);
+const drawerOpen = computed(() => opening.value || (!!selected.value && (superseded.value || !!entry.value)));
 const openError = ref('');
 const action = ref<DecisionInput['action']>();
 const actions: Record<Task['submission']['kind'], DecisionInput['action'][]> = {
@@ -147,6 +149,9 @@ const poller = useTaskPoll({
 });
 
 function clearSelection() {
+  opening.value = false;
+  previewLoad.clear();
+  download.clear();
   selectionRequest.clear();
   selection = undefined;
   poller.resetPolls();
@@ -202,7 +207,9 @@ function openFromRow(task: Task, event: MouseEvent) {
 
 async function open(task: Task) {
   if (busy.value) return;
+  const replacing = drawerOpen.value;
   clearSelection();
+  opening.value = replacing;
   const active = selectionRequest.start();
   selection = active;
   deciding.dismiss();
@@ -227,6 +234,8 @@ async function open(task: Task) {
     if (!active.isCurrent()) return;
     if (isDeniedError(error)) denySelection(error);
     else openError.value = errorCode(error);
+  } finally {
+    if (active.isCurrent()) opening.value = false;
   }
 }
 function dismissReview() {
@@ -356,15 +365,8 @@ watch(
   { immediate: true },
 );
 
-function isEditableElement(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  return target.isContentEditable || Boolean(target.closest('[contenteditable="true"], .ant-modal-root'));
-}
-
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  if (event.ctrlKey || event.metaKey || event.altKey || isEditableElement(event.target)) return;
+  if (opening.value || !isReviewShortcut(event)) return;
   const key = event.key.toLowerCase();
   if (key === 'j') {
     event.preventDefault();
@@ -475,15 +477,15 @@ const columns = computed(() => [
       :title="t('page.resources.reviewDetail')"
       :closable="false"
       :mask-closable="false"
-      destroy-on-close
       @after-open-change="restoreReviewFocus"
       @close="close"
     >
       <template #extra>
-        <Button type="text" :aria-label="t('page.common.close')" @click="close">
+        <Button type="text" class="!inline-flex items-center justify-center" :aria-label="t('page.common.close')" @click="close">
           <template #icon><CloseIcon :size="16" aria-hidden="true" /></template>
         </Button>
       </template>
+      <p v-if="opening" role="status">{{ t('page.common.loading') }}</p>
       <div v-if="selected && superseded" class="flex flex-col gap-3">
         <Alert type="info" show-icon :message="t('page.resources.reviewVersionSuperseded')" />
         <Space wrap>

@@ -973,6 +973,7 @@
       }
     },
     "verification": {
+      "credentialImpact": "This ends the student’s eligibility. Access that depends on it will be revoked immediately.",
       "title": "Verification administration",
       "intro": "Review materials, manage eligibility changes and configure verification by school.",
       "noAccess": "This account cannot manage student verification.",
@@ -1654,11 +1655,13 @@
         "price": "Price (Ivory)",
         "priceHint": "In yuan, up to two decimals.",
         "points": "Points",
+        "validSeconds": "Valid for (seconds)",
         "validDays": "Valid for (days)",
         "validDaysHint": "Enter 0 for no expiry.",
         "validity": "Validity",
         "days": "{days} days",
         "noExpiry": "No expiry",
+        "periodSeconds": "Counting period (seconds)",
         "periodDays": "Counting period (days)",
         "limit": "Limit per period",
         "limitHint": "How many times one account can earn it within a period.",
@@ -2097,7 +2100,7 @@
         "acceptAlumni": "Accept alumni",
         "acceptTemporary": "Accept provisional freshmen",
         "graceHours": "Grace period (hours)",
-        "graceHint": "New members verify within this time.",
+        "graceHint": "Members who have not completed verification or whose eligibility has expired must verify within this period. Members who remain ineligible will be removed from the group.",
         "reminderHours": "Reminder interval (hours)",
         "retentionDays": "Message retention (days)",
         "retentionHint": "0 keeps no message content.",
@@ -2344,6 +2347,7 @@
       "checkCatalog": "Check in catalog"
     },
     "closures": {
+      "resumeImpact": "The remaining account closure steps will resume. Deleted data cannot be recovered.",
       "title": "Account closure administration",
       "intro": "Inspect application account closure requests, completed cleanup steps and blockers. Once the seven-day cooling period ends, administrators can resume blocked requests; shared SSO and other applications stay untouched.",
       "detailTitle": "Closure request details",

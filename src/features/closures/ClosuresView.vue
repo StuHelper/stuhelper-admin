@@ -174,8 +174,8 @@ const canResume = computed(
 
 async function resume() {
   const current = selected.value;
-  if (!current || !canProcessClosure(current, props.now())) return;
-  if (!window.confirm([t('page.closures.process'), closureReference(current.id), t(`page.closures.states.${current.state}`)].join('\n'))) return;
+  if (write.busy.value || write.uncertain.value || !current || !canProcessClosure(current, props.now())) return;
+  if (!window.confirm([t('page.closures.process'), t('page.closures.resumeImpact'), closureReference(current.id), t(`page.closures.states.${current.state}`)].join('\n'))) return;
   success.value = '';
   detailError.value = '';
   const version = accessVersion;

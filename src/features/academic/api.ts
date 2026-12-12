@@ -1,3 +1,4 @@
+import { collectPages } from '@stuhelper/sdk/transport';
 import type { components as Catalog } from '@stuhelper/sdk/generated/catalog';
 import type { components as Moderation } from '@stuhelper/sdk/generated/moderation';
 import type { components as Reviews } from '@stuhelper/sdk/generated/reviews';
@@ -222,26 +223,16 @@ export class AcademicAdminApi {
     return this.http.json(path, parse.page, { query, signal });
   }
 
-  /** Every option for a selector, at most ten pages. */
+  /** Keep the requested school and access scope for every option page. */
   async options(
     query: Query,
     signal?: AbortSignal,
     admin = false,
   ): Promise<CatalogObject[]> {
-    const items: CatalogObject[] = [];
-    let after = '';
-    for (let page = 0; page < 10; page++) {
-      const result = await this.objects(
-        { ...query, limit: 100, after },
-        signal,
-        admin,
-      );
-      items.push(...result.items);
-      if (!result.next) return items;
-      if (result.next === after) throw new ApiError('incompatible');
-      after = result.next;
-    }
-    throw new ApiError('capacity_exceeded');
+    return collectPages(
+      after => this.objects({ ...query, limit: 100, after }, signal, admin),
+      signal,
+    );
   }
 
   policy(query: { kind: string; school_id: string }, signal?: AbortSignal) {

@@ -1,5 +1,10 @@
 import type { components } from '@stuhelper/sdk/generated/storage';
 
+import { createStorageDomain } from '@stuhelper/sdk/domains/storage';
+import { ApiError } from '@stuhelper/sdk/errors';
+import { unwrapApiResponse } from '@stuhelper/sdk/transport';
+import { createBrowserTransport, sessionFetch } from '@stuhelper/sdk/transport/browser';
+
 export type Operations = components['schemas']['Operations'];
 export type InstanceHealth = components['schemas']['InstanceHealth'];
 export type JobFailure = components['schemas']['JobFailure'];
@@ -9,8 +14,12 @@ export type Operation =
   | { generation: number; id: string; key: string; kind: 'job'; objectId: string; };
 
 type ErrorCode = 'conflict' | 'forbidden' | 'incompatible' | 'invalid' | 'network' | 'unauthenticated' | 'unavailable';
-export class StorageError extends Error {
-  constructor(public readonly code: ErrorCode, public readonly uncertain = false) { super(code); }
+export class StorageError extends ApiError {
+  declare readonly code: ErrorCode;
+
+  constructor(code: ErrorCode, uncertain = false, problem?: ApiError) {
+    super(code, uncertain, problem?.status, problem?.operationId, problem?.retryAfter, problem?.retryAt, problem?.details);
+  }
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -79,35 +88,55 @@ export function parseOperations(value: unknown): Operations {
   };
 }
 
-// The host supplies authentication through its normal same-origin transport.
-// This client never fabricates identities or stores tokens. The backend enforces grants.
-export function storageAPI(fetcher: typeof fetch = fetch) {
-  async function request(path: string, signal: AbortSignal, body?: object, key?: string): Promise<unknown> {
-    const mutation = body !== undefined;
-    let response: Response;
-    try {
-      response = await fetcher(path, { signal, credentials: 'same-origin', cache: 'no-store', method: mutation ? 'POST' : 'GET', headers: mutation ? { Accept: 'application/json', 'Content-Type': 'application/json', 'Idempotency-Key': key ?? '' } : { Accept: 'application/json' }, body: mutation ? JSON.stringify(body) : undefined });
-    } catch { throw new StorageError('network', mutation); }
-    if (!response.ok) {
-      if (response.status === 401) throw new StorageError('unauthenticated');
-      if (response.status === 403) throw new StorageError('forbidden');
-      if (response.status === 409 || response.status === 404) throw new StorageError('conflict');
-      if (response.status === 400) throw new StorageError('invalid');
-      throw new StorageError('unavailable', mutation);
-    }
-    try { return await response.json(); } catch { throw new StorageError('incompatible', mutation); }
+function storageFailure(error: unknown, write: boolean): never {
+  if (!(error instanceof ApiError)) throw new StorageError('network', write);
+  if (error.status === 401) throw new StorageError('unauthenticated', false, error);
+  if (error.status === 403) throw new StorageError('forbidden', false, error);
+  if (error.status === 409 || error.status === 404) throw new StorageError('conflict', false, error);
+  if (error.status === 400) throw new StorageError('invalid', false, error);
+  if (error.code === 'incompatible' || error.code === 'write_response_unrecognized' ||
+    (error.status !== undefined && error.status >= 200 && error.status < 300)) {
+    throw new StorageError('incompatible', write, error);
   }
+  const code = ['network', 'timeout', 'cancelled'].includes(error.code) ? 'network' : 'unavailable';
+  throw new StorageError(code, error.uncertain, error);
+}
+
+export function storageAPI(fetcher: typeof fetch = sessionFetch) {
+  const { storage } = createStorageDomain({
+    transport: createBrowserTransport(fetcher),
+    defaultHeaders: () => ({ Accept: 'application/json' }),
+  });
   return {
     async read(signal: AbortSignal, after = '', failuresAfter = ''): Promise<Operations> {
-      const query = new URLSearchParams({ limit: '25', after, failures_after: failuresAfter, include: 'fallback_capacity' });
-      return parseOperations(await request(`/api/v1/storage/operations?${query}`, signal));
+      try {
+        const result = await storage.GET('/api/v1/storage/operations', {
+          signal,
+          params: { query: { limit: 25, after, failures_after: failuresAfter, include: 'fallback_capacity' } },
+        });
+        return parseOperations(unwrapApiResponse(result));
+      } catch (error) {
+        storageFailure(error, false);
+      }
     },
     async execute(operation: Operation, signal: AbortSignal): Promise<void> {
-      const id = encodeURIComponent(operation.id);
-      const path = operation.kind === 'instance' ? `/api/v1/storage/operations/instances/${id}/commands` : `/api/v1/storage/operations/objects/${encodeURIComponent(operation.objectId)}/jobs/${id}/retry`;
-      const value = await request(path, signal, operation.kind === 'instance' ? operation.body : { generation: operation.generation }, operation.key);
-      try { if (operation.kind === 'instance') instance(value); else job(value); }
-      catch { throw new StorageError('incompatible', true); }
+      const header = { 'Idempotency-Key': operation.key };
+      try {
+        if (operation.kind === 'instance') {
+          const result = await storage.POST('/api/v1/storage/operations/instances/{id}/commands', {
+            signal, params: { header, path: { id: operation.id } }, body: operation.body,
+          });
+          instance(unwrapApiResponse(result, { write: true }));
+        } else {
+          const result = await storage.POST('/api/v1/storage/operations/objects/{object_id}/jobs/{job_id}/retry', {
+            signal, params: { header, path: { object_id: operation.objectId, job_id: operation.id } },
+            body: { generation: operation.generation },
+          });
+          job(unwrapApiResponse(result, { write: true }));
+        }
+      } catch (error) {
+        storageFailure(error, true);
+      }
     },
   };
 }

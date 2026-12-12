@@ -82,3 +82,15 @@ it('uses configured fields without category-name branches and preserves missing 
   expect(attributeText(field, { number: 2025 }, 'en-US')).toBe('2025')
   expect(attributeText(field, undefined, 'en-US')).toBe('')
 })
+
+it('reads resource categories beyond ten cursor pages and rejects repeated cursors', async () => {
+  let page = 0
+  const api = new ResourcesApi(new Http(async () => {
+    page++
+    return Response.json({ items: [], next_cursor: page < 11 ? String(page) : '' })
+  }))
+  await expect(api.categories()).resolves.toEqual([])
+  expect(page).toBe(11)
+  const cycle = new ResourcesApi(new Http(async () => Response.json({ items: [], next_cursor: 'same' })))
+  await expect(cycle.categories()).rejects.toMatchObject({ code: 'incompatible' })
+})

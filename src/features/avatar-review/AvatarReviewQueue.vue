@@ -122,11 +122,11 @@ async function retry() {
   <Card :bordered="false" data-testid="avatar-review-queue">
     <MutationAlert v-if="success" :busy="false" error="" :success="success" :uncertain="false" />
     <LoadState
-      :status="rows.status.value"
+      retain-rows :status="rows.status.value"
       :error="rows.error.value"
       :empty="rows.items.value.length === 0"
       :empty-text="t('page.avatarReview.empty')"
-      @retry="rows.reload"
+      @retry="rows.retry"
     >
       <List :data-source="rows.items.value" size="small">
         <template #renderItem="{ item }">

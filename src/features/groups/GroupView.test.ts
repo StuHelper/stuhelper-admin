@@ -1,3 +1,4 @@
+import { checkNumber } from '../../../tests/support/form-page';
 // @vitest-environment happy-dom
 import { createQueryApp } from '../../../tests/support/query-app';
 import { h, nextTick, ref } from 'vue';
@@ -58,7 +59,7 @@ const makeConfig = (id: string, name: string, number: string) => ({
   frequency_limit: 8,
   frequency_seconds: 10,
   discoverable: true, category: 'course', description: 'Algorithms', password_hint: '',
-  grace_seconds: 72 * 3600,
+  grace_policy_managed: false, grace_seconds: 72 * 3600,
   id,
   keywords: ['spam'],
   mode: 'before',
@@ -408,4 +409,21 @@ it('clears the entire group workspace after any collection loses read access', a
   releaseActions(Response.json({ items: [makeAction('late-action', 'unknown')], next_cursor: '' }));
   await nextTick();
   expect(root.textContent).not.toContain('private-operator');
+});
+
+it('keeps empty, fractional and out of range group command minutes invalid for all commands', async () => {
+  const root = mountGroup(async url => {
+    if (String(url).includes('/members')) return Response.json({ items: [makeMember('m-1', 'Test member')], next_cursor: '' });
+    return Response.json(makeConfig('g1', 'Group', '****4821'));
+  });
+  await vi.waitFor(() => expect(groupButton(root, 'page.groups.manage')).toBeTruthy());
+  groupButton(root, 'page.groups.manage')!.click();
+  await vi.waitFor(() => expect(document.querySelector('#group-command-kind')).toBeTruthy());
+  const select = document.querySelector<HTMLSelectElement>('#group-command-kind')!;
+  for (const [kind, minimum, maximum] of [['extend', 1, 525600], ['mute', 1, 43200], ['blacklist', 0, 525600]] as const) {
+    select.value = kind;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await nextTick();
+    await checkNumber(document.querySelector<HTMLInputElement>('#group-command-minutes')!, minimum, [minimum - 1, 1.5, maximum + 1]);
+  }
 });

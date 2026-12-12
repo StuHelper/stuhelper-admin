@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Button, Checkbox, CheckboxGroup, DatePicker, Form, FormItem, Input, InputNumber, Space, Switch } from 'ant-design-vue';
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
+import { Button, Checkbox, CheckboxGroup, DatePicker, Form, FormItem, Input, Space, Switch } from 'ant-design-vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useFormat } from '#/shared/format';
@@ -92,11 +93,11 @@ function label(key: string) {
         :label="t('page.verification.newcomerDays')"
         html-for="verificationview-field-9"
       >
-        <InputNumber
+        <NumericDraft :before="school.newcomer_days"
           id="verificationview-field-9"
           v-model:value="config.newcomer_days"
-          :aria-valuemin="0"
-          :aria-valuemax="366"
+          :minimum="0"
+          :maximum="366"
           :disabled="locked"
         />
       </FormItem>
@@ -118,11 +119,11 @@ function label(key: string) {
         html-for="verificationview-field-school-data"
       >
         <Space wrap>
-          <InputNumber
+          <NumericDraft :before="school.school_data_recheck_days ?? 0"
             id="verificationview-field-school-data"
             v-model:value="config.school_data_recheck_days"
-            :aria-valuemin="0"
-            :aria-valuemax="365"
+            :minimum="0"
+            :maximum="365"
             :disabled="locked"
           />
           <Button :disabled="locked" @click="emit('recheck')">

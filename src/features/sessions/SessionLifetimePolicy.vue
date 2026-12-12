@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { components } from '@stuhelper/sdk/generated/session';
 
 import { computed, ref, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, InputNumber, Select } from 'ant-design-vue';
+import { Alert, Button, Card, Select } from 'ant-design-vue';
 
 import { isDeniedCode } from '#/shared/api/errors';
 import { parseSchema } from '#/shared/api/validate';
@@ -169,11 +170,11 @@ async function retry() {
         <div class="flex w-full max-w-sm flex-col gap-1">
           <label for="session-idle-duration">{{ t('page.sessionLifetime.idle') }}</label>
           <div class="grid grid-cols-2 gap-2">
-            <InputNumber
+            <NumericDraft :before="current.idle_seconds / units[idleUnit]"
               id="session-idle-duration"
               :value="idleAmount"
-              :aria-valuemin="1"
-              :aria-valuemax="Math.floor(year / units[idleUnit])"
+              :minimum="Math.ceil(60 / units[idleUnit])"
+              :maximum="Math.floor(year / units[idleUnit])"
               :disabled="locked"
               style="width: 100%"
               @update:value="(value) => (idleAmount = numberValue(value))"
@@ -189,11 +190,11 @@ async function retry() {
         <div class="flex w-full max-w-sm flex-col gap-1">
           <label for="session-absolute-duration">{{ t('page.sessionLifetime.absolute') }}</label>
           <div class="grid grid-cols-2 gap-2">
-            <InputNumber
+            <NumericDraft :before="current.absolute_seconds / units[absoluteUnit]"
               id="session-absolute-duration"
               :value="absoluteAmount"
-              :aria-valuemin="1"
-              :aria-valuemax="Math.floor(year / units[absoluteUnit])"
+              :minimum="Math.ceil(60 / units[absoluteUnit])"
+              :maximum="Math.floor(year / units[absoluteUnit])"
               :disabled="locked"
               style="width: 100%"
               @update:value="(value) => (absoluteAmount = numberValue(value))"
@@ -208,11 +209,11 @@ async function retry() {
         </div>
         <div class="flex w-full max-w-sm flex-col gap-1">
           <label for="session-audit-retention">{{ t('page.sessionLifetime.retention') }}</label>
-          <InputNumber
+          <NumericDraft :before="current.audit_retention_months"
             id="session-audit-retention"
             :value="retention"
-            :aria-valuemin="1"
-            :aria-valuemax="120"
+            :minimum="1"
+            :maximum="120"
             :disabled="locked"
             style="width: 100%"
             @update:value="(value) => (retention = numberValue(value))"

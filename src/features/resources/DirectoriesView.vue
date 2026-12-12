@@ -2,7 +2,7 @@
 import type { CatalogObject } from '../academic/api';
 import type { Directory, DirectoryWrite } from './api';
 
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
@@ -21,9 +21,10 @@ import {
   Tag,
 } from 'ant-design-vue';
 
-import { useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
+import { useLatestRequest, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
-import { useBatchers } from '#/shared/query';
+import { useAcademicAdmin } from '../academic/api';
+import { useCatalogReadAccess } from '../academic/catalogReadAccess';
 import { useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -39,9 +40,11 @@ import NamesInput from './NamesInput.vue';
 // suggest a folder; administrators organise them here.
 const { t, locale } = useI18n();
 const api = useResourcesApi();
-const batchers = useBatchers();
+const catalog = useAcademicAdmin();
 const save = useMutation();
 const school = useCampusId();
+const { canMaintain, loading: checkingCatalog } = useCatalogReadAccess();
+const adminCatalog = computed(() => canMaintain(school.value));
 const dirParam = useOptionalRouteQuery('dir', '');
 const trail = ref<Directory[]>([]);
 const editing = ref(false);
@@ -51,7 +54,7 @@ const form = ref<DirectoryWrite>();
 const baseline = ref('');
 const success = ref('');
 const courseNames = shallowRef(new Map<string, Pick<CatalogObject, 'code' | 'id' | 'name'>>());
-let lookupSeq = 0;
+const lookup = useLatestRequest();
 
 const parent = computed(() => trail.value.at(-1));
 const dirty = computed(
@@ -69,6 +72,14 @@ const rows = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoolId 
     signal,
   );
   return { items: page.items, next: page.next_cursor };
+}, {
+  onDenied: () => {
+    editing.value = false;
+    form.value = undefined;
+    trail.value = [];
+    lookup.clear();
+    courseNames.value = new Map();
+  },
 });
 
 async function refreshCourseNames() {
@@ -80,23 +91,22 @@ async function refreshCourseNames() {
       ].filter((value): value is string => !!value),
     ),
   ];
-  if (ids.length === 0) return;
-  const seq = ++lookupSeq;
+  lookup.clear();
+  if (checkingCatalog.value || ids.length === 0) return;
+  const request = lookup.start();
   try {
-    const lookedUp = await Promise.all(ids.map((courseId) => batchers.catalogObjects.fetch(courseId)));
-    if (seq !== lookupSeq) return;
-    const merged = new Map(courseNames.value);
-    for (const item of lookedUp) {
-      if (item) merged.set(item.id, item);
-    }
-    courseNames.value = merged;
+    const lookedUp = await catalog.lookup(ids, request.signal, adminCatalog.value);
+    if (!request.isCurrent()) return;
+    courseNames.value = new Map([...lookedUp].filter(([, item]) =>
+      item.kind === 'course' && item.school_id === school.value,
+    ));
   } catch {
-    // Keep the folder visible when current course metadata is unavailable.
+    if (request.isCurrent()) courseNames.value = new Map();
   }
 }
 
 watch(
-  [rows.items, trail],
+  [rows.items, trail, adminCatalog, checkingCatalog],
   () => {
     void refreshCourseNames();
   },
@@ -115,10 +125,6 @@ watch(
   },
   { immediate: true },
 );
-
-onBeforeUnmount(() => {
-  lookupSeq++;
-});
 
 useLeaveGuard(() =>
   dirty.value || save.busy.value || save.uncertain.value
@@ -288,6 +294,7 @@ const columns = computed(() => [
               </template>
             </template>
           </Table>
+          <LoadState v-if="rows.items.value.length && rows.error.value" status="error" :error="rows.error.value" @retry="rows.retry" />
           <div class="mt-4 flex justify-center">
             <Button
               v-if="rows.next.value"
@@ -319,6 +326,8 @@ const columns = computed(() => [
             html-for="directoriesview-field-2"
           >
             <CatalogObjectSelect
+              v-if="!checkingCatalog"
+              :admin="adminCatalog"
               input-id="directoriesview-field-2"
               v-model="form.course_id"
               :school-id="school"

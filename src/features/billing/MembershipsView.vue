@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AmountDraft from '#/shared/ui/AmountDraft.vue';
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { MembershipPlan } from './api';
 
 import type { Category, Coverage, CoverageRule } from '#/features/resources/api';
@@ -8,7 +10,7 @@ import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Checkbox, Drawer, Form, FormItem, Input, InputNumber, Popconfirm, Select, Table, Tag, TreeSelect } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, Drawer, Form, FormItem, Input, Popconfirm, Select, Table, Tag, TreeSelect } from 'ant-design-vue';
 
 import { useCampus } from '#/features/academic/campus';
 import { localName, useResourcesApi } from '#/features/resources/api';
@@ -23,6 +25,7 @@ import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { minorText, newBillingConfigId, parseMinor, useBillingAdmin } from './api';
+import { durationEditor, secondsPerDay, useDurationLabel } from './duration';
 import { useMoney } from './money';
 
 /**
@@ -39,7 +42,7 @@ const errorText = useErrorText();
 const billing = useBillingAdmin();
 const resources = useResourcesApi();
 const campus = useCampus();
-const day = 86_400;
+const durationLabel = useDurationLabel();
 
 const statusFilter = useEnumRouteQuery('status', ['', 'enabled', 'disabled'] as const, '');
 const planParam = useOptionalRouteQuery('plan', '');
@@ -106,18 +109,19 @@ async function load() {
 // Plan drawer. Prices are typed as points and yuan-style Ivory; at least one is required.
 const editing = ref(false);
 const isNew = ref(false);
-const form = reactive({ id: '', name: '', days: 30, enabled: true, points: undefined as number | undefined, ivory: '', version: 0 });
-const baseline = ref('');
+const form = reactive({ id: '', name: '', validSeconds: 30 * secondsPerDay, enabled: true, points: undefined as number | undefined, ivory: '', version: 0 });
+const original = ref<typeof form>();
+const validity = computed(() => durationEditor(original.value?.validSeconds));
 const write = useMutation();
 const planComparing = ref(false);
 const success = ref('');
 const locked = computed(() => write.busy.value || write.uncertain.value);
-const dirty = computed(() => editing.value && JSON.stringify(form) !== baseline.value);
+const dirty = computed(() => editing.value && JSON.stringify(form) !== JSON.stringify(original.value));
 
 function planSnapshot(plan?: MembershipPlan, id = '') {
   return plan
-    ? { id: plan.id, name: plan.name, days: Math.round(plan.valid_seconds / day), enabled: plan.enabled, points: plan.points ?? undefined, ivory: plan.ivory_minor ? minorText(plan.ivory_minor) : '', version: plan.version }
-    : { id, name: '', days: 30, enabled: true, points: undefined, ivory: '', version: 0 };
+    ? { id: plan.id, name: plan.name, validSeconds: plan.valid_seconds, enabled: plan.enabled, points: plan.points ?? undefined, ivory: plan.ivory_minor ? minorText(plan.ivory_minor) : '', version: plan.version }
+    : { id, name: '', validSeconds: 30 * secondsPerDay, enabled: true, points: undefined, ivory: '', version: 0 };
 }
 
 function edit(plan?: MembershipPlan) {
@@ -127,7 +131,7 @@ function edit(plan?: MembershipPlan) {
   success.value = '';
   write.dismiss();
   Object.assign(form, planSnapshot(plan, plan ? undefined : newBillingConfigId('membership')));
-  baseline.value = JSON.stringify(form);
+  original.value = { ...form };
   planParam.value = plan?.id ?? '';
 }
 function close() {
@@ -150,10 +154,10 @@ watch(
 const ivory = computed(() => (form.ivory.trim() ? parseMinor(form.ivory) : null));
 const ready = computed(() =>
   (form.points == null || (Number.isSafeInteger(form.points) && form.points > 0)) &&
-  Number.isSafeInteger(form.days) && form.days <= 3652 && !!form.name.trim() && form.days >= 1 && ivory.value !== undefined && ivory.value !== 0 && (!!form.points || !!ivory.value));
+  validity.value.valid(form.validSeconds, 1) && !!form.name.trim() && ivory.value !== undefined && ivory.value !== 0 && (!!form.points || !!ivory.value));
 async function save() {
   if (!ready.value) return;
-  const body: MembershipPlan = { id: form.id, name: form.name.trim(), valid_seconds: form.days * day, enabled: form.enabled, points: form.points || null, ivory_minor: ivory.value ?? null, version: form.version };
+  const body: MembershipPlan = { id: form.id, name: form.name.trim(), valid_seconds: form.validSeconds, enabled: form.enabled, points: form.points || null, ivory_minor: ivory.value ?? null, version: form.version };
   const result = await write.run(`plan:${body.id}:${body.version}`, body, (value, key) => billing.savePlan(value, key));
   if (result) savedPlan(result);
 }
@@ -168,7 +172,7 @@ function savedPlan(result: MembershipPlan) {
   form.version = result.version;
   isNew.value = false;
   planComparing.value = false;
-  baseline.value = JSON.stringify(form);
+  original.value = { ...form };
   if (!wasNew) planParam.value = result.id;
   success.value = t('page.common.saved');
 }
@@ -177,7 +181,7 @@ async function reloadPlanCompare() {
   if (status.value !== 'ready') return;
   const latest = plans.value.find((plan) => plan.id === form.id);
   if (latest) form.version = latest.version;
-  baseline.value = JSON.stringify(planSnapshot(latest, form.id));
+  original.value = planSnapshot(latest, form.id);
   write.dismiss();
   planComparing.value = true;
 }
@@ -345,7 +349,7 @@ const coverageText = (plan: MembershipPlan) => {
 const savedPlanSummary = computed(() => {
   const current = plans.value.find((plan) => plan.id === form.id);
   if (!current) return t('page.common.empty');
-  return `${current.name} · ${prices(current)} · ${t('page.billing.config.days', { days: format.value.number(Math.round(current.valid_seconds / day)) })}`;
+  return `${current.name} · ${prices(current)} · ${durationLabel(current.valid_seconds)}`;
 });
 const savedCoverageSummary = computed(() => (covering.value ? coverageText(covering.value) : ''));
 const columns = computed(() => [
@@ -377,7 +381,7 @@ const columns = computed(() => [
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'enabled'"><Tag :color="record.enabled ? 'green' : undefined">{{ t(record.enabled ? 'page.billing.config.enabled' : 'page.billing.config.disabled') }}</Tag></template>
             <template v-else-if="column.key === 'price'">{{ prices(record as MembershipPlan) }}</template>
-            <template v-else-if="column.key === 'valid'">{{ t('page.billing.config.days', { days: format.number(Math.round(record.valid_seconds / day)) }) }}</template>
+            <template v-else-if="column.key === 'valid'">{{ durationLabel(record.valid_seconds) }}</template>
             <template v-else-if="column.key === 'coverage'">
               <Tag :color="coverage.get(record.id) && typeof coverage.get(record.id) === 'object' && (coverage.get(record.id) as Coverage).rules.length > 0 ? 'blue' : 'orange'">{{ coverageText(record as MembershipPlan) }}</Tag>
             </template>
@@ -399,14 +403,22 @@ const columns = computed(() => [
         <FormItem :label="t('page.billing.memberships.name')" required :extra="t('page.billing.memberships.nameHint')" html-for="plan-name">
           <Input id="plan-name" v-model:value="form.name" :maxlength="128" :disabled="locked" autocomplete="off" />
         </FormItem>
-        <FormItem :label="t('page.billing.memberships.days')" required html-for="plan-days">
-          <InputNumber id="plan-days" v-model:value="form.days" :aria-valuemin="1" :aria-valuemax="3652" :disabled="locked" />
+        <FormItem :label="t(validity.days ? 'page.billing.memberships.days' : 'page.billing.config.validSeconds')" required html-for="plan-days">
+          <NumericDraft
+            id="plan-days"
+            :before="validity.before"
+            :value="validity.amount(form.validSeconds)"
+            :minimum="1"
+            :maximum="validity.maximum"
+            :disabled="locked"
+            @update:value="form.validSeconds = validity.seconds($event)"
+          />
         </FormItem>
         <FormItem :label="t('page.billing.memberships.pointsPrice')" :extra="t('page.billing.memberships.priceHint')" html-for="plan-points">
-          <InputNumber id="plan-points" v-model:value="form.points" :aria-valuemin="1" :disabled="locked" />
+          <NumericDraft :before="original?.points" :optional="!!ivory" id="plan-points" v-model:value="form.points" :minimum="1" :disabled="locked" />
         </FormItem>
         <FormItem :label="t('page.billing.memberships.ivoryPrice')" :validate-status="ivory === undefined || ivory === 0 ? 'error' : undefined" :help="ivory === undefined || ivory === 0 ? t('page.billing.memberships.ivoryInvalid') : undefined" html-for="plan-ivory">
-          <Input id="plan-ivory" v-model:value="form.ivory" :disabled="locked" inputmode="decimal" autocomplete="off" />
+          <AmountDraft :before="original?.ivory" :invalid="ivory === undefined || ivory === 0 || (!form.points && !ivory)" id="plan-ivory" v-model:value="form.ivory" :disabled="locked" inputmode="decimal" autocomplete="off" />
         </FormItem>
         <FormItem>
           <Checkbox v-model:checked="form.enabled" :disabled="locked">{{ t('page.billing.memberships.onSale') }}</Checkbox>

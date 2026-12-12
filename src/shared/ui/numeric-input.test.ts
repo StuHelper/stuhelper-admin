@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-const views = import.meta.glob('../../features/**/*.vue', { eager: true, import: 'default', query: '?raw' });
+const views = import.meta.glob('../../{features,shared}/**/*.vue', { eager: true, import: 'default', query: '?raw' });
 
 describe('numeric draft controls', () => {
   for (const [path, source] of Object.entries(views)) {

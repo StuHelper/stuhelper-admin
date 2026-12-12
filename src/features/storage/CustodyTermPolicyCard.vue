@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { Duration } from './duration';
 
 import type { components } from '@stuhelper/sdk/generated/storage';
@@ -7,7 +8,7 @@ import { computed, inject, onMounted, onScopeDispose, ref, shallowRef, watch, us
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Form, FormItem, InputNumber, Select } from 'ant-design-vue';
+import { Alert, Button, Card, Form, FormItem, Select } from 'ant-design-vue';
 
 import { parseSchema } from '#/shared/api/validate';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
@@ -17,7 +18,7 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { storageSchemas } from '#/shared/api/schemas/storage';
-import { durationSeconds, durationUnits, splitDuration } from './duration';
+import { factors, durationSeconds, durationUnits, splitDuration } from './duration';
 const _instanceId = useId();
 
 type Policy = components['schemas']['CustodyTermPolicy'];
@@ -129,7 +130,7 @@ watch(() => session?.state.value, (state) => {
         :help="!valid ? t('page.custodyTermPolicy.invalid') : undefined" :validate-status="!valid ? 'error' : undefined"
       >
         <div class="flex flex-wrap gap-2">
-          <InputNumber id="custody-term-limit" v-model:value="draft.amount" :aria-valuemin="1" :disabled="locked" class="w-28" />
+          <NumericDraft :before="current.max_term_seconds / factors[draft.unit]" :maximum="Math.floor(current.hard_max_term_seconds / factors[draft.unit])" id="custody-term-limit" v-model:value="draft.amount" :minimum="Math.ceil(3600 / factors[draft.unit])" :disabled="locked" class="w-28" />
           <Select v-model:value="draft.unit" :options="units" :aria-label="t('contributionPolicy.timeUnit')" :disabled="locked" class="w-36 max-w-full" />
         </div>
       </FormItem>

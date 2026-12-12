@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumberChange from '#/shared/ui/NumberChange.vue';
 import type { UploadPolicy } from './policy-api';
 
 import { computed, onMounted, ref, shallowRef } from 'vue';
@@ -221,9 +222,15 @@ useLeaveGuard(() => {
                     :max="maxFor(field) / field.unit"
                     :step="field.unit === 1 ? 1 : 'any'"
                     :aria-invalid="!fieldValid(field)"
-                    :aria-describedby="!valid ? 'resource-policy-invalid' : undefined"
+                    :aria-describedby="!valid ? 'resource-policy-invalid' : `resource-policy-change-${field.id}`"
                     class="ant-input w-full min-w-0 disabled:cursor-not-allowed disabled:opacity-60"
                     type="number"
+                  />
+                  <NumberChange
+                    v-if="fieldValid(field)"
+                    :id="`resource-policy-change-${field.id}`"
+                    :before="active && active[field.key] / field.unit"
+                    :after="draft[field.key]"
                   />
                 </div>
               </div>

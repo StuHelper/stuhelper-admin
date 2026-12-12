@@ -478,3 +478,56 @@ describe('TanStack Vue Query scoped loaders (useScopedQuery / useScopedInfiniteQ
     scope.stop();
   });
 });
+
+describe('scoped query ownership', () => {
+  it.each(['list', 'detail'])('keeps a shared %s request alive when one observer leaves', async (kind) => {
+    const client = createAdminQueryClient();
+    const one = effectScope();
+    const two = effectScope();
+    const key = () => ['member', 'school', kind];
+    let resolve!: (value: string) => void;
+    const pending = new Promise<string>(done => { resolve = done; });
+    const observe = () => kind === 'list'
+      ? useScopedInfiniteQuery(key, async () => ({ items: [await pending], next: '' }), { queryClient: client, immediate: true })
+      : useScopedQuery(key, () => pending, { queryClient: client, immediate: true });
+    one.run(observe);
+    const remaining = two.run(observe)!;
+    one.stop();
+    resolve('live');
+    try {
+      await vi.waitFor(() => expect(remaining.status.value).toBe('ready'));
+      expect('items' in remaining ? remaining.items.value[0] : remaining.data.value).toBe('live');
+    } finally {
+      two.stop();
+    }
+  });
+
+  it.each([401, 403])('recovers a list after initial failure, failed append and %i without restoring stale rows', async status => {
+    const scope = effectScope();
+    const denied = vi.fn();
+    const request = vi.fn()
+      .mockRejectedValueOnce(new ApiError('network'))
+      .mockResolvedValueOnce({ items: ['first'], next: 'p2' })
+      .mockRejectedValueOnce(new ApiError('network'))
+      .mockRejectedValueOnce(new ApiError('forbidden', false, status))
+      .mockResolvedValueOnce({ items: ['fresh'], next: '' });
+    const page = scope.run(() => useScopedInfiniteQuery(() => ['member', 'school', 'list'], request, { onDenied: denied }))!;
+    try {
+      await page.reload();
+      expect(page.error.value).toBe('network');
+      await page.reload();
+      await page.loadMore();
+      expect(page.items.value).toEqual(['first']);
+      expect(page.next.value).toBe('p2');
+      await page.loadMore();
+      expect(denied).toHaveBeenCalledOnce();
+      expect(page.items.value).toEqual([]);
+      expect(page.next.value).toBe('');
+      await page.reload();
+      expect(page.items.value).toEqual(['fresh']);
+      expect(request.mock.calls.map(([cursor]) => cursor)).toEqual(['', '', 'p2', 'p2', '']);
+    } finally {
+      scope.stop();
+    }
+  });
+});

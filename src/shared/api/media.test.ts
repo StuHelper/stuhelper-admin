@@ -38,3 +38,9 @@ describe('Catalog image transport', () => {
     expect(fetcher.mock.calls[0]?.[1]?.headers).toBeUndefined()
   })
 })
+
+it('keeps student-only thumbnail routes out of the admin image transport', async () => {
+  const fetcher = setup(site + path)
+  await expect(mediaFetch(path + '/thumbnail')).rejects.toThrow('media_route_mismatch')
+  expect(fetcher).not.toHaveBeenCalled()
+})

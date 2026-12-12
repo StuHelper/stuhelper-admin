@@ -4,7 +4,7 @@ type DurationUnit = (typeof durationUnits)[number];
 
 export type Duration = { amount?: number; unit: DurationUnit };
 
-const factors: Record<DurationUnit, number> = { days: 86_400, hours: 3600, minutes: 60, seconds: 1 };
+export const factors: Record<DurationUnit, number> = { days: 86_400, hours: 3600, minutes: 60, seconds: 1 };
 
 export function splitDuration(seconds: number): Duration {
   const unit = durationUnits.find((option) => seconds % factors[option] === 0) ?? 'seconds';

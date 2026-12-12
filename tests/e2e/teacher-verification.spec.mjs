@@ -35,7 +35,7 @@ async function server(page) {
     state.userQueries.push(route.request().postDataJSON());
     return route.fulfill({ json: { items: [user], has_more: false } });
   });
-  await page.route('**/api/v1/catalog/objects**', (route) => {
+  await page.route('**/api/v1/catalog/admin/objects**', (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/lookup')) return route.fulfill({ json: { items: [teacher('p1', 'Prof. Lin')], missing_ids: [] } });
     state.searches.push(Object.fromEntries(url.searchParams));

@@ -99,7 +99,7 @@ const viewableDraft = computed(() => tab.value === 'rules' ? dashboard.data.valu
   : (tab.value === 'captcha' ? dashboard.data.value?.drafts.captcha : undefined));
 const visibleRevision = computed(() => manager.value?.state.value?.active
   ?? (tab.value === 'rules' ? dashboard.data.value?.active.rules : dashboard.data.value?.active.captcha));
-const currentRules = computed(() => rules.state.value?.active.configuration.rules ?? dashboard.data.value?.active.rules.configuration.rules);
+const currentRules = computed(() => rules.state.value?.active.configuration ?? dashboard.data.value?.active.rules.configuration);
 const categories = computed(() => [...new Set(displayRules.value?.actions.map((row) => row.category))]);
 const actionMatrix = computed(() => {
   const actions = dashboard.data.value?.active.rules.configuration.actions ?? [];
@@ -254,7 +254,7 @@ id="guard-reading-category" :value="category" :class="inputClass" class="sm:w-80
           </div>
           <RulesEditor
             :model-value="displayRules.rules" :category="category" :thresholds="dashboard.data.value?.auto_thresholds"
-            :active-rules="currentRules" :disabled="!manager || manager.frozen.value"
+            :active-rules="currentRules?.rules" :disabled="!manager || manager.frozen.value"
             @update:model-value="rules.edit({ ...displayRules, rules: $event })" @validity="modesValid = $event"
           />
           <ActionsEditor
@@ -262,11 +262,11 @@ id="guard-reading-category" :value="category" :class="inputClass" class="sm:w-80
             @update:model-value="rules.edit({ ...displayRules, actions: $event })"
           />
           <TideEditor
-            :model-value="displayRules.tides" :category="category" :disabled="!manager || manager.frozen.value"
+            :active="currentRules?.tides" :model-value="displayRules.tides" :category="category" :disabled="!manager || manager.frozen.value"
             @update:model-value="rules.edit({ ...displayRules, tides: $event })" @validity="tidesValid = $event"
           />
           <SignalEditor
-            :model-value="displayRules.signals" :disabled="!manager || manager.frozen.value"
+            :active="currentRules?.signals" :model-value="displayRules.signals" :disabled="!manager || manager.frozen.value"
             @update:model-value="rules.edit({ ...displayRules, signals: $event })" @validity="signalsValid = $event"
           />
         </template>
@@ -320,7 +320,7 @@ v-else-if="tab === 'captcha' && displayCaptcha" :model-value="displayCaptcha" :r
                 {{ t('page.accessGuard.history.revision', { revision: format.number(item.revision) }) }} · {{ format.dateTime(item.published_at) }}
               </option>
             </select>
-            <LoadState v-if="revisions.status.value === 'error'" status="error" :error="revisions.error.value" @retry="revisions.reload" />
+            <LoadState v-if="revisions.status.value === 'error'" status="error" :error="revisions.error.value" @retry="revisions.retry" />
             <Button v-if="revisions.next.value" class="justify-self-start" :loading="revisions.appending.value" @click="revisions.loadMore">{{ t('page.common.loadMore') }}</Button>
             <Button type="primary" html-type="submit" class="justify-self-start" :disabled="!manager.canRollback.value">
               {{ t('page.accessGuard.workflow.rollback') }}

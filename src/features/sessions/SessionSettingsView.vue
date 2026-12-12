@@ -14,7 +14,7 @@ import {
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Checkbox, Form, FormItem, Input } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, Form, FormItem } from 'ant-design-vue';
 
 import { userFromJump } from '#/features/information-query/api';
 import UserSearch from '#/features/information-query/UserSearch.vue';
@@ -25,6 +25,7 @@ import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { sessionKey, useHttp } from '#/shared/session';
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
@@ -51,8 +52,12 @@ const parseResult = parseSchema<components['schemas']['SessionMutationResult']>(
   'SessionMutationResult',
 );
 
-const interval = ref(30);
-const grace = ref(30);
+const interval = ref<number | null>(null);
+const grace = ref<number | null>(null);
+const validPolicy = computed(() =>
+  interval.value !== null && Number.isSafeInteger(interval.value) && interval.value >= 5 && interval.value <= 240 &&
+  grace.value !== null && Number.isSafeInteger(grace.value) && grace.value >= 0 && grace.value <= 240,
+);
 const currentPolicy = shallowRef<components['schemas']['SessionPolicy']>();
 const stale = ref(false);
 const comparing = ref(false);
@@ -91,8 +96,8 @@ function clearSensitive() {
   currentPolicy.value = undefined;
   stale.value = false;
   comparing.value = false;
-  interval.value = 30;
-  grace.value = 30;
+  interval.value = null;
+  grace.value = null;
   person.value = undefined;
   message.value = '';
   confirmed.value = false;
@@ -134,7 +139,7 @@ function applyOutcome(kind: 'revoke' | 'save', result: unknown) {
 }
 
 async function save() {
-  if (locked.value || !currentPolicy.value || stale.value) return;
+  if (locked.value || !currentPolicy.value || stale.value || !validPolicy.value || interval.value === null || grace.value === null) return;
   policyLoad.clear();
   message.value = '';
   pendingKind = 'save';
@@ -256,32 +261,28 @@ onMounted(() => {
         </Alert>
         <Form layout="vertical" @submit.prevent="save">
           <FormItem :label="t('page.sessionPolicy.interval')" required html-for="session-review">
-            <Input
+            <NumericDraft
               id="session-review"
-              :value="String(interval)"
-              type="number"
-              min="5"
-              max="240"
-              step="1"
-              required
+              v-model:value="interval"
+              :before="currentPolicy?.interval_minutes"
+              :minimum="5"
+              :maximum="240"
               :disabled="locked || !currentPolicy"
-              @update:value="(val) => { interval = Number(val); }"
+              class="w-full"
             />
           </FormItem>
           <FormItem :label="t('page.sessionPolicy.grace')" required html-for="session-grace">
-            <Input
+            <NumericDraft
               id="session-grace"
-              :value="String(grace)"
-              type="number"
-              min="0"
-              max="240"
-              step="1"
-              required
+              v-model:value="grace"
+              :before="currentPolicy?.grace_minutes"
+              :minimum="0"
+              :maximum="240"
               :disabled="locked || !currentPolicy"
-              @update:value="(val) => { grace = Number(val); }"
+              class="w-full"
             />
           </FormItem>
-          <Button type="primary" html-type="submit" :loading="write.busy.value && pendingKind === 'save'" :disabled="locked || !currentPolicy || stale">
+          <Button type="primary" html-type="submit" :loading="write.busy.value && pendingKind === 'save'" :disabled="locked || !currentPolicy || stale || !validPolicy">
             {{ t('page.sessionPolicy.save') }}
           </Button>
         </Form>

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { components } from '@stuhelper/sdk/generated/reviews';
 
 import { computed, onMounted, ref, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Button, Card, Form, FormItem, InputNumber } from 'ant-design-vue';
+import { Button, Card, Form, FormItem } from 'ant-design-vue';
 
 import { parseSchema } from '#/shared/api/validate';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
@@ -111,9 +112,9 @@ async function retry() {
             v-for="field in fields" :key="field.name"
             :label="t(`recommendationSettings.${field.name}`)" :html-for="`recommendation-${field.name}`"
           >
-            <InputNumber
+            <NumericDraft :before="current[field.name]" :decimal="field.step !== 1"
               :id="`recommendation-${field.name}`" :value="values[field.name]" @update:value="changeField(field.name, $event)"
-              class="w-full" :aria-valuemin="field.minimum" :aria-valuemax="field.maximum" :aria-invalid="!valid" :step="field.step" :disabled="busy"
+              class="w-full" :minimum="field.minimum" :maximum="field.maximum" :step="field.step" :disabled="busy"
             />
           </FormItem>
         </div>

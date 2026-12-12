@@ -439,7 +439,7 @@ v-if="!draft || policy.status.value === 'error'"
             v-if="instances.error.value"
             :status="instances.status.value"
             :error="instances.error.value"
-            @retry="instances.reload"
+            @retry="instances.retry"
           />
           <Space wrap>
             <Button v-if="instances.next.value" :disabled="busy" :loading="instances.appending.value" @click="instances.loadMore">{{ t('page.common.loadMore') }}</Button>

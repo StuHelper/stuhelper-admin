@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { components } from '@stuhelper/sdk/generated/reviews';
 
 import { computed, onMounted, ref } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Button, Card, Form, FormItem, InputNumber } from 'ant-design-vue';
+import { Button, Card, Form, FormItem } from 'ant-design-vue';
 
 import { parseSchema } from '#/shared/api/validate';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
@@ -110,16 +111,16 @@ async function retry() {
             v-for="field in fields" :key="field"
             :label="t(`heatWeights.${field}`)" :html-for="`heat-${field}`"
           >
-            <InputNumber
+            <NumericDraft :before="current.weights[field]" decimal
               :id="`heat-${field}`" :value="weights[field]" @update:value="changeField(field, $event)"
-              style="width: 100%" :aria-valuemin="0" :aria-valuemax="maximumWeight" :aria-invalid="!validWeights" :step="0.1" :disabled="busy"
+              style="width: 100%" :minimum="0" :maximum="maximumWeight" :step="0.1" :disabled="busy"
             />
           </FormItem>
         </div>
         <FormItem v-if="current.window_days !== undefined" :label="t('heatWeights.windowDays')" html-for="heat-window-days">
-          <InputNumber
+          <NumericDraft :before="current.window_days"
             id="heat-window-days" :value="windowDays" aria-describedby="heat-window-days-help"
-            style="width: 100%" :aria-valuemin="1" :aria-valuemax="maximumWindowDays" :aria-invalid="!validWindow" :disabled="busy"
+            style="width: 100%" :minimum="1" :maximum="maximumWindowDays"  :disabled="busy"
             @update:value="windowDays = typeof $event === 'number' ? $event : undefined"
           />
           <div id="heat-window-days-help" class="mt-1 text-sm text-muted-foreground">

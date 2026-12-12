@@ -9,6 +9,7 @@ import { RouterLink, useRouter } from 'vue-router';
 
 import { Alert, Button, Card, Descriptions, DescriptionsItem, Tag } from 'ant-design-vue';
 
+import { useMoney } from '#/features/billing/money';
 import { getAdminUserOverview } from '#/features/overview/api';
 import { parseAccountIdentifier, useAccountJump } from '#/shared/account-jump';
 import { useScopedQuery } from '#/shared/composables/async';
@@ -25,6 +26,7 @@ const props = defineProps<{ principal: string }>();
 
 const { t } = useI18n();
 const format = useFormat();
+const money = useMoney();
 const http = useHttp();
 const router = useRouter();
 const session = useSession();
@@ -60,7 +62,7 @@ const userQuery = useScopedQuery<AdminUserOverview>(
     getAdminUserOverview(http, decodedPrincipal.value, effectiveSchoolId.value || undefined, signal),
   {
     immediate: true,
-    keepData: true,
+    keepData: false,
     staleTime: 15_000,
     enabled: computed(() => session.state.value === 'member' && Boolean(decodedPrincipal.value)),
   },
@@ -117,7 +119,7 @@ async function jumpWithAccount(destination: AccountJumpDestination, path: string
 <template>
   <AdminPage
     :title="t('userOverview.title')"
-    :description="decodedPrincipal"
+    :description="data?.profile.authorized ? data.profile.nickname : undefined"
   >
     <template #extra>
       <RouterLink :to="{ path: '/system/lookup', query: schoolQuery }">
@@ -341,7 +343,7 @@ async function jumpWithAccount(destination: AccountJumpDestination, path: string
               {{ typeof data.billing.points_balance === 'number' ? format.number(data.billing.points_balance) : t('page.common.notProvided') }}
             </DescriptionsItem>
             <DescriptionsItem :label="t('userOverview.fields.ivory')">
-              {{ typeof data.billing.ivory_minor === 'number' ? format.number(data.billing.ivory_minor / 100) : t('page.common.notProvided') }}
+              {{ typeof data.billing.ivory_minor === 'number' ? money.ivory(data.billing.ivory_minor) : t('page.common.notProvided') }}
             </DescriptionsItem>
             <DescriptionsItem :label="t('userOverview.fields.openOrders')">
               {{ typeof data.billing.open_orders_count === 'number' ? format.number(data.billing.open_orders_count) : t('page.common.notProvided') }}
@@ -358,12 +360,14 @@ async function jumpWithAccount(destination: AccountJumpDestination, path: string
         >
           <template #extra>
             <Tag v-if="data.guard.degraded" color="warning">{{ t('userOverview.degraded') }}</Tag>
-            <RouterLink
+            <Button
               v-else-if="canOpenRoute('/moderation/reading-cases', 'guard.evidence.read')"
-              :to="{ path: '/moderation/reading-cases', query: { ...(schoolQuery ?? {}), principal: decodedPrincipal } }"
+              type="link"
+              size="small"
+              @click="jumpWithAccount('readingCases', '/moderation/reading-cases')"
             >
-              <Button type="link" size="small">{{ t('userOverview.actions.guard') }}</Button>
-            </RouterLink>
+              {{ t('userOverview.actions.guard') }}
+            </Button>
           </template>
           <Descriptions :column="1" size="small">
             <DescriptionsItem :label="t('userOverview.fields.restricted')">

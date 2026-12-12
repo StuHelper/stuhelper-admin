@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AmountDraft from '#/shared/ui/AmountDraft.vue';
 import type { DeepReadonly } from 'vue';
 
 import type { InstanceHealth, JobFailure } from './api';
@@ -8,7 +9,7 @@ import { computed, ref, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Form, FormItem, Input, Modal, Select, Space, Statistic, Table, TabPane, Tabs, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Form, FormItem, Modal, Select, Space, Statistic, Table, TabPane, Tabs, Tag } from 'ant-design-vue';
 
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
@@ -89,7 +90,11 @@ watch(data, current => {
   }
 });
 watch(error, code => {
-  if (code === 'forbidden' || code === 'unauthenticated') alerts.value = {};
+  if (code === 'forbidden' || code === 'unauthenticated') {
+    alerts.value = {};
+    limits.value = {};
+    units.value = {};
+  }
 });
 const pendingInstance = computed(() =>
   pending.value?.kind === 'instance'
@@ -172,7 +177,7 @@ const failureColumns = computed(() => [
                       :validate-status="alertPercent(instance) === undefined ? 'error' : undefined"
                       :help="alertPercent(instance) === undefined ? t('page.storage.fallbackAlertInvalid') : undefined"
                     >
-                      <Input :id="`storage-alert-${instance.id}`" :value="alertText(instance)" inputmode="numeric" :disabled="locked" @update:value="alerts[instance.id] = $event" />
+                      <AmountDraft :before="String(instance.alert_percent)" :invalid="alertPercent(instance) === undefined" :id="`storage-alert-${instance.id}`" :value="alertText(instance)" inputmode="numeric" :disabled="locked" @update:value="alerts[instance.id] = $event" />
                     </FormItem>
                     <Button html-type="submit" :disabled="locked || alertPercent(instance) === undefined || alertPercent(instance) === instance.alert_percent">{{ t('page.storage.actions.fallback_alert') }}</Button>
                   </Form>
@@ -188,7 +193,16 @@ const failureColumns = computed(() => [
                   <Form layout="vertical" class="mt-3" @submit.prevent="prepareInstance(instance, 'quota', quota(instance))">
                     <FormItem :label="t('page.storage.quotaInput')" :extra="quotaHintText(instance)" :validate-status="quota(instance) === undefined ? 'error' : undefined" class="mb-2" :html-for="`storage-quota-${instance.id}`">
                       <div class="flex flex-wrap gap-2">
-                        <Input :id="`storage-quota-${instance.id}`" :value="limits[instance.id]" @update:value="editLimit(instance, $event)" class="min-w-0 flex-1" inputmode="decimal" :placeholder="formatQuotaPlaceholder(instance.limit_bytes, unitOf(instance))" :disabled="locked" />
+                        <AmountDraft
+                          :id="`storage-quota-${instance.id}`"
+                          :before="limits[instance.id] === undefined ? '' : formatQuotaPlaceholder(instance.limit_bytes, unitOf(instance))"
+                          :placeholder="formatQuotaPlaceholder(instance.limit_bytes, unitOf(instance))"
+                          :value="limits[instance.id] ?? ''"
+                          :invalid="quota(instance) === undefined"
+                          inputmode="decimal"
+                          :disabled="locked"
+                          @update:value="editLimit(instance, $event)"
+                        />
                         <Select
                           :value="unitOf(instance)"
                           class="w-44 max-w-full"

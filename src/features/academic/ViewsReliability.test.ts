@@ -343,6 +343,16 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
       expect(root.textContent).toContain('page.moderation.ruleReview');
     });
 
+    for (const role of ['checkbox', 'tab', 'combobox', 'menuitem', 'switch']) {
+      const focus = document.createElement('div');
+      focus.setAttribute('role', role);
+      root.append(focus);
+      const event = new KeyboardEvent('keydown', { key: 'j', bubbles: true, cancelable: true });
+      focus.dispatchEvent(event);
+      expect(event.defaultPrevented, role).toBe(false);
+      focus.remove();
+    }
+
     // A-10 (1): ModerationView content renders published_at: null as notProvided, never 1970
     view.value = 'moderation-content';
     await vi.waitFor(() => {
@@ -392,6 +402,9 @@ describe('PR 6 view reliability regressions (A-09, A-10, A-11, A-14, A-18, A-20)
     const openTaskBtn = [
       ...root.querySelectorAll<HTMLButtonElement>('button'),
     ].find((b) => b.textContent?.includes('page.common.open'));
+    const buttonShortcut = new KeyboardEvent('keydown', { key: 'j', bubbles: true, cancelable: true });
+    openTaskBtn!.dispatchEvent(buttonShortcut);
+    expect(buttonShortcut.defaultPrevented).toBe(false);
     openTaskBtn?.click();
     await vi.waitFor(() => {
       expect(document.body.textContent).toContain('Calculus Slides');

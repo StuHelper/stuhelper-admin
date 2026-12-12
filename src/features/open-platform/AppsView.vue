@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { Application, Policy, ReviewInput, Scope } from './api';
 
 import { computed, onMounted, reactive, ref, shallowRef, watch } from 'vue';
@@ -6,7 +7,7 @@ import { RouterLink } from 'vue-router';
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Checkbox, CheckboxGroup, Descriptions, DescriptionsItem, Drawer, Form, FormItem, InputNumber, Radio, RadioGroup, Segmented, Table, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, CheckboxGroup, Descriptions, DescriptionsItem, Drawer, Form, FormItem, Radio, RadioGroup, Segmented, Table, Tag } from 'ant-design-vue';
 
 import { ApiError } from '#/shared/api/errors';
 import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
@@ -262,13 +263,13 @@ const columns = computed(() => [
             </FormItem>
             <div class="grid gap-x-4 sm:grid-cols-3">
               <FormItem :label="t('page.openPlatform.grantSeconds')" html-for="open-platform-grant">
-                <InputNumber id="open-platform-grant" v-model:value="form.grantSeconds" class="w-full" :disabled="review.busy.value || review.uncertain.value" />
+                <NumericDraft :before="appFormState(selected).grantSeconds" :minimum="60" :maximum="policyLimits.grantSeconds" id="open-platform-grant" v-model:value="form.grantSeconds" class="w-full" :disabled="review.busy.value || review.uncertain.value" />
               </FormItem>
               <FormItem :label="t('page.openPlatform.tokenSeconds')" html-for="open-platform-token">
-                <InputNumber id="open-platform-token" v-model:value="form.tokenSeconds" class="w-full" :disabled="review.busy.value || review.uncertain.value" />
+                <NumericDraft :before="appFormState(selected).tokenSeconds" :minimum="60" :maximum="Math.min(form.grantSeconds ?? policyLimits.tokenSeconds, policyLimits.tokenSeconds)" id="open-platform-token" v-model:value="form.tokenSeconds" class="w-full" :disabled="review.busy.value || review.uncertain.value" />
               </FormItem>
               <FormItem :label="t('page.openPlatform.dailyQuota')" html-for="open-platform-quota">
-                <InputNumber id="open-platform-quota" v-model:value="form.dailyQuota" class="w-full" :disabled="review.busy.value || review.uncertain.value" />
+                <NumericDraft :before="appFormState(selected).dailyQuota" :minimum="1" :maximum="policyLimits.dailyQuota" id="open-platform-quota" v-model:value="form.dailyQuota" class="w-full" :disabled="review.busy.value || review.uncertain.value" />
               </FormItem>
             </div>
             <Alert v-if="!policy" type="warning" show-icon :message="t('page.openPlatform.invalidPolicy', { grantMax: format.number(policyLimits.grantSeconds), tokenMax: format.number(policyLimits.tokenSeconds), quotaMax: format.number(policyLimits.dailyQuota) })" />

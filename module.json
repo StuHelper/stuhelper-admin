@@ -53,7 +53,10 @@
       "tests/e2e/avatar-review.spec.mjs#avatar review is a workbench category and applies scoped review decisions",
       "tests/e2e/avatar-review.spec.mjs#avatar review category is hidden without permission and makes no reads without capability",
       "tests/e2e/avatar-review.spec.mjs#a forbidden avatar decision removes the preview and pending queue immediately",
-      "tests/e2e/avatar-review.spec.mjs#specialist reviewers use the same workbench without requesting academic moderation"
+      "tests/e2e/avatar-review.spec.mjs#specialist reviewers use the same workbench without requesting academic moderation",
+      "src/features/avatar-review/api.test.ts#accepts successful rejection responses for every media review reason",
+      "src/features/avatar-review/api.test.ts#recognizes screening and upload failures but refuses an undeclared version error",
+      "src/shared/api/media.test.ts#keeps student-only thumbnail routes out of the admin image transport"
     ],
     "PC-16": [
       "tests/e2e/avatar-review.spec.mjs#review and screening access falls back to the authorized APIs if capability discovery fails",
@@ -78,7 +81,8 @@
       "src/features/groups/GroupView.test.ts#targets an exempt member, a pending action, or a failed action with the correct command",
       "src/features/groups/GroupView.test.ts#clears the entire group workspace after any collection loses read access",
       "tests/e2e/groups.spec.mjs#the group list searches the current scope by displayed group number",
-      "tests/e2e/groups.spec.mjs#a warning uses the selected member without a reason"
+      "tests/e2e/groups.spec.mjs#a warning uses the selected member without a reason",
+      "src/features/groups/GroupView.test.ts#keeps empty, fractional and out of range group command minutes invalid for all commands"
     ],
     "QQ-GOVERNANCE-01": [
       "tests/e2e/groups.spec.mjs#managed group governance starts from worker values and displays the applied revision"
@@ -107,13 +111,15 @@
     ],
     "GUARD-11": [
       "tests/e2e/access-guard.spec.mjs#a rules manager saves a draft, previews seven days, publishes and rolls back by revision",
-      "tests/e2e/access-guard.spec.mjs#reloads the current revision before retrying an edit rejected as stale"
+      "tests/e2e/access-guard.spec.mjs#reloads the current revision before retrying an edit rejected as stale",
+      "src/features/guard/PolicyHistory.test.ts#retries the same guard history cursor, keeps transient failures visible and clears both lists on revocation"
     ],
     "GUARD-12": [
       "src/features/guard/RulesEditor.test.ts#edits only the chosen category, rule and threshold window without mutating the original policy",
       "src/features/guard/RulesEditor.test.ts#shows every rule for the requested category with edits disabled for a read-only operator",
       "src/features/guard/RulesEditor.test.ts#shows active per-period threshold calculations even after a draft source change",
-      "src/features/guard/RulesEditor.test.ts#shows the active lower bound before the first automatic calculation"
+      "src/features/guard/RulesEditor.test.ts#shows the active lower bound before the first automatic calculation",
+      "src/features/guard/NumericEditors.test.ts#compares guard thresholds, signals and tide multipliers against the active policy"
     ],
     "GUARD-13": [
       "tests/e2e/access-guard.spec.mjs#a viewer sees shadow metrics and audit without managing either lane",
@@ -160,7 +166,8 @@
     ],
     "RES-ADMIN-01": [
       "tests/e2e/resources.spec.mjs#category configuration preserves stable ids, fields and original-request retry",
-      "src/features/academic/ViewsReliability.test.ts#auto-advances past filtered resource tasks in ModerationView, renders null published_at & versionless drafts safely, recovers TimetableView empty/503 terms, surfaces OverviewView campus outage, polls decided ReviewView tasks, and validates CategoriesView fields"
+      "src/features/academic/ViewsReliability.test.ts#auto-advances past filtered resource tasks in ModerationView, renders null published_at & versionless drafts safely, recovers TimetableView empty/503 terms, surfaces OverviewView campus outage, polls decided ReviewView tasks, and validates CategoriesView fields",
+      "src/shared/ui/numeric-drawers.test.ts#checks resource order, signed ranges, inverted intervals and maximum text length"
     ],
     "RES-ADMIN-02": [
       "tests/e2e/resources.spec.mjs#a superseded resource review shows the recorded outcome and hides file actions",
@@ -191,7 +198,8 @@
     ],
     "RES-ADMIN-04": [
       "tests/e2e/resources.spec.mjs#directory editing saves revision and configured names",
-      "src/features/academic/CatalogScale.test.ts#resolves directory course names via batch lookup and searches >1000 merge targets without 10-page options() failure"
+      "src/features/academic/CatalogScale.test.ts#resolves directory course names via batch lookup and searches >1000 merge targets without 10-page options() failure",
+      "src/features/resources/DirectoriesView.test.ts#uses the authorized catalog for directory names and choices and recovers a failed page without losing folders ($administrator, $allowed)"
     ],
     "RES-ADMIN-05": [
       "tests/e2e/commerce.spec.mjs#an unpriced resource is priced from the manage panel"
@@ -216,7 +224,8 @@
     "WP-ADMIN-01": [
       "tests/e2e/commerce.spec.mjs#a plan is saved with the version that was read, and a plan without coverage is marked",
       "tests/e2e/commerce.spec.mjs#stopping sales asks for confirmation and keeps the plan listed as not on sale",
-      "tests/manual/e2e/platform-settings.spec.mjs#membership plan creation, price edit and stop survive a page reload"
+      "tests/manual/e2e/platform-settings.spec.mjs#membership plan creation, price edit and stop survive a page reload",
+      "src/shared/ui/numeric-drawers.test.ts#checks membership days and optional point pricing"
     ],
     "WP-ADMIN-02": [
       "tests/e2e/commerce.spec.mjs#coverage rules are saved with the revision that was read",
@@ -225,7 +234,8 @@
     "WP-ADMIN-03": [
       "src/features/billing/AccountView.test.ts#shows the points debit and revokes a free membership without manual input and with zero amount",
       "tests/e2e/commerce.spec.mjs#an administrator grants a membership and refunds a resource unlock in full",
-      "tests/e2e/commerce.spec.mjs#a membership refund may be partial but not above the price paid"
+      "tests/e2e/commerce.spec.mjs#a membership refund may be partial but not above the price paid",
+      "src/shared/ui/numeric-drawers.test.ts#limits %s refunds to the fulfilled membership order amount"
     ],
     "WP-ADMIN-04": [
       "tests/e2e/commerce.spec.mjs#payee details are read only on request and a missing record is stated",
@@ -252,7 +262,8 @@
     "OP-01": [
       "tests/e2e/open-platform.spec.mjs#reviewing an active application preserves precise grant and token lifetimes",
       "tests/e2e/open-platform.spec.mjs#the approval form rejects zero daily quota and token life beyond the grant",
-      "tests/e2e/open-platform.spec.mjs#the pending queue uses the server filter and opens overdue acknowledgements"
+      "tests/e2e/open-platform.spec.mjs#the pending queue uses the server filter and opens overdue acknowledgements",
+      "src/shared/ui/numeric-drawers.test.ts#checks application grant, token lifetime and daily quota before approval"
     ],
     "I18N-04": [
       "tests/e2e/access.spec.mjs#submits audit dates as instants in the application time zone",
@@ -272,7 +283,8 @@
       "tests/manual/e2e/platform-settings.spec.mjs#overview shows actual module states and opens the corresponding work queue"
     ],
     "SESSION-AVAILABILITY-01": [
-      "src/shared/session.test.ts#coalesces 25 failures, waits with bounded backoff and preserves the signed-in snapshot"
+      "src/shared/session.test.ts#coalesces 25 failures, waits with bounded backoff and preserves the signed-in snapshot",
+      "src/shell/AdminShell.test.ts#loads categories once after delayed session discovery and isolates account changes without remounting for locale changes"
     ],
     "SESSION-AVAILABILITY-02": [
       "src/shared/session.test.ts#the retry component backs off and leaves an in-progress form mounted",
@@ -290,7 +302,8 @@
     "AO-01": [
       "tests/e2e/access.spec.mjs#delegated lookup uses the server scope and independently respects read-only authorization",
       "tests/e2e/access.spec.mjs#retrying a grant preserves its confirmed account, scope, revision and key",
-      "tests/e2e/access.spec.mjs#grants and revokes a selected role in the server default scope without a reason"
+      "tests/e2e/access.spec.mjs#grants and revokes a selected role in the server default scope without a reason",
+      "src/features/users/UserOverviewView.test.ts#shows the nickname and exact Ivory balance and hands off the case filter once without an account in its URL"
     ],
     "AO-04": [
       "tests/e2e/verification-external-identity.spec.mjs#school FaceID policy clears on revocation and leaves the school settings accessible",
@@ -439,7 +452,12 @@
     ],
     "POLICY-SCHEMA-01": [
       "tests/e2e/batch5-workbenches.spec.mjs#policy search links to the authorized specialist page and preserves the selected school",
-      "tests/e2e/batch5-workbenches.spec.mjs#POLICY-SCHEMA-01 & URL-STATE-01: Dynamic Policy Center validates bounds/reason, handles 409 conflict, saves with diff and rolls back"
+      "tests/e2e/batch5-workbenches.spec.mjs#POLICY-SCHEMA-01 & URL-STATE-01: Dynamic Policy Center validates bounds/reason, handles 409 conflict, saves with diff and rolls back",
+      "src/features/policies/PolicyCenterView.test.ts#keeps empty and fractional policy drafts invalid through blur and saves exact unit conversions",
+      "src/features/policies/PolicyCenterView.test.ts#guards lifecycle edits on scope change and leaving the policy center",
+      "src/features/policies/PolicyCenterView.test.ts#checks every array element and keeps invalid tokens when cancelling a scope switch",
+      "src/features/policies/PolicyCenterView.test.ts#clears lifecycle drafts on denied writes and translates the failure",
+      "src/features/policies/PolicyCenterView.test.ts#localizes revision history failures and does not offer rollback on a denied read"
     ],
     "ADMIN-OVERVIEW-01": [
       "tests/e2e/overview.spec.mjs#overview loads all authorized counts via one aggregated request, hides unauthorized cards, and recovers partial degradation",
@@ -455,6 +473,41 @@
       "tests/e2e/admin-url-state.spec.mjs#ADMIN-FULL-URL-01: admin list views restore filters from URL query across reload and new tab",
       "tests/e2e/admin-url-state.spec.mjs#ADMIN-FULL-URL-01: worklists restore deep links and preserve unapplied edits",
       "tests/e2e/admin-url-state.spec.mjs#ADMIN-FULL-URL-01: storage and configuration preserve filters and omit private lookups"
+    ],
+    "CLIENT-09": [
+      "src/features/storage/api.test.ts#keeps the storage error category and SDK problem metadata on a rejected retry",
+      "src/shared/api/http.test.ts#shares SDK problem parsing for admin writes, preserving receipts and typed extensions"
+    ],
+    "ADMIN-REVIEW-01": [
+      "src/features/verification/VerificationView.test.ts#loads the selected school once even while the previous school is pending (teacher %s)",
+      "src/features/verification/applicationReview.test.ts#keeps the review drawer mounted while replacing a target and erases previous material immediately",
+      "src/features/verification/SchoolSelect.test.ts#debounces embedded school search and clears obsolete candidates before a retry or a denial"
+    ],
+    "CLIENT-08": [
+      "src/shared/api/http.test.ts#does not revoke an admin session for a structured guard challenge"
+    ],
+    "CLIENT-12": [
+      "src/shared/composables/async.test.ts#keeps a shared %s request alive when one observer leaves",
+      "src/shared/composables/async.test.ts#recovers a list after initial failure, failed append and %i without restoring stale rows"
+    ],
+    "QQ-GRACE-01": [
+      "src/shared/ui/numeric-forms.test.ts#shows the school grace policy read-only and preserves the observed seconds on group updates",
+      "src/shared/ui/numeric-forms.test.ts#omits the school grace editor when the policy schema excludes the group setting"
+    ],
+    "ADMIN-NUMERIC-01": [
+      "src/shared/ui/numeric-drawers.test.ts#checks the numeric controls in billing %s",
+      "src/shared/ui/numeric-forms.test.ts#checks numeric drafts and previews changes in $page",
+      "src/shared/ui/numeric-limits.test.ts#validates numeric limits and units for $page",
+      "src/shared/ui/numeric-limits.test.ts#rejects invalid session values on form submit and preserves an explicit zero grace period",
+      "src/shared/ui/numeric-drawers.test.ts#validates every channel amount and rejects duplicate denominations",
+      "src/shared/ui/numeric-drawers.test.ts#preserves sub-day billing durations on a price-only edit in %s",
+      "src/shared/ui/numeric-limits.test.ts#checks storage fallback thresholds and prevents an invalid quota from reaching confirmation"
+    ],
+    "CLIENT-14": [
+      "src/features/academic/api.test.ts#keeps the maintenance scope when catalog options span eleven pages",
+      "src/features/billing/api.test.ts#reads the final billing configuration after ten empty pages and rejects cursor cycles",
+      "src/features/resources/api.test.ts#reads resource categories beyond ten cursor pages and rejects repeated cursors",
+      "src/features/teacher-homepage/matching.test.ts#finds an exact site after ten nonmatching pages without scanning past the match"
     ]
   }
 }

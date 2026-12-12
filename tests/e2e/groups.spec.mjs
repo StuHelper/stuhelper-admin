@@ -10,7 +10,7 @@ function fill(text, values) {
 }
 const base = `http://127.0.0.1:${process.env.STUHELPER_PREVIEW_PORT ?? '18786'}`;
 const zero = '0001-01-01T00:00:00Z';
-const config = { id: 'g1', school: 'school', name: 'Algorithms Q&A', number: '****4821', bot_enabled: true, revision: 3, password_set: false, mode: 'before', require_student: true, require_qq_connect: true, accept_alumni: false, accept_temporary: true, discoverable: true, category: 'course', description: 'Algorithms', password_hint: '', grace_seconds: 72 * 3600, reminder_seconds: 24 * 3600, retention_seconds: 7 * 86_400, card_template: '{name}', auto_card: false, dice_sides: 6, mute_probability: 10, mute_seconds: 60, cooldown_seconds: 300, pity: 10, keywords: ['spam'], repeat_threshold: 5, auto_actions: ['warn'], welcome: 'Welcome', rules_template: 'Be kind', check_card: true, remind_card: true, block_links: false, frequency_seconds: 10, frequency_limit: 8, warning_limit: 3 };
+const config = { id: 'g1', school: 'school', name: 'Algorithms Q&A', number: '****4821', bot_enabled: true, revision: 3, password_set: false, mode: 'before', require_student: true, require_qq_connect: true, accept_alumni: false, accept_temporary: true, discoverable: true, category: 'course', description: 'Algorithms', password_hint: '', grace_policy_managed: false, grace_seconds: 72 * 3600, reminder_seconds: 24 * 3600, retention_seconds: 7 * 86_400, card_template: '{name}', auto_card: false, dice_sides: 6, mute_probability: 10, mute_seconds: 60, cooldown_seconds: 300, pity: 10, keywords: ['spam'], repeat_threshold: 5, auto_actions: ['warn'], welcome: 'Welcome', rules_template: 'Be kind', check_card: true, remind_card: true, block_links: false, frequency_seconds: 10, frequency_limit: 8, warning_limit: 3 };
 const member = { owner: 'user-7', display_label: 'Lin', state: 'grace', deadline: '2026-11-12T00:00:00Z', reminder: zero, password: false, exempt: false, extended: false, failures: 0, last_play: zero, muted_until: zero, id: 'user-7', joined: true };
 
 // Server for group management. Record requests for the write assertions.
@@ -112,7 +112,7 @@ test('group settings save hours as seconds with the starting revision, and a con
   await page.getByRole('checkbox', { name: g.config.requireQqConnect, exact: true }).check();
   await page.getByRole('button', { name: all.common.save, exact: true }).click();
   await expect(page.getByText(g.config.saved, { exact: true })).toBeVisible();
-  const { id, school, number, password_set: _set, revision, ...rest } = config;
+  const { id, school, number, password_set: _set, grace_policy_managed: _managed, revision, ...rest } = config;
   expect(state.writes[0]).toEqual({ method: 'PUT', path: '/g1', key: expect.any(String), body: { ...rest, id, school, grace_seconds: 48 * 3600, expected_revision: revision, require_qq_connect: true } });
 });
 

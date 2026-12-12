@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AmountDraft from '#/shared/ui/AmountDraft.vue';
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { Account, GrantInput, MembershipPlan, Order, PurchaseRefundInput, Target } from './api';
 
 import type { UserMatch } from '#/features/information-query/api';
@@ -7,7 +9,7 @@ import { computed, getCurrentInstance, inject, onMounted, reactive, ref, shallow
 
 import { useI18n } from 'vue-i18n';
 
-import { Alert, Button, Card, Checkbox, Descriptions, DescriptionsItem, Form, FormItem, Input, InputNumber, Modal, Radio, RadioGroup, Select, Table, TabPane, Tabs, Tag } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, Descriptions, DescriptionsItem, Form, FormItem, Modal, Radio, RadioGroup, Select, Table, TabPane, Tabs, Tag } from 'ant-design-vue';
 
 import { userFromJump } from '#/features/information-query/api';
 import UserSearch from '#/features/information-query/UserSearch.vue';
@@ -460,10 +462,10 @@ const ledgerKindText = (kind: string) => (te(`page.billing.ledgerKind.${kind}`) 
         <Form layout="vertical" @submit.prevent="refundCommerce">
           <template v-if="commerce.kind === 'membership' && !isMembershipGrant(commerce)">
             <FormItem v-if="paidInPoints(commerce)" :label="t('page.billing.accounts.refundPoints')" required html-for="commerce-refund-points">
-              <InputNumber id="commerce-refund-points" v-model:value="commerceForm.points" :aria-valuemin="1" :aria-valuemax="commerce.amount_minor" :disabled="locked" />
+              <NumericDraft :before="commerce.amount_minor" id="commerce-refund-points" v-model:value="commerceForm.points" :minimum="1" :maximum="commerce.amount_minor" :disabled="locked" />
             </FormItem>
             <FormItem v-else :label="t('page.billing.accounts.refundIvory')" required :validate-status="commerceAmount === undefined ? 'error' : undefined" html-for="commerce-refund-ivory">
-              <Input id="commerce-refund-ivory" v-model:value="commerceForm.amount" inputmode="decimal" autocomplete="off" :disabled="locked" />
+              <AmountDraft :before="minorText(commerce.amount_minor)" :invalid="commerceAmount === undefined" id="commerce-refund-ivory" v-model:value="commerceForm.amount" inputmode="decimal" autocomplete="off" :disabled="locked" />
             </FormItem>
           </template>
           <MutationAlert :busy="write.busy.value" :error="write.error.value" :uncertain="write.uncertain.value" @retry="retry" />

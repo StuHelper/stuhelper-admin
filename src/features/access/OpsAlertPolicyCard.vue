@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumberChange from '#/shared/ui/NumberChange.vue';
 import type { OpsAlertPolicyStatus, OpsAlertPolicyWrite } from './ops-alert-policy-api';
 
 import { computed, ref, shallowRef, watch, watchEffect, useId } from 'vue';
@@ -174,7 +175,7 @@ watchEffect(() => {
               :min="opsAlertCooldownBounds.minimum"
               :max="opsAlertCooldownBounds.maximum"
               :placeholder="t('opsAlertPolicy.placeholder')"
-              :aria-invalid="cooldownDraft !== '' && !cooldownValid"
+              :aria-invalid="(dirty || cooldownDraft !== '') && !cooldownValid"
               aria-describedby="ops-alert-cooldown-range"
               class="min-h-[44px] w-full min-w-0 rounded-md border border-muted-foreground/70 bg-background px-3 text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-destructive"
               dir="ltr"
@@ -184,9 +185,10 @@ watchEffect(() => {
             />
             <div id="ops-alert-cooldown-range" class="text-muted-foreground text-sm">
               {{ t('opsAlertPolicy.range') }}
+              <NumberChange v-if="cooldownValid" :before="status.policy.cooldown_seconds" :after="cooldownDraft" />
             </div>
           </div>
-          <p v-if="cooldownDraft !== '' && !cooldownValid" class="text-destructive text-sm" role="status">
+          <p v-if="(dirty || cooldownDraft !== '') && !cooldownValid" class="text-destructive text-sm" role="status">
             {{ t('opsAlertPolicy.invalid') }}
           </p>
           <div class="flex flex-wrap gap-2">

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { QuerySettings, QuerySettingsUpdate } from './api';
 
 import { computed, onMounted, ref, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Button, Card, Checkbox, Form, FormItem, InputNumber } from 'ant-design-vue';
+import { Button, Card, Checkbox, Form, FormItem } from 'ant-design-vue';
 
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
@@ -80,7 +81,7 @@ async function retry() {
           <Checkbox v-model:checked="bot" :disabled="busy || !current.bot_configured">{{ t('informationQuerySettings.bot') }}</Checkbox>
         </FormItem>
         <FormItem :label="t('informationQuerySettings.retention')" html-for="query-retention-months">
-          <InputNumber id="query-retention-months" v-model:value="retention" :aria-valuemin="settingsRetention.minimum" :aria-valuemax="settingsRetention.maximum" :disabled="busy" />
+          <NumericDraft :before="current.retention_months" id="query-retention-months" v-model:value="retention" :minimum="settingsRetention.minimum" :maximum="settingsRetention.maximum" :disabled="busy" />
         </FormItem>
         <FormItem>
           <Checkbox v-model:checked="pause" :disabled="busy">{{ t('informationQuerySettings.pause') }}</Checkbox>

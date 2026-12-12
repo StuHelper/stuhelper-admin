@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { Category, CategoryWrite, Field } from './api';
 
 import { computed, onMounted, ref, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Button, Card, Checkbox, Drawer, Form, FormItem, InputNumber, Select, Space, Switch, Table, Tag } from 'ant-design-vue';
+import { Button, Card, Checkbox, Drawer, Form, FormItem, Select, Space, Switch, Table, Tag } from 'ant-design-vue';
 
 import { snapshot } from '#/shared/api/mutation';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
@@ -32,6 +33,8 @@ const editing = ref(false);
 const existing = ref(false);
 const id = ref('');
 const form = ref<CategoryWrite>(blank());
+const original = ref<CategoryWrite>(blank());
+const originalField = (key: string) => original.value.fields.find(field => field.key === key);
 const baseline = ref('');
 const success = ref('');
 const dirty = computed(() => editing.value && JSON.stringify([id.value, form.value]) !== baseline.value);
@@ -45,6 +48,7 @@ function edit(category?: Category) {
   existing.value = !!category;
   id.value = category?.id ?? crypto.randomUUID();
   form.value = category ? { revision: category.revision, names: { ...category.names }, enabled: category.enabled, order: category.order, fields: snapshot(category.fields), group_by: category.group_by } : blank();
+  original.value = snapshot(form.value);
   baseline.value = JSON.stringify([id.value, form.value]);
   success.value = '';
   editing.value = true;
@@ -95,7 +99,8 @@ function close() {
   editing.value = false;
   categoryParam.value = '';
 }
-useLeaveGuard(() => (dirty.value || save.busy.value || save.uncertain.value ? t(save.uncertain.value ? 'page.common.leaveUncertain' : 'page.common.leaveUnsaved') : ''));onMounted(categories.reload);
+useLeaveGuard(() => (dirty.value || save.busy.value || save.uncertain.value ? t(save.uncertain.value ? 'page.common.leaveUncertain' : 'page.common.leaveUnsaved') : ''));
+onMounted(categories.reload);
 
 function addField() {
   form.value.fields.push({ key: 'field_' + crypto.randomUUID().replaceAll('-', ''), names: {}, kind: 'text', required: false, filterable: false, groupable: false, max_length: 200 });
@@ -143,6 +148,7 @@ async function retry() {
 function saved(result: Category) {
   existing.value = true;
   form.value.revision = result.revision;
+  original.value = snapshot(form.value);
   baseline.value = JSON.stringify([id.value, form.value]);
   categoryParam.value = result.id;
   success.value = t('page.common.saved');
@@ -182,7 +188,7 @@ const columns = computed(() => [
         <fieldset class="flex flex-col gap-2" :disabled="save.busy.value || save.uncertain.value">
           <div class="grid gap-4 md:grid-cols-2">
             <FormItem :label="t('page.resources.order')" html-for="categoriesview-field-2">
-              <InputNumber id="categoriesview-field-2" v-model:value="form.order" :aria-valuemin="0" :aria-valuemax="10000" class="w-full" />
+              <NumericDraft :before="original.order" id="categoriesview-field-2" v-model:value="form.order" :minimum="0" :maximum="10000" class="w-full" />
             </FormItem>
             <FormItem :label="t('page.resources.enabled')" html-for="categoriesview-field-3">
               <Switch id="categoriesview-field-3" v-model:checked="form.enabled" />
@@ -203,11 +209,11 @@ const columns = computed(() => [
               <Checkbox v-model:checked="field.groupable">{{ t('page.resources.groupable') }}</Checkbox>
             </Space>
             <div v-if="field.kind === 'integer'" class="grid gap-4 md:grid-cols-2">
-              <FormItem :label="t('page.resources.min')"><InputNumber v-model:value="field.min" :aria-valuemin="-1000000000" :aria-valuemax="1000000000" class="w-full" /></FormItem>
-              <FormItem :label="t('page.resources.max')"><InputNumber v-model:value="field.max" :aria-valuemin="-1000000000" :aria-valuemax="1000000000" class="w-full" /></FormItem>
+              <FormItem :label="t('page.resources.min')"><NumericDraft :before="originalField(field.key)?.min" :invalid="field.max != null && field.min != null && field.min > field.max" :aria-label="t('page.resources.min')" v-model:value="field.min" :minimum="-1000000000" :maximum="1000000000" class="w-full" /></FormItem>
+              <FormItem :label="t('page.resources.max')"><NumericDraft :before="originalField(field.key)?.max" :invalid="field.max != null && field.min != null && field.min > field.max" :aria-label="t('page.resources.max')" v-model:value="field.max" :minimum="-1000000000" :maximum="1000000000" class="w-full" /></FormItem>
             </div>
             <FormItem v-if="field.kind === 'text'" :label="t('page.resources.maxLength')">
-              <InputNumber v-model:value="field.max_length" :aria-valuemin="1" :aria-valuemax="1000" />
+              <NumericDraft :before="originalField(field.key)?.max_length" v-model:value="field.max_length" :minimum="1" :maximum="1000" />
             </FormItem>
             <div v-if="field.kind === 'choice'" class="flex flex-col gap-2">
               <h4 class="font-semibold">{{ t('page.resources.options') }}</h4>

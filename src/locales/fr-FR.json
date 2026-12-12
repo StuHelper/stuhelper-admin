@@ -973,6 +973,7 @@
       }
     },
     "verification": {
+      "credentialImpact": "Le statut étudiant prendra fin. Les droits d’accès qui en dépendent seront immédiatement révoqués.",
       "title": "Gestion des vérifications",
       "intro": "Examinez les pièces, gérez les droits et configurez la vérification par établissement.",
       "noAccess": "Ce compte ne peut pas gérer la vérification étudiante.",
@@ -1654,11 +1655,13 @@
         "price": "Prix (Ivory)",
         "priceHint": "En yuans, deux décimales au plus.",
         "points": "Nombre de points",
+        "validSeconds": "Validité (secondes)",
         "validDays": "Validité (jours)",
         "validDaysHint": "0 signifie sans expiration.",
         "validity": "Validité",
         "days": "{days} jours",
         "noExpiry": "Sans expiration",
+        "periodSeconds": "Période de décompte (secondes)",
         "periodDays": "Période de décompte (jours)",
         "limit": "Limite par période",
         "limitHint": "Nombre de fois qu’un compte peut l’obtenir sur une période.",
@@ -2097,7 +2100,7 @@
         "acceptAlumni": "Accepter les anciens élèves",
         "acceptTemporary": "Accepter les nouveaux inscrits provisoires",
         "graceHours": "Délai de grâce (heures)",
-        "graceHint": "Les nouveaux membres se vérifient dans ce délai.",
+        "graceHint": "Les membres non vérifiés ou dont le statut a expiré doivent se faire vérifier dans ce délai. Ceux qui ne remplissent toujours pas les conditions seront retirés du groupe.",
         "reminderHours": "Intervalle de rappel (heures)",
         "retentionDays": "Conservation des messages (jours)",
         "retentionHint": "0 ne conserve aucun contenu de message.",
@@ -2344,6 +2347,7 @@
       "checkCatalog": "Vérifier dans le répertoire"
     },
     "closures": {
+      "resumeImpact": "Les étapes restantes de la clôture du compte reprendront. Les données supprimées ne pourront pas être récupérées.",
       "title": "Gestion des clôtures de compte",
       "intro": "Consultez les demandes de clôture du compte applicatif, les étapes terminées et les blocages. Après le délai de réflexion de sept jours, un administrateur peut relancer le traitement ; le SSO partagé reste intact.",
       "detailTitle": "Détail de la demande de clôture",

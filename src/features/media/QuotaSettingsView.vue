@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumberChange from '#/shared/ui/NumberChange.vue';
 import type { OperationalPolicy, QuotaName } from './quota-api';
 
 import type { ApiError } from '#/shared/api/errors';
@@ -173,6 +174,7 @@ useLeaveGuard(() => {
                 type="number"
               />
               <div :id="`media-quota-${field.key}-limit`" class="text-muted-foreground text-sm">
+                <NumberChange v-if="fieldValid(field)" :before="current && current[field.key] / field.unit" :after="draft[field.key]" />
                 {{ t('mediaQuotas.ceiling', { value: format.number(limits[field.key] / field.unit, { maximumFractionDigits: 20 }) }) }}
               </div>
             </div>

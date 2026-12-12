@@ -9,11 +9,9 @@ import {
   Alert,
   Button,
   Card,
-  Checkbox,
   Form,
   FormItem,
   Input,
-  Modal,
   Tag,
 } from 'ant-design-vue';
 
@@ -26,7 +24,7 @@ import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { defaultDocumentLocale, documentLocales, useLegalApi, validationIssues } from './api';
-import DocumentPreview from './DocumentPreview.vue';
+import DocumentActionDialog from './DocumentActionDialog.vue';
 import DocumentValidation from './DocumentValidation.vue';
 import DraftMarkdownInput from './DraftMarkdownInput.vue';
 const _instanceId = useId();
@@ -394,10 +392,6 @@ async function confirmWrite() {
   await applyOutcome(result);
 }
 
-const dialogTitle = computed(() => {
-  if (!dialog.value) return '';
-  return caption(`${dialog.value}Title`, { version: target.value?.version ?? '' });
-});
 const writeError = computed(() => {
   if (writeIssues.value.length > 0 || write.error.value === 'already_exists' || conflictPending.value) return '';
   return write.error.value;
@@ -579,60 +573,21 @@ const writeError = computed(() => {
       </div>
     </Card>
 
-    <Modal
-      :open="!!dialog"
-      :title="dialogTitle"
-      :width="800"
-      :mask-closable="false"
+    <DocumentActionDialog
+      v-model:require-reread="requireReread"
+      v-model:publication-locale="publicationLocale"
+      :dialog="dialog"
+      :version="target?.version"
+      :help="stored?.kind === 'help'"
+      :effective-date="publication.data.value?.effective_date"
+      :publication-changed="publicationChanged"
+      :preview-issues="previewIssues"
+      :status="previewLoad.status.value"
+      :error="previewLoad.error.value"
+      :dialog-preview="dialogPreview"
       @cancel="cancelDialog"
-    >
-      <template v-if="dialog === 'preview' || dialog === 'publish'">
-        <p v-if="dialog === 'publish' && publication.data.value" class="mb-4">
-          {{ caption('publishHint', { date: format.calendarDate(publication.data.value.effective_date) }) }}
-        </p>
-        <Checkbox
-          v-if="dialog === 'publish' && stored?.kind === 'help'"
-          v-model:checked="requireReread"
-          class="mb-4"
-        >
-          {{ t('siteDocuments.requireReread') }}
-        </Checkbox>
-        <Alert
-          v-if="publicationChanged"
-          class="mb-4"
-          type="warning"
-          show-icon
-          role="alert"
-          :message="caption('publicationChanged')"
-        />
-        <DocumentValidation v-if="previewIssues.length > 0" :issues="previewIssues" />
-        <LoadState v-else :status="previewLoad.status.value" :error="previewLoad.error.value" @retry="loadPreview">
-          <div v-if="dialog === 'publish' && publication.data.value" class="mb-3 flex flex-wrap items-center gap-2">
-            <label for="legal-publication-locale">{{ t('siteDocuments.language') }}</label>
-            <select id="legal-publication-locale" v-model="publicationLocale" class="ant-input max-w-full sm:w-72">
-              <option v-for="locale in documentLocales" :key="locale" :value="locale">
-                {{ languageNames.of(locale) }}
-              </option>
-            </select>
-          </div>
-          <DocumentPreview v-if="dialogPreview" :html="dialogPreview.html" :digest="dialogPreview.digest" :locale="dialogPreview.locale" />
-        </LoadState>
-      </template>
-      <p v-else-if="dialog">{{ caption(`${dialog}Hint`) }}</p>
-      <template #footer>
-        <div class="flex flex-wrap justify-end gap-2">
-          <Button @click="cancelDialog">{{ t('page.common.cancel') }}</Button>
-          <Button
-            v-if="dialog && dialog !== 'preview'"
-            type="primary"
-            :danger="dialog === 'archive' || dialog === 'delete'"
-            :disabled="dialog === 'publish' && !localizedPublication"
-            @click="confirmWrite"
-          >
-            {{ dialog === 'publish' ? caption('confirmPublish') : t('page.common.confirm') }}
-          </Button>
-        </div>
-      </template>
-    </Modal>
+      @retry="loadPreview"
+      @confirm="confirmWrite"
+    />
   </div>
 </template>

@@ -435,3 +435,56 @@ it('a late material response cannot restore a closed verification review after t
 it('a late teacher material response cannot reopen the review or submit a decision after the session ends', async () => {
   await checkLateMaterialAfterSessionEnds('teacher');
 });
+
+describe('verification school scope', () => {
+  it.each([false, true])('loads the selected school once even while the previous school is pending (teacher %s)', async teacher => {
+    const { queryScopeKey } = await import('#/shared/query');
+    const { computed, ref } = await import('vue');
+    const schoolId = ref('second');
+    const calls: string[] = [];
+    const credentialSchools: string[] = [];
+    let complete!: (value: Response) => void;
+    const pending = new Promise<Response>(done => { complete = done; });
+    const fetcher: typeof fetch = async input => {
+      const path = new URL(String(input), 'http://localhost').pathname;
+      if (path === '/api/v1/auth/session') return Response.json(sessionPayload);
+      if (path === '/api/v1/admin/verification/access') return Response.json({ allowed: true });
+      if (path === '/api/v1/verification/schools') return Response.json([school, { ...school, id: 'second', name: 'Second' }]);
+      if (path.endsWith('credentials')) {
+        credentialSchools.push(new URL(String(input), 'http://localhost').searchParams.get('school_id') ?? '');
+        return Response.json([]);
+      }
+      if (path.endsWith('applications')) {
+        calls.push(path);
+        return path.includes('/second/') ? pending : Response.json([application]);
+      }
+      return Response.json({}, { status: 404 });
+    };
+    vi.stubGlobal('fetch', fetcher);
+    const session = createSessionStore(fetcher);
+    await session.reload();
+    const root = document.createElement('div');
+    document.body.append(root);
+    const app = createQueryApp(teacher ? TeacherView : VerificationView);
+    app.provide(sessionKey, session);
+    app.provide(queryScopeKey, computed(() => ({ principalId: 'member', schoolId: schoolId.value })));
+    app.mount(root);
+    cleanups.push(() => { app.unmount(); root.remove(); });
+    const endpoint = (school: string) => '/api/v1/admin/verification/schools/' + school + '/' + (teacher ? 'teacher-applications' : 'applications');
+    await vi.waitFor(() => expect(calls).toEqual([endpoint('second')]));
+    schoolId.value = 'buaa';
+    await vi.waitFor(() => expect(root.textContent).toContain('page.verification.review'));
+    complete(Response.json({}, { status: 403 }));
+    await nextTick();
+    expect(calls).toEqual([endpoint('second'), endpoint('buaa')]);
+    expect(root.textContent).toContain('page.verification.review');
+    const tab = [...root.querySelectorAll<HTMLElement>('[role="tab"]')].find(item => item.textContent?.includes('tabs.credentials'));
+    tab!.click();
+    await nextTick();
+    schoolId.value = 'second';
+    await nextTick();
+    await vi.waitFor(() => expect(root.querySelector<HTMLButtonElement>('#select-verification-user')).not.toBeNull());
+    root.querySelector<HTMLButtonElement>('#select-verification-user')!.click();
+    await vi.waitFor(() => expect(credentialSchools).toEqual(['second']));
+  });
+});

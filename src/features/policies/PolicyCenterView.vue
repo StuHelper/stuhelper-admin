@@ -1,37 +1,33 @@
 <script setup lang="ts">
 import type {
-  ByteUnit,
-  DurationUnit,
   PolicyDescriptor,
   PolicyEntry,
-  PolicyRevision,
 } from './api';
 
 import { queryKeys } from '@stuhelper/sdk/query-keys';
 import { useQueryClient } from '@tanstack/vue-query';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
   Alert,
   Button,
   Card,
-  Drawer,
   Input,
-  InputNumber,
-  Modal,
   Select,
-  Switch,
-  Table,
   TabPane,
   Tabs,
   Tag,
 } from 'ant-design-vue';
-import { ArrowRight, History, RotateCcw, Save } from 'lucide-vue-next';
+import { History, Save } from 'lucide-vue-next';
 
+import { usePolicyDrafts } from './usePolicyDrafts';
+import PolicyHistoryDrawer from './PolicyHistoryDrawer.vue';
+import PolicySaveModal from './PolicySaveModal.vue';
+import PolicyValueInput from './PolicyValueInput.vue';
 import LifecyclePolicyCard from '#/features/media/LifecyclePolicyCard.vue';
 import { ApiError, errorCode } from '#/shared/api/errors';
-import { useScopedInfiniteQuery, useScopedQuery } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { RouterLink } from 'vue-router';
 import { pageTitles, runtimeSettings } from '#/navigation';
 import { useNavigation } from '#/shared/navigation';
@@ -46,11 +42,7 @@ import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
 
 import {
-  BYTE_FACTORS,
-  DURATION_FACTORS,
   formatPolicyValue,
-  pickByteUnit,
-  pickDurationUnit,
   usePolicyCenterApi,
   validateAuditReason,
 } from './api';
@@ -137,54 +129,8 @@ const globalPolicyByKey = computed(() => {
   return map;
 });
 
-const drafts = reactive<Record<string, unknown>>({});
-const lastServerValues = reactive<Record<string, unknown>>({});
-const durationUnits = reactive<Record<string, DurationUnit>>({});
-const byteUnits = reactive<Record<string, ByteUnit>>({});
-const arrayText = reactive<Record<string, string>>({});
-const arrayErrors = reactive<Record<string, boolean>>({});
-
-function resetDraftState() {
-  for (const key of Object.keys(drafts)) delete drafts[key];
-  for (const key of Object.keys(lastServerValues)) delete lastServerValues[key];
-  for (const key of Object.keys(arrayText)) delete arrayText[key];
-  for (const key of Object.keys(arrayErrors)) delete arrayErrors[key];
-}
-
-watch(effectiveSchoolId, () => {
-  resetDraftState();
-});
-
-function syncDrafts(forceKeys?: ReadonlySet<string>) {
-  for (const desc of schemaQuery.data.value ?? []) {
-    const entry = policyByKey.value.get(desc.key);
-    const val = entry ? entry.value : desc.default;
-    const prevServer = lastServerValues[desc.key];
-    const hasDraft = desc.key in drafts;
-    const wasClean =
-      !hasDraft ||
-      forceKeys?.has(desc.key) ||
-      (!arrayErrors[desc.key] && JSON.stringify(drafts[desc.key]) === JSON.stringify(prevServer));
-    lastServerValues[desc.key] = val;
-    if (wasClean) {
-      drafts[desc.key] = val;
-      arrayErrors[desc.key] = false;
-      if (desc.value_type === 'int_array' && Array.isArray(val)) {
-        arrayText[desc.key] = val.join(', ');
-      }
-    }
-    if (desc.value_type === 'duration_seconds' && typeof val === 'number') {
-      durationUnits[desc.key] ??= pickDurationUnit(val);
-    }
-    if (desc.value_type === 'bytes' && typeof val === 'number') {
-      byteUnits[desc.key] ??= pickByteUnit(val);
-    }
-  }
-}
-
-watch([() => schemaQuery.data.value, () => policiesQuery.data.value], () => syncDrafts(), {
-  immediate: true,
-});
+const { drafts, boundsError, isDirty, hasAnyDirtyDraft, syncDrafts, resetDraftState } =
+  usePolicyDrafts(schemaQuery.data, policiesQuery.data, currentValue);
 
 function humanizeKey(key: string): string {
   return key
@@ -270,82 +216,6 @@ function currentSource(desc: PolicyDescriptor): PolicyEntry['source'] {
   return policyByKey.value.get(desc.key)?.source ?? 'default';
 }
 
-function isDirty(desc: PolicyDescriptor): boolean {
-  return Boolean(arrayErrors[desc.key]) || JSON.stringify(drafts[desc.key]) !== JSON.stringify(currentValue(desc));
-}
-
-function scaledDuration(key: string): number {
-  const raw = Number(drafts[key] ?? 0);
-  const unit = durationUnits[key] ?? 's';
-  return Number((raw / DURATION_FACTORS[unit]).toFixed(4));
-}
-
-function updateScaledDuration(key: string, value: number | string | null) {
-  if (value === null || value === '') return;
-  const num = Number(value);
-  if (!Number.isFinite(num)) return;
-  const unit = durationUnits[key] ?? 's';
-  drafts[key] = Math.round(num * DURATION_FACTORS[unit]);
-}
-
-function scaledBytes(key: string): number {
-  const raw = Number(drafts[key] ?? 0);
-  const unit = byteUnits[key] ?? 'B';
-  return Number((raw / BYTE_FACTORS[unit]).toFixed(4));
-}
-
-function updateScaledBytes(key: string, value: number | string | null) {
-  if (value === null || value === '') return;
-  const num = Number(value);
-  if (!Number.isFinite(num)) return;
-  const unit = byteUnits[key] ?? 'B';
-  drafts[key] = Math.round(num * BYTE_FACTORS[unit]);
-}
-
-function updateIntArray(key: string, raw: string) {
-  arrayText[key] = raw;
-  const tokens = raw
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const valid = tokens.every((token) => /^-?\d+$/.test(token) && Number.isSafeInteger(Number(token)));
-  if (!valid) {
-    arrayErrors[key] = true;
-    return;
-  }
-  arrayErrors[key] = false;
-  drafts[key] = tokens.map((token) => Number(token));
-}
-
-function boundsError(desc: PolicyDescriptor): string {
-  if (desc.value_type === 'int_array' && arrayErrors[desc.key]) {
-    return t('policyCenter.errors.invalidInteger');
-  }
-  const val = drafts[desc.key];
-  if (
-    desc.value_type === 'int' ||
-    desc.value_type === 'duration_seconds' ||
-    desc.value_type === 'bytes'
-  ) {
-    if (typeof val !== 'number' || !Number.isSafeInteger(val)) {
-      return t('policyCenter.errors.invalidInteger');
-    }
-    if (typeof desc.min === 'number' && val < desc.min) {
-      return t('policyCenter.errors.outOfBounds', {
-        min: format.value.number(desc.min),
-        max: typeof desc.max === 'number' ? format.value.number(desc.max) : '∞',
-      });
-    }
-    if (typeof desc.max === 'number' && val > desc.max) {
-      return t('policyCenter.errors.outOfBounds', {
-        min: typeof desc.min === 'number' ? format.value.number(desc.min) : '-∞',
-        max: format.value.number(desc.max),
-      });
-    }
-  }
-  return '';
-}
-
 // Diff confirmation modal state
 const saveTarget = ref<PolicyDescriptor | null>(null);
 const saveReason = ref('');
@@ -409,15 +279,9 @@ async function confirmSave() {
       saveConflict.value = true;
       saveError.value = t('policyCenter.errors.conflict');
     } else if (error instanceof ApiError && error.status === 400) {
-      saveError.value =
-        (typeof error.detail === 'object' &&
-        error.detail !== null &&
-        'detail' in error.detail &&
-        typeof error.detail.detail === 'string'
-          ? error.detail.detail
-          : '') || t('policyCenter.errors.invalidInput');
+      saveError.value = t('policyCenter.errors.invalidInput');
     } else {
-      saveError.value = errorCode(error);
+      saveError.value = errorText(errorCode(error));
     }
   } finally {
     if (policyScopeGen === originGen) {
@@ -427,14 +291,16 @@ async function confirmSave() {
 }
 
 async function reloadAfterConflict() {
+  const origin = policyScopeGen;
   saveBusy.value = true;
   try {
     await Promise.all([
       schemaQuery.reload(),
       policiesQuery.reload(),
     ]);
+    if (origin !== policyScopeGen) return;
     if (schemaQuery.status.value === 'error' || policiesQuery.status.value === 'error') {
-      saveError.value = schemaQuery.error.value || policiesQuery.error.value;
+      saveError.value = errorText(schemaQuery.error.value || policiesQuery.error.value);
       return;
     }
     // Keep the administrator's unsaved draft intact so they can compare against the new server value.
@@ -442,172 +308,53 @@ async function reloadAfterConflict() {
     saveConflict.value = false;
     saveError.value = '';
   } finally {
-    saveBusy.value = false;
+    if (origin === policyScopeGen) saveBusy.value = false;
   }
 }
 
-// Revision history & rollback drawer (keyed infinite query prevents out-of-order response overwrite)
+const lifecycleState = ref<'clean' | 'uncertain' | 'unsaved'>('clean');
+const lifecycleError = ref('');
+function denyLifecycle(cause: ApiError) {
+  lifecycleState.value = 'clean';
+  lifecycleError.value = errorText(cause.code);
+}
+
 const historyTarget = ref<PolicyDescriptor | null>(null);
-const rollbackReason = ref('');
 const rollbackBusy = ref(false);
-const rollbackError = ref('');
 
 watch(
   policyScope,
   () => {
     policyScopeGen++;
+    resetDraftState();
+    lifecycleState.value = 'clean';
+    lifecycleError.value = '';
+    saveSuccess.value = '';
     pendingSave = undefined;
     historyTarget.value = null;
-    rollbackReason.value = '';
     saveReason.value = '';
     saveTarget.value = null;
     saveBusy.value = false;
     saveError.value = '';
     saveConflict.value = false;
     rollbackBusy.value = false;
-    rollbackError.value = '';
   },
   { flush: 'sync' },
 );
 
-const historyScopeId = computed(() =>
-  historyTarget.value?.scope === 'school_overridable' ? effectiveSchoolId.value : undefined,
-);
-
-const historyQuery = useScopedInfiniteQuery<PolicyRevision>(
-  () => [
-    ...queryKeys.policies.revisions(policyScope.value, historyTarget.value?.key ?? ''),
-    historyScopeId.value ?? 'global',
-  ],
-  async (cursor, signal) => {
-    const key = historyTarget.value?.key;
-    if (!key) {
-      return { items: [], next: '' };
-    }
-    const parsedBefore = cursor ? Number(cursor) : undefined;
-    const before =
-      typeof parsedBefore === 'number' && Number.isFinite(parsedBefore) && parsedBefore > 0
-        ? parsedBefore
-        : undefined;
-    const items = await api.listRevisions(key, historyScopeId.value, before, signal);
-    const oldest = items.length >= 50 ? items.at(-1)?.revision : undefined;
-    const next = typeof oldest === 'number' && oldest > 1 ? String(oldest) : '';
-    return { items, next };
-  },
-  {
-    immediate: true,
-    keepRows: true,
-    staleTime: 15_000,
-    enabled: computed(() => session.state.value === 'member' && Boolean(historyTarget.value)),
-  },
-);
-
-const historyItems = computed(() => {
-  const key = historyTarget.value?.key;
-  if (!key) return [];
-  return historyQuery.items.value;
-});
-const historyLoading = computed(() => historyQuery.isFetching.value);
-const historyError = computed(() => historyQuery.error.value);
-const canLoadMoreHistory = computed(
-  () => Boolean(historyQuery.next.value) && !historyQuery.appending.value,
-);
-
-function openHistory(desc: PolicyDescriptor) {
-  historyTarget.value = desc;
-  rollbackReason.value = '';
-  rollbackError.value = '';
+async function afterRollback(key: string, message: string) {
+  const origin = policyScopeGen;
+  saveSuccess.value = message;
+  await Promise.all([schemaQuery.reload(), policiesQuery.reload()]);
+  if (origin === policyScopeGen) syncDrafts(new Set([key]));
 }
 
-function loadMoreHistory() {
-  if (!canLoadMoreHistory.value) return;
-  void historyQuery.loadMore();
-}
-
-let lastRollbackFingerprint = '';
-let lastRollbackKey = '';
-
-async function executeRollback(targetRevision: number) {
-  if (rollbackBusy.value) return;
-  const desc = historyTarget.value;
-  if (!desc) return;
-  rollbackError.value = '';
-  if (!validateAuditReason(rollbackReason.value)) {
-    rollbackError.value = t('policyCenter.errors.reasonRequired');
-    return;
-  }
-  const originScope = { ...policyScope.value };
-  const originGen = policyScopeGen;
-  const trimmedReason = rollbackReason.value.trim();
-  const expectedRevision = currentRevision(desc);
-  const targetSchool = desc.scope === 'school_overridable' ? effectiveSchoolId.value : undefined;
-  const target = historyItems.value.find((record) => record.revision === targetRevision);
-  if (!target || !window.confirm([
-    t('policyCenter.actions.rollback'), desc.key,
-    targetSchool ? t('policyCenter.scope.school', { school: targetSchool }) : t('policyCenter.scope.global'),
-    `#${expectedRevision} → #${targetRevision}`,
-    `${formatPolicyValue(currentValue(desc), desc.value_type)} → ${formatPolicyValue(target.value, desc.value_type)}`,
-    trimmedReason,
-  ].join('\n'))) return;
-  const fp = JSON.stringify([originScope, desc.key, expectedRevision, targetRevision, trimmedReason, targetSchool ?? '']);
-  if (fp !== lastRollbackFingerprint || !lastRollbackKey) {
-    lastRollbackFingerprint = fp;
-    lastRollbackKey = crypto.randomUUID();
-  }
-  rollbackBusy.value = true;
-  try {
-    const updated = await api.rollbackPolicy(
-      desc.key,
-      {
-        expected_revision: expectedRevision,
-        target_revision: targetRevision,
-        reason: trimmedReason,
-      },
-      lastRollbackKey,
-      targetSchool,
-    );
-    if (policyScopeGen !== originGen) return;
-    lastRollbackFingerprint = '';
-    lastRollbackKey = '';
-    await queryClient.invalidateQueries({ queryKey: queryKeys.policies.all(originScope) });
-    if (policyScopeGen !== originGen) return;
-    saveSuccess.value = t('policyCenter.rolledBack', {
-      key: updated.key,
-      target: format.value.number(targetRevision),
-      revision: format.value.number(updated.revision),
-    });
-    await Promise.all([schemaQuery.reload(), policiesQuery.reload()]);
-    if (policyScopeGen !== originGen) return;
-    syncDrafts(new Set([desc.key]));
-    await historyQuery.reload();
-  } catch (error) {
-    if (policyScopeGen !== originGen) return;
-    if (error instanceof ApiError && error.code === 'cancelled') {
-      return;
-    }
-    if (error instanceof ApiError && error.status && error.status >= 400 && error.status < 500) {
-      lastRollbackFingerprint = '';
-      lastRollbackKey = '';
-    }
-    rollbackError.value =
-      error instanceof ApiError && error.status === 409
-        ? t('policyCenter.errors.conflict')
-        : errorText(errorCode(error));
-  } finally {
-    if (policyScopeGen === originGen) {
-      rollbackBusy.value = false;
-    }
-  }
-}
-
-const hasAnyDirtyDraft = computed(() =>
-  (schemaQuery.data.value ?? []).some((desc) => isDirty(desc)),
-);
-
-const leaveMessage = () =>
-  saveBusy.value || rollbackBusy.value || hasAnyDirtyDraft.value
+function leaveMessage() {
+  if (lifecycleState.value === 'uncertain') return t('page.common.leaveUncertain');
+  return saveBusy.value || rollbackBusy.value || hasAnyDirtyDraft.value || lifecycleState.value === 'unsaved'
     ? t('page.common.leaveUnsaved')
     : '';
+}
 useLeaveGuard(leaveMessage);
 
 function selectScope(next: 'global' | 'school') {
@@ -643,14 +390,6 @@ function retryLoad() {
   }
 }
 
-const historyColumns = computed(() => [
-  { dataIndex: 'revision', key: 'revision', title: t('policyCenter.history.revision'), width: 90 },
-  { key: 'change', title: t('policyCenter.history.change') },
-  { dataIndex: 'updated_by', key: 'updated_by', title: t('policyCenter.history.actor') },
-  { dataIndex: 'reason', key: 'reason', title: t('policyCenter.history.reason') },
-  { key: 'updated_at', title: t('policyCenter.history.time') },
-  { key: 'actions', title: t('page.common.operation'), width: 120 },
-]);
 </script>
 
 <template>
@@ -737,7 +476,7 @@ const historyColumns = computed(() => [
                 :data-testid="`policy-card-${desc.key}`"
               >
                 <div class="flex flex-wrap items-start justify-between gap-3">
-                  <div class="min-w-0 flex-1">
+                  <div class="min-w-0 flex-1 basis-72 [overflow-wrap:anywhere]">
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="font-medium text-foreground">
                         {{ descriptorTitle(desc) }}
@@ -757,137 +496,33 @@ const historyColumns = computed(() => [
                       {{ descriptorDescription(desc) }}
                     </p>
 
-                    <div class="flex flex-wrap items-center gap-2">
-                      <!-- bool -->
-                      <Switch
-                        v-if="desc.value_type === 'bool'"
-                        :checked="Boolean(drafts[desc.key])"
-                        :aria-label="desc.key"
-                        @change="drafts[desc.key] = Boolean($event)"
-                      />
-
-                      <!-- enum -->
-                      <Select
-                        v-else-if="desc.value_type === 'enum'"
-                        :value="String(drafts[desc.key] ?? '')"
-                        class="w-52"
-                        :aria-label="desc.key"
-                        :options="(desc.enum_values ?? []).map((v) => ({ label: v, value: v }))"
-                        @change="drafts[desc.key] = String($event)"
-                      />
-
-                      <!-- duration_seconds -->
-                      <template v-else-if="desc.value_type === 'duration_seconds'">
-                        <InputNumber
-                          :value="scaledDuration(desc.key)"
-                          :aria-label="desc.key"
-                          class="w-36"
-                          @update:value="updateScaledDuration(desc.key, $event)"
-                        />
-                        <Select
-                          :value="durationUnits[desc.key] ?? 's'"
-                          class="w-24"
-                          :aria-label="t('policyCenter.unitLabel')"
-                          :options="[
-                            { label: 's', value: 's' },
-                            { label: 'min', value: 'min' },
-                            { label: 'h', value: 'h' },
-                            { label: 'd', value: 'd' },
-                          ]"
-                          @change="durationUnits[desc.key] = String($event) as DurationUnit"
-                        />
-                        <span class="text-xs text-muted-foreground">
-                          {{ `= ${format.number(Number(drafts[desc.key] ?? 0))} s` }}
-                        </span>
-                      </template>
-
-                      <!-- bytes -->
-                      <template v-else-if="desc.value_type === 'bytes'">
-                        <InputNumber
-                          :value="scaledBytes(desc.key)"
-                          :aria-label="desc.key"
-                          class="w-36"
-                          @update:value="updateScaledBytes(desc.key, $event)"
-                        />
-                        <Select
-                          :value="byteUnits[desc.key] ?? 'B'"
-                          class="w-24"
-                          :aria-label="t('policyCenter.unitLabel')"
-                          :options="[
-                            { label: 'B', value: 'B' },
-                            { label: 'KiB', value: 'KiB' },
-                            { label: 'MiB', value: 'MiB' },
-                            { label: 'GiB', value: 'GiB' },
-                          ]"
-                          @change="byteUnits[desc.key] = String($event) as ByteUnit"
-                        />
-                        <span class="text-xs text-muted-foreground">
-                          {{ `= ${format.bytes(Number(drafts[desc.key] ?? 0))}` }}
-                        </span>
-                      </template>
-
-                      <!-- int -->
-                      <InputNumber
-                        v-else-if="desc.value_type === 'int'"
-                        :value="Number(drafts[desc.key] ?? 0)"
-                        :aria-label="desc.key"
-                        class="w-40"
-                        @update:value="drafts[desc.key] = $event === null ? 0 : Number($event)"
-                      />
-
-                      <!-- int_array -->
-                      <Input
-                        v-else-if="desc.value_type === 'int_array'"
-                        :value="arrayText[desc.key] ?? ''"
-                        :aria-label="desc.key"
-                        class="w-64"
-                        @update:value="updateIntArray(desc.key, $event)"
-                      />
-
-                      <!-- string -->
-                      <Input
-                        v-else
-                        :value="String(drafts[desc.key] ?? '')"
-                        :aria-label="desc.key"
-                        class="w-64"
-                        @update:value="drafts[desc.key] = $event"
-                      />
-
-                      <span
-                        v-if="typeof desc.min === 'number' || typeof desc.max === 'number'"
-                        class="text-xs text-muted-foreground"
-                      >
-                        {{ t('policyCenter.boundsHint', {
-                          min: typeof desc.min === 'number' ? format.number(desc.min) : '-∞',
-                          max: typeof desc.max === 'number' ? format.number(desc.max) : '∞',
-                        }) }}
-                      </span>
-                    </div>
-
-                    <p v-if="boundsError(desc)" class="mb-0 mt-1 text-xs text-destructive">
-                      {{ boundsError(desc) }}
-                    </p>
+                    <PolicyValueInput
+                      v-model="drafts[desc.key]"
+                      :current="currentValue(desc)"
+                      :desc="desc"
+                      :error="boundsError(desc)"
+                    />
                   </div>
 
-                  <div class="flex shrink-0 items-center gap-2">
+                  <div class="flex max-w-full flex-wrap items-center gap-2">
                     <Button
                       size="small"
-                      class="!inline-flex items-center gap-1 whitespace-nowrap"
+                      class="!inline-flex !h-auto min-h-6 max-w-full items-center gap-1 !whitespace-normal"
                       :data-testid="`policy-history-${desc.key}`"
-                      @click="openHistory(desc)"
+                      @click="historyTarget = desc"
                     >
-                      <History class="size-3.5" aria-hidden="true" />
+                      <History class="size-3.5 shrink-0" aria-hidden="true" />
                       <span>{{ t('policyCenter.actions.history') }}</span>
                     </Button>
                     <Button
                       type="primary"
                       size="small"
-                      class="!inline-flex items-center gap-1 whitespace-nowrap"
+                      class="!inline-flex !h-auto min-h-6 max-w-full items-center gap-1 !whitespace-normal"
                       :disabled="!isDirty(desc) || Boolean(boundsError(desc))"
                       :data-testid="`policy-save-${desc.key}`"
                       @click="openSaveModal(desc)"
                     >
-                      <Save class="size-3.5" aria-hidden="true" />
+                      <Save class="size-3.5 shrink-0" aria-hidden="true" />
                       <span>{{ t('page.common.save') }}</span>
                     </Button>
                   </div>
@@ -903,133 +538,36 @@ const historyColumns = computed(() => [
         key="media-lifecycle"
         :tab="t('mediaLifecycle.title')"
       >
-        <LifecyclePolicyCard />
+        <Alert v-if="lifecycleError" type="error" role="alert" :message="lifecycleError" />
+        <LifecyclePolicyCard
+          v-else
+          :key="JSON.stringify(policyScope)"
+          @denied="denyLifecycle"
+          @edit-state="lifecycleState = $event"
+        />
       </TabPane>
     </Tabs>
 
-    <!-- Diff Confirmation Modal -->
-    <Modal
-      :open="Boolean(saveTarget)"
-      :title="t('policyCenter.diffModal.title')"
-      :confirm-loading="saveBusy"
-      :ok-button-props="{ disabled: saveConflict || saveBusy }"
-      :ok-text="t('policyCenter.diffModal.confirm')"
-      :cancel-text="t('page.common.cancel')"
-      @ok="confirmSave"
+    <PolicySaveModal
+      v-model:reason="saveReason"
+      :target="saveTarget"
+      :before="saveTarget && currentValue(saveTarget)"
+      :after="saveTarget && drafts[saveTarget.key]"
+      :busy="saveBusy"
+      :conflict="saveConflict"
+      :error="saveError"
+      @reload="reloadAfterConflict"
       @cancel="saveTarget = null"
-    >
-      <div v-if="saveTarget" class="flex flex-col gap-3" data-testid="policy-diff-modal">
-        <div class="rounded-lg bg-muted p-3 text-sm">
-          <div class="font-medium">{{ saveTarget.key }}</div>
-          <div class="mt-2 grid grid-cols-2 gap-2">
-            <div>
-              <div class="text-xs text-muted-foreground">{{ t('policyCenter.diffModal.before') }}</div>
-              <code class="text-foreground">{{ formatPolicyValue(currentValue(saveTarget), saveTarget.value_type) }}</code>
-            </div>
-            <div>
-              <div class="text-xs text-muted-foreground">{{ t('policyCenter.diffModal.after') }}</div>
-              <code class="font-semibold text-primary">{{ formatPolicyValue(drafts[saveTarget.key], saveTarget.value_type) }}</code>
-            </div>
-          </div>
-        </div>
+      @confirm="confirmSave"
+    />
 
-        <Alert
-          v-if="saveConflict"
-          type="warning"
-          show-icon
-          :message="saveError"
-          data-testid="policy-conflict-alert"
-        >
-          <template #action>
-            <Button size="small" @click="reloadAfterConflict">
-              {{ t('policyCenter.actions.reloadLatest') }}
-            </Button>
-          </template>
-        </Alert>
-        <Alert
-          v-else-if="saveError"
-          type="error"
-          show-icon
-          :message="saveError"
-          data-testid="policy-error-alert"
-        />
-
-        <div class="flex flex-col gap-1">
-          <label for="policy-save-reason" class="text-xs font-medium text-muted-foreground">
-            {{ t('policyCenter.diffModal.reasonLabel') }}
-          </label>
-          <Input
-            id="policy-save-reason"
-            v-model:value="saveReason"
-            :placeholder="t('policyCenter.diffModal.reasonPlaceholder')"
-            data-testid="policy-reason-input"
-          />
-        </div>
-      </div>
-    </Modal>
-
-    <!-- Revision History & Rollback Drawer -->
-    <Drawer
-      :open="Boolean(historyTarget)"
-      :title="historyTarget ? t('policyCenter.history.title', { key: historyTarget.key }) : ''"
-      :width="680"
-      @close="historyTarget = null"
-    >
-      <div v-if="historyTarget" class="flex flex-col gap-3" data-testid="policy-history-drawer">
-        <div class="flex flex-col gap-1">
-          <label for="policy-rollback-reason" class="text-xs font-medium text-muted-foreground">
-            {{ t('policyCenter.history.rollbackReasonLabel') }}
-          </label>
-          <Input
-            id="policy-rollback-reason"
-            v-model:value="rollbackReason"
-            :placeholder="t('policyCenter.diffModal.reasonPlaceholder')"
-            data-testid="policy-rollback-reason-input"
-          />
-        </div>
-
-        <Alert v-if="rollbackError" type="error" show-icon :message="rollbackError" />
-        <Alert v-if="historyError" type="error" show-icon :message="historyError" />
-
-        <Table
-          :columns="historyColumns"
-          :data-source="historyItems"
-          :loading="historyLoading"
-          :pagination="false"
-          :scroll="{ x: 'max-content' }"
-          row-key="revision"
-          size="small"
-        >
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'change'">
-              <code>{{ formatPolicyValue(record.previous_value, historyTarget.value_type) }}</code>
-              <ArrowRight class="mx-1 inline size-3.5" aria-hidden="true" />
-              <code class="font-semibold">{{ formatPolicyValue(record.value, historyTarget.value_type) }}</code>
-            </template>
-            <template v-else-if="column.key === 'updated_at'">
-              {{ format.dateTime(record.updated_at) }}
-            </template>
-            <template v-else-if="column.key === 'actions'">
-              <Button
-                v-if="record.revision < currentRevision(historyTarget)"
-                size="small"
-                :loading="rollbackBusy"
-                class="!inline-flex items-center gap-1 whitespace-nowrap"
-                :data-testid="`policy-rollback-${record.revision}`"
-                @click="executeRollback(record.revision)"
-              >
-                <RotateCcw class="size-3.5" aria-hidden="true" />
-                <span>{{ t('policyCenter.actions.rollback') }}</span>
-              </Button>
-            </template>
-          </template>
-        </Table>
-        <div v-if="canLoadMoreHistory" class="flex justify-center">
-          <Button size="small" @click="loadMoreHistory">
-            {{ t('page.common.loadMore') }}
-          </Button>
-        </div>
-      </div>
-    </Drawer>
+    <PolicyHistoryDrawer
+      v-model="historyTarget"
+      v-model:busy="rollbackBusy"
+      :scope="policyScope"
+      :revision="historyTarget ? currentRevision(historyTarget) : 0"
+      :current="historyTarget ? currentValue(historyTarget) : undefined"
+      @saved="afterRollback"
+    />
   </AdminPage>
 </template>

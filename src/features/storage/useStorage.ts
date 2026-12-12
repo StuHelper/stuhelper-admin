@@ -161,7 +161,10 @@ export function useStorage(api = storageAPI(useHostFetch())) {
   function prepareInstance(instance: DeepReadonly<InstanceHealth>, action: InstanceCommand['action'], value?: number) {
     if (!data.value || pending.value || loading.value) return false;
     const body: InstanceCommand = { revision: instance.revision, action };
-    if (action === 'quota') body.limit_bytes = value;
+    if (action === 'quota') {
+      if (value === undefined || !Number.isSafeInteger(value) || value < instance.used_bytes + instance.reserved_bytes) return false;
+      body.limit_bytes = value;
+    }
     if (action === 'fallback_alert') body.alert_percent = value;
     error.value = null;
     completed.value = false;

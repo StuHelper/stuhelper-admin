@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { TeacherRefreshSchedule } from './teacherRefreshSchedule';
 
 import { computed, ref, shallowRef, watch, useId } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Button, Card, Checkbox, Form, FormItem, Input, InputNumber, Select, Tag } from 'ant-design-vue';
+import { Button, Card, Checkbox, Form, FormItem, Input, Select, Tag } from 'ant-design-vue';
 
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
@@ -132,12 +133,12 @@ async function save(retry = false) {
                 <Input id="teacher-refresh-schedule-start" v-model:value="draft.start" type="time" dir="ltr" />
               </FormItem>
               <FormItem :label="t('teacherRefreshSchedule.minutes')" html-for="teacher-refresh-schedule-minutes">
-                <InputNumber
+                <NumericDraft :before="published.policy.window_minutes"
                   id="teacher-refresh-schedule-minutes"
                   :value="draft.minutes ?? undefined"
-                  :aria-valuemin="5"
-                  :aria-valuemax="120"
-                  @change="(value) => draft && (draft.minutes = typeof value === 'number' ? value : null)"
+                  :minimum="5"
+                  :maximum="120"
+                  @update:value="(value) => draft && (draft.minutes = typeof value === 'number' ? value : null)"
                 />
               </FormItem>
             </div>

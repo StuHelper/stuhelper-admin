@@ -34,3 +34,22 @@ describe('storage provider contract', () => {
     expect(fetcher.mock.calls[0]![1]?.headers).toEqual({ Accept: 'application/json', 'Content-Type': 'application/json', 'Idempotency-Key': 'stable-request' });
   });
 });
+
+it('keeps the storage error category and SDK problem metadata on a rejected retry', async () => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+    type: 'https://example.test/problems/conflict',
+    title: 'Conflict',
+    status: 409,
+    code: 'storage_conflict',
+    request_id: 'trace-storage',
+  }, { status: 409, headers: { 'Content-Type': 'application/problem+json' } }));
+  await expect(storageAPI(fetcher).execute({
+    kind: 'job', id: 'job/1', objectId: 'object/1', generation: 2, key: 'retry-1',
+  }, new AbortController().signal)).rejects.toMatchObject({
+    code: 'conflict', requestId: 'trace-storage', uncertain: false, details: { code: 'storage_conflict' },
+  });
+  const [url, init] = fetcher.mock.calls[0]!;
+  expect(url).toBe('/api/v1/storage/operations/objects/object%2F1/jobs/job%2F1/retry');
+  expect(new Headers(init?.headers).get('Idempotency-Key')).toBe('retry-1');
+  expect(init?.body).toBe('{"generation":2}');
+});

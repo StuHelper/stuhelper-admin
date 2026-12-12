@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumericDraft from '#/shared/ui/NumericDraft.vue';
 import type { CatalogObject, Correction } from './api';
 
 import { computed, reactive, ref, watch } from 'vue';
@@ -12,7 +13,6 @@ import {
   Form,
   FormItem,
   Input,
-  InputNumber,
   Select,
   Space,
   Textarea,
@@ -201,10 +201,10 @@ function corrected() {
           :extra="t('page.catalog.creditsHint')"
         >
           <Space>
-            <InputNumber
+            <NumericDraft :before="entry.credits" decimal :optional="fields.unknownCredits" id="catalog-course-credits" :aria-label="t('page.catalog.credits')"
               v-model:value="fields.credits"
-              :aria-valuemin="0"
-              :aria-valuemax="100"
+              :minimum="0"
+              :maximum="100"
               :disabled="busy || fields.unknownCredits"
             />
             <Checkbox v-model:checked="fields.unknownCredits" :disabled="busy">

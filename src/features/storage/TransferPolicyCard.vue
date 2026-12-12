@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NumberChange from '#/shared/ui/NumberChange.vue';
 import type { TransferPolicy, TransferPolicyLimits, TransferPolicyStatus } from './transfer-policy-api';
 
 import { computed, ref, shallowRef, watch, watchEffect, useId } from 'vue';
@@ -192,6 +193,7 @@ watchEffect(() => {
               type="number"
             />
             <div id="storage-transfer-slots-limit" class="text-muted-foreground text-sm">
+              <NumberChange v-if="transfersValid" :before="current?.account_transfers" :after="transfersDraft" />
               {{ t('storageTransferPolicy.transfersCeiling', { value: format.number(limits.account_transfers) }) }}
             </div>
           </div>
@@ -212,6 +214,7 @@ watchEffect(() => {
               type="number"
             />
             <div id="storage-transfer-rate-limit" class="text-muted-foreground text-sm">
+              <NumberChange v-if="rateValid" :before="current && current.account_bytes_per_second / MiB" :after="rateMibDraft" />
               {{
                 t('storageTransferPolicy.rateRange', {
                   min: format.number((minimumBytesPerSecond ?? 1) / MiB, { maximumFractionDigits: 6 }),

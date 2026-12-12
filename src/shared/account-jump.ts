@@ -3,6 +3,7 @@ import { inject, type InjectionKey, readonly, ref, shallowRef } from 'vue';
 export type AccountJumpDestination =
   | 'billing'
   | 'qqBinding'
+  | 'readingCases'
   | 'roles'
   | 'sessions';
 

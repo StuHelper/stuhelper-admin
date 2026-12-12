@@ -174,7 +174,8 @@ function grantState(grant: Grant) {
           </ListItem>
         </template>
       </List>
-      <Button v-if="grants.next.value" size="small" @click="grants.loadMore">{{ t('page.common.loadMore') }}</Button>
+      <LoadState v-if="grants.items.value.length && grants.error.value" status="error" :error="grants.error.value" @retry="grants.retry" />
+          <Button v-if="grants.next.value" size="small" @click="grants.loadMore">{{ t('page.common.loadMore') }}</Button>
       <Form layout="vertical" @submit.prevent="grant()">
         <FormItem :label="t('page.userSearch.query')" required html-for="managepanel-field-3">
           <UserSearch v-model="subject" selector input-id="managepanel-field-3" :label="t('page.userSearch.query')" :disabled="granting.busy.value || granting.uncertain.value" />

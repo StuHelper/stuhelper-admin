@@ -99,8 +99,8 @@ export function mergeGroups(shown: CandidateGroup[], page: CandidateGroup[]) {
  */
 function queryFailure(error: unknown): never {
   if (error instanceof ApiError && error.status === 403) {
-    const detail = error.detail;
-    if (detail && typeof detail === 'object' && 'reason' in detail && detail.reason === 'catalog_self_only' && 'domain' in detail && detail.domain === 'catalog') {
+    const detail = error.details;
+    if (detail?.reason === 'catalog_self_only' && detail.domain === 'catalog') {
       throw new ApiError('catalog_self_only', false, 403);
     }
   }

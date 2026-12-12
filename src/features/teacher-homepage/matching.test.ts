@@ -288,3 +288,13 @@ describe('teacher homepage matching review', () => {
     expect(root.textContent).not.toContain(`${prefix}.profile`);
   });
 });
+
+it('finds an exact site after ten nonmatching pages without scanning past the match', async () => {
+  let page = 0;
+  const api = new TeacherMatchingApi(new Http(async () => {
+    page++;
+    return Response.json(sitePage(page === 11 ? [site] : [], String(page)));
+  }));
+  await expect(api.site('school-a', siteId, new AbortController().signal)).resolves.toEqual(site);
+  expect(page).toBe(11);
+});

@@ -67,7 +67,7 @@ test('ADMIN-OVERVIEW-01 & Cmd+K: User 360 overview renders authorized domains in
         profile: { authorized: true, profile_id: 'prof-1', nickname: 'Alice360' },
         qq_binding: { authorized: false },
         content: { authorized: true, review_count: 7, resource_count: 3 },
-        billing: { authorized: true, degraded: true },
+        billing: { authorized: true, degraded: true, ivory_minor: 1230 },
         guard: { authorized: true, degraded: true, open_cases: 0 },
         degraded_domains: ['billing', 'guard'],
       },
@@ -81,7 +81,11 @@ test('ADMIN-OVERVIEW-01 & Cmd+K: User 360 overview renders authorized domains in
   const command = page.getByTestId('shell-command-trigger');
   const tide = page.getByTestId('shell-health-badge').locator('.ant-tag').first();
   await expect(tide).toBeVisible();
-  for (const control of [command, tide]) {
+  const overviewTide = page.getByTestId('overview-tide');
+  await expect(overviewTide).toBeVisible();
+  const iconButtons = page.locator('.ant-layout-header button:visible').filter({ has: page.locator('svg.lucide') });
+  expect(await iconButtons.count()).toBeGreaterThan(1);
+  for (const control of [command, tide, overviewTide, ...await iconButtons.all()]) {
     const aligned = await control.evaluate((element) => {
       const frame = element.getBoundingClientRect();
       const visible = [...element.children].map(child => child.getBoundingClientRect()).filter(rect => rect.width > 0);
@@ -103,6 +107,10 @@ test('ADMIN-OVERVIEW-01 & Cmd+K: User 360 overview renders authorized domains in
   await expect(page).toHaveURL(/\/users\/Y2FzZG9vcg%3AdXNlci0zNjAtZGVtbw\?.*school=schoolB/);
   await expect(page.getByTestId('user-domain-account')).toBeVisible();
   await expect(page.getByTestId('user-domain-profile')).toContainText('Alice360');
+  await expect(page.locator('main header').first()).not.toContainText('Y2FzZG9vcg:dXNlci0zNjAtZGVtbw');
+  await expect(page.getByTestId('user-domain-billing')).toContainText(
+    messages.page.billing.ivoryAmount.replace('{amount}', new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(12.3)),
+  );
   await expect(page.getByTestId('user-domain-qq')).toHaveCount(0);
   await expect(page.getByTestId('user-overview-degraded')).toBeVisible();
   await expect(page.getByTestId('user-overview-jumps')).toBeVisible();

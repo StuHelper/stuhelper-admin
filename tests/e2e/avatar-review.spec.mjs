@@ -43,7 +43,7 @@ function version(id, approved) {
     upload_expires_at: '2026-12-05T01:00:00Z',
     retain_until: '2026-12-05T01:00:00Z',
     cleanup_complete: false,
-    error_code: '',
+    error_code: approved ? '' : 'media_rejected_policy_violation',
     ...(approved ? {} : { rejection_reason: 'policy_violation' }),
   };
 }
