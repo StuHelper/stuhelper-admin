@@ -3513,6 +3513,12 @@
             "description": "Minimum interval between scheduled school catalog sync runs."
           }
         },
+        "community": {
+          "boya_preview_days": {
+            "title": "Boya course preview days",
+            "description": "Days before preselection when courses become visible. If no preselection start is specified, the class start is used."
+          }
+        },
         "groups": {
           "recalled_message_view_ttl_seconds": {
             "title": "Recalled message retention",
