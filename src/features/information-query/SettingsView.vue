@@ -6,7 +6,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 
 import { useI18n } from 'vue-i18n';
 
-import { Button, Card, Checkbox, Form, FormItem, Input, Select } from 'ant-design-vue';
+import { Alert, Button, Card, Checkbox, Form, FormItem, Input, Select } from 'ant-design-vue';
 
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { fetchSchoolOptions } from '#/shared/school-scope';
@@ -18,8 +18,11 @@ import MutationAlert from '#/shared/ui/MutationAlert.vue';
 
 import { settingsRetention, useInformationQuery } from './api';
 
+type AuthorizationMode = 'individual' | 'group';
+
 interface GroupDraft {
   id: number;
+  authorization_mode: AuthorizationMode;
   platform: 'official' | 'onebot';
   group_id: string;
   school: string;
@@ -58,14 +61,17 @@ const platformOptions = computed(() => [
   { value: 'onebot', label: t('informationQuerySettings.platformOnebot') },
 ]);
 
-function normalizeGroup(entry: { platform: 'official' | 'onebot'; group_id: string; school: string; label?: string }): AuthorizedBotGroup {
+const hasGroupAuthorizationMode = computed(() => authorizedGroups.value.some(entry => entry.authorization_mode === 'group'));
+
+function normalizeGroup(entry: { authorization_mode?: AuthorizationMode; platform: 'official' | 'onebot'; group_id: string; school: string; label?: string }): AuthorizedBotGroup {
   const group_id = entry.platform === 'official' ? entry.group_id.trim().toUpperCase() : entry.group_id.trim();
   const school = entry.school.trim();
   const label = (entry.label ?? '').trim();
-  return label ? { platform: entry.platform, group_id, school, label } : { platform: entry.platform, group_id, school };
+  const authorization_mode: AuthorizationMode = entry.authorization_mode === 'group' ? 'group' : 'individual';
+  return { authorization_mode, platform: entry.platform, group_id, school, ...(label ? { label } : {}) };
 }
 
-function canonicalGroups(entries: Array<{ platform: 'official' | 'onebot'; group_id: string; school: string; label?: string }>): AuthorizedBotGroup[] {
+function canonicalGroups(entries: Array<{ authorization_mode?: AuthorizationMode; platform: 'official' | 'onebot'; group_id: string; school: string; label?: string }>): AuthorizedBotGroup[] {
   return entries.map(normalizeGroup).sort((a, b) => a.platform.localeCompare(b.platform) || a.group_id.localeCompare(b.group_id));
 }
 
@@ -73,8 +79,9 @@ function isGroupValid(entry: GroupDraft): boolean {
   const gid = entry.platform === 'official' ? entry.group_id.trim().toUpperCase() : entry.group_id.trim();
   const school = entry.school.trim();
   const label = entry.label.trim();
+  const validMode = entry.authorization_mode === 'individual' || entry.authorization_mode === 'group';
   const validId = entry.platform === 'official' ? officialGroupPattern.test(gid) : onebotGroupPattern.test(gid);
-  return validId && schoolPattern.test(school) && [...label].length <= 100 && !/\p{Cc}/u.test(label);
+  return validMode && validId && schoolPattern.test(school) && [...label].length <= 100 && !/\p{Cc}/u.test(label);
 }
 
 const validGroups = computed(() => {
@@ -107,6 +114,7 @@ function apply(value: QuerySettings) {
   pause.value = value.prune_paused;
   authorizedGroups.value = (value.authorized_groups ?? []).map(group => ({
     id: nextDraftId++,
+    authorization_mode: group.authorization_mode === 'group' ? 'group' : 'individual',
     platform: group.platform,
     group_id: group.group_id,
     school: group.school,
@@ -119,6 +127,7 @@ function addAuthorizedGroup() {
   if (!schools.data.value && !schools.isFetching.value) void schools.reload();
   authorizedGroups.value.push({
     id: nextDraftId++,
+    authorization_mode: 'individual',
     platform: 'official',
     group_id: '',
     school: '',
@@ -177,7 +186,7 @@ async function retry() {
 
 <template>
   <AdminPage :title="t('informationQuerySettings.title')">
-    <Card :bordered="false" class="max-w-4xl">
+    <Card :bordered="false" class="max-w-5xl">
       <LoadState v-if="!current" :status="loaded.status.value" :error="loaded.error.value" @retry="reload" />
       <Form v-else layout="vertical" @submit.prevent="save">
         <FormItem :extra="current.bot_configured ? undefined : t('informationQuerySettings.botUnavailable')">
@@ -194,7 +203,7 @@ async function retry() {
               :key="entry.id"
               class="grid gap-2 rounded border border-neutral-200 p-3 md:grid-cols-12"
             >
-              <div class="md:col-span-3">
+              <div class="md:col-span-2">
                 <Select
                   v-model:value="entry.platform"
                   :aria-label="t('informationQuerySettings.groupPlatform')"
@@ -203,7 +212,18 @@ async function retry() {
                   class="w-full"
                 />
               </div>
-              <div class="md:col-span-4">
+              <div class="md:col-span-2">
+                <select
+                  v-model="entry.authorization_mode"
+                  :aria-label="t('informationQuerySettings.authorizationMode')"
+                  :disabled="busy"
+                  class="ant-input min-h-8 w-full"
+                >
+                  <option value="individual">{{ t('informationQuerySettings.modeIndividual') }}</option>
+                  <option value="group">{{ t('informationQuerySettings.modeGroup') }}</option>
+                </select>
+              </div>
+              <div class="md:col-span-3">
                 <Input
                   v-model:value="entry.group_id"
                   :aria-label="t('informationQuerySettings.groupId')"
@@ -242,6 +262,12 @@ async function retry() {
                 </Button>
               </div>
             </div>
+            <Alert
+              v-if="hasGroupAuthorizationMode"
+              type="warning"
+              show-icon
+              :message="t('informationQuerySettings.groupModeWarning')"
+            />
             <div v-if="authorizedGroups.length && schools.error.value" role="alert">
               {{ t('page.errors.unavailable') }}
               <Button type="link" @click="schools.reload">{{ t('page.common.retry') }}</Button>

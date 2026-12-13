@@ -124,13 +124,13 @@
   },
   "informationQuerySettings": {
     "title": "Ajustes de consulta de información",
-    "bot": "Activar las consultas de información por el bot",
+    "bot": "Activar consultas académicas del bot",
     "retention": "Retención de auditoría en meses",
     "pause": "Pausar la eliminación de registros de auditoría caducados",
     "botUnavailable": "La autenticación del bot aún está pendiente de configurar.",
     "authorizedGroups": "Grupos autorizados para consultas del bot",
-    "authorizedGroupsHint": "Solo se responde en grupos autorizados. Todos sus miembros pueden ver el texto al que el remitente tiene acceso, incluidos identidad, contacto, documentos y datos de cobro. Se excluyen los originales y los adjuntos binarios.",
-    "authorizedGroupsEmpty": "No hay grupos autorizados para consultas completas del bot.",
+    "authorizedGroupsHint": "La autorización individual verifica la cuenta vinculada y los permisos del remitente; la autorización por grupo habilita las consultas para todos sus miembros dentro del ámbito escolar del grupo. Los grupos no autorizados permanecen en silencio. Se excluyen tarjetas bancarias, fotos y actividad de la plataforma.",
+    "authorizedGroupsEmpty": "Ningún grupo tiene autorización para consultas académicas.",
     "authorizedGroupsInvalid": "Introduce un ID de grupo y un ámbito escolar válidos (* para todo el sitio) sin duplicados por plataforma.",
     "platformOfficial": "Bot oficial de QQ",
     "platformOnebot": "Protocolo OneBot",
@@ -143,7 +143,11 @@
     "groupLabel": "Etiqueta",
     "groupLabelPlaceholder": "Opcional, p. ej. StuHelper Dev",
     "addGroup": "Añadir grupo autorizado",
-    "removeGroup": "Eliminar"
+    "removeGroup": "Eliminar",
+    "authorizationMode": "Modo de autorización",
+    "modeIndividual": "Autorización individual",
+    "modeGroup": "Autorización por grupo",
+    "groupModeWarning": "Autorización por grupo activada: todos los miembros de esos grupos pueden consultar archivos académicos dentro del ámbito escolar configurado sin vincular cuenta ni permisos individuales; la auditoría sigue registrando quién consultó."
   },
   "mediaLifecycle": {
     "title": "Periodos de conservación de archivos multimedia",
