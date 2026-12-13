@@ -79,7 +79,7 @@ const cases: Example[] = [
   },
   {
     page: 'query', component: SettingsView,
-    data: { revision: '1', bot_enabled: true, bot_configured: true, retention_months: 24, prune_paused: false },
+    data: { revision: '1', bot_enabled: true, bot_configured: true, retention_months: 24, prune_paused: false, authorized_groups: [] },
     fields: [['#query-retention-months', 120, [11, 12.5, 121]]],
   },
   {

@@ -127,7 +127,22 @@
     "bot": "Enable bot information queries",
     "retention": "Audit retention in months",
     "pause": "Pause pruning expired audit records",
-    "botUnavailable": "Bot authentication is not configured on this deployment."
+    "botUnavailable": "Bot authentication is not configured on this deployment.",
+    "authorizedGroups": "Authorized bot query groups",
+    "authorizedGroupsHint": "Only listed groups may use bot query commands to return full text records when bot queries are enabled (caller permissions are still checked in real time, and binary materials stay excluded).",
+    "authorizedGroupsEmpty": "No groups are authorized for bot full-information queries.",
+    "authorizedGroupsInvalid": "Enter a valid group ID and school scope (* for site-wide) with no duplicate platform/group entries.",
+    "platformOfficial": "Official QQ Bot",
+    "platformOnebot": "OneBot protocol",
+    "groupPlatform": "Bot platform",
+    "groupId": "Group ID",
+    "groupIdPlaceholder": "Official group OpenID or OneBot group ID",
+    "groupSchool": "School scope",
+    "groupSchoolPlaceholder": "* or school ID (e.g. buaa)",
+    "groupLabel": "Label",
+    "groupLabelPlaceholder": "Optional, e.g. StuHelper Dev",
+    "addGroup": "Add authorized group",
+    "removeGroup": "Remove"
   },
   "mediaLifecycle": {
     "title": "Media retention periods",

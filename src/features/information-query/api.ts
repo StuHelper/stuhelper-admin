@@ -22,8 +22,18 @@ export type Audit = Schemas['Audit'];
 export type AuditFilter = Schemas['AuditFilter'];
 export type AuditPage = Schemas['AuditPage'];
 export type UserMatch = Schemas['UserMatch'];
-export type QuerySettings = Schemas['InformationQuerySettings'];
-export type QuerySettingsUpdate = Schemas['InformationQuerySettingsUpdate'];
+export interface AuthorizedBotGroup {
+  platform: 'official' | 'onebot';
+  group_id: string;
+  school: string;
+  label?: string;
+}
+export type QuerySettings = Omit<Schemas['InformationQuerySettings'], 'authorized_groups'> & {
+  authorized_groups: AuthorizedBotGroup[];
+};
+export type QuerySettingsUpdate = Omit<Schemas['InformationQuerySettingsUpdate'], 'authorized_groups'> & {
+  authorized_groups: AuthorizedBotGroup[];
+};
 type SearchInput = Partial<Pick<Schemas['UserSearchRequest'], 'limit' | 'mode'>> & Pick<Schemas['UserSearchRequest'], 'query'>;
 export type Domain = Query['domains'][number];
 export type Sensitive = NonNullable<Query['fields']>[number];

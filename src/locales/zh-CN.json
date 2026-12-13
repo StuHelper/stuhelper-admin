@@ -127,7 +127,22 @@
     "bot": "开启机器人信息查询",
     "retention": "审计记录保留月数",
     "pause": "暂停清理到期审计记录",
-    "botUnavailable": "当前部署尚未配置机器人认证。"
+    "botUnavailable": "当前部署尚未配置机器人认证。",
+    "authorizedGroups": "已授权机器人查询群",
+    "authorizedGroupsHint": "仅列表内的群在机器人查询开启后可使用查询命令输出全量文本信息（仍实时核验发言人账号权限，且始终排除二进制原件）。",
+    "authorizedGroupsEmpty": "暂未授权任何群使用机器人全量查询。",
+    "authorizedGroupsInvalid": "请填写有效的群标识、学校范围（* 表示全站）且不要重复添加同一平台下的群。",
+    "platformOfficial": "QQ 官方机器人",
+    "platformOnebot": "OneBot 协议",
+    "groupPlatform": "机器人平台",
+    "groupId": "群标识",
+    "groupIdPlaceholder": "官方群 OpenID 或 OneBot 群号",
+    "groupSchool": "学校范围",
+    "groupSchoolPlaceholder": "* 或学校代码（如 buaa）",
+    "groupLabel": "备注名称",
+    "groupLabelPlaceholder": "可选，如 StuHelper Dev",
+    "addGroup": "添加授权群",
+    "removeGroup": "移除"
   },
   "mediaLifecycle": {
     "title": "媒体保留时限",

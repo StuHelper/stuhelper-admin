@@ -127,7 +127,22 @@
     "bot": "Activer les recherches d’informations par le robot",
     "retention": "Conservation des journaux d’audit en mois",
     "pause": "Suspendre la purge des journaux d’audit expirés",
-    "botUnavailable": "L’authentification du robot reste à configurer."
+    "botUnavailable": "L’authentification du robot reste à configurer.",
+    "authorizedGroups": "Groupes autorisés pour les requêtes bot",
+    "authorizedGroupsHint": "Seuls les groupes répertoriés peuvent utiliser les commandes bot pour afficher les informations textuelles complètes lorsque les requêtes bot sont activées (les autorisations de l’auteur restent vérifiées en temps réel et les pièces binaires demeurent exclues).",
+    "authorizedGroupsEmpty": "Aucun groupe n’est autorisé pour les requêtes complètes du bot.",
+    "authorizedGroupsInvalid": "Saisissez un identifiant de groupe et un périmètre d’établissement valides (* pour tout le site) sans doublon par plateforme.",
+    "platformOfficial": "Bot QQ officiel",
+    "platformOnebot": "Protocole OneBot",
+    "groupPlatform": "Plateforme bot",
+    "groupId": "Identifiant du groupe",
+    "groupIdPlaceholder": "OpenID de groupe officiel ou numéro OneBot",
+    "groupSchool": "Périmètre établissement",
+    "groupSchoolPlaceholder": "* ou code établissement (ex. buaa)",
+    "groupLabel": "Libellé",
+    "groupLabelPlaceholder": "Facultatif, ex. StuHelper Dev",
+    "addGroup": "Ajouter un groupe autorisé",
+    "removeGroup": "Retirer"
   },
   "mediaLifecycle": {
     "title": "Durées de conservation des médias",
