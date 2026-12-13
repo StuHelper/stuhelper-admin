@@ -41,6 +41,6 @@ test('saves information query runtime settings with the current revision and no 
     bot_enabled: true,
     retention_months: 24,
     prune_paused: true,
-    authorized_groups: [{ platform: 'official', group_id: 'DEV_GROUP_OPENID', school: 'school', label: 'StuHelper Dev' }],
+    authorized_groups: [{ authorization_mode: 'individual', platform: 'official', group_id: 'DEV_GROUP_OPENID', school: 'school', label: 'StuHelper Dev' }],
   }]);
 });

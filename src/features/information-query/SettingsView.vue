@@ -62,7 +62,7 @@ function normalizeGroup(entry: { platform: 'official' | 'onebot'; group_id: stri
   const group_id = entry.platform === 'official' ? entry.group_id.trim().toUpperCase() : entry.group_id.trim();
   const school = entry.school.trim();
   const label = (entry.label ?? '').trim();
-  return label ? { platform: entry.platform, group_id, school, label } : { platform: entry.platform, group_id, school };
+  return { authorization_mode: 'individual', platform: entry.platform, group_id, school, ...(label ? { label } : {}) };
 }
 
 function canonicalGroups(entries: Array<{ platform: 'official' | 'onebot'; group_id: string; school: string; label?: string }>): AuthorizedBotGroup[] {

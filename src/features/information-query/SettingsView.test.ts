@@ -124,7 +124,7 @@ describe('InformationQuery SettingsView authorized groups management', () => {
       retention_months: 12,
       prune_paused: false,
       authorized_groups: [
-        { platform: 'official', group_id: 'DEV_GROUP_OPENID_01', school: '*', label: 'Dev' },
+        { authorization_mode: 'individual', platform: 'official', group_id: 'DEV_GROUP_OPENID_01', school: '*', label: 'Dev' },
       ],
     });
   });
