@@ -121,7 +121,7 @@ test('an operator publishes the live contribution policy without a manual reason
   await expect(card.locator('#contribution-policy-renewalNotice')).toHaveValue('7');
   await card.locator('#contribution-policy-renewalNotice').fill('5');
   await card.getByRole('button', { name: common.save, exact: true }).click();
-  await expect(card.getByRole('status')).toContainText(common.saved);
+  await expect(card.getByRole('status').filter({ hasText: common.saved })).toBeVisible();
   expect(requests).toEqual([{ expected_revision: 0, settings: { ...settings, max_per_owner: 3, renewal_notice_seconds: 432_000 } }]);
   await fits(page, info);
   expect(errors).toEqual([]);
