@@ -27,7 +27,10 @@ test('saves information query runtime settings with the current revision and no 
   await page.getByLabel(l.bot, { exact: true }).check();
   await page.getByRole('button', { name: l.addGroup, exact: true }).click();
   await page.getByLabel(l.groupId, { exact: true }).fill('dev_group_openid');
-  await page.getByLabel(l.groupSchool, { exact: true }).fill('buaa');
+  await expect(page.locator('button[type=submit]')).toBeDisabled();
+  const school = page.getByLabel(l.groupSchool, { exact: true });
+  await expect(school).toHaveValue('');
+  await school.selectOption('school');
   await page.getByLabel(l.groupLabel, { exact: true }).fill('StuHelper Dev');
   const retention = page.getByLabel(l.retention, { exact: true });
   await retention.fill('24');
@@ -38,6 +41,6 @@ test('saves information query runtime settings with the current revision and no 
     bot_enabled: true,
     retention_months: 24,
     prune_paused: true,
-    authorized_groups: [{ platform: 'official', group_id: 'DEV_GROUP_OPENID', school: 'buaa', label: 'StuHelper Dev' }],
+    authorized_groups: [{ platform: 'official', group_id: 'DEV_GROUP_OPENID', school: 'school', label: 'StuHelper Dev' }],
   }]);
 });

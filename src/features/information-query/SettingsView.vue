@@ -9,6 +9,8 @@ import { useI18n } from 'vue-i18n';
 import { Button, Card, Checkbox, Form, FormItem, Input, Select } from 'ant-design-vue';
 
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
+import { fetchSchoolOptions } from '#/shared/school-scope';
+import { useHttp } from '#/shared/session';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -31,6 +33,11 @@ const schoolPattern = /^(\*|[A-Za-z0-9._-]{1,128})$/;
 const { t } = useI18n();
 const api = useInformationQuery();
 const loaded = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "information-query", "SettingsView", "loaded"], api.settings.bind(api));
+const http = useHttp();
+const schools = useScopedQuery(
+  s => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'information-query', 'group-schools'],
+  signal => fetchSchoolOptions(http, signal),
+);
 const current = ref<QuerySettings>();
 const bot = ref(false);
 const retention = ref<number>();
@@ -41,6 +48,7 @@ let nextDraftId = 1;
 
 const update = useMutation({ onDenied: () => {
   current.value = undefined;
+  authorizedGroups.value = [];
   void loaded.reload();
 } });
 const busy = computed(() => update.busy.value || update.uncertain.value);
@@ -52,7 +60,7 @@ const platformOptions = computed(() => [
 
 function normalizeGroup(entry: { platform: 'official' | 'onebot'; group_id: string; school: string; label?: string }): AuthorizedBotGroup {
   const group_id = entry.platform === 'official' ? entry.group_id.trim().toUpperCase() : entry.group_id.trim();
-  const school = entry.school.trim() || '*';
+  const school = entry.school.trim();
   const label = (entry.label ?? '').trim();
   return label ? { platform: entry.platform, group_id, school, label } : { platform: entry.platform, group_id, school };
 }
@@ -63,10 +71,10 @@ function canonicalGroups(entries: Array<{ platform: 'official' | 'onebot'; group
 
 function isGroupValid(entry: GroupDraft): boolean {
   const gid = entry.platform === 'official' ? entry.group_id.trim().toUpperCase() : entry.group_id.trim();
-  const school = entry.school.trim() || '*';
+  const school = entry.school.trim();
   const label = entry.label.trim();
   const validId = entry.platform === 'official' ? officialGroupPattern.test(gid) : onebotGroupPattern.test(gid);
-  return validId && schoolPattern.test(school) && [...label].length <= 100;
+  return validId && schoolPattern.test(school) && [...label].length <= 100 && !/\p{Cc}/u.test(label);
 }
 
 const validGroups = computed(() => {
@@ -108,11 +116,12 @@ function apply(value: QuerySettings) {
 
 function addAuthorizedGroup() {
   if (authorizedGroups.value.length >= 100 || busy.value) return;
+  if (!schools.data.value && !schools.isFetching.value) void schools.reload();
   authorizedGroups.value.push({
     id: nextDraftId++,
     platform: 'official',
     group_id: '',
-    school: '*',
+    school: '',
     label: '',
   });
 }
@@ -122,7 +131,16 @@ function removeAuthorizedGroup(id: number) {
   authorizedGroups.value = authorizedGroups.value.filter(item => item.id !== id);
 }
 
-watch(loaded.data, value => { if (value) apply(value); });
+watch(loaded.data, value => {
+  if (value) {
+    apply(value);
+    if (value.authorized_groups.length) void schools.reload();
+  } else {
+    current.value = undefined;
+    authorizedGroups.value = [];
+    saved.value = false;
+  }
+}, { flush: 'sync' });
 function reload() {
   current.value = undefined;
   saved.value = false;
@@ -194,12 +212,21 @@ async function retry() {
                 />
               </div>
               <div class="md:col-span-2">
-                <Input
-                  v-model:value="entry.school"
+                <select
+                  v-model="entry.school"
                   :aria-label="t('informationQuerySettings.groupSchool')"
-                  :placeholder="t('informationQuerySettings.groupSchoolPlaceholder')"
                   :disabled="busy"
-                />
+                  class="ant-input min-h-8 w-full"
+                >
+                  <option value="" disabled>{{ t('informationQuerySettings.groupSchoolPlaceholder') }}</option>
+                  <option value="*">{{ t('informationQuerySettings.allSchools') }}</option>
+                  <option
+                    v-if="entry.school && entry.school !== '*' && !schools.data.value?.some(item => item.id === entry.school)"
+                    :value="entry.school"
+                    disabled
+                  >{{ entry.school }}</option>
+                  <option v-for="school in schools.data.value" :key="school.id" :value="school.id">{{ school.name }}</option>
+                </select>
               </div>
               <div class="md:col-span-2">
                 <Input
@@ -214,6 +241,10 @@ async function retry() {
                   {{ t('informationQuerySettings.removeGroup') }}
                 </Button>
               </div>
+            </div>
+            <div v-if="authorizedGroups.length && schools.error.value" role="alert">
+              {{ t('page.errors.unavailable') }}
+              <Button type="link" @click="schools.reload">{{ t('page.common.retry') }}</Button>
             </div>
             <div v-if="!validGroups" class="text-sm text-red-600">
               {{ t('informationQuerySettings.authorizedGroupsInvalid') }}

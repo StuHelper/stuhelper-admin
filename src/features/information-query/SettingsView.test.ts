@@ -41,6 +41,7 @@ describe('InformationQuery SettingsView authorized groups management', () => {
 
     const fetcher: typeof fetch = async (input, init) => {
       const path = new URL(String(input), 'http://localhost').pathname;
+      if (path === '/api/v1/admin/school-options') return Response.json({ items: [{id:'school',name:'Demo University'}], default_school_id:'school' });
       if (path === '/api/v1/information-query/admin/settings') {
         if (init?.method === 'PUT') {
           const parsed = JSON.parse(String(init.body)) as Record<string, unknown>;
@@ -94,13 +95,16 @@ describe('InformationQuery SettingsView authorized groups management', () => {
     expect(submit.disabled).toBe(true);
 
     const groupIdInput = root.querySelector('input[aria-label="informationQuerySettings.groupId"]') as HTMLInputElement;
-    const schoolInput = root.querySelector('input[aria-label="informationQuerySettings.groupSchool"]') as HTMLInputElement;
+    const schoolInput = root.querySelector('[aria-label="informationQuerySettings.groupSchool"]') as HTMLSelectElement;
     const labelInput = root.querySelector('input[aria-label="informationQuerySettings.groupLabel"]') as HTMLInputElement;
 
     groupIdInput.value = 'dev_group_openid_01';
     groupIdInput.dispatchEvent(new Event('input'));
-    schoolInput.value = 'buaa';
-    schoolInput.dispatchEvent(new Event('input'));
+    await nextTick();
+    expect(submit.disabled).toBe(true);
+    expect(schoolInput.value).toBe('');
+    schoolInput.value = '*';
+    schoolInput.dispatchEvent(new Event('change'));
     labelInput.value = 'Dev';
     labelInput.dispatchEvent(new Event('input'));
     await nextTick();
@@ -117,7 +121,7 @@ describe('InformationQuery SettingsView authorized groups management', () => {
       retention_months: 12,
       prune_paused: false,
       authorized_groups: [
-        { platform: 'official', group_id: 'DEV_GROUP_OPENID_01', school: 'buaa', label: 'Dev' },
+        { platform: 'official', group_id: 'DEV_GROUP_OPENID_01', school: '*', label: 'Dev' },
       ],
     });
   });
