@@ -26,6 +26,10 @@ test('saves information query runtime settings with the current revision and no 
   await page.goto(`${base}/system/information-query-settings?lang=${locale}`);
   await page.getByLabel(l.bot, { exact: true }).check();
   await page.getByRole('button', { name: l.addGroup, exact: true }).click();
+  const mode = page.getByLabel(l.authorizationMode, { exact: true });
+  await expect(mode).toHaveValue('individual');
+  await mode.selectOption('group');
+  await expect(page.getByText(l.groupModeWarning)).toBeVisible();
   await page.getByLabel(l.groupId, { exact: true }).fill('dev_group_openid');
   await expect(page.locator('button[type=submit]')).toBeDisabled();
   const school = page.getByLabel(l.groupSchool, { exact: true });
@@ -41,6 +45,6 @@ test('saves information query runtime settings with the current revision and no 
     bot_enabled: true,
     retention_months: 24,
     prune_paused: true,
-    authorized_groups: [{ platform: 'official', group_id: 'DEV_GROUP_OPENID', school: 'school', label: 'StuHelper Dev' }],
+    authorized_groups: [{ authorization_mode: 'group', platform: 'official', group_id: 'DEV_GROUP_OPENID', school: 'school', label: 'StuHelper Dev' }],
   }]);
 });
