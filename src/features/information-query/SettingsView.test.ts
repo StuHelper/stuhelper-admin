@@ -2,7 +2,9 @@
 import { createQueryApp } from '../../../tests/support/query-app';
 import { nextTick } from 'vue';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createSessionStore, sessionKey } from '#/shared/session';
 
@@ -21,9 +23,14 @@ vi.mock('#/shared/ui/AdminPage.vue', () => ({
   default: { template: '<div><slot /></div>' },
 }));
 
+const server = setupServer();
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterAll(() => server.close());
+
 const cleanups: Array<() => void> = [];
 afterEach(() => {
   for (const clean of cleanups.splice(0)) clean();
+  server.resetHandlers();
   vi.restoreAllMocks();
 });
 
@@ -39,36 +46,31 @@ describe('InformationQuery SettingsView authorized groups management', () => {
     };
     const savedBodies: Array<Record<string, unknown>> = [];
 
-    const fetcher: typeof fetch = async (input, init) => {
-      const path = new URL(String(input), 'http://localhost').pathname;
-      if (path === '/api/v1/admin/school-options') return Response.json({ items: [{id:'school',name:'Demo University'}], default_school_id:'school' });
-      if (path === '/api/v1/information-query/admin/settings') {
-        if (init?.method === 'PUT') {
-          const parsed = JSON.parse(String(init.body)) as Record<string, unknown>;
-          savedBodies.push(parsed);
-          settings = {
-            ...settings,
-            bot_enabled: Boolean(parsed.bot_enabled),
-            retention_months: Number(parsed.retention_months),
-            prune_paused: Boolean(parsed.prune_paused),
-            authorized_groups: parsed.authorized_groups as typeof settings.authorized_groups,
-            revision: '4',
-          };
-        }
-        return Response.json(settings);
-      }
-      return Response.json({}, { status: 404 });
-    };
-
-    vi.stubGlobal('fetch', fetcher);
-    vi.stubGlobal(
-      'window',
-      Object.assign(globalThis.window, {
-        location: { assign: vi.fn(), href: 'http://localhost/', origin: 'http://localhost' },
+    const keys: Array<string | null> = [];
+    const path = '/api/v1/information-query/admin/settings';
+    server.use(
+      http.get('/api/v1/admin/school-options', () => HttpResponse.json({
+        items: [{ id: 'school', name: 'Demo University' }],
+        default_school_id: 'school',
+      })),
+      http.get(path, () => HttpResponse.json(settings)),
+      http.put(path, async ({ request }) => {
+        const parsed = await request.json() as Record<string, unknown>;
+        keys.push(request.headers.get('Idempotency-Key'));
+        savedBodies.push(parsed);
+        settings = {
+          ...settings,
+          bot_enabled: Boolean(parsed.bot_enabled),
+          retention_months: Number(parsed.retention_months),
+          prune_paused: Boolean(parsed.prune_paused),
+          authorized_groups: parsed.authorized_groups as typeof settings.authorized_groups,
+          revision: '4',
+        };
+        return HttpResponse.json(settings);
       }),
     );
 
-    const store = createSessionStore(fetcher);
+    const store = createSessionStore(fetch);
     const root = document.createElement('div');
     document.body.append(root);
     const app = createQueryApp(SettingsView);
@@ -115,6 +117,7 @@ describe('InformationQuery SettingsView authorized groups management', () => {
     await vi.waitFor(() => {
       expect(savedBodies.length).toBe(1);
     });
+    expect(keys).toEqual([expect.stringMatching(/\S+/)]);
     expect(savedBodies[0]).toEqual({
       expected_revision: '3',
       bot_enabled: true,
