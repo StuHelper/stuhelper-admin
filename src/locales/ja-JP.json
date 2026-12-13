@@ -129,7 +129,7 @@
     "pause": "期限切れの監査記録の削除を一時停止",
     "botUnavailable": "ボットの認証が設定されていません。",
     "authorizedGroups": "ボット照会を許可するグループ",
-    "authorizedGroupsHint": "個人単位の認可です。発言者にはアカウント連携と学籍閲覧権限が必要です。学籍カードはグループ全員に表示されます。サービスの利用履歴や連絡先は含まれません。",
+    "authorizedGroupsHint": "個人認可は発言者の連携アカウントと権限を確認します。グループ認可はそのグループの全メンバーに指定学校範囲の照会を許可します。未認可グループは応答しません。銀行口座・写真・サービス履歴は除外されます。",
     "authorizedGroupsEmpty": "学籍検索を許可したグループはありません。",
     "authorizedGroupsInvalid": "有効なグループ ID と学校範囲（全サイトは *）を入力し、同一プラットフォーム内で重複しないようにしてください。",
     "platformOfficial": "QQ 公式ボット",
@@ -143,7 +143,11 @@
     "groupLabel": "備考名",
     "groupLabelPlaceholder": "任意（例: StuHelper Dev）",
     "addGroup": "許可グループを追加",
-    "removeGroup": "削除"
+    "removeGroup": "削除",
+    "authorizationMode": "認可方式",
+    "modeIndividual": "個人認可",
+    "modeGroup": "グループ認可",
+    "groupModeWarning": "グループ認可が有効です。対象グループの全メンバーはアカウント連携や個人権限なしで指定学校範囲の学籍情報を照会できます。監査ログには実行者が引き続き記録されます。"
   },
   "mediaLifecycle": {
     "title": "メディアの保持期間",

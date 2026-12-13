@@ -129,7 +129,7 @@
     "pause": "Pause pruning expired audit records",
     "botUnavailable": "Bot authentication is not configured on this deployment.",
     "authorizedGroups": "Authorized bot query groups",
-    "authorizedGroupsHint": "Individual authorization. Each sender needs a linked account and permission to view academic records. Everyone in the group sees the academic card. Platform activity and contact details are excluded.",
+    "authorizedGroupsHint": "Individual mode checks each sender's linked account and permissions; group mode grants every member in the group query access within its school scope. Unlisted groups stay silent. Bank cards, photos, and platform activity are excluded.",
     "authorizedGroupsEmpty": "No group is authorized for academic queries.",
     "authorizedGroupsInvalid": "Enter a valid group ID and school scope (* for site-wide) with no duplicate platform/group entries.",
     "platformOfficial": "Official QQ Bot",
@@ -143,7 +143,11 @@
     "groupLabel": "Label",
     "groupLabelPlaceholder": "Optional, e.g. StuHelper Dev",
     "addGroup": "Add authorized group",
-    "removeGroup": "Remove"
+    "removeGroup": "Remove",
+    "authorizationMode": "Authorization mode",
+    "modeIndividual": "Individual authorization",
+    "modeGroup": "Group authorization",
+    "groupModeWarning": "Group authorization is enabled: every member in those groups can query student archives within the group school scope without account binding or personal grants. Audit logs still record the triggering member."
   },
   "mediaLifecycle": {
     "title": "Media retention periods",

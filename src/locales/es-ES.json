@@ -129,7 +129,7 @@
     "pause": "Pausar la eliminación de registros de auditoría caducados",
     "botUnavailable": "La autenticación del bot aún está pendiente de configurar.",
     "authorizedGroups": "Grupos autorizados para consultas del bot",
-    "authorizedGroupsHint": "Autorización individual. Cada remitente debe vincular su cuenta y tener permiso de consulta. Todo el grupo ve la ficha académica, sin actividad de la plataforma ni datos de contacto.",
+    "authorizedGroupsHint": "La autorización individual verifica la cuenta vinculada y los permisos del remitente; la autorización por grupo habilita las consultas para todos sus miembros dentro del ámbito escolar del grupo. Los grupos no autorizados permanecen en silencio. Se excluyen tarjetas bancarias, fotos y actividad de la plataforma.",
     "authorizedGroupsEmpty": "Ningún grupo tiene autorización para consultas académicas.",
     "authorizedGroupsInvalid": "Introduce un ID de grupo y un ámbito escolar válidos (* para todo el sitio) sin duplicados por plataforma.",
     "platformOfficial": "Bot oficial de QQ",
@@ -143,7 +143,11 @@
     "groupLabel": "Etiqueta",
     "groupLabelPlaceholder": "Opcional, p. ej. StuHelper Dev",
     "addGroup": "Añadir grupo autorizado",
-    "removeGroup": "Eliminar"
+    "removeGroup": "Eliminar",
+    "authorizationMode": "Modo de autorización",
+    "modeIndividual": "Autorización individual",
+    "modeGroup": "Autorización por grupo",
+    "groupModeWarning": "Autorización por grupo activada: todos los miembros de esos grupos pueden consultar archivos académicos dentro del ámbito escolar configurado sin vincular cuenta ni permisos individuales; la auditoría sigue registrando quién consultó."
   },
   "mediaLifecycle": {
     "title": "Periodos de conservación de archivos multimedia",

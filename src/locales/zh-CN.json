@@ -129,7 +129,7 @@
     "pause": "暂停清理到期审计记录",
     "botUnavailable": "当前部署尚未配置机器人认证。",
     "authorizedGroups": "已授权机器人查询群",
-    "authorizedGroupsHint": "按人授权。发言人须绑定账号并具备学籍查询权限。全群可见学籍卡片，卡片不展示平台业务记录或联系方式。",
+    "authorizedGroupsHint": "按人授权要求发言人绑定账号并具备学籍查询权限；按群授权对群内全员开放该群学校范围查询。未授权群保持静默。卡片不含银行卡、照片及平台业务记录。",
     "authorizedGroupsEmpty": "暂未授权任何群使用学籍查询。",
     "authorizedGroupsInvalid": "请填写有效的群标识、学校范围（* 表示全站）且不要重复添加同一平台下的群。",
     "platformOfficial": "QQ 官方机器人",
@@ -143,7 +143,11 @@
     "groupLabel": "备注名称",
     "groupLabelPlaceholder": "可选，如 StuHelper Dev",
     "addGroup": "添加授权群",
-    "removeGroup": "移除"
+    "removeGroup": "移除",
+    "authorizationMode": "授权方式",
+    "modeIndividual": "按人授权",
+    "modeGroup": "按群授权",
+    "groupModeWarning": "已启用按群授权：对应群内所有成员均可直接查询该群学校范围内的学籍档案，无需绑定账号或个人权限，系统仍记录触发人审计日志。"
   },
   "mediaLifecycle": {
     "title": "媒体保留时限",

@@ -129,7 +129,7 @@
     "pause": "Suspendre la purge des journaux d’audit expirés",
     "botUnavailable": "L’authentification du robot reste à configurer.",
     "authorizedGroups": "Groupes autorisés pour les requêtes bot",
-    "authorizedGroupsHint": "Autorisation individuelle. Chaque personne doit associer son compte et disposer des droits de consultation. Tout le groupe voit la fiche de scolarité, sans historique d’activité ni coordonnées.",
+    "authorizedGroupsHint": "L’autorisation individuelle vérifie le compte lié et les droits de l’expéditeur ; l’autorisation par groupe ouvre la consultation à tous les membres dans le périmètre de l’établissement du groupe. Les groupes non autorisés restent silencieux. Cartes bancaires, photos et activité de plateforme sont exclues.",
     "authorizedGroupsEmpty": "Aucun groupe autorisé à consulter la scolarité.",
     "authorizedGroupsInvalid": "Saisissez un identifiant de groupe et un périmètre d’établissement valides (* pour tout le site) sans doublon par plateforme.",
     "platformOfficial": "Bot QQ officiel",
@@ -143,7 +143,11 @@
     "groupLabel": "Libellé",
     "groupLabelPlaceholder": "Facultatif, ex. StuHelper Dev",
     "addGroup": "Ajouter un groupe autorisé",
-    "removeGroup": "Retirer"
+    "removeGroup": "Retirer",
+    "authorizationMode": "Mode d’autorisation",
+    "modeIndividual": "Autorisation individuelle",
+    "modeGroup": "Autorisation par groupe",
+    "groupModeWarning": "Autorisation par groupe activée : tous les membres de ces groupes peuvent consulter les dossiers académiques dans le périmètre défini sans liaison de compte ni droits personnels ; l’audit continue d’enregistrer l’auteur."
   },
   "mediaLifecycle": {
     "title": "Durées de conservation des médias",

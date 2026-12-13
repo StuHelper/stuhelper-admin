@@ -42,7 +42,7 @@ describe('InformationQuery SettingsView authorized groups management', () => {
       bot_configured: true,
       retention_months: 12,
       prune_paused: false,
-      authorized_groups: [] as Array<{ group_id: string; label?: string; platform: string; school: string }>,
+      authorized_groups: [] as Array<{ authorization_mode?: string; group_id: string; label?: string; platform: string; school: string }>,
     };
     const savedBodies: Array<Record<string, unknown>> = [];
 
@@ -96,9 +96,17 @@ describe('InformationQuery SettingsView authorized groups management', () => {
     // Empty group_id is invalid so submit stays disabled.
     expect(submit.disabled).toBe(true);
 
+    const modeSelect = root.querySelector('[aria-label="informationQuerySettings.authorizationMode"]') as HTMLSelectElement;
     const groupIdInput = root.querySelector('input[aria-label="informationQuerySettings.groupId"]') as HTMLInputElement;
     const schoolInput = root.querySelector('[aria-label="informationQuerySettings.groupSchool"]') as HTMLSelectElement;
     const labelInput = root.querySelector('input[aria-label="informationQuerySettings.groupLabel"]') as HTMLInputElement;
+
+    expect(modeSelect.value).toBe('individual');
+    expect(root.textContent).not.toContain('informationQuerySettings.groupModeWarning');
+    modeSelect.value = 'group';
+    modeSelect.dispatchEvent(new Event('change'));
+    await nextTick();
+    expect(root.textContent).toContain('informationQuerySettings.groupModeWarning');
 
     groupIdInput.value = 'dev_group_openid_01';
     groupIdInput.dispatchEvent(new Event('input'));
@@ -124,7 +132,7 @@ describe('InformationQuery SettingsView authorized groups management', () => {
       retention_months: 12,
       prune_paused: false,
       authorized_groups: [
-        { authorization_mode: 'individual', platform: 'official', group_id: 'DEV_GROUP_OPENID_01', school: '*', label: 'Dev' },
+        { authorization_mode: 'group', platform: 'official', group_id: 'DEV_GROUP_OPENID_01', school: '*', label: 'Dev' },
       ],
     });
   });
