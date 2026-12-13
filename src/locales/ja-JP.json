@@ -3528,6 +3528,12 @@
             "description": "学校カタログ自動同期ジョブの最小実行間隔です。"
           }
         },
+        "community": {
+          "boya_preview_days": {
+            "title": "博雅講座の事前表示日数",
+            "description": "事前申込開始の何日前から講座を表示するかを設定します。申込開始日時がない場合は授業開始日時を使用します。"
+          }
+        },
         "groups": {
           "recalled_message_view_ttl_seconds": {
             "title": "取消メッセージ閲覧期間",

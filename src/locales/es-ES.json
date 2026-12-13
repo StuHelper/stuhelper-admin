@@ -3528,6 +3528,12 @@
             "description": "Intervalo mínimo entre sincronizaciones automáticas del catálogo."
           }
         },
+        "community": {
+          "boya_preview_days": {
+            "title": "Días de antelación de los cursos Boya",
+            "description": "Días de visibilidad antes del inicio de la preinscripción. Si falta esa fecha, se usa el inicio del curso."
+          }
+        },
         "groups": {
           "recalled_message_view_ttl_seconds": {
             "title": "Retención de mensajes retirados",
