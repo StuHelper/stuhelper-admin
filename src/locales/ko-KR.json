@@ -3513,6 +3513,12 @@
             "description": "학교 카탈로그 자동 동기화 실행 간 최소 간격입니다."
           }
         },
+        "community": {
+          "boya_preview_days": {
+            "title": "보야 강좌 사전 표시 일수",
+            "description": "사전 신청 시작 며칠 전부터 강좌를 표시할지 정합니다. 신청 시작 시간이 없으면 수업 시작 시간을 사용합니다."
+          }
+        },
         "groups": {
           "recalled_message_view_ttl_seconds": {
             "title": "회수 메시지 조회 기간",

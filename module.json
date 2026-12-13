@@ -453,6 +453,7 @@
     "POLICY-SCHEMA-01": [
       "tests/e2e/batch5-workbenches.spec.mjs#policy search links to the authorized specialist page and preserves the selected school",
       "tests/e2e/batch5-workbenches.spec.mjs#POLICY-SCHEMA-01 & URL-STATE-01: Dynamic Policy Center validates bounds/reason, handles 409 conflict, saves with diff and rolls back",
+      "src/features/policies/PolicyCenterView.test.ts#describes the school-specific Boya preselection window in the policy center",
       "src/features/policies/PolicyCenterView.test.ts#keeps empty and fractional policy drafts invalid through blur and saves exact unit conversions",
       "src/features/policies/PolicyCenterView.test.ts#guards lifecycle edits on scope change and leaving the policy center",
       "src/features/policies/PolicyCenterView.test.ts#checks every array element and keeps invalid tokens when cancelling a scope switch",
