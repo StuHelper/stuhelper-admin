@@ -22,6 +22,7 @@ export type Audit = Schemas['Audit'];
 export type AuditFilter = Schemas['AuditFilter'];
 export type AuditPage = Schemas['AuditPage'];
 export type UserMatch = Schemas['UserMatch'];
+export type AuthorizedBotGroup = Schemas['AuthorizedBotGroup'];
 export type QuerySettings = Schemas['InformationQuerySettings'];
 export type QuerySettingsUpdate = Schemas['InformationQuerySettingsUpdate'];
 type SearchInput = Partial<Pick<Schemas['UserSearchRequest'], 'limit' | 'mode'>> & Pick<Schemas['UserSearchRequest'], 'query'>;
