@@ -3513,6 +3513,12 @@
             "description": "学校目录自动同步任务的最小执行间隔。"
           }
         },
+        "community": {
+          "boya_preview_days": {
+            "title": "博雅课程提前展示天数",
+            "description": "预选开始前多少天可查看课程。没有预选开始时间时按上课开始时间计算。"
+          }
+        },
         "groups": {
           "recalled_message_view_ttl_seconds": {
             "title": "撤回消息可查时长",

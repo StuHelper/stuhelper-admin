@@ -156,3 +156,9 @@ it('localizes revision history failures and does not offer rollback on a denied 
   await vi.waitFor(() => expect(document.querySelector('[data-testid="policy-history-drawer"]')?.textContent).toContain(messages.page.errors.forbidden));
   expect(document.querySelector('[data-testid^="policy-rollback-"]')).toBeNull();
 });
+
+it('describes the school-specific Boya preselection window in the policy center', () => {
+  const entry = messages.policyCenter.descriptors.policy.community.boya_preview_days;
+  expect(entry.title).toBeTruthy();
+  expect(entry.description).toBeTruthy();
+});

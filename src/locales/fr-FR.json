@@ -3513,6 +3513,12 @@
             "description": "Intervalle minimal entre deux synchronisations planifiées du catalogue."
           }
         },
+        "community": {
+          "boya_preview_days": {
+            "title": "Délai d’affichage des cours Boya",
+            "description": "Nombre de jours avant le début des préinscriptions. En l’absence de date de préinscription, le début du cours sert de référence."
+          }
+        },
         "groups": {
           "recalled_message_view_ttl_seconds": {
             "title": "Conservation des messages retirés",
