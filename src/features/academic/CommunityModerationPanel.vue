@@ -4,6 +4,7 @@ import type { ViolationCategory } from './violationCategories';
 
 import { computed, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useEventListener } from '@vueuse/core';
 
 import {
   Alert,
@@ -12,6 +13,7 @@ import {
   DescriptionsItem,
   Form,
   FormItem,
+  Modal,
   Select,
   Space,
   Tag,
@@ -49,10 +51,12 @@ const category = ref<ViolationCategory>();
 const initialCategory = ref<ViolationCategory>();
 const pollDenied = ref(false);
 
+const previewOpen = ref(false);
 const imageUrls = ref<Record<string, string>>({});
 let mediaController: AbortController | undefined;
 
 function revokeAllImages() {
+  previewOpen.value = false;
   mediaController?.abort();
   mediaController = undefined;
   for (const url of Object.values(imageUrls.value)) {
@@ -247,6 +251,44 @@ const poller = useTaskPoll({
     pollDenied.value = true;
   },
 });
+
+function shortcutAction(approve: boolean) {
+  if (!entry.value || !canDecide.value || locked.value || needsReload.value ||
+      data.status.value !== 'ready' || previewOpen.value) return;
+  switch (task.value?.submission.kind) {
+    case 'review': return approve ? 'publish' : 'hide';
+    case 'report': return approve ? 'dismiss' : 'hide';
+    case 'appeal': return approve ? 'restore' : 'dismiss';
+    default: return;
+  }
+}
+
+function quickApprove() {
+  const next = shortcutAction(true);
+  if (!next || !allowedActions.value.includes(next)) return;
+  action.value = next;
+  void decide();
+}
+
+function focusReject() {
+  const next = shortcutAction(false);
+  if (!next || !allowedActions.value.includes(next)) return;
+  action.value = next;
+  document.getElementById('community-moderation-category')?.focus();
+}
+
+function togglePreviewZoom() {
+  if (entry.value && data.status.value === 'ready') previewOpen.value = !previewOpen.value;
+}
+
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && previewOpen.value) {
+    event.preventDefault();
+    previewOpen.value = false;
+  }
+});
+
+defineExpose({ quickApprove, focusReject, togglePreviewZoom });
 
 async function decide() {
   const current = task.value;
@@ -462,6 +504,27 @@ function decided(result: Task) {
         </Button>
       </template>
     </LoadState>
+
+    <Modal
+      v-if="entry"
+      v-model:open="previewOpen"
+      :footer="null"
+      :width="760"
+      :title="entry.title || t('page.moderation.detailTitle')"
+    >
+      <div class="max-h-[70vh] overflow-y-auto whitespace-pre-wrap break-words" data-testid="moderation-preview-modal">
+        <p v-if="entry.body">{{ entry.body }}</p>
+        <p v-if="entry.check_in_attachment?.qr_payload">{{ t('page.moderation.communityCheckIn') }} {{ entry.check_in_attachment.qr_payload }}</p>
+        <p v-if="entry.check_out_attachment?.qr_payload">{{ t('page.moderation.communityCheckOut') }} {{ entry.check_out_attachment.qr_payload }}</p>
+        <img
+          v-for="(url, id) in imageUrls"
+          :key="id"
+          :src="url"
+          :alt="entry.title || t('page.moderation.detailTitle')"
+          class="mb-2 max-w-full object-contain"
+        />
+      </div>
+    </Modal>
 
     <MutationAlert
       :busy="mutation.busy.value"

@@ -468,6 +468,7 @@
       "tests/e2e/batch5-workbenches.spec.mjs#ADMIN-OVERVIEW-01 & Cmd+K: User 360 overview renders authorized domains in one request and handles partial degradation"
     ],
     "ADMIN-MOD-KEY-01": [
+      "tests/e2e/moderation.spec.mjs#community keyboard review previews protected images and applies only the action for the submission",
       "tests/e2e/batch5-workbenches.spec.mjs#ADMIN-MOD-KEY-01: Moderation queue supports J/K/Space/A keyboard flow and syncs ?selected= URL state"
     ],
     "ADMIN-SINGLE-PKG-01": [

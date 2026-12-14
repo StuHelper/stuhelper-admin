@@ -215,13 +215,13 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     } else {
       move(-1);
     }
-  } else if (key === 'a' && selected.value && !selected.value.teacherHomepage && !selected.value.community) {
+  } else if (key === 'a' && selected.value && !selected.value.teacherHomepage) {
     event.preventDefault();
     decisionPanel.value?.quickApprove();
-  } else if (key === 'r' && selected.value && !selected.value.teacherHomepage && !selected.value.community) {
+  } else if (key === 'r' && selected.value && !selected.value.teacherHomepage) {
     event.preventDefault();
     decisionPanel.value?.focusReject();
-  } else if (event.key === ' ' && selected.value && !selected.value.teacherHomepage && !selected.value.community) {
+  } else if (event.key === ' ' && selected.value && !selected.value.teacherHomepage) {
     event.preventDefault();
     decisionPanel.value?.togglePreviewZoom();
   }
@@ -496,6 +496,7 @@ const entryColumns = computed(() => [
               @changed="refreshQueue"
             />
             <CommunityModerationPanel
+              ref="decisionPanel"
               v-else-if="selected?.community && selected.taskId"
               :key="selected.taskId"
               :school-id="school"
@@ -546,6 +547,7 @@ const entryColumns = computed(() => [
         @changed="refreshQueue"
       />
       <CommunityModerationPanel
+        ref="decisionPanel"
         v-else-if="selected?.community && selected.taskId"
         :key="selected.taskId"
         :school-id="school"
