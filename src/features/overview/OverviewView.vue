@@ -18,6 +18,7 @@ import {
   KeyRound,
   Mail,
   MessageSquare,
+  MessagesSquare,
   RefreshCw,
   ShieldAlert,
 } from 'lucide-vue-next';
@@ -96,8 +97,8 @@ const todoCards = computed<TodoCard[]>(() => {
     items.push({
       key: 'community',
       count: data.pending_community,
-      icon: MessageSquare,
-      to: `/moderation/queue?state=waiting${schoolQuery}`,
+      icon: MessagesSquare,
+      to: `/moderation/queue?state=waiting&type=community_post${schoolQuery}`,
     });
   }
   if (typeof data.pending_resources === 'number') {

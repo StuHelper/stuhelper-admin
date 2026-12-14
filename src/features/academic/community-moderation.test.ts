@@ -1,12 +1,199 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment happy-dom
+import type { PropType, SetupContext } from 'vue';
+import type { CommunityAdminEntry, Task } from './api';
 
+import { createStandaloneApp } from '../../../tests/support/query-app';
+import { h, nextTick, ref } from 'vue';
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import arEG from '#/locales/ar-EG.json';
+import enUS from '#/locales/en-US.json';
+import esES from '#/locales/es-ES.json';
+import frFR from '#/locales/fr-FR.json';
+import jaJP from '#/locales/ja-JP.json';
+import koKR from '#/locales/ko-KR.json';
+import ruRU from '#/locales/ru-RU.json';
+import zhCN from '#/locales/zh-CN.json';
 import { normalizeCode } from '#/shared/api/errors';
 import { Http } from '#/shared/api/http';
 import { moderationSchemas } from '#/shared/api/schemas/moderation';
 import { sessionSchemas } from '#/shared/api/schemas/session';
+import { hostFetchKey } from '#/shared/api/transport';
 import { parseSchema } from '#/shared/api/validate';
 
 import { AcademicAdminApi } from './api';
+import CommunityModerationPanel from './CommunityModerationPanel.vue';
+
+interface SelectOption {
+  disabled?: boolean;
+  label: string;
+  value: string;
+}
+
+const knownKeys = new Set<string>();
+function collectKeys(obj: Record<string, unknown>, prefix = '') {
+  for (const [k, v] of Object.entries(obj)) {
+    const full = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      collectKeys(v as Record<string, unknown>, full);
+    } else {
+      knownKeys.add(full);
+    }
+  }
+}
+collectKeys(zhCN as unknown as Record<string, unknown>);
+
+vi.mock('vue-i18n', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-i18n')>();
+  return {
+    ...actual,
+    useI18n: () => ({
+      locale: ref('zh-CN'),
+      t: (key: string) => key,
+      te: (key: string) => knownKeys.has(key),
+    }),
+  };
+});
+
+vi.mock('ant-design-vue', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('ant-design-vue')>();
+  return {
+    ...actual,
+    Select: {
+      props: {
+        disabled: { type: Boolean, default: false },
+        id: { type: String, default: undefined },
+        options: { type: Array as PropType<SelectOption[]>, required: true },
+        value: { type: String, default: '' },
+      },
+      emits: ['update:value'],
+      setup(
+        props: { disabled: boolean; id?: string; options: SelectOption[]; value: string },
+        { emit }: SetupContext<['update:value']>,
+      ) {
+        return () =>
+          h(
+            'select',
+            {
+              disabled: props.disabled,
+              id: props.id,
+              value: props.value,
+              onChange: (event: Event) =>
+                emit('update:value', (event.target as HTMLSelectElement).value),
+            },
+            [
+              h('option', { value: '' }),
+              ...props.options.map((item) =>
+                h('option', { value: item.value, disabled: item.disabled }, item.label),
+              ),
+            ],
+          );
+      },
+    },
+  };
+});
+
+const cleanup: (() => void)[] = [];
+afterEach(() => {
+  for (const clear of cleanup.splice(0)) clear();
+  vi.restoreAllMocks();
+});
+
+function mountPanel(
+  fetcher: typeof fetch,
+  taskId = 'task-1',
+  schoolId = 'buaa',
+) {
+  let blobCounter = 0;
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:test-${++blobCounter}`);
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+  const container = document.createElement('div');
+  document.body.append(container);
+  let exposed: {
+    quickApprove: () => void;
+    focusReject: () => void;
+    togglePreviewZoom: () => void;
+    retryImage: (refId: string) => void;
+    hasUnverifiedImages: { value: boolean } | boolean;
+  } | null = null;
+
+  const decided = vi.fn();
+  const pending = vi.fn();
+  const Root = {
+    setup() {
+      return () =>
+        h(CommunityModerationPanel, {
+          ref: (inst: unknown) => {
+            exposed = inst as typeof exposed;
+          },
+          schoolId,
+          taskId,
+          onDecided: decided,
+          onPending: pending,
+        });
+    },
+  };
+  const app = createStandaloneApp(Root);
+  app.provide(hostFetchKey, fetcher);
+  app.mount(container);
+  cleanup.push(() => {
+    app.unmount();
+    container.remove();
+  });
+
+  return {
+    container,
+    decided,
+    pending,
+    getExposed: () => exposed,
+  };
+}
+
+function makeTask(overrides: Partial<Task> = {}): Task {
+  return {
+    content_kind: 'community_post',
+    created_at: '2026-12-12T00:00:00Z',
+    id: 'task-1',
+    object_revision: 1,
+    revision: 2,
+    school_id: 'buaa',
+    state: 'waiting',
+    submission: {
+      evidence: [],
+      kind: 'review',
+      object_id: 'community:post-1',
+      reason: 'content_review',
+    },
+    updated_at: '2026-12-12T00:00:00Z',
+    ...overrides,
+  };
+}
+
+function makeEntry(overrides: Partial<CommunityAdminEntry> = {}): CommunityAdminEntry {
+  return {
+    id: 'post-1',
+    kind: 'community_post',
+    school_id: 'buaa',
+    state: 'pending_review',
+    revision: 3,
+    anonymous: false,
+    author: {
+      anonymous: false,
+      display_name: 'Student A',
+      is_viewer: false,
+    },
+    zone: 'square',
+    channel: 'campus',
+    title: 'Hello',
+    body: 'Body text',
+    images: ['img-1', 'img-2'],
+    created_at: '2026-12-12T00:00:00Z',
+    updated_at: '2026-12-12T00:00:00Z',
+    ...overrides,
+  };
+}
 
 describe('community admin moderation & contract remediation', () => {
   it('accepts community content counts in QueueSummary without strictObject failure', () => {
@@ -65,33 +252,15 @@ describe('community admin moderation & contract remediation', () => {
     ).toBeDefined();
   });
 
-  it('normalizes community-prefixed error codes', () => {
+  it('normalizes community-prefixed error codes including community_invalid_input', () => {
     expect(normalizeCode('community_not_found')).toBe('not_found');
     expect(normalizeCode('community_conflict')).toBe('conflict');
     expect(normalizeCode('community_forbidden')).toBe('forbidden');
+    expect(normalizeCode('community_invalid_input')).toBe('invalid_input');
   });
 
   it('parses GET /api/v1/community/admin/entries/{id}', async () => {
-    const entry = {
-      id: 'post-1',
-      kind: 'community_post',
-      school_id: 'buaa',
-      state: 'pending_review',
-      revision: 1,
-      anonymous: true,
-      author: {
-        anonymous: true,
-        display_name: 'Anonymous',
-        is_viewer: false,
-      },
-      zone: 'square',
-      channel: 'campus',
-      title: 'Hello',
-      body: 'Body text',
-      images: ['ref-1'],
-      created_at: '2026-12-12T00:00:00Z',
-      updated_at: '2026-12-12T00:00:00Z',
-    };
+    const entry = makeEntry({ anonymous: true, author: { anonymous: true, display_name: 'Anonymous', is_viewer: false }, images: ['ref-1'], revision: 1 });
     const http = new Http((async (input) => {
       expect(String(input)).toBe('/api/v1/community/admin/entries/post-1');
       return Response.json(entry, {
@@ -101,5 +270,240 @@ describe('community admin moderation & contract remediation', () => {
     }) as typeof fetch);
     const api = new AcademicAdminApi(http);
     await expect(api.adminCommunityEntry('post-1')).resolves.toEqual(entry);
+  });
+
+  it('requires taskQuery to validate before fetching entryQuery', async () => {
+    const calls: string[] = [];
+    const { container } = mountPanel(async (input) => {
+      calls.push(String(input));
+      if (String(input) === '/api/v1/moderation/tasks/task-1') {
+        return Response.json(makeTask({ school_id: 'other-school' }));
+      }
+      return Response.json({ code: 'not_found' }, { status: 404 });
+    });
+
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('page.errors.forbidden');
+    });
+    expect(calls).toEqual(['/api/v1/moderation/tasks/task-1']);
+  });
+
+  it('blocks affirmative actions while any image is loading or errored, allows hide/delete, and unblocks after per-image retry', async () => {
+    const task = makeTask();
+    const entry = makeEntry({ images: ['img-ok', 'img-fail'] });
+    const decisions: unknown[] = [];
+    const mediaRequests: string[] = [];
+    let failSecondImage = true;
+
+    const { container, getExposed } = mountPanel(async (input, init) => {
+      const url = String(input);
+      if (url === '/api/v1/moderation/tasks/task-1') {
+        return Response.json(task);
+      }
+      if (url === '/api/v1/community/admin/entries/post-1') {
+        return Response.json(entry);
+      }
+      if (url.startsWith('/api/v1/community/media/')) {
+        const refId = url.slice('/api/v1/community/media/'.length);
+        mediaRequests.push(refId);
+        if (refId === 'img-fail' && failSecondImage) {
+          return Response.json({ code: 'unavailable' }, { status: 503 });
+        }
+        return new Response(new Blob(['img-bytes'], { type: 'image/png' }), { status: 200 });
+      }
+      if (url === '/api/v1/moderation/tasks/task-1/decisions' && init?.method === 'POST') {
+        decisions.push(JSON.parse(String(init.body)));
+        return Response.json({ ...task, state: 'applied', revision: 3 });
+      }
+      return Response.json({ code: 'not_found' }, { status: 404 });
+    });
+
+    await vi.waitFor(() => {
+      expect(container.querySelector('[data-testid="community-image-error"]')).not.toBeNull();
+    });
+
+    expect(container.querySelector('[data-testid="community-images-unverified-alert"]')).not.toBeNull();
+
+    // Affirmative action `publish` must be disabled; `hide` and `delete` remain enabled.
+    const actionSelect = container.querySelector<HTMLSelectElement>('#community-moderation-action')!;
+    const options = [...actionSelect.options];
+    expect(options.find((o) => o.value === 'publish')?.disabled).toBe(true);
+    expect(options.find((o) => o.value === 'hide')?.disabled).toBe(false);
+    expect(options.find((o) => o.value === 'delete')?.disabled).toBe(false);
+
+    // quickApprove must be ignored while hasUnverifiedImages is true.
+    getExposed()?.quickApprove();
+    await nextTick();
+    expect(decisions).toHaveLength(0);
+
+    // Retry ONLY the failed image.
+    failSecondImage = false;
+    const retryBtn = container.querySelector<HTMLButtonElement>('[data-testid="community-image-retry-img-fail"]')!;
+    retryBtn.click();
+
+    await vi.waitFor(() => {
+      expect(container.querySelector('[data-testid="community-image-error"]')).toBeNull();
+      expect(container.querySelector('[data-testid="community-images-unverified-alert"]')).toBeNull();
+    });
+
+    // Only img-fail was re-fetched on retry.
+    expect(mediaRequests).toEqual(['img-ok', 'img-fail', 'img-fail']);
+    expect(options.find((o) => o.value === 'publish')?.disabled).toBe(false);
+
+    // quickApprove now succeeds and submits `publish`.
+    getExposed()?.quickApprove();
+    await vi.waitFor(() => expect(decisions).toHaveLength(1));
+    expect(decisions[0]).toMatchObject({
+      revision: 2,
+      decision: {
+        action: 'publish',
+        object_id: 'community:post-1',
+        revision: 3,
+      },
+    });
+  });
+
+  it('blocks dismiss on report tasks when images are unverified while allowing hide', async () => {
+    const task = makeTask({
+      submission: {
+        evidence: [],
+        kind: 'report',
+        object_id: 'community:post-1',
+        reason: 'spam',
+      },
+    });
+    const entry = makeEntry({ images: ['img-broken'] });
+    const decisions: unknown[] = [];
+
+    const { container, getExposed } = mountPanel(async (input, init) => {
+      const url = String(input);
+      if (url === '/api/v1/moderation/tasks/task-1') return Response.json(task);
+      if (url === '/api/v1/community/admin/entries/post-1') return Response.json(entry);
+      if (url.startsWith('/api/v1/community/media/')) {
+        return Response.json({ code: 'unavailable' }, { status: 503 });
+      }
+      if (url === '/api/v1/moderation/tasks/task-1/decisions' && init?.method === 'POST') {
+        decisions.push(JSON.parse(String(init.body)));
+        return Response.json({ ...task, state: 'applied', revision: 3 });
+      }
+      return Response.json({ code: 'not_found' }, { status: 404 });
+    });
+
+    await vi.waitFor(() => {
+      expect(container.querySelector('[data-testid="community-image-error"]')).not.toBeNull();
+    });
+
+    const actionSelect = container.querySelector<HTMLSelectElement>('#community-moderation-action')!;
+    const options = [...actionSelect.options];
+    expect(options.find((o) => o.value === 'dismiss')?.disabled).toBe(true);
+    expect(options.find((o) => o.value === 'hide')?.disabled).toBe(false);
+
+    getExposed()?.quickApprove();
+    await nextTick();
+    expect(decisions).toHaveLength(0);
+
+    // Moderator can still hide the content despite broken image.
+    actionSelect.value = 'hide';
+    actionSelect.dispatchEvent(new Event('change'));
+    await nextTick();
+    const submitBtn = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(submitBtn.disabled).toBe(false);
+    submitBtn.click();
+
+    await vi.waitFor(() => expect(decisions).toHaveLength(1));
+    expect(decisions[0]).toMatchObject({
+      decision: { action: 'hide', object_id: 'community:post-1' },
+    });
+  });
+
+  it('blocks restore on appeal tasks while images are unverified', async () => {
+    const task = makeTask({
+      submission: {
+        evidence: [],
+        kind: 'appeal',
+        object_id: 'community:post-1',
+        reason: 'appeal reason',
+      },
+    });
+    const entry = makeEntry({ state: 'removed', images: ['img-broken'] });
+
+    const { container, getExposed } = mountPanel(async (input) => {
+      const url = String(input);
+      if (url === '/api/v1/moderation/tasks/task-1') return Response.json(task);
+      if (url === '/api/v1/community/admin/entries/post-1') return Response.json(entry);
+      if (url.startsWith('/api/v1/community/media/')) {
+        return Response.json({ code: 'unavailable' }, { status: 503 });
+      }
+      return Response.json({ code: 'not_found' }, { status: 404 });
+    });
+
+    await vi.waitFor(() => {
+      expect(container.querySelector('[data-testid="community-image-error"]')).not.toBeNull();
+    });
+
+    const actionSelect = container.querySelector<HTMLSelectElement>('#community-moderation-action')!;
+    const options = [...actionSelect.options];
+    expect(options.find((o) => o.value === 'restore')?.disabled).toBe(true);
+    expect(options.find((o) => o.value === 'dismiss')?.disabled).toBe(true);
+    getExposed()?.quickApprove();
+    await nextTick();
+  });
+
+  it('renders attachments in deterministic order and localizes zone, channel, boya methods and stages', async () => {
+    const task = makeTask({ content_kind: 'boya_material' });
+    const entry = makeEntry({
+      kind: 'boya_material',
+      zone: 'mutual_aid',
+      channel: 'boya',
+      attendance_tags: [
+        { method: 'qr', stages: ['check_in', 'check_out'] },
+      ],
+      check_in_attachment: { image: 'ref-in' },
+      check_out_attachment: { image: 'ref-out' },
+      images: ['ref-extra-1', 'ref-extra-2'],
+    });
+
+    const { container } = mountPanel(async (input) => {
+      const url = String(input);
+      if (url === '/api/v1/moderation/tasks/task-1') return Response.json(task);
+      if (url === '/api/v1/community/admin/entries/post-1') return Response.json(entry);
+      if (url.startsWith('/api/v1/community/media/')) {
+        return new Response(new Blob(['ok'], { type: 'image/png' }), { status: 200 });
+      }
+      return Response.json({ code: 'not_found' }, { status: 404 });
+    });
+
+    await vi.waitFor(() => {
+      const renderedRefs = [...container.querySelectorAll<HTMLImageElement>('img[data-ref-id]')].map(
+        (img) => img.getAttribute('data-ref-id'),
+      );
+      expect(renderedRefs).toEqual(['ref-in', 'ref-out', 'ref-extra-1', 'ref-extra-2']);
+    });
+
+    expect(container.textContent).toContain('page.moderation.communityZones.mutual_aid / page.moderation.communityChannels.boya');
+    expect(container.textContent).toContain('page.moderation.boyaMethods.qr · page.moderation.boyaStages.check_in / page.moderation.boyaStages.check_out');
+  });
+
+  it('ships complete 8-locale keys for removed_media_retention_days, community enums, image retry, and invalid_input', () => {
+    const locales = [zhCN, enUS, frFR, ruRU, jaJP, koKR, esES, arEG];
+    for (const locale of locales) {
+      expect(locale.policyCenter.descriptors.policy.community.removed_media_retention_days.title).toBeTruthy();
+      expect(locale.policyCenter.descriptors.policy.community.removed_media_retention_days.description).toBeTruthy();
+      expect(Object.keys(locale.page.moderation.communityZones).sort()).toEqual(['mutual_aid', 'square']);
+      expect(Object.keys(locale.page.moderation.communityChannels).sort()).toEqual([
+        'agency', 'boya', 'campus', 'course', 'errand', 'market', 'resource', 'team',
+      ]);
+      expect(Object.keys(locale.page.moderation.boyaMethods).sort()).toEqual([
+        'qr', 'roll_call', 'self', 'signature',
+      ]);
+      expect(Object.keys(locale.page.moderation.boyaStages).sort()).toEqual([
+        'check_in', 'check_out',
+      ]);
+      expect(locale.page.moderation.communityImageLoading).toBeTruthy();
+      expect(locale.page.moderation.communityImageError).toBeTruthy();
+      expect(locale.page.moderation.communityImageRetry).toBeTruthy();
+      expect(locale.page.moderation.communityImagesUnverified).toBeTruthy();
+      expect(locale.page.errors.invalid_input).toBeTruthy();
+    }
   });
 });

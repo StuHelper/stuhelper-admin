@@ -764,7 +764,35 @@
         "restricted": "Oculto",
         "removed": "Retirado",
         "deleted": "Eliminado"
-      }
+      },
+      "communityZones": {
+        "square": "Plaza",
+        "mutual_aid": "Ayuda mutua"
+      },
+      "communityChannels": {
+        "course": "Cursos",
+        "resource": "Materiales",
+        "campus": "Vida campus",
+        "market": "Segunda mano",
+        "team": "Equipos",
+        "errand": "Recados",
+        "agency": "Encargos",
+        "boya": "Cursos Boya"
+      },
+      "boyaMethods": {
+        "self": "Autónoma",
+        "qr": "Código QR",
+        "signature": "Firma",
+        "roll_call": "Lista"
+      },
+      "boyaStages": {
+        "check_in": "Entrada",
+        "check_out": "Salida"
+      },
+      "communityImageLoading": "Cargando imagen…",
+      "communityImageError": "No se pudo cargar la imagen para verificarla.",
+      "communityImageRetry": "Reintentar imagen",
+      "communityImagesUnverified": "Las acciones de publicar, restaurar y desestimar quedan bloqueadas mientras haya imágenes cargando o con error; ocultar y eliminar siguen disponibles."
     },
     "catalog": {
       "title": "Gestión de cursos y docentes",
@@ -3572,6 +3600,10 @@
           "boya_preview_days": {
             "title": "Días de antelación de los cursos Boya",
             "description": "Días de visibilidad antes del inicio de la preinscripción. Si falta esa fecha, se usa el inicio del curso."
+          },
+          "removed_media_retention_days": {
+            "title": "Días de retención de medios retirados",
+            "description": "Días que se conservan las imágenes de contenido comunitario retirado por moderación antes de su limpieza si no prospera una apelación; si se desestima, puede limpiarse de inmediato."
           }
         },
         "groups": {
