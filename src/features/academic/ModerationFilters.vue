@@ -31,6 +31,9 @@ const contentKindOptions = computed(() => {
     label: t(`page.moderation.kind.${value}`),
   }));
   if (props.mode === 'queue') {
+    for (const value of ['community_post', 'community_comment', 'boya_material']) {
+      options.push({ value, label: t(`page.moderation.kind.${value}`) });
+    }
     options.push({ value: 'teacher_homepage', label: t('page.teacherHomepage.moderation.kind') });
   }
   return options;

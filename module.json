@@ -15,6 +15,7 @@
     "reviews",
     "guard",
     "moderation",
+    "community",
     "media",
     "resources",
     "favorites",
@@ -186,6 +187,7 @@
       "tests/e2e/review-workbench.spec.mjs#resource review renders a PDF page, warns above 15 MiB, applies a decision and advances across tasks"
     ],
     "CM-01": [
+      "tests/e2e/moderation.spec.mjs#community report opens its own panel and offers only report decisions",
       "tests/e2e/review-workbench.spec.mjs#moderation decision panel shows target course and term, highlights proposed edits and appends older versions",
       "tests/e2e/moderation.spec.mjs#a moderator rejects the selected follow-up without deciding its sibling or the original review",
       "tests/manual/e2e/admin-sweep.spec.mjs#seven published course reviews open with their catalog teacher and a decision changes the stored task and review"

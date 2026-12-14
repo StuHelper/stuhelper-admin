@@ -601,3 +601,35 @@ test('the resource policy fixes manual review and previews blocked terms before 
   await page.getByRole('button', { name: common.save, exact: true }).click();
   await expect.poll(() => writes[0]).toMatchObject({ kind: 'resource', mode: 'pending', blocked_terms: ['sample term'] });
 });
+
+test('community report opens its own panel and offers only report decisions', async ({ page }, info) => {
+  await schoolSession(page);
+  await mockCatalogSchool(page);
+  const all = catalogue(info);
+  const task = { ...makeTask('community-task', 'community:p-100'), content_kind: 'community_post' };
+  const summary = queueSummary({ waiting: 1 });
+  Object.assign(summary.by_content_kind, { course: 0, community_post: 1, community_comment: 0, boya_material: 0 });
+  await page.route('**/api/v1/moderation/tasks**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/summary')) return route.fulfill({ json: summary });
+    if (path.endsWith('/page')) return route.fulfill({ json: { items: [task], next_cursor: '' } });
+    return route.fulfill({ json: path.endsWith('/tasks') ? [task] : task });
+  });
+  await page.route('**/api/v1/community/admin/entries/p-100', route => route.fulfill({ json: {
+    id: 'p-100', school_id: 'school', kind: 'community_post', revision: 2, state: 'published',
+    title: 'Synthetic Campus', body: 'Synthetic reported content', channel: 'campus', zone: 'square',
+    anonymous: true, author: { anonymous: true, display_name: 'Anonymous', is_viewer: false },
+    created_at: task.created_at, updated_at: task.updated_at,
+  } }));
+  await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}&selected=community-task`);
+  const panel = page.getByTestId('community-moderation-panel').filter({ visible: true });
+  await expect(panel.getByText('Synthetic reported content')).toBeVisible();
+  await panel.locator('#community-moderation-action').click();
+  const dropdown = page.locator('.ant-select-dropdown:visible');
+  for (const action of ['hide', 'delete', 'dismiss']) {
+    await expect(dropdown.getByText(all.moderation.actions[action], { exact: true })).toBeVisible();
+  }
+  for (const action of ['publish', 'restore', 'reassign']) {
+    await expect(dropdown.getByText(all.moderation.actions[action], { exact: true })).toHaveCount(0);
+  }
+});

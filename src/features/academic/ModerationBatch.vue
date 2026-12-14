@@ -33,7 +33,7 @@ const preview = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'g
   const { value: action } = batchAction;
   const selection = chosen.value.map((id) => {
     const task = props.tasks.find((item) => item.id === id);
-    if (task?.state !== 'waiting' || task.content_kind === 'teacher_homepage') {
+    if (task?.state !== 'waiting' || ['teacher_homepage', 'community_post', 'community_comment', 'boya_material'].includes(task.content_kind ?? '')) {
       throw new ApiError('invalid_input');
     }
     return { id, revision: task.revision, objectId: task.submission.object_id };

@@ -24,6 +24,7 @@ import { useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import ModerationFilters from './ModerationFilters.vue';
 import { useModerationRows } from './moderationRows';
+import { useAcademicAdmin } from './api';
 import { useFormat } from '#/shared/format';
 import { useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -37,8 +38,14 @@ import { useReceiptTracker } from './receiptTracker';
 import { useCampusId } from './campus';
 import CampusPending from './CampusPending.vue';
 import CategoryCounts from './CategoryCounts.vue';
+import CommunityModerationPanel from './CommunityModerationPanel.vue';
 import DecisionPanel from './DecisionPanel.vue';
 import TeacherHomepageComplaintPanel from './TeacherHomepageComplaintPanel.vue';
+
+const communityContentKinds = new Set(['community_post', 'community_comment', 'boya_material']);
+function isCommunityKind(kind?: string): boolean {
+  return !!kind && communityContentKinds.has(kind);
+}
 
 /**
  * Moderation workbench. "queue" lists moderation tasks (reviews, reports,
@@ -52,11 +59,13 @@ const { t, te } = useI18n();
 const format = useFormat();
 const errorText = useErrorText();
 const school = useCampusId();
+const api = useAcademicAdmin();
 const splitPane = useMediaQuery('(min-width: 1024px)');
 const categoryCounts = useTemplateRef('categoryCounts');
 const decisionPanel = useTemplateRef('decisionPanel');
 const selectedQuery = useOptionalRouteQuery('selected', '', 'replace');
 interface Selection {
+  community?: boolean;
   entryId?: string;
   taskId?: string;
   teacherHomepage?: boolean;
@@ -92,7 +101,11 @@ const lastResult = ref('');
 const autoNext = ref(true);
 function targetOf(row: AdminEntry | Task): Selection {
   return 'submission' in row
-    ? { taskId: row.id, teacherHomepage: row.content_kind === 'teacher_homepage' }
+    ? {
+        taskId: row.id,
+        teacherHomepage: row.content_kind === 'teacher_homepage',
+        community: isCommunityKind(row.content_kind),
+      }
     : { entryId: row.id };
 }
 function neighbour(step: number) {
@@ -152,7 +165,7 @@ function close() {
 }
 watch(
   () => [rows.items.value, rows.status.value, selectedQuery.value, school.value] as const,
-  ([items, status, queryId, schoolId]) => {
+  ([items, status, queryId, schoolId], _, onCleanup) => {
     if (props.mode !== 'queue') return;
     if (!queryId) {
       if (selected.value && !panelBusy.value && !panelDirty.value) {
@@ -166,7 +179,18 @@ watch(
     if (match) {
       selected.value = targetOf(match);
     } else if (schoolId && status === 'ready') {
-      selected.value = { taskId: queryId };
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      void api.task(queryId, controller.signal).then(
+        (record) => {
+          if (controller.signal.aborted || selectedQuery.value !== queryId) return;
+          selected.value = targetOf(record);
+        },
+        () => {
+          if (controller.signal.aborted || selectedQuery.value !== queryId) return;
+          selected.value = { taskId: queryId };
+        },
+      );
     }
   },
   { immediate: true },
@@ -191,13 +215,13 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     } else {
       move(-1);
     }
-  } else if (key === 'a' && selected.value && !selected.value.teacherHomepage) {
+  } else if (key === 'a' && selected.value && !selected.value.teacherHomepage && !selected.value.community) {
     event.preventDefault();
     decisionPanel.value?.quickApprove();
-  } else if (key === 'r' && selected.value && !selected.value.teacherHomepage) {
+  } else if (key === 'r' && selected.value && !selected.value.teacherHomepage && !selected.value.community) {
     event.preventDefault();
     decisionPanel.value?.focusReject();
-  } else if (event.key === ' ' && selected.value && !selected.value.teacherHomepage) {
+  } else if (event.key === ' ' && selected.value && !selected.value.teacherHomepage && !selected.value.community) {
     event.preventDefault();
     decisionPanel.value?.togglePreviewZoom();
   }
@@ -267,7 +291,9 @@ const entryColumns = computed(() => [
         ref="categoryCounts"
         :school="school"
         :active="filters.category"
+        :active-kind="filters.kind"
         @pick="(value) => { if (!locked) { filters.category = value; void rows.reload(); } }"
+        @pick-kind="(value) => { if (!locked) { filters.kind = value; void rows.reload(); } }"
       />
       <div
         v-if="school"
@@ -311,7 +337,11 @@ const entryColumns = computed(() => [
               onChange: (keys: (string | number)[]) =>
                 (chosen = keys.map(String).slice(0, 20)),
               getCheckboxProps: (row: Task) => ({
-                disabled: row.state !== 'waiting' || row.content_kind === 'teacher_homepage' || locked,
+                disabled:
+                  row.state !== 'waiting' ||
+                  row.content_kind === 'teacher_homepage' ||
+                  isCommunityKind(row.content_kind) ||
+                  locked,
               }),
             }"
           >
@@ -320,6 +350,9 @@ const entryColumns = computed(() => [
                 <div>{{ label(`page.moderation.taskKind.${record.submission.kind}`) }}</div>
                 <span v-if="record.content_kind === 'teacher_homepage'" class="text-muted-foreground text-xs">
                   {{ t('page.teacherHomepage.moderation.kind') }}
+                </span>
+                <span v-else-if="isCommunityKind(record.content_kind)" class="text-muted-foreground text-xs">
+                  {{ label(`page.moderation.kind.${record.content_kind}`) }}
                 </span>
               </template>
               <template v-else-if="column.key === 'category'">
@@ -462,6 +495,15 @@ const entryColumns = computed(() => [
               @decided="decided"
               @changed="refreshQueue"
             />
+            <CommunityModerationPanel
+              v-else-if="selected?.community && selected.taskId"
+              :key="selected.taskId"
+              :school-id="school"
+              :task-id="selected.taskId"
+              @pending="pending"
+              @decided="decided"
+              @changed="refreshQueue"
+            />
             <DecisionPanel
               v-else-if="selected"
               ref="decisionPanel"
@@ -496,6 +538,15 @@ const entryColumns = computed(() => [
       </div>
       <TeacherHomepageComplaintPanel
         v-if="selected?.teacherHomepage && selected.taskId"
+        :key="selected.taskId"
+        :school-id="school"
+        :task-id="selected.taskId"
+        @pending="pending"
+        @decided="decided"
+        @changed="refreshQueue"
+      />
+      <CommunityModerationPanel
+        v-else-if="selected?.community && selected.taskId"
         :key="selected.taskId"
         :school-id="school"
         :task-id="selected.taskId"
