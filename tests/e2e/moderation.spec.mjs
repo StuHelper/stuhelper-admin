@@ -601,3 +601,93 @@ test('the resource policy fixes manual review and previews blocked terms before 
   await page.getByRole('button', { name: common.save, exact: true }).click();
   await expect.poll(() => writes[0]).toMatchObject({ kind: 'resource', mode: 'pending', blocked_terms: ['sample term'] });
 });
+
+test('community report opens its own panel and offers only report decisions', async ({ page }, info) => {
+  await schoolSession(page);
+  await mockCatalogSchool(page);
+  const all = catalogue(info);
+  const task = { ...makeTask('community-task', 'community:p-100'), content_kind: 'community_post' };
+  const summary = queueSummary({ waiting: 1 });
+  Object.assign(summary.by_content_kind, { course: 0, community_post: 1, community_comment: 0, boya_material: 0 });
+  await page.route('**/api/v1/moderation/tasks**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/summary')) return route.fulfill({ json: summary });
+    if (path.endsWith('/page')) return route.fulfill({ json: { items: [task], next_cursor: '' } });
+    return route.fulfill({ json: path.endsWith('/tasks') ? [task] : task });
+  });
+  await page.route('**/api/v1/community/admin/entries/p-100', route => route.fulfill({ json: {
+    id: 'p-100', school_id: 'school', kind: 'community_post', revision: 2, state: 'published',
+    title: 'Synthetic Campus', body: 'Synthetic reported content', channel: 'campus', zone: 'square',
+    anonymous: true, author: { anonymous: true, display_name: 'Anonymous', is_viewer: false },
+    created_at: task.created_at, updated_at: task.updated_at,
+  } }));
+  await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}&selected=community-task`);
+  const panel = page.getByTestId('community-moderation-panel').filter({ visible: true });
+  await expect(panel.getByText('Synthetic reported content')).toBeVisible();
+  await panel.locator('#community-moderation-action').click();
+  const dropdown = page.locator('.ant-select-dropdown:visible');
+  for (const action of ['hide', 'delete', 'dismiss']) {
+    await expect(dropdown.getByText(all.moderation.actions[action], { exact: true })).toBeVisible();
+  }
+  for (const action of ['publish', 'restore', 'reassign']) {
+    await expect(dropdown.getByText(all.moderation.actions[action], { exact: true })).toHaveCount(0);
+  }
+});
+
+test('community keyboard review previews protected images and applies only the action for the submission', async ({ page }, info) => {
+  test.skip(info.project.name.startsWith('mobile-'), 'Split-pane keyboard interaction');
+  await schoolSession(page);
+  await mockCatalogSchool(page);
+  const tasks = ['review', 'report', 'appeal'].map((kind, i) => {
+    const task = makeTask('community-task-' + i, 'community:p-' + i);
+    return { ...task, content_kind: 'community_post', submission: { ...task.submission, kind } };
+  });
+  const decisions = [];
+  await page.route('**/api/v1/moderation/tasks**', route => {
+    const path = new URL(route.request().url()).pathname;
+    const waiting = tasks.filter(task => task.state === 'waiting');
+    if (path.endsWith('/summary')) return route.fulfill({ json: queueSummary({ waiting: waiting.length }) });
+    if (path.endsWith('/page')) return route.fulfill({ json: { items: waiting, next_cursor: '' } });
+    const current = tasks.find(task => path.includes('/' + task.id));
+    if (path.endsWith('/decisions')) {
+      decisions.push(route.request().postDataJSON().decision.action);
+      current.state = 'applied';
+    }
+    return route.fulfill({ json: current ?? waiting });
+  });
+  await page.route('**/api/v1/community/media/ref-test', route => route.fulfill({
+    contentType: 'image/png',
+    body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
+  }));
+  await page.route('**/api/v1/community/admin/entries/p-*', route => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-1);
+    return route.fulfill({ json: {
+      id, school_id: 'school', kind: 'community_post', revision: 2,
+      state: { 'p-0': 'pending_review', 'p-1': 'published', 'p-2': 'restricted' }[id],
+      title: 'Synthetic post', body: 'Body ' + id, images: ['ref-test'], channel: 'campus', zone: 'square',
+      anonymous: true, author: { anonymous: true, display_name: 'Anonymous', is_viewer: false },
+      created_at: tasks[0].created_at, updated_at: tasks[0].updated_at,
+    } });
+  });
+  await page.goto(`${base}/moderation/queue?lang=${info.project.metadata.locale}&selected=community-task-0`);
+  const panel = page.getByTestId('community-moderation-panel');
+  await expect(panel).toContainText('Body p-0');
+  await page.keyboard.press('Space');
+  const modal = page.getByTestId('moderation-preview-modal');
+  await expect(modal).toContainText('Body p-0');
+  await expect(modal.locator('img')).toHaveAttribute('src', /^blob:/);
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+  await page.keyboard.press('a');
+  await expect(panel).toContainText('Body p-1');
+  await page.keyboard.press('r');
+  await expect(panel.locator('#community-moderation-category')).toBeFocused();
+  await page.keyboard.type('a');
+  expect(decisions).toEqual(['publish']);
+  await page.keyboard.press('Escape');
+  await page.locator('body').click({ position: { x: 1, y: 1 } });
+  await page.keyboard.press('a');
+  await expect(panel).toContainText('Body p-2');
+  await page.keyboard.press('a');
+  await expect.poll(() => decisions).toEqual(['publish', 'dismiss', 'restore']);
+});

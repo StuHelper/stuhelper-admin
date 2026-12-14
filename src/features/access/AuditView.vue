@@ -35,7 +35,7 @@ const { invalid, toInstant, zone } = useDateTimeInput();
 const session = inject(sessionKey, undefined);
 const api = useAccessAdmin();
 const errorText = useErrorText();
-const sources = ['platform', 'catalog', 'reviews', 'moderation', 'resources', 'verification', 'billing', 'qq-binding', 'open-platform', 'notifications', 'storage', 'storage-contribution'];
+const sources = ['platform', 'catalog', 'reviews', 'moderation', 'resources', 'community', 'verification', 'billing', 'qq-binding', 'open-platform', 'notifications', 'storage', 'storage-contribution'];
 
 const sourcesParam = useOptionalRouteQuery('sources', '');
 const actionParam = useOptionalRouteQuery('action', '');

@@ -12,7 +12,7 @@ export {
 export function normalizeCode(code: string) {
   if (/^(?:billing|qq_binding|favorites|search|notifications|open_platform|session|platform|guard)_/.test(code))
     return code;
-  const normalized = normalizeSdkCode(code);
+  const normalized = normalizeSdkCode(code.replace(/^community_(not_found|conflict|forbidden)$/, '$1'));
   if (normalized === 'revision_conflict') return 'conflict';
   if (normalized === 'payload_too_large') return 'capacity_exceeded';
   return normalized;
