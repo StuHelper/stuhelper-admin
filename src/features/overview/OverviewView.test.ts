@@ -3,10 +3,11 @@ import { VueQueryPlugin } from '@tanstack/vue-query';
 import { createApp, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createAdminQueryClient } from '#/app/queryClient';
-import { hostFetchKey } from '#/shared/api/transport';
 import { createSessionStore, sessionKey } from '#/shared/session';
 import { createShellState, shellStateKey } from '#/shared/shell-state';
 
@@ -30,9 +31,14 @@ vi.mock('#/shared/format', async () => {
   return { useFormat: () => fmt };
 });
 
+const server = setupServer();
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+afterAll(() => server.close());
+
 const cleanups: Array<() => void> = [];
 afterEach(() => {
   for (const clean of cleanups.splice(0)) clean();
+  server.resetHandlers();
   vi.restoreAllMocks();
 });
 
@@ -71,20 +77,17 @@ const sessionPayload = {
 
 describe('OverviewView community pending card', () => {
   it('uses a distinct icon for pending_community and links to community_post moderation queue', async () => {
-    const fetcher: typeof fetch = async (input) => {
-      const url = new URL(String(input), 'http://localhost');
-      if (url.pathname === '/api/v1/auth/session') return Response.json(sessionPayload);
-      if (url.pathname === '/api/v1/admin/overview') {
-        return Response.json({
+    server.use(
+      http.get('/api/v1/auth/session', () => HttpResponse.json(sessionPayload)),
+      http.get('/api/v1/admin/overview', () =>
+        HttpResponse.json({
           generated_at: '2026-12-12T00:00:00Z',
           pending_reviews: 4,
           pending_community: 3,
           degraded_modules: [],
-        });
-      }
-      return Response.json({ code: 'not_found' }, { status: 404 });
-    };
-    vi.stubGlobal('fetch', fetcher);
+        }),
+      ),
+    );
 
     const router = createRouter({
       history: createMemoryHistory(),
@@ -96,7 +99,7 @@ describe('OverviewView community pending card', () => {
     await router.push('/?school=buaa');
     await router.isReady();
 
-    const store = createSessionStore(fetcher);
+    const store = createSessionStore(fetch);
     await store.reload();
 
     const root = document.createElement('div');
@@ -104,7 +107,6 @@ describe('OverviewView community pending card', () => {
     const app = createApp({ render: () => h(RouterView) });
     app.use(router);
     app.use(VueQueryPlugin, { queryClient: createAdminQueryClient() });
-    app.provide(hostFetchKey, fetcher);
     app.provide(shellStateKey, createShellState());
     app.provide(sessionKey, store);
     app.mount(root);

@@ -100,9 +100,10 @@ async function fetchSingleImage(refId: string, gen: number) {
       URL.revokeObjectURL(url);
       return;
     }
+    // Keep status 'loading' until the browser decodes the image via @load/@error.
     imageStates.value = {
       ...imageStates.value,
-      [refId]: { status: 'ready', url },
+      [refId]: { status: 'loading', url },
     };
   } catch {
     if (controller.signal.aborted || gen !== mediaGeneration) return;
@@ -115,6 +116,25 @@ async function fetchSingleImage(refId: string, gen: number) {
       imageControllers.delete(refId);
     }
   }
+}
+
+function onImageLoad(refId: string, loadedUrl: string) {
+  const current = imageStates.value[refId];
+  if (!current || current.url !== loadedUrl || current.status === 'ready') return;
+  imageStates.value = {
+    ...imageStates.value,
+    [refId]: { status: 'ready', url: loadedUrl },
+  };
+}
+
+function onImageError(refId: string, failedUrl: string) {
+  const current = imageStates.value[refId];
+  if (!current || current.url !== failedUrl) return;
+  URL.revokeObjectURL(failedUrl);
+  imageStates.value = {
+    ...imageStates.value,
+    [refId]: { status: 'error' },
+  };
 }
 
 function collectDeclaredImageRefs(currentEntry: CommunityAdminEntry | undefined): string[] {
@@ -362,6 +382,9 @@ watch(
 watch(
   () => entryQuery.data.value,
   (loadedEntry) => {
+    if (loadedEntry !== undefined && !task.value && taskQuery.data.value) {
+      task.value = taskQuery.data.value;
+    }
     if (action.value && !allowedActions.value.includes(action.value)) {
       action.value = undefined;
     }
@@ -372,7 +395,7 @@ watch(
 
 async function load() {
   pollDenied.value = false;
-  if (taskQuery.status.value === 'error' || !taskValid.value || entryQuery.status.value !== 'error') {
+  if (!task.value || taskQuery.status.value === 'error' || !taskValid.value || entryQuery.status.value !== 'error') {
     await taskQuery.reload();
   }
   if (taskValid.value && rawId.value && !entryQuery.isFetching.value) {
@@ -560,14 +583,20 @@ function decided(result: Task) {
             </code>
             <template v-if="entry.check_in_attachment.image">
               <img
-                v-if="imageStates[entry.check_in_attachment.image]?.status === 'ready' && imageStates[entry.check_in_attachment.image]?.url"
+                v-if="imageStates[entry.check_in_attachment.image]?.url && imageStates[entry.check_in_attachment.image]?.status !== 'error'"
                 :src="imageStates[entry.check_in_attachment.image]!.url"
                 :alt="t('page.moderation.communityCheckIn')"
                 :data-ref-id="entry.check_in_attachment.image"
-                class="max-h-64 max-w-full rounded border object-contain"
+                :class="
+                  imageStates[entry.check_in_attachment.image]?.status === 'ready'
+                    ? 'max-h-64 max-w-full rounded border object-contain'
+                    : 'sr-only'
+                "
+                @load="onImageLoad(entry.check_in_attachment.image!, imageStates[entry.check_in_attachment.image]!.url!)"
+                @error="onImageError(entry.check_in_attachment.image!, imageStates[entry.check_in_attachment.image]!.url!)"
               />
               <div
-                v-else-if="imageStates[entry.check_in_attachment.image]?.status === 'error'"
+                v-if="imageStates[entry.check_in_attachment.image]?.status === 'error'"
                 class="flex items-center gap-2 rounded border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
                 data-testid="community-image-error"
                 :data-ref-id="entry.check_in_attachment.image"
@@ -582,7 +611,7 @@ function decided(result: Task) {
                 </Button>
               </div>
               <div
-                v-else
+                v-else-if="imageStates[entry.check_in_attachment.image]?.status !== 'ready'"
                 class="flex items-center rounded border px-3 py-2 text-xs text-muted-foreground"
                 role="status"
                 aria-busy="true"
@@ -601,14 +630,20 @@ function decided(result: Task) {
             </code>
             <template v-if="entry.check_out_attachment.image">
               <img
-                v-if="imageStates[entry.check_out_attachment.image]?.status === 'ready' && imageStates[entry.check_out_attachment.image]?.url"
+                v-if="imageStates[entry.check_out_attachment.image]?.url && imageStates[entry.check_out_attachment.image]?.status !== 'error'"
                 :src="imageStates[entry.check_out_attachment.image]!.url"
                 :alt="t('page.moderation.communityCheckOut')"
                 :data-ref-id="entry.check_out_attachment.image"
-                class="max-h-64 max-w-full rounded border object-contain"
+                :class="
+                  imageStates[entry.check_out_attachment.image]?.status === 'ready'
+                    ? 'max-h-64 max-w-full rounded border object-contain'
+                    : 'sr-only'
+                "
+                @load="onImageLoad(entry.check_out_attachment.image!, imageStates[entry.check_out_attachment.image]!.url!)"
+                @error="onImageError(entry.check_out_attachment.image!, imageStates[entry.check_out_attachment.image]!.url!)"
               />
               <div
-                v-else-if="imageStates[entry.check_out_attachment.image]?.status === 'error'"
+                v-if="imageStates[entry.check_out_attachment.image]?.status === 'error'"
                 class="flex items-center gap-2 rounded border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
                 data-testid="community-image-error"
                 :data-ref-id="entry.check_out_attachment.image"
@@ -623,7 +658,7 @@ function decided(result: Task) {
                 </Button>
               </div>
               <div
-                v-else
+                v-else-if="imageStates[entry.check_out_attachment.image]?.status !== 'ready'"
                 class="flex items-center rounded border px-3 py-2 text-xs text-muted-foreground"
                 role="status"
                 aria-busy="true"
@@ -638,14 +673,20 @@ function decided(result: Task) {
           <div v-if="entry.images?.length" class="flex flex-wrap gap-2" data-testid="community-attachment-images">
             <template v-for="(refId, idx) in entry.images" :key="`${refId}-${idx}`">
               <img
-                v-if="imageStates[refId]?.status === 'ready' && imageStates[refId]?.url"
+                v-if="imageStates[refId]?.url && imageStates[refId]?.status !== 'error'"
                 :src="imageStates[refId]!.url"
                 :alt="entry.title || refId"
                 :data-ref-id="refId"
-                class="max-h-48 max-w-full rounded border object-contain"
+                :class="
+                  imageStates[refId]?.status === 'ready'
+                    ? 'max-h-48 max-w-full rounded border object-contain'
+                    : 'sr-only'
+                "
+                @load="onImageLoad(refId, imageStates[refId]!.url!)"
+                @error="onImageError(refId, imageStates[refId]!.url!)"
               />
               <div
-                v-else-if="imageStates[refId]?.status === 'error'"
+                v-if="imageStates[refId]?.status === 'error'"
                 class="flex items-center gap-2 rounded border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
                 data-testid="community-image-error"
                 :data-ref-id="refId"
@@ -660,7 +701,7 @@ function decided(result: Task) {
                 </Button>
               </div>
               <div
-                v-else
+                v-else-if="imageStates[refId]?.status !== 'ready'"
                 class="flex items-center rounded border px-3 py-2 text-xs text-muted-foreground"
                 role="status"
                 aria-busy="true"
@@ -770,14 +811,16 @@ function decided(result: Task) {
         <p v-if="entry.check_out_attachment?.qr_payload">{{ t('page.moderation.communityCheckOut') }} {{ entry.check_out_attachment.qr_payload }}</p>
         <template v-for="(refId, idx) in declaredImageRefs" :key="`preview-${refId}-${idx}`">
           <img
-            v-if="imageStates[refId]?.status === 'ready' && imageStates[refId]?.url"
+            v-if="imageStates[refId]?.url && imageStates[refId]?.status !== 'error'"
             :src="imageStates[refId]!.url"
             :alt="entry.title || t('page.moderation.detailTitle')"
             :data-ref-id="refId"
-            class="mb-2 max-w-full object-contain"
+            :class="imageStates[refId]?.status === 'ready' ? 'mb-2 max-w-full object-contain' : 'sr-only'"
+            @load="onImageLoad(refId, imageStates[refId]!.url!)"
+            @error="onImageError(refId, imageStates[refId]!.url!)"
           />
           <div
-            v-else-if="imageStates[refId]?.status === 'error'"
+            v-if="imageStates[refId]?.status === 'error'"
             class="mb-2 flex items-center gap-2 rounded border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
             :data-ref-id="refId"
           >
@@ -787,7 +830,7 @@ function decided(result: Task) {
             </Button>
           </div>
           <div
-            v-else
+            v-else-if="imageStates[refId]?.status !== 'ready'"
             class="mb-2 flex items-center rounded border px-3 py-2 text-xs text-muted-foreground"
             role="status"
             aria-busy="true"
