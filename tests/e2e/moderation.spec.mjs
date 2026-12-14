@@ -678,6 +678,8 @@ test('community keyboard review previews protected images and applies only the a
   await expect(modal.locator('img')).toHaveAttribute('src', /^blob:/);
   await page.keyboard.press('Escape');
   await expect(modal).toBeHidden();
+  await expect(panel.locator('[data-testid="community-image-loading"]')).toHaveCount(0);
+  await expect(panel.locator('img[data-ref-id="ref-test"]')).toBeVisible();
   await page.keyboard.press('a');
   await expect(panel).toContainText('Body p-1');
   await page.keyboard.press('r');
@@ -686,8 +688,12 @@ test('community keyboard review previews protected images and applies only the a
   expect(decisions).toEqual(['publish']);
   await page.keyboard.press('Escape');
   await page.locator('body').click({ position: { x: 1, y: 1 } });
+  await expect(panel.locator('[data-testid="community-image-loading"]')).toHaveCount(0);
+  await expect(panel.locator('img[data-ref-id="ref-test"]')).toBeVisible();
   await page.keyboard.press('a');
   await expect(panel).toContainText('Body p-2');
+  await expect(panel.locator('[data-testid="community-image-loading"]')).toHaveCount(0);
+  await expect(panel.locator('img[data-ref-id="ref-test"]')).toBeVisible();
   await page.keyboard.press('a');
   await expect.poll(() => decisions).toEqual(['publish', 'dismiss', 'restore']);
 });
