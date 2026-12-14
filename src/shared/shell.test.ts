@@ -17,7 +17,7 @@ describe('single-package AdminShell and build safeguards (ADMIN-SINGLE-PKG-01)',
     expect(fs.existsSync(path.join(repoRoot, 'LICENSES/PDFjs-Apache-2.0.txt'))).toBe(true);
 
     const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
-    expect(pkg.devDependencies.typescript).toBe('5.9.3');
+    expect(pkg.devDependencies.typescript).toBe('6.0.3');
     expect(pkg.dependencies['@stuhelper/sdk']).toMatch(/stuhelper-sdk-ts\.git#[0-9a-f]{40}$/);
     expect(JSON.stringify(pkg)).not.toContain('@vben/');
   });
