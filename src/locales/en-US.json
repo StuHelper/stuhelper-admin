@@ -764,7 +764,35 @@
         "restricted": "Hidden",
         "removed": "Removed",
         "deleted": "Deleted"
-      }
+      },
+      "communityZones": {
+        "square": "Campus Feed",
+        "mutual_aid": "Mutual Aid"
+      },
+      "communityChannels": {
+        "course": "Courses",
+        "resource": "Resources",
+        "campus": "Campus Life",
+        "market": "Marketplace",
+        "team": "Teammates",
+        "errand": "Errands",
+        "agency": "Tasks",
+        "boya": "Boya"
+      },
+      "boyaMethods": {
+        "self": "Self",
+        "qr": "QR",
+        "signature": "Signature",
+        "roll_call": "Roll call"
+      },
+      "boyaStages": {
+        "check_in": "Check-in",
+        "check_out": "Check-out"
+      },
+      "communityImageLoading": "Loading image…",
+      "communityImageError": "Failed to load image for verification.",
+      "communityImageRetry": "Retry image",
+      "communityImagesUnverified": "Publish, restore, and dismiss actions are blocked while any image is loading or failed to load; hide and delete remain available."
     },
     "catalog": {
       "title": "Course and teacher records",
@@ -3572,6 +3600,10 @@
           "boya_preview_days": {
             "title": "Boya course preview days",
             "description": "Days before preselection when courses become visible. If no preselection start is specified, the class start is used."
+          },
+          "removed_media_retention_days": {
+            "title": "Removed community media retention days",
+            "description": "Days to retain media attached to moderator-removed community content before cleanup when no appeal succeeds; dismissed appeals are eligible immediately."
           }
         },
         "groups": {

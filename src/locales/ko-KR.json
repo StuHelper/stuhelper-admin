@@ -764,7 +764,35 @@
         "restricted": "숨김",
         "removed": "제거됨",
         "deleted": "삭제됨"
-      }
+      },
+      "communityZones": {
+        "square": "자유 광장",
+        "mutual_aid": "캠퍼스 품앗이"
+      },
+      "communityChannels": {
+        "course": "수강 팁",
+        "resource": "자료 요청",
+        "campus": "일상",
+        "market": "중고 거래",
+        "team": "팀원/카풀",
+        "errand": "심부름",
+        "agency": "대행",
+        "boya": "보야"
+      },
+      "boyaMethods": {
+        "self": "자율",
+        "qr": "QR스캔",
+        "signature": "서명",
+        "roll_call": "호명"
+      },
+      "boyaStages": {
+        "check_in": "출석",
+        "check_out": "퇴실"
+      },
+      "communityImageLoading": "이미지를 불러오는 중…",
+      "communityImageError": "이미지를 불러오지 못해 확인할 수 없습니다.",
+      "communityImageRetry": "이미지 다시 불러오기",
+      "communityImagesUnverified": "불러오는 중이거나 실패한 이미지가 있어 게시, 복구, 기각 작업이 제한됩니다. 숨김과 삭제는 계속 사용할 수 있습니다."
     },
     "catalog": {
       "title": "강의 및 교수 정보 관리",
@@ -3572,6 +3600,10 @@
           "boya_preview_days": {
             "title": "보야 강좌 사전 표시 일수",
             "description": "사전 신청 시작 며칠 전부터 강좌를 표시할지 정합니다. 신청 시작 시간이 없으면 수업 시작 시간을 사용합니다."
+          },
+          "removed_media_retention_days": {
+            "title": "삭제된 커뮤니티 미디어 보관 일수",
+            "description": "관리자가 삭제한 게시물의 첨부 이미지를 이의신청이 인용되지 않은 경우 정리하기 전까지 보관하는 일수입니다. 기각 시 즉시 정리 대상이 됩니다."
           }
         },
         "groups": {

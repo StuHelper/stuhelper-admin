@@ -764,7 +764,35 @@
         "restricted": "已隐藏",
         "removed": "已移除",
         "deleted": "已删除"
-      }
+      },
+      "communityZones": {
+        "square": "动态广场",
+        "mutual_aid": "校园互助"
+      },
+      "communityChannels": {
+        "course": "选课避雷",
+        "resource": "求资料",
+        "campus": "校园日常",
+        "market": "二手闲置",
+        "team": "组队拼车",
+        "errand": "跑腿",
+        "agency": "代办",
+        "boya": "博雅"
+      },
+      "boyaMethods": {
+        "self": "自主",
+        "qr": "扫码",
+        "signature": "签名",
+        "roll_call": "点名"
+      },
+      "boyaStages": {
+        "check_in": "签到",
+        "check_out": "签退"
+      },
+      "communityImageLoading": "正在加载图片…",
+      "communityImageError": "图片加载失败，无法核验内容。",
+      "communityImageRetry": "重试加载图片",
+      "communityImagesUnverified": "存在加载中或加载失败的图片，暂不可执行发布、恢复或驳回举报操作；仍可隐藏或删除。"
     },
     "catalog": {
       "title": "课程与教师维护",
@@ -3572,6 +3600,10 @@
           "boya_preview_days": {
             "title": "博雅课程提前展示天数",
             "description": "预选开始前多少天可查看课程。没有预选开始时间时按上课开始时间计算。"
+          },
+          "removed_media_retention_days": {
+            "title": "已移除社区内容媒体保留天数",
+            "description": "内容被管理员直接移除且未有申诉通过时，关联图片在清理前保留的天数；申诉驳回后可立即清理。"
           }
         },
         "groups": {

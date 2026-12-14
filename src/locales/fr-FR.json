@@ -764,7 +764,35 @@
         "restricted": "Masqué",
         "removed": "Retiré",
         "deleted": "Supprimé"
-      }
+      },
+      "communityZones": {
+        "square": "Place",
+        "mutual_aid": "Entraide"
+      },
+      "communityChannels": {
+        "course": "Cours",
+        "resource": "Ressources",
+        "campus": "Vie campus",
+        "market": "Occasion",
+        "team": "Équipe",
+        "errand": "Courses",
+        "agency": "Services",
+        "boya": "Cours Boya"
+      },
+      "boyaMethods": {
+        "self": "Autonome",
+        "qr": "Code QR",
+        "signature": "Émargement",
+        "roll_call": "Appel"
+      },
+      "boyaStages": {
+        "check_in": "Entrée",
+        "check_out": "Sortie"
+      },
+      "communityImageLoading": "Chargement de l’image…",
+      "communityImageError": "Échec du chargement de l’image pour vérification.",
+      "communityImageRetry": "Recharger l’image",
+      "communityImagesUnverified": "Les actions publier, rétablir et classer sans suite sont bloquées tant qu’une image charge ou est en erreur ; masquer et supprimer restent disponibles."
     },
     "catalog": {
       "title": "Gestion des cours et enseignants",
@@ -3572,6 +3600,10 @@
           "boya_preview_days": {
             "title": "Délai d’affichage des cours Boya",
             "description": "Nombre de jours avant le début des préinscriptions. En l’absence de date de préinscription, le début du cours sert de référence."
+          },
+          "removed_media_retention_days": {
+            "title": "Durée de conservation des médias retirés",
+            "description": "Nombre de jours de conservation des médias liés à un contenu retiré par la modération avant suppression si aucun appel n’aboutit ; un appel rejeté permet la suppression immédiate."
           }
         },
         "groups": {

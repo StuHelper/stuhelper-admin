@@ -764,7 +764,35 @@
         "restricted": "非表示",
         "removed": "削除済み（管理）",
         "deleted": "削除済み"
-      }
+      },
+      "communityZones": {
+        "square": "交流広場",
+        "mutual_aid": "助け合い"
+      },
+      "communityChannels": {
+        "course": "履修相談",
+        "resource": "資料募集",
+        "campus": "日常",
+        "market": "フリマ",
+        "team": "募集・相乗り",
+        "errand": "使い走り",
+        "agency": "代行",
+        "boya": "博雅講座"
+      },
+      "boyaMethods": {
+        "self": "自己申告",
+        "qr": "QRコード",
+        "signature": "署名",
+        "roll_call": "点呼"
+      },
+      "boyaStages": {
+        "check_in": "出席",
+        "check_out": "退室"
+      },
+      "communityImageLoading": "画像を読み込み中…",
+      "communityImageError": "画像を読み込めず確認できません。",
+      "communityImageRetry": "画像を再試行",
+      "communityImagesUnverified": "読み込み中または読み込み失敗の画像があるため、公開・復元・却下はできません。非表示と削除は引き続き利用できます。"
     },
     "catalog": {
       "title": "授業・教員情報の管理",
@@ -3572,6 +3600,10 @@
           "boya_preview_days": {
             "title": "博雅講座の事前表示日数",
             "description": "事前申込開始の何日前から講座を表示するかを設定します。申込開始日時がない場合は授業開始日時を使用します。"
+          },
+          "removed_media_retention_days": {
+            "title": "削除済みコミュニティメディアの保持日数",
+            "description": "モデレーターが削除した投稿の添付画像を、異議申し立てが認められない場合に削除するまでの保持日数です。却下済みの場合は即時削除できます。"
           }
         },
         "groups": {
