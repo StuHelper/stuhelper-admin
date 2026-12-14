@@ -35,7 +35,7 @@
     "@vueuse/router": "15.1.0",
     "ant-design-vue": "4.2.6",
     "dayjs": "1.11.20",
-    "lucide-vue-next": "0.577.0",
+    "lucide-vue-next": "1.0.0",
     "pdfjs-dist": "6.5.438",
     "pinia": "3.0.4",
     "valibot": "1.6.0",
