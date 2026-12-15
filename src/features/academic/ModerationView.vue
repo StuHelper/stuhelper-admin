@@ -39,14 +39,10 @@ import { useReceiptTracker } from './receiptTracker';
 import { useCampusId } from './campus';
 import CampusPending from './CampusPending.vue';
 import CategoryCounts from './CategoryCounts.vue';
+import { isCommunityKind } from './communityKinds';
 import CommunityModerationPanel from './CommunityModerationPanel.vue';
 import DecisionPanel from './DecisionPanel.vue';
 import TeacherHomepageComplaintPanel from './TeacherHomepageComplaintPanel.vue';
-
-const communityContentKinds = new Set(['community_post', 'community_comment', 'boya_material']);
-function isCommunityKind(kind?: string): boolean {
-  return !!kind && communityContentKinds.has(kind);
-}
 
 /**
  * Moderation workbench. "queue" lists moderation tasks (reviews, reports,

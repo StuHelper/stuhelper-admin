@@ -1,4 +1,4 @@
-import type { components } from '@stuhelper/sdk/generated/platform-admin';
+import type { components, operations } from '@stuhelper/sdk/generated/platform-admin';
 
 import { type Http, segment } from '#/shared/api/http';
 import { parseSchema, stringList } from '#/shared/api/validate';
@@ -28,14 +28,10 @@ const parse = {
 /** `*` matches every value of a scope dimension; all three dimensions must match. */
 export const anyScope: Scope = { school: '*', group: '*', module: '*' };
 
-export interface AuditQuery {
-  actor?: string;
-  action?: string;
-  from?: string;
-  sources?: string[];
-  target?: string;
-  until?: string;
-}
+export type AuditQuery = Pick<
+  NonNullable<operations['listPlatformOperations']['parameters']['query']>,
+  'actor' | 'action' | 'from' | 'result' | 'sources' | 'target' | 'until'
+>;
 
 /**
  * Roles, grants and the combined operation log of platform administration.

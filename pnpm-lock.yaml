@@ -17,8 +17,8 @@ importers:
   .:
     dependencies:
       '@stuhelper/sdk':
-        specifier: git+https://github.com/StuHelper/stuhelper-sdk-ts.git#707c0efb703d43f30654a7d63755cc45429b0793
-        version: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/707c0efb703d43f30654a7d63755cc45429b0793(typescript@6.0.3)
+        specifier: git+https://github.com/StuHelper/stuhelper-sdk-ts.git#1d67b79398614ae263a5d8841877fe51cefd62ea
+        version: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/1d67b79398614ae263a5d8841877fe51cefd62ea(typescript@6.0.3)
       '@tanstack/vue-query':
         specifier: 5.108.7
         version: 5.108.7(vue@3.5.47(typescript@6.0.3))
@@ -978,8 +978,8 @@ packages:
     engines: {node: 24.22.1, pnpm: 10.33.4}
     hasBin: true
 
-  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/707c0efb703d43f30654a7d63755cc45429b0793':
-    resolution: {gitHosted: true, integrity: sha512-gkHkJZi2AnlbyKVoMvgHHBxJRfkk0uWSwHWHcwkHOyRCXZa5ESnbqw/W0meUs3pfYknh1seKTLznMgrDXsb8uQ==, tarball: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/707c0efb703d43f30654a7d63755cc45429b0793}
+  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/1d67b79398614ae263a5d8841877fe51cefd62ea':
+    resolution: {gitHosted: true, integrity: sha512-tu5dSCT9nLh9kZiiuTX7G2qgbISyq7XD0ZJIOUrjrBAkD+OaMt3hJBNeH6VheR83vP8AnPz6Yr0Pf4HwOpetew==, tarball: https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/1d67b79398614ae263a5d8841877fe51cefd62ea}
     version: 0.2.0
     engines: {node: 24.22.1, pnpm: 10.33.4}
 
@@ -3694,7 +3694,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/707c0efb703d43f30654a7d63755cc45429b0793(typescript@6.0.3)':
+  '@stuhelper/sdk@https://codeload.github.com/StuHelper/stuhelper-sdk-ts/tar.gz/1d67b79398614ae263a5d8841877fe51cefd62ea(typescript@6.0.3)':
     dependencies:
       '@tanstack/query-core': 5.108.7
       '@yornaath/batshit': 0.14.0

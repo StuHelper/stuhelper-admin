@@ -11,16 +11,23 @@ import { Alert, Button, Card, Table, Tag } from 'ant-design-vue';
 import {
   Activity,
   BadgeCheck,
+  CircleUserRound,
   Clock,
   Coins,
   FileCheck,
+  FilePenLine,
+  GraduationCap,
   HardDrive,
+  IdCard,
   KeyRound,
+  Link2,
   Mail,
   MessageSquare,
+  MessageSquareWarning,
   MessagesSquare,
   RefreshCw,
   ShieldAlert,
+  UserRoundX,
 } from 'lucide-vue-next';
 
 import { useFormat } from '#/shared/format';
@@ -83,95 +90,41 @@ interface TodoCard {
 const todoCards = computed<TodoCard[]>(() => {
   const data = overviewQuery.data.value;
   if (!data) return [];
-  const schoolQuery = effectiveSchoolId.value ? `&school=${encodeURIComponent(effectiveSchoolId.value)}` : '';
+  const school = encodeURIComponent(effectiveSchoolId.value);
   const items: TodoCard[] = [];
-  if (typeof data.pending_reviews === 'number') {
-    items.push({
-      key: 'moderation',
-      count: data.pending_reviews,
-      icon: MessageSquare,
-      to: `/moderation/queue?state=waiting${schoolQuery}`,
-    });
+  function scoped(path: string) {
+    if (!school) return path;
+    return `${path}${path.includes('?') ? '&' : '?'}school=${school}`;
   }
-  if (typeof data.pending_community === 'number') {
-    items.push({
-      key: 'community',
-      count: data.pending_community,
-      icon: MessagesSquare,
-      to: `/moderation/queue?state=waiting&type=community_post${schoolQuery}`,
-    });
+  function add(key: string, count: number | undefined, icon: Component, to: string, highlight = false) {
+    if (count !== undefined) items.push({ key, count, icon, to, danger: highlight && count > 0 });
   }
-  if (typeof data.pending_resources === 'number') {
-    items.push({
-      key: 'resources',
-      count: data.pending_resources,
-      icon: FileCheck,
-      to: effectiveSchoolId.value
-        ? `/resources/reviews?school=${encodeURIComponent(effectiveSchoolId.value)}`
-        : '/resources/reviews',
-    });
+
+  add('moderation', data.pending_reviews, MessageSquare, scoped('/moderation/queue?state=waiting'));
+  add('community', data.pending_community, MessagesSquare, scoped('/moderation/queue?state=waiting&type=community'));
+  add('resources', data.pending_resources, FileCheck, scoped('/resources/reviews'));
+  add('avatars', data.pending_avatars, CircleUserRound, scoped('/moderation/queue?tab=avatars'));
+  add('nicknames', data.pending_nicknames, IdCard, scoped('/moderation/queue?tab=nicknames'));
+  add('teacherHomepageMatches', data.pending_teacher_homepage_matches, Link2,
+    scoped('/catalog/teacher-sites/matching'));
+  add('teacherHomepageRequests', data.pending_teacher_homepage_requests, FilePenLine,
+    scoped('/catalog/teacher-sites/requests'));
+  add('teacherHomepageComplaints', data.pending_teacher_homepage_complaints, MessageSquareWarning,
+    scoped('/moderation/queue?state=waiting&type=teacher_homepage'));
+  add('accountDeletions', data.pending_account_deletions, UserRoundX, '/system/closures?actionable=1');
+
+  if (data.pending_student_verifications === undefined && data.pending_teacher_verifications === undefined) {
+    add('verification', data.pending_verifications, BadgeCheck, scoped('/verification'));
+  } else {
+    add('studentVerification', data.pending_student_verifications, GraduationCap, scoped('/verification'));
+    add('teacherVerification', data.pending_teacher_verifications, BadgeCheck, scoped('/verification/teachers'));
   }
-  if (typeof data.pending_verifications === 'number') {
-    items.push({
-      key: 'verification',
-      count: data.pending_verifications,
-      icon: BadgeCheck,
-      to: effectiveSchoolId.value
-        ? `/verification?school=${encodeURIComponent(effectiveSchoolId.value)}`
-        : '/verification',
-    });
-  }
-  if (typeof data.pending_feedback === 'number') {
-    items.push({
-      key: 'feedback',
-      count: data.pending_feedback,
-      icon: Mail,
-      to: '/moderation/feedback',
-    });
-  }
-  if (typeof data.pending_refunds === 'number') {
-    items.push({
-      key: 'refunds',
-      count: data.pending_refunds,
-      icon: Coins,
-      to: '/billing/refunds',
-    });
-  }
-  if (typeof data.pending_open_apps === 'number') {
-    items.push({
-      key: 'openPlatform',
-      count: data.pending_open_apps,
-      icon: KeyRound,
-      to: '/open-platform',
-    });
-  }
-  if (typeof data.open_guard_cases === 'number') {
-    items.push({
-      key: 'guardCases',
-      count: data.open_guard_cases,
-      icon: ShieldAlert,
-      to: '/moderation/reading-cases',
-      danger: data.open_guard_cases > 0,
-    });
-  }
-  if (typeof data.blocked_storage_jobs === 'number') {
-    items.push({
-      key: 'storage',
-      count: data.blocked_storage_jobs,
-      icon: HardDrive,
-      to: '/storage',
-      danger: data.blocked_storage_jobs > 0,
-    });
-  }
-  if (typeof data.outbox_dead_letters === 'number') {
-    items.push({
-      key: 'outboxDeadLetters',
-      count: data.outbox_dead_letters,
-      icon: RefreshCw,
-      to: '/system/event-retries',
-      danger: data.outbox_dead_letters > 0,
-    });
-  }
+  add('feedback', data.pending_feedback, Mail, '/moderation/feedback');
+  add('refunds', data.pending_refunds, Coins, '/billing/refunds');
+  add('openPlatform', data.pending_open_apps, KeyRound, '/open-platform');
+  add('guardCases', data.open_guard_cases, ShieldAlert, '/moderation/reading-cases', true);
+  add('storage', data.blocked_storage_jobs, HardDrive, '/storage', true);
+  add('outboxDeadLetters', data.outbox_dead_letters, RefreshCw, '/system/event-retries', true);
   return items;
 });
 

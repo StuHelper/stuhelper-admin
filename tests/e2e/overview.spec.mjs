@@ -31,6 +31,10 @@ test('overview loads all authorized counts via one aggregated request, hides una
   for (const pattern of [
     '**/api/v1/moderation/tasks**',
     '**/api/v1/moderation/feedback**',
+    '**/api/v1/media/review/profile-avatars**',
+    '**/api/v1/profiles/admin/nickname-reviews**',
+    '**/api/v1/profiles/admin/closures**',
+    '**/api/v1/catalog/admin/schools/*/teacher-sites/**',
     '**/api/v1/admin/verification/**',
     '**/api/v1/billing/admin/refunds**',
     '**/api/v1/open-platform/admin/apps**',
@@ -82,6 +86,9 @@ test('overview loads all authorized counts via one aggregated request, hides una
   await expect(cardOf(all.overview.todo.refunds)).toContainText(num(4));
   await expect(cardOf(all.overview.todo.feedback)).toContainText(num(2));
   await expect(cardOf(all.overview.todo.verification)).toContainText(num(2));
+  await expect(cardOf(all.overview.todo.verification)).toHaveAttribute('href', '/verification');
+  await expect(cardOf(all.overview.todo.studentVerification)).toHaveCount(0);
+  await expect(cardOf(all.overview.todo.teacherVerification)).toHaveCount(0);
   await expect(cardOf(all.overview.todo.moderation)).toContainText(num(3));
   // Unauthorized openPlatform count omitted by server: card stays hidden.
   await expect(page.getByText(all.overview.todo.openPlatform, { exact: true })).toHaveCount(0);
