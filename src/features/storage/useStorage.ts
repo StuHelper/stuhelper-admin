@@ -8,7 +8,7 @@ import { computed, getCurrentInstance, inject, nextTick, onScopeDispose, readonl
 
 import { createAdminQueryClient } from '#/app/queryClient';
 import { useHostFetch } from '#/shared/api/transport';
-import { UNDEFINED_DATA, useScopedQuery } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useQueryScope } from '#/shared/query';
 import { sessionKey } from '#/shared/session';
 
@@ -204,8 +204,7 @@ export function useStorage(api = storageAPI(useHostFetch())) {
       if (failure.code === 'unauthenticated') session?.invalidate();
       if (failure.code === 'unauthenticated' || failure.code === 'forbidden') {
         denied.value = true;
-        void queryClient.cancelQueries({ queryKey: queryKey.value, exact: true });
-        queryClient.setQueryData(queryKey.value, UNDEFINED_DATA);
+        opsQuery.clear();
       }
     }
     if (refresh) await reload();

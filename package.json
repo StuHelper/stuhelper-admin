@@ -29,7 +29,7 @@
     "check": "pnpm run check:resources && pnpm run check:i18n && pnpm run typecheck && pnpm run lint && pnpm test && pnpm run build"
   },
   "dependencies": {
-    "@stuhelper/sdk": "git+https://github.com/StuHelper/stuhelper-sdk-ts.git#1d67b79398614ae263a5d8841877fe51cefd62ea",
+    "@stuhelper/sdk": "git+https://github.com/StuHelper/stuhelper-sdk-ts.git#0151a1045d17bcd15f77d583fa03a3297a062701",
     "@tanstack/vue-query": "5.108.7",
     "@vueuse/core": "15.1.0",
     "@vueuse/router": "15.1.0",
@@ -46,7 +46,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@intlify/eslint-plugin-vue-i18n": "4.5.1",
-    "@stuhelper/engineering-tools": "git+https://github.com/StuHelper/stuhelper-tooling.git#602bb49b800667a938956e868e7a351faae7fc3a",
+    "@stuhelper/engineering-tools": "git+https://github.com/StuHelper/stuhelper-tooling.git#429ad4418fc7cbbc7770abac4abe54cff086245b",
     "@tailwindcss/vite": "4.3.5",
     "@tsconfig/node24": "24.0.6",
     "@types/node": "26.6.12",

@@ -38,7 +38,7 @@ const onDenied = () => {
 const rows = useScopedInfiniteQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "avatar-review", "AvatarReviewQueue", "rows"], api.list, { onDenied });
 const image = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "avatar-review", "AvatarReviewQueue", "image"], async (signal) => {
   const candidate = selected.value;
-  return candidate && api.preview(candidate, signal);
+  return candidate ? api.preview(candidate, signal) : null;
 }, { onDenied });
 const mutation = useMutation({ onDenied });
 const locked = computed(() => mutation.busy.value || mutation.uncertain.value);

@@ -3,7 +3,6 @@ export {
   type AsyncOptions,
   type LoadStatus,
   type ReadRequest,
-  UNDEFINED_DATA,
   isDeniedError,
   useLatestRequest,
   useTask,

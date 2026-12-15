@@ -122,7 +122,8 @@ const teacherSide = useScopedInfiniteQuery(
   { onDenied: (cause) => denyRead(cause.code, 'teacher') },
 );
 const currentSite = useScopedQuery(
-  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "MatchingReview", "currentSite", _instanceId], (signal) => api.site(props.school, siteLookupId.value, signal),
+  (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "MatchingReview", "currentSite", _instanceId],
+  async signal => (await api.site(props.school, siteLookupId.value, signal)) ?? null,
   { onDenied: (cause) => denyRead(cause.code, 'details') },
 );
 const activeSite = computed(() => selectedSite.value ?? currentSite.data.value);

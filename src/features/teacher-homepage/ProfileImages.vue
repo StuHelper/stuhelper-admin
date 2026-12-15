@@ -28,7 +28,7 @@ type Image = CatalogSchemas['TeacherHomepageCopiedImage'] | CatalogSchemas['Teac
 const selected = ref<Image>();
 const preview = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "teacher-homepage", "ProfileImages", "preview", _instanceId], async (signal) => {
   const item = selected.value;
-  if (!item) return;
+  if (!item) return null;
   return 'image' in item ? api.bodyImage(item, signal) : api.sourcePhoto(item.url, signal);
 });
 const url = ref('');

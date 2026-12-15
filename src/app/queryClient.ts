@@ -1,9 +1,33 @@
 import { clearScopeQueries, resetAccountCache, type QueryScope } from '@stuhelper/sdk/query-keys';
-import { QueryClient } from '@tanstack/vue-query';
+import { QueryCache, QueryClient } from '@tanstack/vue-query';
 import { watch, type Ref } from 'vue';
+
+import { ApiError } from '#/shared/api/errors';
+
+declare module '@tanstack/vue-query' {
+  interface Register {
+    queryMeta: { onDenied?: (cause: ApiError) => void };
+  }
+}
+
+export function isDeniedError(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.denied;
+}
 
 export function createAdminQueryClient(): QueryClient {
   return new QueryClient({
+    queryCache: new QueryCache({
+      onError(error, query) {
+        if (!isDeniedError(error) || query.state.error !== error) return;
+        if (query.state.data !== undefined) {
+          query.setState({ data: undefined, dataUpdatedAt: 0 });
+        }
+        // Only live fetch failures reach this hook. A shared query can have several listeners.
+        for (const observer of query.observers.slice()) {
+          observer.options.meta?.onDenied?.(error);
+        }
+      },
+    }),
     defaultOptions: {
       queries: {
         retry: false,

@@ -10,7 +10,7 @@ import { useMutation as useTanstackMutation, useQueryClient } from '@tanstack/vu
 import { computed, getCurrentInstance, inject, nextTick, onScopeDispose, readonly, ref, shallowRef } from 'vue';
 
 import { createAdminQueryClient } from '#/app/queryClient';
-import { UNDEFINED_DATA, useScopedQuery } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useQueryScope } from '#/shared/query';
 import { sessionKey, useSdk } from '#/shared/session';
 
@@ -102,7 +102,7 @@ export function useContributions(
     }
     return (query) => {
       const page = query.state.data;
-      if (!page || page === (UNDEFINED_DATA as unknown as Page) || !page.items.some(changing)) {
+      if (!page || !page.items.some(changing)) {
         return false;
       }
       return 5000;
@@ -123,7 +123,10 @@ export function useContributions(
         if (signal.aborted || disposed.value) throw error_;
         const code = error_ instanceof ContributionError ? error_.code : 'network';
         error.value = code;
-        if (code === 'unauthenticated' || code === 'forbidden') denied.value = true;
+        if (code === 'unauthenticated' || code === 'forbidden') {
+          denied.value = true;
+          listQuery.clear();
+        }
         if (code === 'unauthenticated') session?.invalidate();
         throw error_;
       }
@@ -203,8 +206,7 @@ export function useContributions(
       if (!failure.uncertain) pending.value = null;
       if (failure.code === 'unauthenticated' || failure.code === 'forbidden') {
         denied.value = true;
-        void queryClient.cancelQueries({ queryKey: listKey.value, exact: true });
-        queryClient.setQueryData(listKey.value, UNDEFINED_DATA);
+        listQuery.clear();
       }
       if (failure.code === 'unauthenticated') session?.invalidate();
     }
