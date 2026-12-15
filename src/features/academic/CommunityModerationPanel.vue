@@ -23,6 +23,7 @@ import {
 
 import { ApiError } from '#/shared/api/errors';
 import { useMutation, useScopedQuery } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
@@ -44,6 +45,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, te } = useI18n();
+const confirm = useConfirm();
 const format = useFormat();
 const api = useAcademicAdmin();
 
@@ -388,7 +390,7 @@ async function decide() {
     const warning = current.submission.kind === 'appeal'
       ? t('page.moderation.dismissUnverifiedAppeal')
       : t('page.moderation.dismissUnverifiedReport');
-    if (!window.confirm(warning)) return;
+    if (!(await confirm(warning))) return;
   }
 
   const decision: DecisionInput = {

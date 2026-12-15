@@ -69,7 +69,7 @@ const deciding = useMutation({ onDenied: denyDetail });
 const busy = computed(() => cases.status.value === 'loading' || opening.busy.value || deciding.busy.value);
 const error = computed(() => deciding.error.value || opening.error.value || cases.error.value);
 const dirty = computed(() => Boolean(action.value));
-useLeaveGuard(() => deciding.uncertain.value
+const canLeave = useLeaveGuard(() => deciding.uncertain.value
   ? t('page.common.leaveUncertain')
   : (dirty.value ? t('page.common.leaveUnsaved') : ''));
 
@@ -83,7 +83,7 @@ const actions = computed(() => current.value?.allowed_actions.map((value) => ({
 
 async function open(id: string) {
   if (busy.value || deciding.uncertain.value) return;
-  if (current.value?.id !== id && dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
+  if (current.value?.id !== id && !(await canLeave())) return;
   const epoch = selectionEpoch;
   const detail = await opening.run(({ signal }) => http.json(`${base}/${segment(id)}`, parseCase, { signal }));
   if (epoch !== selectionEpoch) return;

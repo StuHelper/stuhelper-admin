@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { schoolSession } from '../school-session-fixture.mjs';
-import { expect, test } from '../session-fixture.mjs';
+import { answerConfirmation, expect, test } from '../session-fixture.mjs';
 
 const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const docsRoute = '/system/legal/documents';
@@ -473,12 +473,8 @@ test('legal draft conflict keeps input and uncertain writes replay only the orig
   await openVersion(page, copy);
   const editor = page.getByLabel(copy.markdown, { exact: true });
   await editor.fill('Unsaved operator changes');
-  const dismiss = page.waitForEvent('dialog').then(async (dialog) => {
-    expect(dialog.message()).toBe(common.leaveUnsaved);
-    await dialog.dismiss();
-  });
   await button(page, copy.back).click();
-  await dismiss;
+  await answerConfirmation(page, common.cancel, common.leaveUnsaved);
   await expect(editor).toHaveValue('Unsaved operator changes');
 
   await button(page, copy.saveDraft).click();

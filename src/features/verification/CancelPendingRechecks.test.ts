@@ -1,11 +1,15 @@
 // @vitest-environment happy-dom
 import { createQueryApp } from '../../../tests/support/query-app';
+import { nextTick } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { hostFetchKey } from '#/shared/api/transport';
 
 import VerificationView from './VerificationView.vue';
+
+const confirm = vi.hoisted(() => vi.fn<(question: string) => Promise<boolean>>());
+vi.mock('#/shared/composables/confirm', () => ({ useConfirm: () => confirm }));
 
 vi.mock('vue-router', () => ({ onBeforeRouteLeave: vi.fn(), onBeforeRouteUpdate: vi.fn() }));
 vi.mock('vue-i18n', () => ({
@@ -72,9 +76,9 @@ describe('cancel pending school data rechecks', () => {
   it.each([0, 3])('requires confirmation and reports the affected count %d', async (affected) => {
     const { root, button, posts } = await openConfiguration({ affected });
     await vi.waitFor(() => expect(button()).toBeDefined());
-    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
-    vi.stubGlobal('confirm', confirm);
+    confirm.mockReset().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     button()?.click();
+    await nextTick();
     expect(confirm).toHaveBeenCalledWith('page.verification.cancelPending.confirm');
     expect(posts).toHaveLength(0);
     button()?.click();
@@ -107,7 +111,7 @@ describe('cancel pending school data rechecks', () => {
   it('retries a lost response with the same cancellation key', async () => {
     const { root, button, posts } = await openConfiguration({ lostResponse: true });
     await vi.waitFor(() => expect(button()).toBeDefined());
-    vi.stubGlobal('confirm', vi.fn(() => true));
+    confirm.mockReset().mockResolvedValue(true);
     button()?.click();
     const retry = () => [...root.querySelectorAll('button')].find(el => el.textContent?.includes('page.common.retryOriginal'));
     await vi.waitFor(() => expect(retry()).toBeDefined());
@@ -123,7 +127,7 @@ describe('cancel pending school data rechecks', () => {
   it('clears the action on server denial without reporting success', async () => {
     const { root, button, posts } = await openConfiguration({ cancelStatus: 403 });
     await vi.waitFor(() => expect(button()).toBeDefined());
-    vi.stubGlobal('confirm', vi.fn(() => true));
+    confirm.mockReset().mockResolvedValue(true);
     button()?.click();
     await vi.waitFor(() => expect(posts).toHaveLength(1));
     await vi.waitFor(() => expect(button()).toBeUndefined());

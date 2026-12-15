@@ -355,12 +355,11 @@ function leaveMessage() {
     ? t('page.common.leaveUnsaved')
     : '';
 }
-useLeaveGuard(leaveMessage, { guardSchool: true });
+const canLeave = useLeaveGuard(leaveMessage, { guardSchool: true });
 
-function selectScope(next: 'global' | 'school') {
+async function selectScope(next: 'global' | 'school') {
   if (scopeMode.value === next) return;
-  const question = leaveMessage();
-  if (!question || window.confirm(question)) scopeMode.value = next;
+  if (await canLeave()) scopeMode.value = next;
 }
 
 const loadStatus = computed(() => {

@@ -27,6 +27,9 @@ import { parseSchema } from '#/shared/api/validate';
 import { AcademicAdminApi } from './api';
 import CommunityModerationPanel from './CommunityModerationPanel.vue';
 
+const confirm = vi.hoisted(() => vi.fn<(question: string) => Promise<boolean>>());
+vi.mock('#/shared/composables/confirm', () => ({ useConfirm: () => confirm }));
+
 interface SelectOption {
   disabled?: boolean;
   label: string;
@@ -105,7 +108,6 @@ afterEach(() => {
   for (const clear of cleanup.splice(0)) clear();
   server.resetHandlers();
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 function mountPanel(taskId = 'task-1', schoolId = 'buaa') {
@@ -419,8 +421,7 @@ describe('community admin moderation & contract remediation', () => {
         return HttpResponse.json({ ...task, state: 'applied', revision: 3 });
       }),
     );
-    const confirm = vi.fn(() => true).mockReturnValueOnce(false);
-    vi.stubGlobal('confirm', confirm);
+    confirm.mockReset().mockResolvedValue(true).mockResolvedValueOnce(false);
     const { container, getExposed } = mountPanel();
     await vi.waitFor(() => expect(container.querySelector('img[data-ref-id]')).not.toBeNull());
     dispatchImageDecode(container, 'img-broken', 'error');
@@ -464,8 +465,7 @@ describe('community admin moderation & contract remediation', () => {
         return HttpResponse.json({ ...task, state: 'applied', revision: 3 });
       }),
     );
-    const confirm = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirm);
+    confirm.mockReset().mockResolvedValue(false);
     const { container } = mountPanel();
     await vi.waitFor(() => expect(container.querySelector('img[data-ref-id]')).not.toBeNull());
     dispatchImageDecode(container, 'img-broken', 'error');

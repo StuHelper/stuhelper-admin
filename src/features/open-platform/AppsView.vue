@@ -101,7 +101,7 @@ const decisions = computed<ReviewInput['decision'][]>(() => {
 });
 const valid = computed(() => decisions.value.includes(form.decision) &&
   (form.decision !== 'approve' || (form.scopes.length > 0 && !!policy.value)));
-useLeaveGuard(() => {
+const canLeave = useLeaveGuard(() => {
   if (review.uncertain.value) return t('page.common.leaveUncertain');
   return dirty.value || review.busy.value ? t('page.common.leaveUnsaved') : '';
 });
@@ -118,9 +118,9 @@ function appFormState(app: Application) {
   };
 }
 
-function open(app: Application) {
+async function open(app: Application) {
   if (review.busy.value || review.uncertain.value) return;
-  if (selected.value && dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
+  if (!(await canLeave())) return;
   comparison.clear();
   selected.value = app;
   comparing.value = false;
@@ -130,8 +130,8 @@ function open(app: Application) {
   Object.assign(form, appFormState(app));
   baseline.value = JSON.stringify(form);
 }
-function close() {
-  if (review.busy.value || review.uncertain.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
+async function close() {
+  if (review.busy.value || review.uncertain.value || !(await canLeave())) return;
   comparison.clear();
   selected.value = undefined;
 }

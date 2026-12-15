@@ -17,6 +17,7 @@ import {
 
 import { ApiError } from '#/shared/api/errors';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
@@ -39,6 +40,7 @@ type WriteResult =
 const props = defineProps<{ selection?: Selection }>();
 const emit = defineEmits<{ close: [deleted: boolean]; denied: [code: string] }>();
 const { locale: interfaceLocale, t } = useI18n();
+const confirm = useConfirm();
 const api = useLegalApi();
 const format = useFormat();
 const errorText = useErrorText();
@@ -170,7 +172,7 @@ async function selectLanguage(event: Event) {
   if (!(event.target instanceof HTMLSelectElement)) return;
   const selection = event.target;
   const locale = documentLocales.find(value => value === selection.value);
-  if (!locale || !stored.value || busy.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) {
+  if (!locale || !stored.value || busy.value || (dirty.value && !(await confirm(t('page.common.leaveUnsaved'))))) {
     selection.value = language.value;
     return;
   }
@@ -197,8 +199,8 @@ function deny(error: ApiError) {
   emit('denied', error.status === 401 ? 'unauthenticated' : 'forbidden');
 }
 
-function back() {
-  if (busy.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
+async function back() {
+  if (busy.value || (dirty.value && !(await confirm(t('page.common.leaveUnsaved'))))) return;
   emit('close', false);
 }
 
@@ -239,8 +241,8 @@ function copyDraft(useRetained = false) {
   heading.value?.focus();
 }
 
-function discardDraft() {
-  if (!compared.value && dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
+async function discardDraft() {
+  if (!compared.value && dirty.value && !(await confirm(t('page.common.leaveUnsaved')))) return;
   form.value = { ...baseline.value };
   compared.value = false;
   invalidFields.value = false;

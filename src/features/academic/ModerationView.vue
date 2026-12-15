@@ -21,6 +21,7 @@ import {
 } from 'ant-design-vue';
 
 import { useMutation } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import ModerationFilters from './ModerationFilters.vue';
 import { useModerationRows } from './moderationRows';
@@ -56,6 +57,7 @@ const props = withDefaults(
   { active: true, embedded: false },
 );
 const { t, te } = useI18n();
+const confirm = useConfirm();
 const format = useFormat();
 const errorText = useErrorText();
 const school = useCampusId();
@@ -90,7 +92,7 @@ const locked = computed(
 function canLeave() {
   return (
     !(panelBusy.value || panelDirty.value) ||
-    window.confirm(t(panelUncertain.value ? 'page.common.leaveUncertain' : 'page.common.leaveUnsaved'))
+    confirm(t(panelUncertain.value ? 'page.common.leaveUncertain' : 'page.common.leaveUnsaved'))
   );
 }
 useLeaveGuard(() => {
@@ -150,15 +152,15 @@ async function decided(message: string, result?: Task) {
     selectedQuery.value = '';
   }
 }
-function open(target: Selection) {
-  if (selected.value && !canLeave()) return;
+async function open(target: Selection) {
+  if (selected.value && !(await canLeave())) return;
   selected.value = target;
   if (props.mode === 'queue') {
     selectedQuery.value = target.taskId ?? target.entryId ?? '';
   }
 }
-function close() {
-  if (canLeave()) {
+async function close() {
+  if (await canLeave()) {
     selected.value = undefined;
     if (props.mode === 'queue') selectedQuery.value = '';
   }

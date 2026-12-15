@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useEventListener, useMediaQuery } from '@vueuse/core';
-import { computed, ref, watch } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 
-import { Button, Dropdown, Layout, LayoutContent, LayoutHeader, LayoutSider, Menu, MenuItem, SubMenu } from 'ant-design-vue';
+import { Button, Drawer, Dropdown, Layout, LayoutContent, LayoutHeader, LayoutSider, Menu, MenuItem, SubMenu } from 'ant-design-vue';
 import { Languages, Menu as MenuIcon, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from 'lucide-vue-next';
 
 import { setLocale, supportedLocales, type SupportedLocale } from '#/locales';
@@ -34,13 +34,15 @@ const isMobile = useMediaQuery('(max-width: 767px)');
 const mobileMenuOpen = ref(false);
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
 const commandHotkeyLabel = isMac ? '⌘K' : 'Ctrl K';
-const isRtl = computed(() => uiPrefs.app.locale === 'ar-EG');
+const isRtl = computed(() => prefsStore.direction === 'rtl');
 
-useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  if (event.key === 'Escape' && mobileMenuOpen.value) {
-    mobileMenuOpen.value = false;
-  }
-});
+const sidebarToggle = useTemplateRef<{ focus: () => void }>('sidebarToggle');
+const mobileClose = useTemplateRef<{ focus: () => void }>('mobileClose');
+
+function focusMenuButton(open: boolean) {
+  (open ? mobileClose : sidebarToggle).value?.focus();
+}
+
 const openKeys = ref<string[]>([]);
 const userToggledGroups = ref(false);
 
@@ -52,7 +54,7 @@ const selectedKeys = computed(() => {
 });
 
 watch(
-  [() => route.path, accessMenus],
+  [() => route.fullPath, accessMenus, isMobile],
   () => {
     if (!userToggledGroups.value) {
       openKeys.value = accessMenus.value
@@ -163,74 +165,77 @@ const languageItems = computed(() =>
       </Menu>
     </LayoutSider>
 
-    <div
+    <Drawer
       v-if="isMobile"
-      v-show="mobileMenuOpen"
-      class="fixed inset-0 z-40 bg-black/45"
-      aria-hidden="true"
-      @click="mobileMenuOpen = false"
-    />
-    <aside
-      v-if="isMobile"
-      v-show="mobileMenuOpen"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="t('page.framework.title')"
-      class="fixed inset-y-0 start-0 z-50 flex w-[260px] flex-col border-e border-border bg-sidebar shadow-xl"
+      v-model:open="mobileMenuOpen"
+      :placement="isRtl ? 'right' : 'left'"
+      :width="260"
+      :closable="false"
+      :body-style="{ padding: 0 }"
+      destroy-on-close
+      @after-open-change="focusMenuButton"
     >
-      <div class="flex h-14 items-center justify-between border-b border-border px-4">
-        <div class="flex items-center gap-2.5">
-          <img :src="brandIconUrl" alt="" class="size-7 shrink-0 rounded-md" aria-hidden="true" />
-          <span class="truncate text-sm font-semibold text-foreground">{{ t('page.framework.title') }}</span>
+      <div
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t('page.framework.title')"
+        class="flex h-full flex-col bg-sidebar"
+      >
+        <div class="flex h-14 items-center justify-between border-b border-border px-4">
+          <div class="flex items-center gap-2.5">
+            <img :src="brandIconUrl" alt="" class="size-7 shrink-0 rounded-md" aria-hidden="true" />
+            <span class="truncate text-sm font-semibold text-foreground">{{ t('page.framework.title') }}</span>
+          </div>
+          <Button
+            ref="mobileClose"
+            type="text"
+            size="small"
+            class="!inline-flex items-center justify-center"
+            :aria-label="t('page.common.close')"
+            @click="mobileMenuOpen = false"
+          >
+            <X class="size-4" aria-hidden="true" />
+          </Button>
         </div>
-        <Button
-          type="text"
-          size="small"
-          class="!inline-flex items-center justify-center"
-          :aria-label="t('page.common.close')"
-          @click="mobileMenuOpen = false"
-        >
-          <X class="size-4" aria-hidden="true" />
-        </Button>
-      </div>
-      <div class="flex-1 overflow-y-auto p-2">
-        <Menu
-          mode="inline"
-          :selected-keys="selectedKeys"
-          :open-keys="openKeys"
-          :theme="prefsStore.isDark ? 'dark' : 'light'"
-          class="!border-e-0 !bg-transparent"
-          @update:open-keys="onOpenChange"
-        >
-          <template v-for="item in accessMenus" :key="item.path">
-            <SubMenu v-if="item.children?.length" :key="item.path">
-              <template v-if="item.icon" #icon>
-                <component :is="item.icon" class="size-4" aria-hidden="true" />
-              </template>
-              <template #title>{{ t(item.name) }}</template>
-              <MenuItem
-                v-for="child in item.children"
-                :key="child.path"
-              >
-                <RouterLink :to="menuLinkTarget(child.path)" @click="mobileMenuOpen = false">
-                  {{ t(child.name) }}
+        <div class="flex-1 overflow-y-auto p-2">
+          <Menu
+            mode="inline"
+            :selected-keys="selectedKeys"
+            :open-keys="openKeys"
+            :theme="prefsStore.isDark ? 'dark' : 'light'"
+            class="!border-e-0 !bg-transparent"
+            @update:open-keys="onOpenChange"
+          >
+            <template v-for="item in accessMenus" :key="item.path">
+              <SubMenu v-if="item.children?.length" :key="item.path">
+                <template v-if="item.icon" #icon>
+                  <component :is="item.icon" class="size-4" aria-hidden="true" />
+                </template>
+                <template #title>{{ t(item.name) }}</template>
+                <MenuItem
+                  v-for="child in item.children"
+                  :key="child.path"
+                >
+                  <RouterLink :to="menuLinkTarget(child.path)" @click="mobileMenuOpen = false">
+                    {{ t(child.name) }}
+                  </RouterLink>
+                </MenuItem>
+              </SubMenu>
+              <MenuItem v-else :key="item.path">
+                <template v-if="item.icon" #icon>
+                  <component :is="item.icon" class="size-4" aria-hidden="true" />
+                </template>
+                <RouterLink :to="menuLinkTarget(item.path)" @click="mobileMenuOpen = false">
+                  {{ t(item.name) }}
                 </RouterLink>
               </MenuItem>
-            </SubMenu>
-            <MenuItem v-else :key="item.path">
-              <template v-if="item.icon" #icon>
-                <component :is="item.icon" class="size-4" aria-hidden="true" />
-              </template>
-              <RouterLink :to="menuLinkTarget(item.path)" @click="mobileMenuOpen = false">
-                {{ t(item.name) }}
-              </RouterLink>
-            </MenuItem>
-          </template>
-        </Menu>
+            </template>
+          </Menu>
+        </div>
       </div>
-    </aside>
+    </Drawer>
 
-    <Layout class="min-w-0 bg-background-deep">
+    <Layout class="min-w-0 bg-background-deep" :inert="mobileMenuOpen">
       <LayoutHeader
         class="sticky top-0 z-20 flex !h-14 items-center justify-between gap-2 border-b border-border !bg-header/90 !px-3 backdrop-blur-md"
       >
@@ -239,6 +244,8 @@ const languageItems = computed(() =>
             type="text"
             size="small"
             class="!inline-flex items-center justify-center"
+            ref="sidebarToggle"
+            :aria-expanded="isMobile ? mobileMenuOpen : !uiPrefs.sidebar.collapsed"
             :aria-label="sidebarToggleLabel"
             @click="toggleSidebar"
           >

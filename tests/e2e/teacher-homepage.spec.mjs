@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { schoolSession } from '../school-session-fixture.mjs';
-import { expect, test } from '../session-fixture.mjs';
+import { answerConfirmation, expect, test } from '../session-fixture.mjs';
 import { animation, cdn, interceptMedia } from '../teacher-media-fixture.mjs';
 import {
   counts,
@@ -295,14 +295,14 @@ test('changing the teacher query confirms draft disposal and loads the selected 
   await expect(page.getByText('Head of systems research', { exact: true })).toBeVisible();
   await visibility.selectOption('stopped');
 
-  page.once('dialog', (dialog) => dialog.dismiss());
   await selectSecond();
+  await answerConfirmation(page, labels(info).common.cancel);
   await expect(page).toHaveURL((url) => url.searchParams.get('teacher_id') === teacher.teacher_id);
   await expect(visibility).toHaveValue('stopped');
   expect(calls.some(({ path }) => path === secondProfile)).toBe(false);
 
-  page.once('dialog', (dialog) => dialog.accept());
   await selectSecond();
+  await answerConfirmation(page, labels(info).common.confirm);
   await expect(page).toHaveURL((url) => url.searchParams.get('teacher_id') === secondTeacher.teacher_id);
   await expect.poll(() => calls.some(({ method, path }) => method === 'GET' && path === secondProfile)).toBe(true);
   await expect(visibility).toHaveValue('visible');

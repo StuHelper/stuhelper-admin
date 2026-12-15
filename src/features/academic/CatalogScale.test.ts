@@ -150,7 +150,6 @@ describe('CatalogView and DirectoriesView >1000 courses scale (A-06)', () => {
     vi.stubGlobal(
       'window',
       Object.assign(globalThis.window, {
-        confirm: () => true,
         location: {
           assign: vi.fn(),
           href: 'http://localhost/',

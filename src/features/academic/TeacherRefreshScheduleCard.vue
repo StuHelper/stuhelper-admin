@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n';
 import { Button, Card, Checkbox, Form, FormItem, Input, Select, Tag } from 'ant-design-vue';
 
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useSession } from '#/shared/session';
@@ -20,6 +21,7 @@ const _instanceId = useId();
 
 const props = defineProps<{ school: string }>();
 const { t } = useI18n();
+const confirm = useConfirm();
 const format = useFormat();
 const api = useTeacherRefreshSchedule();
 const session = useSession();
@@ -74,8 +76,8 @@ useLeaveGuard(() => {
   return changed.value || mutation.value.busy.value ? t('page.common.leaveUnsaved') : '';
 });
 
-function reload() {
-  if (changed.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
+async function reload() {
+  if (changed.value && !(await confirm(t('page.common.leaveUnsaved')))) return;
   clear();
   mutation.value.dismiss();
   void load.reload();

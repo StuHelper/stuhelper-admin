@@ -178,34 +178,17 @@ watch([school, kind], () => {
   void rows.search();
 }, { immediate: true });
 
-function canLeave() {
-  return (
-    !(dirty.value || busy.value) ||
-    window.confirm(
-      t(
-        uncertain.value
-          ? 'page.common.leaveUncertain'
-          : 'page.common.leaveUnsaved',
-      ),
-    )
-  );
-}
-useLeaveGuard(() =>
-  dirty.value || busy.value
-    ? t(
-        uncertain.value
-          ? 'page.common.leaveUncertain'
-          : 'page.common.leaveUnsaved',
-      )
-    : '',
-);
+const canLeave = useLeaveGuard(() => {
+  if (!dirty.value && !busy.value) return '';
+  return t(uncertain.value ? 'page.common.leaveUncertain' : 'page.common.leaveUnsaved');
+});
 
 async function open(id: string, compare = false) {
   if (compare && entry.value?.id === id) {
     await refreshSelection();
     return;
   }
-  if (!compare && selectedId.value && !canLeave()) return;
+  if (!compare && selectedId.value && !(await canLeave())) return;
   comparison.clear();
   lifecycleNotice.value = '';
   selectedId.value = id;
@@ -216,8 +199,8 @@ async function open(id: string, compare = false) {
   }
 }
 
-function close() {
-  if (!canLeave()) return;
+async function close() {
+  if (!(await canLeave())) return;
   clearSelection();
 }
 

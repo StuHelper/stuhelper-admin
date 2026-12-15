@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 
 import { schoolSession } from '../school-session-fixture.mjs';
-import { expect, test } from '../session-fixture.mjs';
+import { answerConfirmation, expect, test } from '../session-fixture.mjs';
 
 const origin = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const owner = 'owner:' + 'a'.repeat(64);
@@ -183,15 +183,10 @@ test('names storage admission subjects without exposing generated references', a
   const save = page.getByRole('button', { name: common.save, exact: true });
   await expect(apply).toBeDisabled();
   await name.fill('存储贡献审核');
-  let prompted = false;
-  page.once('dialog', async (dialog) => {
-    prompted = true;
-    await dialog.dismiss();
-  });
   await openSelect(page, kind);
   await page.locator('.ant-select-dropdown:visible').getByTitle(admissions.group, { exact: true }).click();
+  await answerConfirmation(page, common.cancel, common.leaveUnsaved);
   await expect(name).toHaveValue('存储贡献审核');
-  expect(prompted).toBe(true);
   await apply.click();
   await name.fill('存储贡献审核');
   await expect(apply).toBeDisabled();

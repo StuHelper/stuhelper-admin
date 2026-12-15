@@ -22,6 +22,7 @@ import {
 } from 'ant-design-vue';
 
 import { useLatestRequest, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useAcademicAdmin } from '../academic/api';
 import { useCatalogReadAccess } from '../academic/catalogReadAccess';
@@ -39,6 +40,7 @@ import NamesInput from './NamesInput.vue';
 // Multi-level resource folders under a school and course. Uploaders may only
 // suggest a folder; administrators organise them here.
 const { t, locale } = useI18n();
+const confirm = useConfirm();
 const api = useResourcesApi();
 const catalog = useAcademicAdmin();
 const save = useMutation();
@@ -142,8 +144,8 @@ function enter(depth: number, next?: Directory) {
   void rows.reload();
 }
 
-function edit(row?: Directory) {
-  if (dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
+async function edit(row?: Directory) {
+  if (dirty.value && !(await confirm(t('page.common.leaveUnsaved')))) return;
   save.dismiss();
   existing.value = !!row;
   id.value = row?.id ?? crypto.randomUUID();
@@ -169,11 +171,11 @@ function edit(row?: Directory) {
   editing.value = true;
 }
 
-function close() {
+async function close() {
   if (
     save.busy.value ||
     save.uncertain.value ||
-    (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))
+    (dirty.value && !(await confirm(t('page.common.leaveUnsaved'))))
   ) {
     return;
   }

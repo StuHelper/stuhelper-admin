@@ -45,12 +45,11 @@ function leaveMessage() {
   if (mutation.uncertain.value) return t('page.common.leaveUncertain');
   return dirty.value || mutation.busy.value ? t('page.common.leaveUnsaved') : '';
 }
-useLeaveGuard(leaveMessage);
+const canLeave = useLeaveGuard(leaveMessage);
 
-function close() {
+async function close() {
   if (locked.value) return;
-  const question = leaveMessage();
-  if (!question || window.confirm(question)) emit('close');
+  if (await canLeave()) emit('close');
 }
 
 function changed() {

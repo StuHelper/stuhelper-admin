@@ -18,7 +18,7 @@ import { useI18n } from 'vue-i18n';
 import { Select } from 'ant-design-vue';
 
 import { useScopedQuery } from '#/shared/composables/async';
-import { scopeLeaveChecks } from '#/shared/composables/leave';
+import { type LeaveCheck, scopeLeaveChecks } from '#/shared/composables/leave';
 import { batchersKey, clearScopeQueries } from '#/shared/query';
 import { useSchoolScope } from '#/shared/school-scope';
 import { useHttp, useSession } from '#/shared/session';
@@ -47,8 +47,15 @@ try {
 }
 const school = ref('');
 const control = createCandidateControl();
-const checks = new Set<() => boolean>();
+const checks = new Set<LeaveCheck>();
 provide(scopeLeaveChecks, checks);
+
+async function canChangeSchool() {
+  for (const allows of checks) {
+    if (!(await allows())) return false;
+  }
+  return true;
+}
 
 watch(
   school,
@@ -104,7 +111,7 @@ watch(candidates.data, (result) => {
   }
 }, { flush: 'sync' });
 
-watch(urlSchoolId, (nextUrlSchool) => {
+watch(urlSchoolId, async (nextUrlSchool) => {
   if (route.path !== mountedPath || candidates.status.value !== 'ready' || !school.value) return;
   if (!nextUrlSchool) {
     // School-scoped workbenches require an active school; keep the global header switcher aligned.
@@ -116,7 +123,9 @@ watch(urlSchoolId, (nextUrlSchool) => {
     urlSchoolId.value = school.value;
     return;
   }
-  if (![...checks].every((allows) => allows())) {
+  const allowed = await canChangeSchool();
+  if (route.path !== mountedPath || urlSchoolId.value !== nextUrlSchool) return;
+  if (!allowed) {
     urlSchoolId.value = school.value;
     return;
   }
@@ -139,9 +148,9 @@ function retry() {
   else void session.reload();
 }
 
-function select(value: SelectValue) {
+async function select(value: SelectValue) {
   const target = typeof value === 'string' ? control.identify(value, schools.value) : undefined;
-  if (!target || target === school.value || ![...checks].every((allows) => allows())) return;
+  if (!target || target === school.value || !(await canChangeSchool())) return;
   school.value = target;
   if (urlSchoolId.value !== target) urlSchoolId.value = target;
   const actor = viewer.value;

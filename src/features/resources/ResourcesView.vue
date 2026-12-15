@@ -61,10 +61,9 @@ watch(
   { immediate: true },
 );
 
-const guard = () => !panelPending.value || window.confirm(t('page.common.leaveUnsaved'));
-useLeaveGuard(() => (panelPending.value ? t('page.common.leaveUnsaved') : ''));
-function close() {
-  if (guard()) selected.value = '';
+const canLeave = useLeaveGuard(() => (panelPending.value ? t('page.common.leaveUnsaved') : ''));
+async function close() {
+  if (await canLeave()) selected.value = '';
 }
 
 const columns = computed(() => [

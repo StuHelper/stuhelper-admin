@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 import { schoolSession } from '../school-session-fixture.mjs';
-import { expect, test } from '../session-fixture.mjs';
+import { answerConfirmation, expect, test } from '../session-fixture.mjs';
 
 const base = `http://127.0.0.1:${process.env.STUHELPER_PREVIEW_PORT ?? '18786'}`;
 const csrf = 'a'.repeat(43);
@@ -145,7 +145,6 @@ test('school FaceID policy displays the deployment ceiling and resolves a revisi
 test('switching schools confirms an unsaved FaceID draft before discarding it', async ({ page }, info) => {
   const second = { ...school, id: 'school-two', name: 'Second University' };
   const secondPolicy = { ...initialFaceID, limits: { ...ceiling, attempts_per_hour: 3 } };
-  const prompts = [];
   let secondReads = 0;
   await page.route(marketPath, route => route.fulfill(forbidden));
   await page.route(faceIDPath, route => route.fulfill({ json: initialFaceID }));
@@ -163,25 +162,17 @@ test('switching schools confirms an unsaved FaceID draft before discarding it', 
 
   const picker = page.locator('.ant-form-item').filter({ has: page.locator('#verification-school') }).locator('.ant-select-selector');
   const option = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').getByTitle(second.name, { exact: true });
-  page.once('dialog', async dialog => {
-    prompts.push(dialog.message());
-    await dialog.dismiss();
-  });
   await picker.click();
   await option.click();
+  await answerConfirmation(page, pageText.common.cancel, pageText.common.leaveUnsaved);
   await expect(hourly).toHaveValue('4');
   expect(secondReads).toBe(0);
-  expect(prompts).toEqual([pageText.common.leaveUnsaved]);
 
-  page.once('dialog', async dialog => {
-    prompts.push(dialog.message());
-    await dialog.accept();
-  });
   await picker.click();
   await option.click();
+  await answerConfirmation(page, pageText.common.confirm, pageText.common.leaveUnsaved);
   await expect(hourly).toHaveValue('3');
   expect(secondReads).toBe(1);
-  expect(prompts).toEqual([pageText.common.leaveUnsaved, pageText.common.leaveUnsaved]);
 });
 
 test('school FaceID policy clears on revocation and leaves the school settings accessible', async ({ page }, info) => {

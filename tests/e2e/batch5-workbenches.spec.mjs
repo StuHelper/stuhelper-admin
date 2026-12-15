@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 import { schoolSession } from '../school-session-fixture.mjs';
-import { expect, test } from '../session-fixture.mjs';
+import { answerConfirmation, expect, test } from '../session-fixture.mjs';
 
 const base = 'http://127.0.0.1:18786';
 const readAll = (locale) => JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8'));
@@ -327,11 +327,11 @@ test('POLICY-SCHEMA-01 & URL-STATE-01: Dynamic Policy Center validates bounds/re
   const drawer = page.getByTestId('policy-history-drawer');
   await expect(drawer).toBeVisible();
   await page.getByTestId('policy-rollback-reason-input').fill('Rollback to baseline 5m');
-  page.once('dialog', dialog => dialog.dismiss());
   await page.getByTestId('policy-rollback-1').click();
+  await answerConfirmation(page, messages.page.common.cancel);
   expect(rollbackCalls).toBe(0);
-  page.once('dialog', dialog => dialog.accept());
   await page.getByTestId('policy-rollback-1').click();
+  await answerConfirmation(page, messages.page.common.confirm);
   await expect.poll(() => rollbackCalls).toBe(1);
   expect(currentValue).toBe(300);
   expect(currentRevision).toBe(4);
@@ -579,12 +579,12 @@ test('Policy Center drops delayed 401 from prior school override write without s
   // 1. Switch to global scope ("全站默认") while school A's write is in flight -> delayed 401 MUST NOT sign out.
   await page.locator('.ant-modal-content:visible').last().locator('.ant-modal-close').click();
   const globalScope = page.getByRole('button', { name: messages.policyCenter.scope.global, exact: true });
-  page.once('dialog', dialog => dialog.dismiss());
   await globalScope.click();
+  await answerConfirmation(page, messages.page.common.cancel);
   await expect(input).toHaveValue('10');
   await expect(globalScope).not.toHaveClass(/ant-btn-primary/);
-  page.once('dialog', dialog => dialog.accept());
   await globalScope.click();
+  await answerConfirmation(page, messages.page.common.confirm);
   await expect(page.getByRole('button', { name: messages.policyCenter.scope.global, exact: true })).toHaveClass(/ant-btn-primary/);
   releaseSchoolAWrite();
   releaseSchoolAWrite = undefined;
@@ -603,18 +603,13 @@ test('Policy Center drops delayed 401 from prior school override write without s
   await expect.poll(() => typeof releaseSchoolAWrite).toBe('function');
 
   async function confirmSchoolChange() {
-    const scopeConfirmation = page.waitForEvent('dialog').then(async dialog => {
-      const message = dialog.message();
-      await dialog.accept();
-      return message;
-    });
     await page.evaluate(() => {
       const next = new URL(window.location.href);
       next.searchParams.set('school', 'school-b');
       window.history.pushState({}, '', next.toString());
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
-    expect(await scopeConfirmation).toBe(messages.page.common.leaveUnsaved);
+    await answerConfirmation(page, messages.page.common.confirm, messages.page.common.leaveUnsaved);
   }
   await confirmSchoolChange();
   await expect.poll(() => policyReads.includes('school-b')).toBe(true);

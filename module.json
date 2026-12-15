@@ -270,10 +270,12 @@
       "src/shared/date-time-input.test.ts#rejects nonexistent local times and chooses the earlier instant when a time is repeated"
     ],
     "I18N-09": [
+      "tests/e2e/locale-smoke.spec.mjs#browser locale, document direction and translated shell agree",
       "tests/e2e/layout-shell.spec.mjs#choosing a language keeps the deep link and writing direction after refresh",
       "src/locales/index.test.ts#commits only the latest language when French finishes after Arabic"
     ],
     "I18N-06": [
+      "src/shared/composables/confirm.test.ts#waits for the localized confirmation and returns the selected answer",
       "tests/e2e/layout-shell.spec.mjs#switching language preserves pending writes, original idempotency key, RTL direction and bundled header controls",
       "tests/e2e/moderation-categories.spec.mjs#academic queue filters fit within the viewport in both writing directions"
     ],
@@ -464,10 +466,13 @@
       "tests/e2e/batch5-workbenches.spec.mjs#ADMIN-OVERVIEW-01 & Cmd+K: User 360 overview renders authorized domains in one request and handles partial degradation"
     ],
     "ADMIN-MOD-KEY-01": [
+      "tests/e2e/review-workbench.spec.mjs#resource review focuses the rejection action and waits for confirmation before moving",
       "tests/e2e/moderation.spec.mjs#community keyboard review previews protected images and applies only the action for the submission",
       "tests/e2e/batch5-workbenches.spec.mjs#ADMIN-MOD-KEY-01: Moderation queue supports J/K/Space/A keyboard flow and syncs ?selected= URL state"
     ],
     "ADMIN-SINGLE-PKG-01": [
+      "src/shared/shell.test.ts#opens the %s mobile drawer on the %s and closes on Escape and navigation",
+      "tests/e2e/layout-shell.spec.mjs#mobile navigation returns keyboard focus after Escape and closes on backdrop click",
       "src/shared/shell.test.ts#removes Vben multi-package directories and uses a single TypeScript 5.9 compiler"
     ],
     "ADMIN-FULL-URL-01": [

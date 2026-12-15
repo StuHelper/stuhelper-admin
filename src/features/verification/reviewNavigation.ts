@@ -1,5 +1,6 @@
 import { ref, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useConfirm } from '#/shared/composables/confirm';
 import type { ReadRequest, ScopedInfiniteQueryResult, useTask } from '#/shared/composables/async';
 import type { Application } from './api';
 
@@ -15,6 +16,7 @@ export function useReviewNavigation(
   error: Ref<string>,
 ) {
   const { t } = useI18n();
+  const confirm = useConfirm();
   const autoNext = ref(true);
   function neighbour(step: number) {
     const index = visible.value.findIndex(item => item.id === reviewing.value?.id);
@@ -22,7 +24,7 @@ export function useReviewNavigation(
   }
   async function moveReview(step: number) {
     const target = neighbour(step);
-    if (!target || locked.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
+    if (!target || locked.value || (dirty.value && !(await confirm(t('page.common.leaveUnsaved'))))) return;
     error.value = '';
     await readTask.run(request => load(target, request));
     if (readTask.error.value) error.value = readTask.error.value;

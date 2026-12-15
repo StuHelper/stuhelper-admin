@@ -21,12 +21,12 @@ export default defineConfig({
     {
       name: `desktop-${locale}`,
       metadata: { locale },
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], locale },
     },
     {
       name: `mobile-${locale}`,
       metadata: { locale },
-      use: { ...devices['Pixel 7'] },
+      use: { ...devices['Pixel 7'], locale },
     },
   ]),
   webServer: {

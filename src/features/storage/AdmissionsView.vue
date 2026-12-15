@@ -13,6 +13,7 @@ import { parseAccountIdentifier } from '#/shared/account-jump';
 import { errorCode, isDeniedCode } from '#/shared/api/errors';
 import { parseSchema } from '#/shared/api/validate';
 import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useEnumRouteQuery } from '#/shared/route-query';
@@ -41,6 +42,7 @@ const parseInstances = parseSchema<AdmissionInstancePage>(schemas, 'AdmissionIns
 const id = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/;
 const ownerId = /^owner:[a-f0-9]{64}$/;
 const { locale, t, te } = useI18n();
+const confirm = useConfirm();
 const errorText = useErrorText();
 const format = useFormat();
 const http = useHttp();
@@ -135,9 +137,9 @@ function editSubject(id?: string) {
   directoryName.value = editedEntry.value?.name ?? '';
 }
 
-function selectDirectoryEntry(kind: SubjectKind, subject?: string) {
+async function selectDirectoryEntry(kind: SubjectKind, subject?: string) {
   if (kind === directoryKind.value && subject === directorySubject.value) return;
-  if (pendingName.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
+  if (pendingName.value && !(await confirm(t('page.common.leaveUnsaved')))) return;
   directoryKind.value = kind;
   editSubject(subject);
 }

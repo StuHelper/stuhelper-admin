@@ -53,6 +53,7 @@ const previewLoad = useTask({ onDenied: denySelection });
 const school = useCampusId();
 const categoryCounts = useTemplateRef('categoryCounts');
 const statusFilter = useTemplateRef<{ focus: () => void }>('statusFilter');
+const decisionAction = useTemplateRef<{ focus: () => void }>('decisionAction');
 const taskState = ref('waiting');
 const categoryFilter = ref('');
 const selectedQuery = useOptionalRouteQuery('selected', '', 'replace');
@@ -122,7 +123,7 @@ function previewable(file: ResourceFile) {
 }
 const busy = computed(() => deciding.busy.value || deciding.uncertain.value || retrying.busy.value || retrying.uncertain.value);
 
-useLeaveGuard(() => {
+const canLeave = useLeaveGuard(() => {
   if (deciding.uncertain.value || retrying.uncertain.value) {
     return t('page.common.leaveUncertain');
   }
@@ -245,8 +246,8 @@ function dismissReview() {
   clearSelection();
 }
 
-function close() {
-  if (busy.value || (hasDraft.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
+async function close() {
+  if (busy.value || !(await canLeave())) return;
   dismissReview();
 }
 
@@ -339,7 +340,7 @@ function neighbour(step: number) {
 }
 async function move(step: number) {
   const target = neighbour(step);
-  if (!target || (hasDraft.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
+  if (!target || busy.value || !(await canLeave())) return;
   await open(target);
 }
 function save(file: ResourceFile) {
@@ -399,8 +400,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     if (rejectAction) {
       event.preventDefault();
       action.value = rejectAction;
-      const control = document.getElementById('reviewview-field-2');
-      if (control instanceof HTMLElement) control.focus();
+      decisionAction.value?.focus();
     }
   }
 });
@@ -561,7 +561,7 @@ const columns = computed(() => [
         <TaskPollNotice v-if="selected.state === 'decided' && poller.needsRefresh.value" @refresh="poller.refresh" />
         <Form v-if="selected.state === 'waiting' || deciding.uncertain.value" layout="vertical" @submit.prevent="decide">
           <FormItem :label="t('page.moderation.action')" html-for="reviewview-field-2">
-            <Select id="reviewview-field-2" v-model:value="action" :disabled="busy" :options="allowedActions.map((value) => ({ value, label: t(`page.resources.reviewActions.${value}`) }))" />
+            <Select id="reviewview-field-2" ref="decisionAction" v-model:value="action" :disabled="busy" :options="allowedActions.map((value) => ({ value, label: t(`page.resources.reviewActions.${value}`) }))" />
           </FormItem>
           <FormItem :label="t('page.moderation.category')" html-for="reviewview-field-decision-category">
             <Select

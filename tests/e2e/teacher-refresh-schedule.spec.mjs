@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { schoolSession } from '../school-session-fixture.mjs';
-import { expect, test } from '../session-fixture.mjs';
+import { answerConfirmation, expect, test } from '../session-fixture.mjs';
 
 test('teacher homepage schedule publishes scoped revisions and hides controls on revocation', async ({ page }, info) => {
   await schoolSession(page);
@@ -49,8 +49,8 @@ test('teacher homepage schedule publishes scoped revisions and hides controls on
   await save.click();
   const reload = editor.getByRole('button', { name: labels.reload, exact: true });
   await expect(reload).toHaveCount(1);
-  page.once('dialog', (dialog) => dialog.accept());
   await reload.click();
+  await answerConfirmation(page, all.page.common.confirm);
   await expect(toggle).toBeChecked();
   await expect(editor.getByLabel(labels.start, { exact: true })).toHaveValue('11:50');
 

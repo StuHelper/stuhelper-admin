@@ -8,6 +8,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError, errorCode } from '#/shared/api/errors';
 import { useScopedInfiniteQuery } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useFormat } from '#/shared/format';
 import { useSession } from '#/shared/session';
 import { useErrorText } from '#/shared/ui/messages';
@@ -22,6 +23,7 @@ const emit = defineEmits<{ saved: [key: string, message: string] }>();
 const historyTarget = defineModel<PolicyDescriptor | null>({ required: true });
 const rollbackBusy = defineModel<boolean>('busy', { required: true });
 const { t } = useI18n();
+const confirm = useConfirm();
 const format = useFormat();
 const errorText = useErrorText();
 const queryClient = useQueryClient();
@@ -110,13 +112,13 @@ async function executeRollback(targetRevision: number) {
   const expectedRevision = props.revision;
   const targetSchool = desc.scope === 'school_overridable' ? props.scope.schoolId : undefined;
   const target = historyItems.value.find((record) => record.revision === targetRevision);
-  if (!target || !window.confirm([
+  if (!target || !(await confirm([
     t('policyCenter.actions.rollback'), desc.key,
     targetSchool ? t('policyCenter.scope.school', { school: targetSchool }) : t('policyCenter.scope.global'),
     `#${expectedRevision} → #${targetRevision}`,
     `${formatPolicyValue(props.current, desc.value_type)} → ${formatPolicyValue(target.value, desc.value_type)}`,
     trimmedReason,
-  ].join('\n'))) return;
+  ].join('\n')))) return;
   const fp = JSON.stringify([originScope, desc.key, expectedRevision, targetRevision, trimmedReason, targetSchool ?? '']);
   if (fp !== lastRollbackFingerprint || !lastRollbackKey) {
     lastRollbackFingerprint = fp;

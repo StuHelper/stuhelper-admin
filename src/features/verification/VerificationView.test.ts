@@ -10,12 +10,15 @@ import { createSessionStore, sessionKey } from '#/shared/session';
 import TeacherView from './TeacherView.vue';
 import VerificationView from './VerificationView.vue';
 
+const confirm = vi.hoisted(() => vi.fn<(question: string) => Promise<boolean>>());
+vi.mock('#/shared/composables/confirm', () => ({ useConfirm: () => confirm }));
+
 const routerGuards = vi.hoisted(() => ({
-  leave: [] as Array<() => boolean>,
+  leave: [] as Array<() => boolean | Promise<boolean>>,
 }));
 
 vi.mock('vue-router', () => ({
-  onBeforeRouteLeave: (fn: () => boolean) => routerGuards.leave.push(fn),
+  onBeforeRouteLeave: (fn: () => boolean | Promise<boolean>) => routerGuards.leave.push(fn),
   onBeforeRouteUpdate: () => {},
 }));
 
@@ -296,9 +299,9 @@ describe('VerificationView security, revocation cleanup and idempotent locking (
     const revokeBtn = [...root.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('page.verification.revoke'),
     );
-    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
-    vi.stubGlobal('confirm', confirm);
+    confirm.mockReset().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     revokeBtn?.click();
+    await nextTick();
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('cred-1'));
     expect(root.textContent).toContain('academic-raw-record');
     revokeBtn?.click();
