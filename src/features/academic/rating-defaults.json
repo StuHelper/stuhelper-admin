@@ -1,0 +1,338 @@
+{
+  "zh-CN": [
+    [
+      "推荐度",
+      "强烈不推荐",
+      "不推荐",
+      "一般",
+      "推荐",
+      "强烈推荐"
+    ],
+    [
+      "内容质量",
+      "很差",
+      "较差",
+      "一般",
+      "较好",
+      "很好"
+    ],
+    [
+      "课程难度",
+      "很容易",
+      "较容易",
+      "适中",
+      "较难",
+      "很难"
+    ],
+    [
+      "工作量",
+      "很少",
+      "较少",
+      "适中",
+      "较多",
+      "很多"
+    ],
+    [
+      "考核给分",
+      "体验很差",
+      "体验较差",
+      "一般",
+      "体验较好",
+      "体验很好"
+    ]
+  ],
+  "en-US": [
+    [
+      "Recommendation",
+      "Strongly discourage",
+      "Discourage",
+      "Neutral",
+      "Recommend",
+      "Highly recommend"
+    ],
+    [
+      "Content quality",
+      "Very poor",
+      "Poor",
+      "Average",
+      "Good",
+      "Excellent"
+    ],
+    [
+      "Difficulty",
+      "Very easy",
+      "Easy",
+      "Moderate",
+      "Difficult",
+      "Very difficult"
+    ],
+    [
+      "Workload",
+      "Very light",
+      "Light",
+      "Moderate",
+      "Heavy",
+      "Very heavy"
+    ],
+    [
+      "Assessment and grading",
+      "Very poor experience",
+      "Poor experience",
+      "Average",
+      "Good experience",
+      "Excellent experience"
+    ]
+  ],
+  "fr-FR": [
+    [
+      "Recommandation",
+      "Déconseille fortement",
+      "Déconseille",
+      "Neutre",
+      "Recommande",
+      "Recommande vivement"
+    ],
+    [
+      "Qualité du contenu",
+      "Très faible",
+      "Faible",
+      "Moyenne",
+      "Bonne",
+      "Excellente"
+    ],
+    [
+      "Difficulté",
+      "Très facile",
+      "Facile",
+      "Modérée",
+      "Difficile",
+      "Très difficile"
+    ],
+    [
+      "Charge de travail",
+      "Très légère",
+      "Légère",
+      "Modérée",
+      "Lourde",
+      "Très lourde"
+    ],
+    [
+      "Évaluation et notation",
+      "Très mauvaise expérience",
+      "Mauvaise expérience",
+      "Moyenne",
+      "Bonne expérience",
+      "Excellente expérience"
+    ]
+  ],
+  "ru-RU": [
+    [
+      "Рекомендация",
+      "Совсем не рекомендую",
+      "Не рекомендую",
+      "Нейтрально",
+      "Рекомендую",
+      "Очень рекомендую"
+    ],
+    [
+      "Качество содержания",
+      "Очень низкое",
+      "Низкое",
+      "Среднее",
+      "Хорошее",
+      "Отличное"
+    ],
+    [
+      "Сложность",
+      "Очень легко",
+      "Легко",
+      "Умеренно",
+      "Сложно",
+      "Очень сложно"
+    ],
+    [
+      "Учебная нагрузка",
+      "Очень малая",
+      "Малая",
+      "Умеренная",
+      "Большая",
+      "Очень большая"
+    ],
+    [
+      "Контроль и оценивание",
+      "Очень плохой опыт",
+      "Плохой опыт",
+      "Средне",
+      "Хороший опыт",
+      "Отличный опыт"
+    ]
+  ],
+  "ja-JP": [
+    [
+      "おすすめ度",
+      "全くおすすめしない",
+      "おすすめしない",
+      "普通",
+      "おすすめ",
+      "強くおすすめ"
+    ],
+    [
+      "内容の質",
+      "とても低い",
+      "低い",
+      "普通",
+      "高い",
+      "とても高い"
+    ],
+    [
+      "難易度",
+      "とても易しい",
+      "易しい",
+      "適度",
+      "難しい",
+      "とても難しい"
+    ],
+    [
+      "課題の量",
+      "とても少ない",
+      "少ない",
+      "適度",
+      "多い",
+      "とても多い"
+    ],
+    [
+      "評価・採点",
+      "とても不満",
+      "やや不満",
+      "普通",
+      "やや満足",
+      "とても満足"
+    ]
+  ],
+  "ko-KR": [
+    [
+      "추천도",
+      "전혀 추천하지 않음",
+      "추천하지 않음",
+      "보통",
+      "추천",
+      "매우 추천"
+    ],
+    [
+      "내용의 질",
+      "매우 낮음",
+      "낮음",
+      "보통",
+      "좋음",
+      "매우 좋음"
+    ],
+    [
+      "강의 난이도",
+      "매우 쉬움",
+      "쉬움",
+      "적당함",
+      "어려움",
+      "매우 어려움"
+    ],
+    [
+      "학습 부담",
+      "매우 적음",
+      "적음",
+      "적당함",
+      "많음",
+      "매우 많음"
+    ],
+    [
+      "평가 및 성적",
+      "매우 불만족",
+      "불만족",
+      "보통",
+      "만족",
+      "매우 만족"
+    ]
+  ],
+  "es-ES": [
+    [
+      "Recomendación",
+      "Desaconsejo totalmente",
+      "No recomiendo",
+      "Sin preferencia",
+      "Recomiendo",
+      "Recomiendo mucho"
+    ],
+    [
+      "Calidad del contenido",
+      "Muy baja",
+      "Baja",
+      "Media",
+      "Buena",
+      "Excelente"
+    ],
+    [
+      "Dificultad",
+      "Muy fácil",
+      "Fácil",
+      "Moderada",
+      "Difícil",
+      "Muy difícil"
+    ],
+    [
+      "Carga de trabajo",
+      "Muy ligera",
+      "Ligera",
+      "Moderada",
+      "Alta",
+      "Muy alta"
+    ],
+    [
+      "Evaluación y calificación",
+      "Experiencia muy mala",
+      "Experiencia mala",
+      "Media",
+      "Experiencia buena",
+      "Experiencia excelente"
+    ]
+  ],
+  "ar-EG": [
+    [
+      "التوصية",
+      "لا أوصي إطلاقًا",
+      "لا أوصي",
+      "محايد",
+      "أوصي",
+      "أوصي بشدة"
+    ],
+    [
+      "جودة المحتوى",
+      "ضعيفة جدًا",
+      "ضعيفة",
+      "متوسطة",
+      "جيدة",
+      "ممتازة"
+    ],
+    [
+      "الصعوبة",
+      "سهلة جدًا",
+      "سهلة",
+      "متوسطة",
+      "صعبة",
+      "صعبة جدًا"
+    ],
+    [
+      "عبء العمل",
+      "خفيف جدًا",
+      "خفيف",
+      "متوسط",
+      "كبير",
+      "كبير جدًا"
+    ],
+    [
+      "الاختبارات والدرجات",
+      "تجربة سيئة جدًا",
+      "تجربة سيئة",
+      "متوسطة",
+      "تجربة جيدة",
+      "تجربة ممتازة"
+    ]
+  ]
+}

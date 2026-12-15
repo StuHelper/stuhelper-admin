@@ -4,19 +4,10 @@ import type { App } from 'vue';
 import { ref, watch } from 'vue';
 import { createI18n } from 'vue-i18n';
 
-import antdAr from 'ant-design-vue/es/locale/ar_EG';
-import antdEn from 'ant-design-vue/es/locale/en_US';
-import antdEs from 'ant-design-vue/es/locale/es_ES';
-import antdFr from 'ant-design-vue/es/locale/fr_FR';
-import antdJa from 'ant-design-vue/es/locale/ja_JP';
-import antdKo from 'ant-design-vue/es/locale/ko_KR';
-import antdRu from 'ant-design-vue/es/locale/ru_RU';
-import antdZh from 'ant-design-vue/es/locale/zh_CN';
 import dayjs from 'dayjs';
 
-import policy from '../../locale-policy.json';
+import policy from '../locale-metadata.json';
 import {
-  applyDocumentPreferences,
   preferences,
   setLocalePreference,
   type SupportedLocale,
@@ -27,16 +18,16 @@ export type { SupportedLocale };
 
 export const supportedLocales = Object.keys(policy.languages) as SupportedLocale[];
 
-const antdLocales: Record<SupportedLocale, AntdLocale> = {
-  'zh-CN': antdZh,
-  'en-US': antdEn,
-  'fr-FR': antdFr,
-  'ru-RU': antdRu,
-  'ja-JP': antdJa,
-  'ko-KR': antdKo,
-  'es-ES': antdEs,
-  'ar-EG': antdAr,
-};
+const antdLoaders = {
+  'zh-CN': () => import('ant-design-vue/es/locale/zh_CN'),
+  'en-US': () => import('ant-design-vue/es/locale/en_US'),
+  'fr-FR': () => import('ant-design-vue/es/locale/fr_FR'),
+  'ru-RU': () => import('ant-design-vue/es/locale/ru_RU'),
+  'ja-JP': () => import('ant-design-vue/es/locale/ja_JP'),
+  'ko-KR': () => import('ant-design-vue/es/locale/ko_KR'),
+  'es-ES': () => import('ant-design-vue/es/locale/es_ES'),
+  'ar-EG': () => import('ant-design-vue/es/locale/ar_EG'),
+} satisfies Record<SupportedLocale, () => Promise<{ default: AntdLocale }>>;
 
 const dayjsLoaders: Record<SupportedLocale, () => Promise<unknown>> = {
   'zh-CN': () => import('dayjs/locale/zh-cn'),
@@ -63,7 +54,8 @@ const dayjsNames: Record<SupportedLocale, string> = {
 const messageLoaders = import.meta.glob<{ default: Record<string, unknown> }>('./*.json');
 
 const loaded = new Set<SupportedLocale>();
-export const antdLocale = ref<AntdLocale>(antdLocales[preferences.app.locale] ?? antdZh);
+let localeSequence = 0;
+export const antdLocale = ref<AntdLocale>();
 
 export const i18n = createI18n({
   legacy: false,
@@ -85,29 +77,29 @@ export function $t(key: string, values?: Record<string, unknown>): string {
   return values ? i18n.global.t(key, values) : i18n.global.t(key);
 }
 
-export async function loadLocaleMessages(lang: SupportedLocale): Promise<void> {
-  const tasks: Promise<unknown>[] = [dayjsLoaders[lang]()];
-  if (!loaded.has(lang)) {
-    const loader = messageLoaders[`./${lang}.json`];
-    if (loader) {
-      tasks.push(
-        loader().then((mod) => {
-          i18n.global.setLocaleMessage(lang, mod.default);
-          loaded.add(lang);
-        }),
-      );
-    }
-  }
-  await Promise.all(tasks);
+async function loadLocaleMessages(lang: SupportedLocale) {
+  const [antd, messages] = await Promise.all([
+    antdLoaders[lang](),
+    loaded.has(lang) ? undefined : messageLoaders[`./${lang}.json`]!(),
+    dayjsLoaders[lang](),
+  ]);
+  return { antd: antd.default, messages };
 }
 
-export async function setLocale(lang: SupportedLocale): Promise<void> {
-  await loadLocaleMessages(lang);
-  setLocalePreference(lang);
+export async function setLocale(lang: SupportedLocale): Promise<boolean> {
+  const sequence = ++localeSequence;
+  const result = await loadLocaleMessages(lang).catch(() => undefined);
+  if (!result || sequence !== localeSequence) return false;
+
+  if (result.messages) {
+    i18n.global.setLocaleMessage(lang, result.messages.default);
+    loaded.add(lang);
+  }
   i18n.global.locale.value = lang;
-  antdLocale.value = antdLocales[lang];
+  antdLocale.value = result.antd;
   dayjs.locale(dayjsNames[lang]);
-  applyDocumentPreferences();
+  setLocalePreference(lang);
+  return true;
 }
 
 export async function setupI18n(app: App): Promise<void> {

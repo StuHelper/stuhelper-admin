@@ -1,4 +1,4 @@
-import type { AdminDocument, DraftContent, Variable } from './api';
+import type { AdminDocument, AdminDocumentMetadata, DraftContent, Variable } from './api';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,7 +8,7 @@ import { sessionFetch } from '#/shared/api/transport';
 
 import { LegalApi, validationIssues } from './api';
 
-const documentDraft: AdminDocument = {
+const documentMetadata: AdminDocumentMetadata = {
   available_locales: ['zh-CN'],
   locale: 'zh-CN',
   kind: 'legal',
@@ -19,6 +19,9 @@ const documentDraft: AdminDocument = {
   status: 'draft',
   revision: 7,
   changed_variables: [],
+};
+const documentDraft: AdminDocument = {
+  ...documentMetadata,
   markdown: 'Original text.',
 };
 const draftContent: DraftContent = {
@@ -65,7 +68,7 @@ describe('legal administration API', () => {
     const api = new LegalApi(new Http(fetcher));
 
     await expect(api.listDocuments(2, undefined, 1)).resolves.toEqual({
-      items: [documentDraft],
+      items: [documentMetadata],
       next_offset: 3,
     });
     expect(lastRequest(fetcher).url).toBe(

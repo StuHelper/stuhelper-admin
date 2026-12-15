@@ -189,8 +189,7 @@
     "CM-01": [
       "tests/e2e/moderation.spec.mjs#community report opens its own panel and offers only report decisions",
       "tests/e2e/review-workbench.spec.mjs#moderation decision panel shows target course and term, highlights proposed edits and appends older versions",
-      "tests/e2e/moderation.spec.mjs#a moderator rejects the selected follow-up without deciding its sibling or the original review",
-      "tests/manual/e2e/admin-sweep.spec.mjs#seven published course reviews open with their catalog teacher and a decision changes the stored task and review"
+      "tests/e2e/moderation.spec.mjs#a moderator rejects the selected follow-up without deciding its sibling or the original review"
     ],
     "ACAD-48": [
       "tests/e2e/moderation.spec.mjs#moderation previews and applies multiple teachers from the review term"
@@ -226,7 +225,6 @@
     "WP-ADMIN-01": [
       "tests/e2e/commerce.spec.mjs#a plan is saved with the version that was read, and a plan without coverage is marked",
       "tests/e2e/commerce.spec.mjs#stopping sales asks for confirmation and keeps the plan listed as not on sale",
-      "tests/manual/e2e/platform-settings.spec.mjs#membership plan creation, price edit and stop survive a page reload",
       "src/shared/ui/numeric-drawers.test.ts#checks membership days and optional point pricing"
     ],
     "WP-ADMIN-02": [
@@ -246,8 +244,7 @@
     ],
     "AE-ADMIN-01": [
       "tests/e2e/eligibility.spec.mjs#a school rule for buying resources is saved with the version read and leaves downloads unchanged",
-      "tests/e2e/shared-views-ux.spec.mjs#eligibility caps concurrent rule reads and refreshes only the edited row after saving",
-      "tests/manual/e2e/platform-settings.spec.mjs#changing a school eligibility rule persists only the selected action"
+      "tests/e2e/shared-views-ux.spec.mjs#eligibility caps concurrent rule reads and refreshes only the edited row after saving"
     ],
     "AE-ADMIN-02": [
       "tests/e2e/eligibility.spec.mjs#an empty rule requires only sign-in and a stale version is rejected"
@@ -273,7 +270,8 @@
       "src/shared/date-time-input.test.ts#rejects nonexistent local times and chooses the earlier instant when a time is repeated"
     ],
     "I18N-09": [
-      "tests/e2e/layout-shell.spec.mjs#choosing a language keeps the deep link and writing direction after refresh"
+      "tests/e2e/layout-shell.spec.mjs#choosing a language keeps the deep link and writing direction after refresh",
+      "src/locales/index.test.ts#commits only the latest language when French finishes after Arabic"
     ],
     "I18N-06": [
       "tests/e2e/layout-shell.spec.mjs#switching language preserves pending writes, original idempotency key, RTL direction and bundled header controls",
@@ -281,8 +279,7 @@
     ],
     "MOD-09": [
       "tests/e2e/overview.spec.mjs#overview loads all authorized counts via one aggregated request, hides unauthorized cards, and recovers partial degradation",
-      "tests/e2e/overview-workbench.spec.mjs#overview hides unauthorized todos, retries partial degradation, and toggles module health details",
-      "tests/manual/e2e/platform-settings.spec.mjs#overview shows actual module states and opens the corresponding work queue"
+      "tests/e2e/overview-workbench.spec.mjs#overview hides unauthorized todos, retries partial degradation, and toggles module health details"
     ],
     "SESSION-AVAILABILITY-01": [
       "src/shared/session.test.ts#coalesces 25 failures, waits with bounded backoff and preserves the signed-in snapshot",
@@ -298,8 +295,7 @@
       "tests/e2e/session-policy.spec.mjs#session settings preserve edits on conflict and revoke only the confirmed subject",
       "tests/e2e/session-policy.spec.mjs#session settings show a retryable outage without losing input",
       "tests/e2e/session-policy.spec.mjs#phone policy preserves edits and honors the current deployment limits",
-      "src/features/sessions/SessionSettingsView.test.ts#sends Idempotency-Key, rejects revoke { success: false }, and retries uncertain writes with the original key",
-      "tests/manual/e2e/admin-sweep.spec.mjs#session policy persists the saved values and refuses an ordinary member"
+      "src/features/sessions/SessionSettingsView.test.ts#sends Idempotency-Key, rejects revoke { success: false }, and retries uncertain writes with the original key"
     ],
     "AO-01": [
       "tests/e2e/access.spec.mjs#delegated lookup uses the server scope and independently respects read-only authorization",
@@ -513,6 +509,23 @@
       "src/features/billing/api.test.ts#reads the final billing configuration after ten empty pages and rejects cursor cycles",
       "src/features/resources/api.test.ts#reads resource categories beyond ten cursor pages and rejects repeated cursors",
       "src/features/teacher-homepage/matching.test.ts#finds an exact site after ten nonmatching pages without scanning past the match"
+    ]
+  },
+  "manual_scenario_tests": {
+    "CM-01": [
+      "tests/manual/e2e/admin-sweep.spec.mjs#seven published course reviews open with their catalog teacher and a decision changes the stored task and review"
+    ],
+    "WP-ADMIN-01": [
+      "tests/manual/e2e/platform-settings.spec.mjs#membership plan creation, price edit and stop survive a page reload"
+    ],
+    "AE-ADMIN-01": [
+      "tests/manual/e2e/platform-settings.spec.mjs#changing a school eligibility rule persists only the selected action"
+    ],
+    "MOD-09": [
+      "tests/manual/e2e/platform-settings.spec.mjs#overview shows actual module states and opens the corresponding work queue"
+    ],
+    "SESSION-MANAGEMENT-01": [
+      "tests/manual/e2e/admin-sweep.spec.mjs#session policy persists the saved values and refuses an ordinary member"
     ]
   }
 }

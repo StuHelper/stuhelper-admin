@@ -5,8 +5,6 @@ import type { components as Moderation } from '@stuhelper/sdk/generated/moderati
 import type { components as Reviews } from '@stuhelper/sdk/generated/reviews';
 import type { Http, Query } from '#/shared/api/http';
 
-import { communityMediaUrl } from '@stuhelper/sdk/community';
-
 import { ApiError } from '#/shared/api/errors';
 import { segment } from '#/shared/api/http';
 import { isValidWith, parseSchema } from '#/shared/api/validate';
@@ -126,10 +124,6 @@ export class AcademicAdminApi {
       parse.communityAdminEntry,
       { signal },
     );
-  }
-
-  communityMedia(refId: string, signal?: AbortSignal) {
-    return this.http.blob(communityMediaUrl(refId), 16 * 1024 * 1024, { signal });
   }
 
   applyBatch(body: BatchRequest, key: string) {

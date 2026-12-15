@@ -675,7 +675,7 @@ test('community keyboard review previews protected images and applies only the a
   await page.keyboard.press('Space');
   const modal = page.getByTestId('moderation-preview-modal');
   await expect(modal).toContainText('Body p-0');
-  await expect(modal.locator('img')).toHaveAttribute('src', /^blob:/);
+  await expect(modal.locator('img')).toHaveAttribute('src', '/api/v1/community/media/ref-test');
   await page.keyboard.press('Escape');
   await expect(modal).toBeHidden();
   await expect(panel.locator('[data-testid="community-image-loading"]')).toHaveCount(0);

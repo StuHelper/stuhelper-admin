@@ -388,6 +388,7 @@
       "network": "La connexion a échoué ou expiré. Les saisies valides sont conservées ; réessayez.",
       "timeout": "Le service a mis trop de temps à répondre. Réessayez.",
       "cancelled": "La demande a été annulée.",
+      "write_response_unrecognized": "La réponse à l’enregistrement est illisible. La modification a peut-être été appliquée. Ne renvoyez pas la demande. Actualisez la page pour vérifier le résultat.",
       "incompatible": "La réponse du service est illisible. Actualisez la page et réessayez.",
       "unavailable": "Le service ou une dépendance requise est temporairement indisponible. Réessayez plus tard.",
       "module_unavailable": "Le service de cette fonction n’est pas activé ou pas disponible.",
@@ -792,7 +793,9 @@
       "communityImageLoading": "Chargement de l’image…",
       "communityImageError": "Échec du chargement de l’image pour vérification.",
       "communityImageRetry": "Recharger l’image",
-      "communityImagesUnverified": "Les actions publier, rétablir et classer sans suite sont bloquées tant qu’une image charge ou est en erreur ; masquer et supprimer restent disponibles."
+      "communityImagesUnverified": "Certaines images sont en cours de chargement ou n’ont pas pu être chargées. Toutes les images doivent être chargées pour publier ou restaurer le contenu.",
+      "dismissUnverifiedAppeal": "Certaines images n’ont pas été vérifiées. Le rejet du recours peut entraîner la suppression définitive des fichiers multimédias. Rejeter le recours ?",
+      "dismissUnverifiedReport": "Certaines images n’ont pas été vérifiées. Elles resteront publiques si vous rejetez le signalement. Rejeter le signalement ?"
     },
     "catalog": {
       "title": "Gestion des cours et enseignants",

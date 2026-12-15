@@ -5,7 +5,7 @@ import { segment } from '#/shared/api/http';
 import { isValidWith, parseSchema } from '#/shared/api/validate';
 import { useHttp } from '#/shared/session';
 
-import { catalogSchemas } from '#/shared/api/schemas/catalog';
+import { catalogSchemas, directoryPolicyInput } from '#/shared/api/schemas/catalog';
 
 type Schemas = Catalog['schemas'];
 type DirectoryPolicy = Schemas['DirectoryPolicy'];
@@ -96,7 +96,7 @@ export function buildDirectoryPolicy(draft: DirectoryDraft): DirectoryPolicy | u
       },
     }),
   };
-  if (sports?.projects.length === 0 || !schemas.DirectoryPolicy || !isValidWith(schemas.DirectoryPolicy, policy))
+  if (sports?.projects.length === 0 || !isValidWith(directoryPolicyInput, policy))
     return undefined;
   return policy;
 }

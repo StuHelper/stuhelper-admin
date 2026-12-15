@@ -36,3 +36,19 @@ describe('single-package AdminShell and build safeguards (ADMIN-SINGLE-PKG-01)',
     expect(shellSource).not.toMatch(/watch\(\s*i18n\.global\.locale\s*,\s*refresh/);
   });
 });
+
+it('keeps manual scenarios separate from the default Playwright suite', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'module.json'), 'utf8'));
+  const automatic = Object.values<string[]>(manifest.scenario_tests).flat();
+  expect(automatic.filter((ref) => ref.startsWith('tests/')).every((ref) => ref.startsWith('tests/e2e/'))).toBe(true);
+  const manual = Object.entries<string[]>(manifest.manual_scenario_tests);
+  expect(manual.flatMap(([, refs]) => refs)).toHaveLength(5);
+  for (const [id, refs] of manual) {
+    expect(manifest.scenario_tests[id].length).toBeGreaterThan(0);
+    for (const ref of refs) {
+      expect(ref).toMatch(/^tests\/manual\/e2e\//);
+      const [file, title] = ref.split('#');
+      expect(fs.readFileSync(path.join(repoRoot, file!), 'utf8')).toContain(title);
+    }
+  }
+});

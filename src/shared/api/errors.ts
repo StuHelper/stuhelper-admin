@@ -23,10 +23,10 @@ export function serverCode(body: unknown, status: number) {
 }
 
 export function adminFailure(error: unknown): never {
-  if (!(error instanceof ApiError)) throw error;
+  if (!(error instanceof ApiError) || error.code === 'write_response_unrecognized') throw error;
   const code = error.details?.code && error.status
     ? serverCode(error.details, error.status)
-    : error.code === 'write_response_unrecognized' ? 'incompatible' : error.code;
+    : error.code;
   if (code === error.code) throw error;
   throw new ApiError(
     code, error.uncertain, error.status, error.operationId,

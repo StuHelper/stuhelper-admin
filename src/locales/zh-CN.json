@@ -388,6 +388,7 @@
       "network": "网络连接失败或超时，已保留仍有效的输入，请重试。",
       "timeout": "服务响应超时，请重试。",
       "cancelled": "请求已取消。",
+      "write_response_unrecognized": "无法识别写入回执，操作可能已生效。请勿重复提交，请刷新页面核对结果。",
       "incompatible": "服务响应无法识别，请刷新页面后重试。",
       "unavailable": "服务或所需依赖暂时不可用，请稍后重试。",
       "module_unavailable": "该功能所属的服务暂未启用或不可用。",
@@ -792,7 +793,9 @@
       "communityImageLoading": "正在加载图片…",
       "communityImageError": "图片加载失败，无法核验内容。",
       "communityImageRetry": "重试加载图片",
-      "communityImagesUnverified": "存在加载中或加载失败的图片，暂不可执行发布、恢复或驳回举报操作；仍可隐藏或删除。"
+      "communityImagesUnverified": "部分图片仍在加载或加载失败。所有图片加载成功前，无法发布或恢复内容。",
+      "dismissUnverifiedAppeal": "部分图片尚未核查。驳回申诉可能触发媒体文件的永久清理。确认驳回申诉吗？",
+      "dismissUnverifiedReport": "部分图片尚未核查。驳回举报将使这些图片继续公开。确认驳回举报吗？"
     },
     "catalog": {
       "title": "课程与教师维护",

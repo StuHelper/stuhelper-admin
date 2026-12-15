@@ -388,6 +388,7 @@
       "network": "La conexión falló o caducó. Se conservan los datos válidos; inténtalo de nuevo.",
       "timeout": "El servicio tardó demasiado en responder. Inténtalo de nuevo.",
       "cancelled": "La solicitud se canceló.",
+      "write_response_unrecognized": "No se reconoce la respuesta de escritura. Es posible que el cambio ya se haya aplicado. No vuelvas a enviarlo. Actualiza la página para comprobar el resultado.",
       "incompatible": "No se pudo leer la respuesta del servicio. Actualiza la página e inténtalo de nuevo.",
       "unavailable": "El servicio o una dependencia necesaria no está disponible por ahora. Inténtalo más tarde.",
       "module_unavailable": "El servicio de esta función no está habilitado o no está disponible.",
@@ -792,7 +793,9 @@
       "communityImageLoading": "Cargando imagen…",
       "communityImageError": "No se pudo cargar la imagen para verificarla.",
       "communityImageRetry": "Reintentar imagen",
-      "communityImagesUnverified": "Las acciones de publicar, restaurar y desestimar quedan bloqueadas mientras haya imágenes cargando o con error; ocultar y eliminar siguen disponibles."
+      "communityImagesUnverified": "Algunas imágenes se están cargando o no se han podido cargar. Solo podrás publicar o restaurar el contenido cuando se carguen todas.",
+      "dismissUnverifiedAppeal": "Hay imágenes sin revisar. Rechazar la apelación puede eliminar definitivamente los archivos multimedia. ¿Quieres rechazar la apelación?",
+      "dismissUnverifiedReport": "Hay imágenes sin revisar. Si descartas la denuncia, esas imágenes seguirán siendo públicas. ¿Quieres descartar la denuncia?"
     },
     "catalog": {
       "title": "Gestión de cursos y docentes",

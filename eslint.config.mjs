@@ -31,6 +31,7 @@ export default defineConfigWithVueTs(
       },
     },
     rules: {
+      '@intlify/vue-i18n/no-missing-keys': 'error',
       '@intlify/vue-i18n/valid-message-syntax': 'error',
       'jsonc/no-dupe-keys': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],

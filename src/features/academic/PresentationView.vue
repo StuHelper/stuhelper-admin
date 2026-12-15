@@ -16,14 +16,6 @@ import {
   Space,
 } from 'ant-design-vue';
 
-import arEG from '#/locales/ar-EG.json';
-import enUS from '#/locales/en-US.json';
-import esES from '#/locales/es-ES.json';
-import frFR from '#/locales/fr-FR.json';
-import jaJP from '#/locales/ja-JP.json';
-import koKR from '#/locales/ko-KR.json';
-import ruRU from '#/locales/ru-RU.json';
-import zhCN from '#/locales/zh-CN.json';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import AdminPage from '#/shared/ui/AdminPage.vue';
@@ -33,22 +25,13 @@ import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { dimensions, useAcademicAdmin } from './api';
 import { useCampusId } from './campus';
 import CampusPending from './CampusPending.vue';
+import ratingDefaults from './rating-defaults.json';
 
 // Five-level rating wording per language. Without a saved
 // configuration the built-in wording of each language is the starting point.
 const { t, locale } = useI18n();
 const api = useAcademicAdmin();
 const save = useMutation();
-const dictionaries = {
-  'zh-CN': zhCN.page,
-  'en-US': enUS.page,
-  'fr-FR': frFR.page,
-  'ru-RU': ruRU.page,
-  'ja-JP': jaJP.page,
-  'ko-KR': koKR.page,
-  'es-ES': esES.page,
-  'ar-EG': arEG.page,
-};
 const school = useCampusId();
 const language = ref(locale.value);
 const form = ref<Presentation>();
@@ -61,25 +44,6 @@ const dirty = computed(
 const locked = computed(() => save.busy.value || save.uncertain.value);
 const view = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "PresentationView", "view"], (signal) => api.presentation(school.value, signal));
 
-function defaults(): Presentation['rating_texts'] {
-  return Object.fromEntries(
-    Object.entries(dictionaries).map(([lang, dictionary]) => [
-      lang,
-      dimensions.map((name) => {
-        const rating = dictionary.moderation.ratings[name];
-        return [
-          rating.label,
-          rating.level1,
-          rating.level2,
-          rating.level3,
-          rating.level4,
-          rating.level5,
-        ];
-      }),
-    ]),
-  );
-}
-
 function buildPresentation(value: NonNullable<typeof view.data.value>): Presentation {
   return {
     ...value.effective,
@@ -88,7 +52,7 @@ function buildPresentation(value: NonNullable<typeof view.data.value>): Presenta
     rating_texts:
       Object.keys(value.effective.rating_texts).length > 0
         ? structuredClone(value.effective.rating_texts)
-        : defaults(),
+        : structuredClone(ratingDefaults),
   };
 }
 
@@ -173,7 +137,7 @@ id="presentationview-field-1"
                 v-model:value="language"
                 class="w-48"
                 :options="
-                  Object.keys(dictionaries).map((value) => ({
+                  Object.keys(ratingDefaults).map((value) => ({
                     value,
                     label: value,
                   }))
