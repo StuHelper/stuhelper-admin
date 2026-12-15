@@ -20,6 +20,7 @@ import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
+import { stopExpandedSelectEscape, useDatePickerEscape } from '#/shared/ui/popupEscape';
 
 import { localName, useResourcesApi } from './api';
 const _instanceId = useId();
@@ -32,6 +33,7 @@ const _instanceId = useId();
 const props = defineProps<{ id: string }>();
 const emit = defineEmits<{ changed: []; pending: [busy: boolean] }>();
 const { t, locale } = useI18n();
+const { onOpenChange: onExpiryOpenChange, ...expiryKeys } = useDatePickerEscape();
 const capabilities = useCapabilities();
 const format = useFormat();
 const { toInstant, invalid, zone } = useDateTimeInput();
@@ -147,7 +149,7 @@ function grantState(grant: Grant) {
       <Alert type="info" show-icon :message="t('page.resources.stateHint')" />
       <Form layout="vertical" @submit.prevent="change">
         <FormItem :label="t('page.resources.targetState')" html-for="managepanel-field-1">
-          <Select id="managepanel-field-1" v-model:value="status" :disabled="changing.busy.value || changing.uncertain.value" :options="states.map((value) => ({ value, label: t(`page.resources.state.${value}`) }))" />
+          <Select id="managepanel-field-1" v-model:value="status" :disabled="changing.busy.value || changing.uncertain.value" :options="states.map((value) => ({ value, label: t(`page.resources.state.${value}`) }))" @keydown.esc="stopExpandedSelectEscape" />
         </FormItem>
         <MutationAlert :busy="changing.busy.value" :error="changing.error.value" :uncertain="changing.uncertain.value" :success="success" @retry="retryChange" />
         <Button class="mt-3" type="primary" html-type="submit" :loading="changing.busy.value" :disabled="changing.uncertain.value || !statusChanged">{{ t('page.resources.applyState') }}</Button>
@@ -180,8 +182,8 @@ function grantState(grant: Grant) {
         <FormItem :label="t('page.userSearch.query')" required html-for="managepanel-field-3">
           <UserSearch v-model="subject" selector input-id="managepanel-field-3" :label="t('page.userSearch.query')" :disabled="granting.busy.value || granting.uncertain.value" />
         </FormItem>
-        <FormItem :label="t('page.resources.expiry')" :extra="t('page.common.timeZoneInput', { zone })" html-for="managepanel-field-4">
-          <DatePicker id="managepanel-field-4" v-model:value="expires" show-time :value-format="wallTimeFormat" :disabled="granting.busy.value || granting.uncertain.value" />
+        <FormItem v-bind="expiryKeys" :label="t('page.resources.expiry')" :extra="t('page.common.timeZoneInput', { zone })" html-for="managepanel-field-4">
+          <DatePicker id="managepanel-field-4" v-model:value="expires" show-time :value-format="wallTimeFormat" :disabled="granting.busy.value || granting.uncertain.value" @open-change="onExpiryOpenChange" />
         </FormItem>
         <Alert v-if="invalidExpiry" type="warning" show-icon :message="t('page.common.invalidWallTime', { zone })" />
         <MutationAlert :busy="granting.busy.value" :error="granting.error.value" :uncertain="granting.uncertain.value" @retry="retryGrant" />

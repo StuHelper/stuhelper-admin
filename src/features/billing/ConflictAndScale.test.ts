@@ -316,7 +316,6 @@ describe('Conflict comparison, directory tree pagination, AppsView filter advanc
     vi.stubGlobal(
       'window',
       Object.assign(globalThis.window, {
-        confirm: () => true,
         location: {
           assign: vi.fn(),
           href: 'http://localhost/',

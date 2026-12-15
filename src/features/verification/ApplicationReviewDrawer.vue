@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import MaterialPreview from '#/shared/ui/MaterialPreview.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import { useDatePickerEscape } from '#/shared/ui/popupEscape';
 import type { Application, Schemas } from './api';
 import type { Picture } from './material-preview';
 
@@ -30,6 +31,7 @@ const emit = defineEmits<{
   retry: [];
 }>();
 const { t, te } = useI18n();
+const { onOpenChange: onExpiryOpenChange, ...expiryKeys } = useDatePickerEscape();
 const errorText = useErrorText();
 function label(key: string) {
   return te(key) ? t(key) : (key.split('.').at(-1) ?? '');
@@ -94,6 +96,7 @@ function label(key: string) {
       <Form layout="vertical">
         <FormItem
           v-if="reviewing.kind === 'newcomer'"
+          v-bind="expiryKeys"
           :label="t('page.verification.expiryOverride')"
           :extra="t('page.verification.expiryOverrideHint')"
           html-for="verificationview-field-14"
@@ -104,6 +107,7 @@ function label(key: string) {
             show-time
             value-format="YYYY-MM-DDTHH:mm:ssZ"
             :disabled="locked"
+            @open-change="onExpiryOpenChange"
           />
         </FormItem>
       </Form>

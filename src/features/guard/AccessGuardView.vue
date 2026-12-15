@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n';
 import { Alert, Button, Card, Tag } from 'ant-design-vue';
 
 import { useScopedQuery, useScopedInfiniteQuery } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useEnumRouteQuery } from '#/shared/route-query';
@@ -30,6 +31,7 @@ import { usePolicyLane } from './usePolicyLane';
 
 type Tab = 'history' | 'overview' | PolicyLane;
 const { t } = useI18n();
+const confirm = useConfirm();
 const format = useFormat();
 const api = useGuardPolicyApi();
 const { schoolId: urlSchoolId } = useSchoolScope();
@@ -71,10 +73,10 @@ const revisions = useScopedInfiniteQuery<PolicyHistoryEntry>((s) => [s.principal
   return { items: page.items, next: page.next_before ? String(page.next_before) : '' };
 });
 const rollbackOptions = computed(() => revisions.items.value.filter(item => item.revision < (manager.value?.state.value?.active.revision ?? 0)));
-function confirmRollback() {
+async function confirmRollback() {
   const current = manager.value;
   if (!current?.canRollback.value) return;
-  if (window.confirm([
+  if (await confirm([
     t('page.accessGuard.workflow.rollback'), t('policyCenter.scope.global'),
     t(`page.accessGuard.lane.${tab.value}`),
     `${current.state.value?.active.revision} → ${current.rollbackTarget.value}`,

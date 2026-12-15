@@ -23,10 +23,12 @@ import {
 
 import { ApiError } from '#/shared/api/errors';
 import { useMutation, useScopedQuery } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 
 import { useAcademicAdmin } from './api';
 import TaskPollNotice from './TaskPollNotice.vue';
@@ -44,6 +46,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, te } = useI18n();
+const confirm = useConfirm();
 const format = useFormat();
 const api = useAcademicAdmin();
 
@@ -388,7 +391,7 @@ async function decide() {
     const warning = current.submission.kind === 'appeal'
       ? t('page.moderation.dismissUnverifiedAppeal')
       : t('page.moderation.dismissUnverifiedReport');
-    if (!window.confirm(warning)) return;
+    if (!(await confirm(warning))) return;
   }
 
   const decision: DecisionInput = {
@@ -674,6 +677,7 @@ function decided(result: Task) {
               :disabled="locked"
               :options="actionOptions"
               :placeholder="t('page.common.choose')"
+              @keydown.esc="stopExpandedSelectEscape"
             />
           </FormItem>
           <FormItem :label="t('page.moderation.category')" html-for="community-moderation-category">
@@ -686,6 +690,7 @@ function decided(result: Task) {
               :disabled="locked"
               :options="categoryOptions"
               :placeholder="t('page.moderation.uncategorized')"
+              @keydown.esc="stopExpandedSelectEscape"
             />
           </FormItem>
           <Button

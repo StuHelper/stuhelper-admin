@@ -21,6 +21,7 @@ import {
 } from 'ant-design-vue';
 
 import { useScopedQuery, useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useEnumRouteQuery, useOptionalRouteQuery } from '#/shared/route-query';
@@ -37,6 +38,7 @@ const emit = defineEmits<{
   writeDenied: [school: string];
 }>();
 const { t, te } = useI18n();
+const confirm = useConfirm();
 const format = useFormat();
 const api = useTeacherMatchingApi();
 
@@ -238,9 +240,9 @@ function resolveSite(id: string) {
   return currentSite.reload();
 }
 
-function closeSite() {
+async function closeSite() {
   if (locked.value) return;
-  if (activeSite.value && selectedTeacher.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
+  if (activeSite.value && selectedTeacher.value && !(await confirm(t('page.common.leaveUnsaved')))) return;
   clearSite();
   selectedTeacher.value = undefined;
   decisionFeedback.value = '';

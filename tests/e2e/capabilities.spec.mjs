@@ -1,9 +1,18 @@
+import { readFileSync } from 'node:fs';
+
 import { schoolSession } from '../school-session-fixture.mjs';
 import { expect, test } from '../session-fixture.mjs';
 
 const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const paths = ['/moderation/queue', '/moderation/feedback', '/billing/refunds', '/billing/accounts', '/billing/memberships', '/billing/config', '/qq/groups', '/qq/groups/group-1/settings', '/qq-binding', '/open-platform', '/system/lookup', '/storage/custody'];
 const capabilities = ['billing.manage', 'groups.manage', 'qq-binding.manage', 'open-platform.manage', 'information-query.query', 'storage.custody.operations'];
+
+async function openMobileMenu(page, isMobile, locale) {
+  if (!isMobile) return;
+  const { preferences, page: { framework } } = JSON.parse(readFileSync(`src/locales/${locale}.json`, 'utf8'));
+  await page.getByRole('button', { name: preferences.sidebar.expand, exact: true }).click();
+  await expect(page.getByRole('dialog', { name: framework.title, exact: true })).toBeVisible();
+}
 
 test('disabled module direct routes never mount business pages', async ({ page }) => {
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ json: { api_version: 1, capabilities: [] } }));
@@ -17,28 +26,32 @@ test('disabled module direct routes never mount business pages', async ({ page }
   expect(requests).toEqual([]);
 });
 
-test('menus follow deployment capabilities and discovery failure keeps entries', async ({ page }, info) => {
+test('menus follow deployment capabilities and discovery failure keeps entries', async ({ page, isMobile }, info) => {
+  const { locale } = info.project.metadata;
   await schoolSession(page, 'school', false);
   await page.route('**/api/v1/session/admin/navigation', route => route.fulfill({ json: {
     all: false, paths: ['/system/roles', '/qq/groups', '/qq-binding', '/open-platform'],
   } }));
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ json: { api_version: 1, capabilities: [] } }));
-  await page.goto(`${base}/system/roles?lang=${info.project.metadata.locale}`);
+  await page.goto(`${base}/system/roles?lang=${locale}`);
+  await openMobileMenu(page, isMobile, locale);
   await expect(page.locator('a[href="/system/roles"]').first()).toBeAttached();
   for (const path of paths) await expect(page.locator(`a[href="${path}"]`)).toHaveCount(0);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ json: { api_version: 1, capabilities } }));
   await page.reload();
+  await openMobileMenu(page, isMobile, locale);
   await expect(page.locator('a[href="/qq/groups"]').first()).toBeAttached();
   await expect(page.locator('a[href="/qq-binding"]').first()).toBeAttached();
   await expect(page.locator('a[href="/open-platform"]').first()).toBeAttached();
   await expect(page.locator('a[href="/billing/config"]')).toHaveCount(0);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ status: 503, json: { code: 'unavailable' } }));
   await page.reload();
+  await openMobileMenu(page, isMobile, locale);
   await expect(page.locator('a[href="/qq/groups"]').first()).toBeAttached();
   await expect(page.locator('a[href="/billing/config"]')).toHaveCount(0);
 });
 
-test('the feedback inbox is unavailable when only moderation tasks are enabled', async ({ page }, info) => {
+test('the feedback inbox is unavailable when only moderation tasks are enabled', async ({ page, isMobile }, info) => {
   await page.route('**/api/v1/**', route => route.fulfill({ status: 404, json: { code: 'not_found' } }));
   await schoolSession(page);
   await page.route('**/api/v1/system/capabilities', route => route.fulfill({ json: { api_version: 1, capabilities: ['moderation.tasks'] } }));
@@ -68,6 +81,7 @@ test('the feedback inbox is unavailable when only moderation tasks are enabled',
   await expect(page.locator('main a[href^="/moderation/queue"]').first()).toBeVisible();
   await expect.soft(page.locator('main a[href="/moderation/feedback"]')).toHaveCount(0);
   await page.goto(`${base}/moderation/queue?lang=${locale}`);
+  await openMobileMenu(page, isMobile, locale);
   await expect(page.locator('a[href^="/moderation/queue"]').first()).toBeAttached();
   await expect.soft(page.locator('a[href="/moderation/feedback"]')).toHaveCount(0);
   await page.goto(`${base}/moderation/feedback?lang=${locale}`);

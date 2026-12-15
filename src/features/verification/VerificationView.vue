@@ -36,6 +36,7 @@ import {
 import UserSearch from '#/features/information-query/UserSearch.vue';
 import { ApiError, errorCode } from '#/shared/api/errors';
 import { useTask } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useEnumRouteQuery } from '#/shared/route-query';
@@ -68,6 +69,7 @@ import { useVerificationWrite } from './verificationWrite';
  * authorized by the server; full identity fields need their own permission.
  */
 const { t, te } = useI18n();
+const confirm = useConfirm();
 const format = useFormat();
 const errorText = useErrorText();
 const api = useVerification();
@@ -190,8 +192,8 @@ async function downloadMaterial(id: string, size?: number) {
 async function openReview(row: Application) {
   await readAction(request => loadReviewTarget(row, request));
 }
-function closeReview() {
-  if (locked.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
+async function closeReview() {
+  if (locked.value || (dirty.value && !(await confirm(t('page.common.leaveUnsaved'))))) return;
   write.dismiss();
   clearReview();
 }
@@ -273,7 +275,7 @@ async function lookupCredentials(user: UserMatch) {
 async function manageCredential(kind: 'graduate' | 'revoke') {
   const current = credential.value;
   if (!current || locked.value || current.state !== 'active') return;
-  if (!window.confirm([t(`page.verification.${kind}`), t('page.verification.credentialImpact'), current.school_id, current.student_display, current.id].join('\n'))) return;
+  if (!(await confirm([t(`page.verification.${kind}`), t('page.verification.credentialImpact'), current.school_id, current.student_display, current.id].join('\n')))) return;
   const body: Schemas['CredentialActionInput'] = {
     revision: current.revision,
   };
@@ -302,7 +304,7 @@ async function scheduleSchoolDataRecheck(scope: 'all' | 'credential') {
   const current = credential.value;
   if (scope === 'credential' && !current) return;
   const message = scope === 'all' ? t('page.verification.schoolData.confirmAll') : t('page.verification.schoolData.confirmOne', { student: current?.student_display ?? '' });
-  if (!window.confirm(message)) return;
+  if (!(await confirm(message))) return;
   const body: Schemas['SchoolDataRecheckRequest'] = scope === 'credential' && current ? { credential_id: current.id } : {};
   await runWrite(
     `school-data-recheck:${scope}:${body.credential_id ?? ''}`,
@@ -360,10 +362,10 @@ watch(tab, () => {
   if (schoolId.value) void load();
 });
 
-function chooseSchool(school: School) {
+async function chooseSchool(school: School) {
   if (locked.value) return;
   if (school.id !== schoolId.value && faceIDPolicy.value?.changed &&
-    !window.confirm(t('page.common.leaveUnsaved'))) return;
+    !(await confirm(t('page.common.leaveUnsaved')))) return;
   selectSchool(school);
 }
 </script>

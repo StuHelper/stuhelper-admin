@@ -1,11 +1,14 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick } from 'vue';
+import { createApp, h, inject, nextTick } from 'vue';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { mountForm } from '../../../tests/support/form-page';
+import { scopeLeaveChecks } from '#/shared/composables/leave';
 import { createSessionStore, sessionKey } from '#/shared/session';
 
 import { useCampus } from './campus';
+import ScopedCampus from './ScopedCampus.vue';
 
 const makeSession = (schoolId: string) => ({
   administrator: true,
@@ -41,6 +44,34 @@ const makeSession = (schoolId: string) => ({
 });
 
 describe('served university', () => {
+  it('keeps the destination school when an earlier school change is cancelled after navigation', async () => {
+    let answer!: (allowed: boolean) => void;
+    const check = vi.fn(() => new Promise<boolean>(resolve => { answer = resolve; }));
+    const editor = {
+      setup() {
+        inject(scopeLeaveChecks)!.add(check);
+        return () => null;
+      },
+    };
+    const page = { render: () => h(ScopedCampus, { capability: 'catalog.maintain' }, () => h(editor)) };
+    const { root, router, dispose } = await mountForm(page, async () => Response.json({
+      items: [{ id: 'alpha', name: 'Alpha' }, { id: 'beta', name: 'Beta' }],
+      default_school_id: 'alpha',
+    }), {}, '/?school=alpha');
+    try {
+      router.addRoute({ path: '/other', component: page });
+      await vi.waitFor(() => expect(root.querySelector('#admin-work-school')).toBeTruthy());
+      await router.replace('/?school=beta');
+      expect(check).toHaveBeenCalledOnce();
+      await router.push('/other?school=beta');
+      answer(false);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(router.currentRoute.value.fullPath).toBe('/other?school=beta');
+    } finally {
+      dispose();
+    }
+  });
+
   it('uses the session school without public catalog eligibility and clears it on invalidation (A-11)', async () => {
     let catalogRequests = 0;
     let configuredSchool = 'buaa';

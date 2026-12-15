@@ -19,6 +19,7 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 
 import { refundStates, useBillingAdmin, validBillingText } from './api';
 import { useMoney } from './money';
@@ -297,6 +298,7 @@ const columns = computed(() => [
               :options="visiblePayoutChannels"
               :disabled="locked"
               autocomplete="off"
+              @keydown.esc="stopExpandedSelectEscape"
             />
           </FormItem>
           <FormItem :label="t('page.billing.refunds.paymentReference')" :required="manualForm.succeeded" html-for="refund-payment-reference">

@@ -88,12 +88,11 @@ function leaveMessage() {
     : '';
 }
 
-useLeaveGuard(leaveMessage);
+const canLeave = useLeaveGuard(leaveMessage);
 onBeforeRouteUpdate((to, from) => {
   // The profile identity can change in the query without leaving the route.
   if (to.path !== from.path || to.query.teacher_id === from.query.teacher_id) return true;
-  const question = leaveMessage();
-  return !question || window.confirm(question);
+  return canLeave();
 });
 onScopeDispose(() => {
   disposed = true;

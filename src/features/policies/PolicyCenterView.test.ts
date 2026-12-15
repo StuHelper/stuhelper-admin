@@ -4,6 +4,9 @@ import { fillNumber, mountForm } from '../../../tests/support/form-page';
 import messages from '#/locales/zh-CN.json';
 import PolicyCenterView from './PolicyCenterView.vue';
 
+const confirm = vi.hoisted(() => vi.fn<(question: string) => Promise<boolean>>());
+vi.mock('#/shared/composables/confirm', () => ({ useConfirm: () => confirm }));
+
 const schema = [
   ['count', 'int', 2, 10],
   ['duration', 'duration_seconds', 60, 120],
@@ -14,7 +17,7 @@ const schema = [
   scope: 'school_overridable', default: value, min: 0, max,
 }));
 let dispose: () => void;
-afterEach(() => { dispose?.(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { dispose?.(); vi.restoreAllMocks(); });
 
 async function start(url = '/?school=school') {
   const writes: unknown[] = [];
@@ -64,15 +67,14 @@ it('guards lifecycle edits on scope change and leaving the policy center', async
   const field = '#media-lifecycle-upload_ttl_seconds';
   await vi.waitFor(() => expect(root.querySelector(field)).toBeTruthy());
   await fillNumber(root.querySelector<HTMLInputElement>(field)!, '90');
-  const confirm = vi.fn(() => false);
-  vi.stubGlobal('confirm', confirm);
+  confirm.mockReset().mockResolvedValue(false);
   root.querySelector<HTMLButtonElement>('header button')!.click();
   await nextTick();
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(root.querySelector<HTMLInputElement>(field)?.value).toBe('90');
   await router.push('/away');
   expect(router.currentRoute.value.path).toBe('/');
-  confirm.mockReturnValue(true);
+  confirm.mockResolvedValue(true);
   root.querySelector<HTMLButtonElement>('header button')!.click();
   await vi.waitFor(() => expect(root.querySelector<HTMLInputElement>(field)?.value).toBe('60'));
 });
@@ -82,8 +84,7 @@ it('protects lifecycle drafts when the header changes the school query', async (
   const field = '#media-lifecycle-upload_ttl_seconds';
   await vi.waitFor(() => expect(root.querySelector(field)).toBeTruthy());
   await fillNumber(root.querySelector<HTMLInputElement>(field)!, '90');
-  const confirm = vi.fn(() => false);
-  vi.stubGlobal('confirm', confirm);
+  confirm.mockReset().mockResolvedValue(false);
   await router.replace({ query: { ...router.currentRoute.value.query, q: 'filter' } });
   expect(confirm).not.toHaveBeenCalled();
   const query = { ...router.currentRoute.value.query, school: 'other' };
@@ -91,7 +92,7 @@ it('protects lifecycle drafts when the header changes the school query', async (
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(router.currentRoute.value.query.school).toBe('school');
   expect(root.querySelector<HTMLInputElement>(field)?.value).toBe('90');
-  confirm.mockReturnValue(true);
+  confirm.mockResolvedValue(true);
   await router.replace({ query });
   expect(router.currentRoute.value.query.school).toBe('other');
   await vi.waitFor(() => expect(root.querySelector<HTMLInputElement>(field)?.value).toBe('60'));
@@ -107,15 +108,14 @@ it('checks every array element and keeps invalid tokens when cancelling a scope 
     expect(save.disabled).toBe(true);
     expect(list.getAttribute('aria-invalid')).toBe('true');
   }
-  const confirm = vi.fn(() => false);
-  vi.stubGlobal('confirm', confirm);
+  confirm.mockReset().mockResolvedValue(false);
   root.querySelector<HTMLButtonElement>('header button')!.click();
   await nextTick();
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(list.value).toBe('1, 9007199254740992');
   await fillNumber(list, '0, 10');
   expect(save.disabled).toBe(false);
-  confirm.mockReturnValue(true);
+  confirm.mockResolvedValue(true);
   root.querySelector<HTMLButtonElement>('header button')!.click();
   await vi.waitFor(() => expect(root.querySelector<HTMLInputElement>('input[aria-label="test.list"]')?.value).toBe('1, 2'));
 });

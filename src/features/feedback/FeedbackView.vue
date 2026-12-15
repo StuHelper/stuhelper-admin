@@ -184,7 +184,7 @@ const editDirty = computed(
       assignee.value !== editBase.value.assignee || relatedTask.value !== editBase.value.relatedTask),
 );
 const dirty = computed(() => editDirty.value || !!body.value);
-useLeaveGuard(() =>
+const canLeave = useLeaveGuard(() =>
   replyWrite.uncertain.value || updateWrite.uncertain.value
     ? t('page.common.leaveUncertain')
     : (dirty.value ? t('page.common.leaveUnsaved') : ''),
@@ -218,7 +218,7 @@ function readMessage(id: string) {
 
 async function open(id: string) {
   if (busy.value || replyWrite.uncertain.value || updateWrite.uncertain.value) return;
-  if (dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
+  if (!(await canLeave())) return;
   success.value = '';
   updateWrite.dismiss();
   replyWrite.dismiss();

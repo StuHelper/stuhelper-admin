@@ -1,5 +1,13 @@
 import { test as playwright, expect } from 'playwright/test';
 
+export async function answerConfirmation(page, label, message) {
+  const dialog = page.locator('.ant-modal-confirm');
+  if (message) await expect(dialog).toContainText(message);
+  await expect(dialog).toHaveCSS('opacity', '1');
+  await dialog.getByRole('button', { name: label, exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
 export function defaultAdminOverview(schoolId = 'school') {
   return {
     school_id: schoolId,

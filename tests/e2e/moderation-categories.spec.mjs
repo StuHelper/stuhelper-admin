@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 import { schoolSession } from '../school-session-fixture.mjs';
-import { expect, test } from '../session-fixture.mjs';
+import { answerConfirmation, expect, test } from '../session-fixture.mjs';
 import { fixture, queueSummary, routes } from './resource-fixture.mjs';
 
 const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
@@ -198,16 +198,14 @@ test('resource review confirms before discarding a category-only edit', async ({
     decisionCategory,
     moderation.categories.academic_integrity,
   );
-  const confirmations = [];
-  page.on('dialog', async (dialog) => {
-    confirmations.push(dialog.message());
-    await dialog.dismiss();
-  });
   await drawer.getByRole('button', { name: common.close, exact: true }).click();
-  expect(confirmations).toEqual([common.leaveUnsaved]);
+  await answerConfirmation(page, common.cancel, common.leaveUnsaved);
   await expect(decisionCategory).toContainText(
     moderation.categories.academic_integrity,
   );
+  await drawer.getByRole('button', { name: common.close, exact: true }).click();
+  await answerConfirmation(page, common.confirm, common.leaveUnsaved);
+  await expect(drawer).toBeHidden();
 });
 
 async function checkCategoryCounts(page, locale, path, contentKind) {

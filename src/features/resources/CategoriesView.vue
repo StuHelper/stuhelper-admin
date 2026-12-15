@@ -10,11 +10,13 @@ import { Button, Card, Checkbox, Drawer, Form, FormItem, Select, Space, Switch, 
 
 import { snapshot } from '#/shared/api/mutation';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useOptionalRouteQuery } from '#/shared/route-query';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 
 import { localName, useResourcesApi } from './api';
 import NamesInput from './NamesInput.vue';
@@ -25,6 +27,7 @@ import NamesInput from './NamesInput.vue';
  * resources readable after a rename.
  */
 const { t, locale } = useI18n();
+const confirm = useConfirm();
 const api = useResourcesApi();
 const save = useMutation();
 const categories = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "resources", "CategoriesView", "categories"], (signal) => api.categories(signal, true));
@@ -42,8 +45,8 @@ const dirty = computed(() => editing.value && JSON.stringify([id.value, form.val
 function blank(): CategoryWrite {
   return { revision: 0, names: {}, enabled: true, order: 0, fields: [], group_by: '' };
 }
-function edit(category?: Category) {
-  if (dirty.value && !window.confirm(t('page.common.leaveUnsaved'))) return;
+async function edit(category?: Category) {
+  if (dirty.value && !(await confirm(t('page.common.leaveUnsaved')))) return;
   save.dismiss();
   existing.value = !!category;
   id.value = category?.id ?? crypto.randomUUID();
@@ -94,8 +97,8 @@ const validForm = computed(() => {
   }
   return true;
 });
-function close() {
-  if (save.busy.value || save.uncertain.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
+async function close() {
+  if (save.busy.value || save.uncertain.value || (dirty.value && !(await confirm(t('page.common.leaveUnsaved'))))) return;
   editing.value = false;
   categoryParam.value = '';
 }
@@ -199,7 +202,7 @@ const columns = computed(() => [
           <Card v-for="(field, index) in form.fields" :key="index" size="small" class="mb-3">
             <div class="grid gap-4 md:grid-cols-2">
               <FormItem :label="t('page.resources.fieldKind')">
-                <Select v-model:value="field.kind" :options="(['text', 'integer', 'choice'] as const).map((value) => ({ value, label: t(`page.resources.fieldKinds.${value}`) }))" @change="changeKind(field)" />
+                <Select v-model:value="field.kind" :options="(['text', 'integer', 'choice'] as const).map((value) => ({ value, label: t(`page.resources.fieldKinds.${value}`) }))" @change="changeKind(field)" @keydown.esc="stopExpandedSelectEscape" />
               </FormItem>
             </div>
             <NamesInput v-model="field.names" />
@@ -227,7 +230,7 @@ const columns = computed(() => [
           </Card>
           <Button :disabled="form.fields.length >= 20" @click="addField">{{ t('page.resources.addField') }}</Button>
           <FormItem class="mt-4" :label="t('page.resources.groupBy')" html-for="categoriesview-field-4">
-            <Select id="categoriesview-field-4" v-model:value="form.group_by" :options="[{ value: '', label: t('page.resources.noGrouping') }, ...form.fields.filter((field) => field.groupable && field.key).map((field) => ({ value: field.key, label: localName(field.names, locale) || t('page.common.notProvided') }))]" />
+            <Select id="categoriesview-field-4" v-model:value="form.group_by" :options="[{ value: '', label: t('page.resources.noGrouping') }, ...form.fields.filter((field) => field.groupable && field.key).map((field) => ({ value: field.key, label: localName(field.names, locale) || t('page.common.notProvided') }))]" @keydown.esc="stopExpandedSelectEscape" />
           </FormItem>
         </fieldset>
         <MutationAlert :busy="save.busy.value" :error="save.error.value" :uncertain="save.uncertain.value" :success="success" @retry="retry" />

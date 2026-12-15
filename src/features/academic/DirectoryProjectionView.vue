@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n';
 import { Alert, Button, Card, Checkbox, Form, FormItem, Input, Select } from 'ant-design-vue';
 
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useSession } from '#/shared/session';
@@ -22,6 +23,7 @@ import DirectoryPolicySelect from './DirectoryPolicySelect.vue';
 import { buildDirectoryPolicy, directoryPolicyDraft, useDirectoryProjection } from './directoryProjectionApi';
 
 const { t } = useI18n();
+const confirm = useConfirm();
 const format = useFormat();
 const api = useDirectoryProjection();
 const session = useSession();
@@ -88,8 +90,8 @@ useLeaveGuard(() => {
   return dirty.value || publication.value.busy.value ? t('page.common.leaveUnsaved') : '';
 });
 
-function refresh() {
-  if (!dirty.value || window.confirm(t('page.common.leaveUnsaved'))) void status.reload();
+async function refresh() {
+  if (!dirty.value || await confirm(t('page.common.leaveUnsaved'))) void status.reload();
 }
 
 function changeSports(enabled: boolean) {

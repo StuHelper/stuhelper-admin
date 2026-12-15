@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { Button, Card, Space } from 'ant-design-vue';
 import { useI18n } from 'vue-i18n';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useFormat } from '#/shared/format';
 import type { ScopedInfiniteQueryResult } from '#/shared/composables/async';
 import { useVerification, type RemovalRequest, type Schemas } from './api';
 import type { useVerificationWrite } from './verificationWrite';
 
 const { t, te } = useI18n();
+const confirm = useConfirm();
 const api = useVerification();
 const format = useFormat();
 const props = defineProps<{
@@ -20,7 +22,7 @@ function label(key: string) {
 }
 async function decideRemoval(row: RemovalRequest, approve: boolean) {
   if (props.locked) return;
-  if (approve && !window.confirm([t('page.verification.approve'), label(`page.verification.removalKind.${row.kind}`), row.school_id, row.credential_id, row.id].join('\n'))) return;
+  if (approve && !(await confirm([t('page.verification.approve'), label(`page.verification.removalKind.${row.kind}`), row.school_id, row.credential_id, row.id].join('\n')))) return;
   const body: Schemas['DecisionInput'] = {
     approve,
     revision: row.revision,

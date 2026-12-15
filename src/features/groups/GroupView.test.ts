@@ -5,15 +5,18 @@ import { h, nextTick, ref } from 'vue';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { LeaveCheck } from '#/shared/composables/leave';
 import { createSessionStore, sessionKey } from '#/shared/session';
 
 import GroupView from './GroupView.vue';
 
-let leaveGuardFn: (() => string) | undefined;
+let leaveGuardFn: LeaveCheck | undefined;
+const confirm = vi.hoisted(() => vi.fn(async (_question: string) => false));
+vi.mock('#/shared/composables/confirm', () => ({ useConfirm: () => confirm }));
 
 vi.mock('vue-router', () => ({
-  onBeforeRouteLeave: (fn: () => boolean) => {
-    leaveGuardFn = () => (fn() === false ? 'blocked' : '');
+  onBeforeRouteLeave: (fn: LeaveCheck) => {
+    leaveGuardFn = fn;
   },
   onBeforeRouteUpdate: () => {},
   RouterLink: (
@@ -162,7 +165,6 @@ describe('GroupView route switching, uncertain write locking, and rule localizat
     vi.stubGlobal(
       'window',
       Object.assign(globalThis.window, {
-        confirm: () => false,
         location: {
           assign: vi.fn(),
           href: 'http://localhost/',
@@ -236,7 +238,8 @@ describe('GroupView route switching, uncertain write locking, and rule localizat
     });
 
     // Leave guard must block route navigation while command outcome is uncertain
-    expect(leaveGuardFn?.()).toBe('blocked');
+    expect(await leaveGuardFn?.()).toBe(false);
+    expect(confirm).toHaveBeenCalledWith('page.common.leaveUncertain');
 
     // Clicking manage on user-99 must NOT switch draft.target while uncertain!
     expect(manageButtons()[1]?.disabled).toBe(true);
@@ -258,7 +261,7 @@ describe('GroupView route switching, uncertain write locking, and rule localizat
     expect(posts[0]?.[1]).toBeTruthy();
     expect(posts[1]).toEqual(posts[0]);
     expect(manageButtons()[0]?.disabled).toBe(true);
-    expect(leaveGuardFn?.()).toBe('blocked');
+    expect(await leaveGuardFn?.()).toBe(false);
     resolved = true;
     modalButton('page.common.refresh')!.click();
     await vi.waitFor(() => expect(manageButtons()[0]?.disabled).toBe(false));

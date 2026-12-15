@@ -2,9 +2,66 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { createPinia } from 'pinia';
+import { createApp } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { describe, expect, it, vi } from 'vitest';
+
+import { setupI18n } from '#/locales';
+import AdminShell from '#/shell/AdminShell.vue';
+import { preferences } from '#/stores/preferences';
+import { createShellState, shellStateKey } from './shell-state';
+
+vi.mock('./session', () => ({ useSession: () => ({ state: { value: 'loading' } }) }));
+vi.mock('#/shell/CommandPalette.vue', () => ({ default: { render: () => null } }));
+vi.mock('#/shell/HealthBadge.vue', () => ({ default: { render: () => null } }));
+vi.mock('#/shell/SchoolSwitcher.vue', () => ({ default: { render: () => null } }));
 
 const repoRoot = path.resolve(import.meta.dirname, '../../');
+
+it.each([['en-US', 'left'], ['ar-EG', 'right']] as const)(
+  'opens the %s mobile drawer on the %s and closes on Escape and navigation',
+  async (locale, side) => {
+    const media = window.matchMedia('(min-width: 0px)');
+    const match = vi.spyOn(window, 'matchMedia').mockReturnValue(media);
+    const previous = preferences.app.locale;
+    preferences.app.locale = locale;
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: AdminShell }, { path: '/verification', component: AdminShell }],
+    });
+    const state = createShellState();
+    state.accessMenus.value = [{ path: '/', name: 'page.framework.title' }];
+    const app = createApp(AdminShell).use(createPinia()).use(router).provide(shellStateKey, state);
+    const root = document.createElement('div');
+    document.body.append(root);
+    try {
+      await setupI18n(app);
+      await router.push('/?school=demo');
+      app.mount(root);
+      const toggle = root.querySelector<HTMLButtonElement>('header button')!;
+      const dialog = () => document.querySelector<HTMLElement>(`.ant-drawer-${side}.ant-drawer-open [role="dialog"]`);
+      expect(dialog()).toBeNull();
+      toggle.click();
+      await vi.waitFor(() => expect(dialog()?.getAttribute('aria-modal')).toBe('true'));
+      expect(dialog()?.getAttribute('aria-label')).toBeTruthy();
+      expect(dialog()?.querySelector('.ant-menu-item-selected a')?.getAttribute('href')).toBe('/?school=demo');
+      const close = dialog()!.querySelector('button')!;
+      close.focus();
+      close.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+      await vi.waitFor(() => expect(toggle.getAttribute('aria-expanded')).toBe('false'));
+      toggle.click();
+      await vi.waitFor(() => expect(dialog()).toBeTruthy());
+      await router.push('/verification');
+      await vi.waitFor(() => expect(dialog()).toBeNull());
+    } finally {
+      app.unmount();
+      root.remove();
+      match.mockRestore();
+      preferences.app.locale = previous;
+    }
+  },
+);
 
 describe('single-package AdminShell and build safeguards (ADMIN-SINGLE-PKG-01)', () => {
   it('removes Vben multi-package directories and uses a single TypeScript 5.9 compiler', () => {

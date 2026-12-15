@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 
 import { schoolSession } from '../school-session-fixture.mjs';
-import { expect, test } from '../session-fixture.mjs';
+import { answerConfirmation, expect, test } from '../session-fixture.mjs';
 import { fixture, queueSummary, routes } from './resource-fixture.mjs';
 
 const catalogue = (info) =>
@@ -147,6 +147,48 @@ test('the resource review drawer close button uses the interface language', asyn
   await close.click();
   await expect(drawer).toBeHidden();
   await expect(handle).toBeFocused();
+});
+
+test('Escape closes the expanded review select before the drawer', async ({ page }, info) => {
+  await schoolSession(page);
+  await routes(page, fixture());
+  await page.goto(`${base}/resources/reviews?lang=${info.project.metadata.locale}`);
+  const trigger = page.getByRole('button', { name: catalogue(info).common.open, exact: true });
+  await trigger.click();
+  const drawer = page.locator('.ant-drawer-open');
+  const action = drawer.locator('#reviewview-field-2');
+  await action.press('ArrowDown');
+  await expect(action).toHaveAttribute('aria-expanded', 'true');
+  await action.press('Escape');
+  await expect(action).toHaveAttribute('aria-expanded', 'false');
+  await expect(action).toBeFocused();
+  await expect(page.locator('.ant-modal-confirm')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test('resource review focuses the rejection action and waits for confirmation before moving', async ({ page }, info) => {
+  const { common, moderation } = catalogue(info);
+  const state = fixture();
+  const next = { ...state.task, id: 'next-task' };
+  await schoolSession(page);
+  await routes(page, state);
+  await page.route('**/moderation/tasks/page?**', route =>
+    route.fulfill({ json: { items: [state.task, next], next_cursor: '' } }));
+  await page.route('**/moderation/tasks/next-task', route => route.fulfill({ json: next }));
+  await page.goto(`${base}/resources/reviews?lang=${info.project.metadata.locale}`);
+  await page.getByRole('button', { name: common.open, exact: true }).first().click();
+  const drawer = page.locator('.ant-drawer-open');
+  await drawer.press('r');
+  await expect(drawer.locator('#reviewview-field-2')).toBeFocused();
+  const move = drawer.getByRole('button', { name: moderation.next, exact: true });
+  await move.click();
+  await answerConfirmation(page, common.cancel, common.leaveUnsaved);
+  await expect(page).toHaveURL(url => url.searchParams.get('selected') === state.task.id);
+  await move.click();
+  await answerConfirmation(page, common.confirm, common.leaveUnsaved);
+  await expect(page).toHaveURL(url => url.searchParams.get('selected') === next.id);
 });
 
 test('resource review renders a PDF page, warns above 15 MiB, applies a decision and advances across tasks', async ({

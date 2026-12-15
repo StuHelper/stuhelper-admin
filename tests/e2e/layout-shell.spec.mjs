@@ -10,6 +10,28 @@ const pageCatalogue = (locale) =>
 const prefsCatalogue = (locale) =>
   JSON.parse(fs.readFileSync(`src/locales/${locale}.json`, 'utf8')).preferences;
 
+test('mobile navigation returns keyboard focus after Escape and closes on backdrop click', async ({ page, isMobile }, info) => {
+  test.skip(!isMobile, 'Mobile navigation only');
+  const { locale } = info.project.metadata;
+  const { framework, common } = pageCatalogue(locale);
+  await schoolSession(page);
+  await page.goto(`${base}/?lang=${locale}`);
+  const toggle = page.getByRole('button', { name: prefsCatalogue(locale).sidebar.expand, exact: true });
+  const drawer = page.getByRole('dialog', { name: framework.title });
+  await toggle.press('Enter');
+  await expect(drawer.getByRole('button', { name: common.close, exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(drawer.locator(':focus')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await expect(drawer).toBeVisible();
+  const x = locale === 'ar-EG' ? 10 : page.viewportSize().width - 10;
+  await page.locator('.ant-drawer-mask').click({ position: { x, y: 80 } });
+  await expect(drawer).toBeHidden();
+});
+
 const feedbackFixture = () => ({
   id: 'case-shell',
   sender: 'student@example.test',

@@ -23,6 +23,7 @@ import {
 
 import { ApiError, errorCode } from '#/shared/api/errors';
 import { useMutation, useScopedInfiniteQuery } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useBooleanRouteQuery, useEnumRouteQuery } from '#/shared/route-query';
@@ -51,6 +52,7 @@ const props = withDefaults(defineProps<{ now?: () => number }>(), {
 });
 
 const { t, te } = useI18n();
+const confirm = useConfirm();
 const format = useFormat();
 const errorText = useErrorText();
 const session = useSession();
@@ -175,7 +177,7 @@ const canResume = computed(
 async function resume() {
   const current = selected.value;
   if (write.busy.value || write.uncertain.value || !current || !canProcessClosure(current, props.now())) return;
-  if (!window.confirm([t('page.closures.process'), t('page.closures.resumeImpact'), closureReference(current.id), t(`page.closures.states.${current.state}`)].join('\n'))) return;
+  if (!(await confirm([t('page.closures.process'), t('page.closures.resumeImpact'), closureReference(current.id), t(`page.closures.states.${current.state}`)].join('\n')))) return;
   success.value = '';
   detailError.value = '';
   const version = accessVersion;

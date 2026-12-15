@@ -9,6 +9,9 @@ import { ApiError } from '#/shared/api/errors';
 
 import DocumentEditor from './DocumentEditor.vue';
 
+const confirm = vi.hoisted(() => vi.fn<(question: string) => Promise<boolean>>());
+vi.mock('#/shared/composables/confirm', () => ({ useConfirm: () => confirm }));
+
 const api = vi.hoisted(() => ({
   getVersion: vi.fn(),
   previewPublication: vi.fn(),
@@ -69,7 +72,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
-  vi.unstubAllGlobals();
 });
 
 async function mount(value = draft) {
@@ -170,11 +172,11 @@ describe('DocumentEditor', () => {
     const input = root.querySelector<HTMLInputElement>('#legal-document-version')!;
     input.value = '3.2';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    const confirm = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirm);
+    confirm.mockReset().mockResolvedValue(false);
     await nextTick();
 
     button('page.legal.documents.back', root).click();
+    await nextTick();
 
     expect(confirm).toHaveBeenCalledWith('page.common.leaveUnsaved');
     expect(input.value).toBe('3.2');

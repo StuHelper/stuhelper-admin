@@ -113,7 +113,7 @@ const dialogTitle = computed(() =>
   t(dialogTitles[dialog.value?.kind ?? 'edit']),
 );
 
-useLeaveGuard(() => {
+const canLeave = useLeaveGuard(() => {
   if (write.uncertain.value) return t('page.common.leaveUncertain');
   return dirty.value || write.busy.value ? t('page.common.leaveUnsaved') : '';
 });
@@ -150,12 +150,8 @@ function open(next: Dialog) {
   }
 }
 
-function close() {
-  if (
-    locked.value ||
-    (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))
-  )
-    return;
+async function close() {
+  if (locked.value || !(await canLeave())) return;
   resetDialog();
 }
 

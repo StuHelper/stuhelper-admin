@@ -20,6 +20,7 @@ import {
 
 import { useMutation } from '#/shared/composables/async';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 
 import { useAcademicAdmin } from './api';
 
@@ -184,6 +185,7 @@ function corrected() {
         :options="choice(departments)"
         show-search
         option-filter-prop="label"
+        @keydown.esc="stopExpandedSelectEscape"
       />
     </FormItem>
     <template v-if="entry.kind === 'course'">
@@ -218,6 +220,7 @@ function corrected() {
             v-model:value="fields.category"
             :disabled="busy"
             :options="choice(categories)"
+            @keydown.esc="stopExpandedSelectEscape"
           />
         </FormItem>
         <FormItem :label="t('page.catalog.nature')" html-for="catalogview-field-7">
@@ -226,6 +229,7 @@ function corrected() {
             v-model:value="fields.nature"
             :disabled="busy"
             :options="choice(natures)"
+            @keydown.esc="stopExpandedSelectEscape"
           />
         </FormItem>
       </div>

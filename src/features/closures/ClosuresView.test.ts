@@ -12,6 +12,9 @@ import { ApiError } from '#/shared/api/errors';
 import { canProcessClosure, useClosuresAdmin } from './api';
 import ClosuresView from './ClosuresView.vue';
 
+const confirm = vi.hoisted(() => vi.fn<(question: string) => Promise<boolean>>());
+vi.mock('#/shared/composables/confirm', () => ({ useConfirm: () => confirm }));
+
 const mock = vi.hoisted(() => ({
   json: vi.fn(),
   sessionState: null as null | ReturnType<typeof ref<'guest' | 'member'>>,
@@ -171,14 +174,7 @@ describe('Account closures administration', () => {
       },
     );
 
-    const confirm = vi.fn(() => false);
-    Object.defineProperty(window, 'confirm', {
-      value: confirm,
-      configurable: true,
-    });
-    cleanups.push(() => {
-      Reflect.deleteProperty(window, 'confirm');
-    });
+    confirm.mockReset().mockResolvedValue(false);
 
     const { root, router } = await mountView();
     const openButtons = [...document.querySelectorAll('button')].filter((btn) =>
@@ -194,8 +190,10 @@ describe('Account closures administration', () => {
     expect(processBtn).toBeDefined();
     expect(processBtn!.disabled).toBe(false);
     processBtn!.click();
+    await settle();
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('page.closures.process'));
-    confirm.mockReturnValueOnce(true);
+    expect(keys).toHaveLength(0);
+    confirm.mockResolvedValueOnce(true);
     processBtn!.click();
     await settle();
 

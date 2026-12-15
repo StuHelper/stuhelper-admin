@@ -42,6 +42,7 @@ import { useAcademicAdmin } from '#/features/academic/api';
 import UserSearch from '#/features/information-query/UserSearch.vue';
 import { ApiError, errorCode } from '#/shared/api/errors';
 import { useLatestRequest, useScopedInfiniteQuery, useTask } from '#/shared/composables/async';
+import { useConfirm } from '#/shared/composables/confirm';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import { useFormat } from '#/shared/format';
 import { useEnumRouteQuery } from '#/shared/route-query';
@@ -70,6 +71,7 @@ type Tab = 'credentials' | 'reviews';
 const applicationStates: Application['state'][] = ['pending_review', 'supplement_required', 'approved', 'rejected', 'expired', 'deleted'];
 
 const { t } = useI18n();
+const confirm = useConfirm();
 const format = useFormat();
 const errorText = useErrorText();
 const api = useVerification();
@@ -231,8 +233,8 @@ useLeaveGuard(() => {
   return dirty.value || locked.value ? t('page.common.leaveUnsaved') : '';
 });
 
-function closeReview() {
-  if (locked.value || (dirty.value && !window.confirm(t('page.common.leaveUnsaved')))) return;
+async function closeReview() {
+  if (locked.value || (dirty.value && !(await confirm(t('page.common.leaveUnsaved'))))) return;
   write.dismiss();
   resetTeacherReview();
 }
@@ -296,7 +298,7 @@ async function lookupCredentials(user: UserMatch) {
 async function revoke() {
   const current = credential.value;
   if (!current || locked.value || current.state !== 'active') return;
-  if (!window.confirm([t('page.verification.revoke'), t('page.teacherVerification.revokeHint'), current.school_id, current.id].join('\n'))) return;
+  if (!(await confirm([t('page.verification.revoke'), t('page.teacherVerification.revokeHint'), current.school_id, current.id].join('\n')))) return;
   const body: Schemas['CredentialActionInput'] = {
     revision: current.revision,
   };

@@ -8,6 +8,9 @@ import { ApiError } from '#/shared/api/errors';
 
 import FeedbackView from './FeedbackView.vue';
 
+const confirm = vi.hoisted(() => vi.fn<(question: string) => Promise<boolean>>());
+vi.mock('#/shared/composables/confirm', () => ({ useConfirm: () => confirm }));
+
 const mock = vi.hoisted(() => ({ json: vi.fn() }));
 vi.mock('#/shared/session', async importOriginal => ({
   ...await importOriginal<typeof import('#/shared/session')>(),
@@ -41,9 +44,7 @@ it('protects route changes and refresh while drafts or unknown replies exist', a
     if (options?.method === 'POST') throw new ApiError('network', true);
     return path.endsWith('/case') ? message() : { items: [message()], next_cursor: '' };
   });
-  const confirm = vi.fn(() => false);
-  Object.defineProperty(window, 'confirm', { value: confirm, configurable: true });
-  cleanups.push(() => { Reflect.deleteProperty(window, 'confirm'); });
+  confirm.mockReset().mockResolvedValue(false);
   const { root, router } = await mount();
   const [note, reply] = root.querySelectorAll<HTMLTextAreaElement>('textarea');
   await input(note!, 'Draft note');

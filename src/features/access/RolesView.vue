@@ -22,6 +22,7 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 
 import { anyScope, useAccessAdmin } from './api';
 
@@ -261,7 +262,7 @@ const grantColumns = computed(() => [
       <Form v-else layout="vertical" @submit.prevent="createRole">
         <FormItem :label="t('page.access.roleName')" required html-for="access-role-name"><Input id="access-role-name" v-model:value="roleForm.name" :maxlength="128" :disabled="createWrite.uncertain.value" /></FormItem>
         <FormItem :label="t('page.access.capabilities')" required html-for="access-role-capabilities">
-          <Select id="access-role-capabilities" v-model:value="roleForm.capabilities" mode="multiple" :virtual="false" option-filter-prop="label" :options="capabilityOptions" :disabled="createWrite.uncertain.value" />
+          <Select id="access-role-capabilities" v-model:value="roleForm.capabilities" mode="multiple" :virtual="false" option-filter-prop="label" :options="capabilityOptions" :disabled="createWrite.uncertain.value" @keydown.esc="stopExpandedSelectEscape" />
         </FormItem>
         <Button type="primary" html-type="submit" :loading="createWrite.busy.value" :disabled="!roleReady || createWrite.uncertain.value">{{ t('page.access.createRole') }}</Button>
       </Form>

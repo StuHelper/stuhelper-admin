@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 
 import { schoolSession } from '../school-session-fixture.mjs';
-import { expect, test } from '../session-fixture.mjs';
+import { answerConfirmation, expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) => JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
 function fill(text, values) {
@@ -136,8 +136,8 @@ test('a teacher qualification found by selecting an account can be revoked by re
   const revoke = page.getByRole('button', { name: all.verification.revoke, exact: true });
   await expect(revoke).toBeEnabled();
   await expect(page.getByLabel(all.common.reason)).toHaveCount(0);
-  page.once('dialog', dialog => dialog.accept());
   await revoke.click();
+  await answerConfirmation(page, all.common.confirm);
   await expect(page.getByText(v.revoked, { exact: true })).toBeVisible();
   await expect(page.getByText(all.verification.states.revoked, { exact: true })).toBeVisible();
   await expect(revoke).toHaveCount(0);

@@ -7,6 +7,8 @@ import { useI18n } from 'vue-i18n';
 
 import { Alert, Select } from 'ant-design-vue';
 
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
+
 import { useAcademicAdmin } from './api';
 
 const props = defineProps<{
@@ -198,6 +200,7 @@ onBeforeUnmount(() => {
       @search="search"
       @change="choose"
       @popup-scroll="more"
+      @keydown.esc="stopExpandedSelectEscape"
     />
     <Alert
       v-if="failed"

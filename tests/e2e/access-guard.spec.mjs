@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 
 import { schoolSession } from '../school-session-fixture.mjs';
-import { expect, test } from '../session-fixture.mjs';
+import { answerConfirmation, expect, test } from '../session-fixture.mjs';
 
 const base = process.env.STUHELPER_ADMIN_BROWSER_ORIGIN ?? 'http://127.0.0.1:18786';
 const endpoint = '/api/v1/guard/admin/policy';
@@ -146,8 +146,8 @@ test('a rules manager saves a draft, previews seven days, publishes and rolls ba
   expect(writes[3]).toMatchObject({ path: '/rules/publish', body: { draft_revision: 8, preview_id: 'fixture-preview' } });
   await page.getByRole('button', { name: text.workflow.rollbackHeading, exact: true }).click();
   await page.getByLabel(text.workflow.rollbackTarget, { exact: true }).selectOption('3');
-  page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: text.workflow.rollback, exact: true }).click();
+  await answerConfirmation(page, common.confirm);
   await expect(quota).toHaveValue('shadow');
   expect(writes[4]).toMatchObject({ path: '/rules/rollback', body: { expected_revision: 4, target_revision: 3 } });
   await expect(page.getByRole('button', { name: text.lane.captcha, exact: true })).toHaveCount(0);

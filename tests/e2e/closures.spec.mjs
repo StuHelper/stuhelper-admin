@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 import { schoolSession } from '../school-session-fixture.mjs';
-import { expect, test } from '../session-fixture.mjs';
+import { answerConfirmation, expect, test } from '../session-fixture.mjs';
 
 const catalogue = (info) =>
   JSON.parse(fs.readFileSync(`src/locales/${info.project.metadata.locale}.json`, 'utf8')).page;
@@ -110,8 +110,8 @@ test('administrator inspects blocked and cooling closures and resumes cleanup id
     drawer.getByText(c.modules['open-platform'], { exact: true }),
   ).toBeVisible();
 
-  page.once('dialog', dialog => dialog.accept());
   await drawer.getByRole('button', { name: c.process, exact: true }).click();
+  await answerConfirmation(page, all.common.confirm);
   await expect(drawer.getByText(all.common.uncertain, { exact: true })).toBeVisible();
   await drawer
     .getByRole('button', { name: all.common.retryOriginal, exact: true })
