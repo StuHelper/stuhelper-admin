@@ -69,6 +69,14 @@ describe('application session', () => {
     expect(store.session.value?.profile.nickname).toBe('A');
   });
 
+  it('ignores added fields in full session responses', async () => {
+    const store = createSessionStore(async () => Response.json({
+      ...session, extra: true, profile: { ...session.profile, extra: true },
+    }));
+    await store.reload();
+    expect(store.session.value).toEqual({ ...session, consent_required: false });
+  });
+
   it('keeps a pending-consent session signed in without exposing the previous profile', async () => {
     const pending = {
       authenticated: true,

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAdminQueryClient } from '#/app/queryClient';
 import type { QueryScope } from '#/shared/query';
-import { ApiError } from '../api/errors';
+import { adminFailure, ApiError } from '../api/errors';
 import {
   useLatestRequest,
   useMutation,
@@ -15,6 +15,22 @@ import {
 } from './async';
 
 describe('TanStack Vue Query scoped loaders (useScopedQuery / useScopedInfiniteQuery / useScopedMutation)', () => {
+  it('locks an unrecognized receipt across retry, repeat and different writes', async () => {
+    const scope = effectScope();
+    const action = scope.run(() => useScopedMutation({ queryClient: createAdminQueryClient() }))!;
+    const send = vi.fn(async () => adminFailure(new ApiError('write_response_unrecognized', true, 200)));
+    await action.run('save', {}, send);
+    expect(action.error.value).toBe('write_response_unrecognized');
+    expect(action.uncertain.value).toBe(true);
+    action.dismiss();
+    await action.retry();
+    await action.run('save', {}, send);
+    await action.run('other', {}, send);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(action.error.value).toBe('write_response_unrecognized');
+    scope.stop();
+  });
+
   it('ends pagination when a cursor returns to an earlier page', async () => {
     const queryClient = createAdminQueryClient();
     const scope = effectScope();

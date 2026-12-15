@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, reactive } from 'vue';
 
-import policy from '../../locale-policy.json';
+import policy from '../locale-metadata.json';
 
 export type SupportedLocale = keyof typeof policy.languages;
 export type ThemeMode = 'dark' | 'light';

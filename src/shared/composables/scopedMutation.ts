@@ -182,7 +182,7 @@ export function useScopedMutation(options: ScopedMutationOptions = {}) {
     replaySignature?: string,
     isExplicitRetry = false,
   ): Promise<R | undefined> {
-    if (disposed || busy.value) return undefined;
+    if (disposed || busy.value || error.value === 'write_response_unrecognized') return undefined;
     const currentScope: QueryScope = { ...scope.value };
     const currentScopeStr = options.schoolScoped
       ? formatScopeKey(currentScope)

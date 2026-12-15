@@ -17,7 +17,7 @@ import {
   usePreferencesStore,
 } from '#/stores/preferences';
 
-import policy from '../../locale-policy.json';
+import policy from '../locale-metadata.json';
 import CommandPalette from './CommandPalette.vue';
 import HealthBadge from './HealthBadge.vue';
 import SchoolSwitcher from './SchoolSwitcher.vue';
@@ -93,7 +93,7 @@ function toggleSidebar() {
 }
 
 async function chooseLanguage(lang: SupportedLocale) {
-  await setLocale(lang);
+  if (!(await setLocale(lang))) return;
   const { hash, path, query } = router.currentRoute.value;
   if (query.lang !== lang) {
     void router.replace({ path, query: { ...query, lang }, hash });

@@ -105,13 +105,10 @@ afterEach(() => {
   for (const clear of cleanup.splice(0)) clear();
   server.resetHandlers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function mountPanel(taskId = 'task-1', schoolId = 'buaa') {
-  let blobCounter = 0;
-  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:test-${++blobCounter}`);
-  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-
   const container = document.createElement('div');
   document.body.append(container);
   let exposed: {
@@ -338,26 +335,9 @@ describe('community admin moderation & contract remediation', () => {
     const task = makeTask();
     const entry = makeEntry({ images: ['img-ok', 'img-corrupt'] });
     const decisions: unknown[] = [];
-    const mediaRequests: string[] = [];
-    let serveCorruptSecond = true;
-
     server.use(
       http.get('/api/v1/moderation/tasks/task-1', () => HttpResponse.json(task)),
       http.get('/api/v1/community/admin/entries/post-1', () => HttpResponse.json(entry)),
-      http.get('/api/v1/community/media/:refId', ({ params }) => {
-        const refId = String(params.refId);
-        mediaRequests.push(refId);
-        if (refId === 'img-corrupt' && serveCorruptSecond) {
-          return new HttpResponse(new Uint8Array([0xff, 0x00]), {
-            status: 200,
-            headers: { 'Content-Type': 'image/png' },
-          });
-        }
-        return new HttpResponse(new Uint8Array([137, 80, 78, 71]), {
-          status: 200,
-          headers: { 'Content-Type': 'image/png' },
-        });
-      }),
       http.post('/api/v1/moderation/tasks/task-1/decisions', async ({ request }) => {
         decisions.push(await request.json());
         return HttpResponse.json({ ...task, state: 'applied', revision: 3 });
@@ -394,7 +374,8 @@ describe('community admin moderation & contract remediation', () => {
     expect(decisions).toHaveLength(0);
 
     // Retry ONLY the failed image.
-    serveCorruptSecond = false;
+    const readyImage = container.querySelector('img[data-ref-id="img-ok"]');
+    expect(readyImage?.getAttribute('src')).toBe('/api/v1/community/media/img-ok');
     const retryBtn = container.querySelector<HTMLButtonElement>('[data-testid="community-image-retry-img-corrupt"]')!;
     retryBtn.click();
 
@@ -405,13 +386,10 @@ describe('community admin moderation & contract remediation', () => {
     expect([...actionSelect.options].find((o) => o.value === 'publish')?.disabled).toBe(true);
 
     dispatchImageDecode(container, 'img-corrupt', 'load');
-    await vi.waitFor(() => {
-      expect(container.querySelector('[data-testid="community-image-error"]')).toBeNull();
-      expect(container.querySelector('[data-testid="community-images-unverified-alert"]')).toBeNull();
-    });
-
-    // Only img-corrupt was re-fetched on retry.
-    expect(mediaRequests).toEqual(['img-ok', 'img-corrupt', 'img-corrupt']);
+    await nextTick();
+    expect(container.querySelector('[data-testid="community-image-error"]')).toBeNull();
+    expect(container.querySelector('[data-testid="community-images-unverified-alert"]')).toBeNull();
+    expect(readyImage?.isConnected).toBe(true);
     expect([...actionSelect.options].find((o) => o.value === 'publish')?.disabled).toBe(false);
 
     // quickApprove now succeeds and submits `publish`.
@@ -427,90 +405,78 @@ describe('community admin moderation & contract remediation', () => {
     });
   });
 
-  it('blocks dismiss on report tasks when images fail to load while allowing hide', async () => {
+  it.each(['report', 'appeal'] as const)('confirms dismiss with the specific risk for %s with broken images', async (kind) => {
     const task = makeTask({
-      submission: {
-        evidence: [],
-        kind: 'report',
-        object_id: 'community:post-1',
-        reason: 'spam',
-      },
+      submission: { evidence: [], kind, object_id: 'community:post-1', reason: 'spam' },
     });
-    const entry = makeEntry({ images: ['img-broken'] });
+    const entry = makeEntry({ state: kind === 'appeal' ? 'removed' : 'published', images: ['img-broken'] });
     const decisions: unknown[] = [];
-
     server.use(
       http.get('/api/v1/moderation/tasks/task-1', () => HttpResponse.json(task)),
       http.get('/api/v1/community/admin/entries/post-1', () => HttpResponse.json(entry)),
-      http.get('/api/v1/community/media/:refId', () =>
-        HttpResponse.json({ code: 'unavailable' }, { status: 503 }),
-      ),
       http.post('/api/v1/moderation/tasks/task-1/decisions', async ({ request }) => {
         decisions.push(await request.json());
         return HttpResponse.json({ ...task, state: 'applied', revision: 3 });
       }),
     );
-
+    const confirm = vi.fn(() => true).mockReturnValueOnce(false);
+    vi.stubGlobal('confirm', confirm);
     const { container, getExposed } = mountPanel();
-
-    await vi.waitFor(() => {
-      expect(container.querySelector('[data-testid="community-image-error"]')).not.toBeNull();
-    });
-
-    const actionSelect = container.querySelector<HTMLSelectElement>('#community-moderation-action')!;
-    const options = [...actionSelect.options];
-    expect(options.find((o) => o.value === 'dismiss')?.disabled).toBe(true);
-    expect(options.find((o) => o.value === 'hide')?.disabled).toBe(false);
-
-    getExposed()?.quickApprove();
+    await vi.waitFor(() => expect(container.querySelector('img[data-ref-id]')).not.toBeNull());
+    dispatchImageDecode(container, 'img-broken', 'error');
     await nextTick();
+    const select = container.querySelector<HTMLSelectElement>('#community-moderation-action')!;
+    const options = [...select.options];
+    expect(options.find((o) => o.value === 'dismiss')?.disabled).toBe(false);
+    if (kind === 'appeal') {
+      expect(options.find((o) => o.value === 'restore')?.disabled).toBe(true);
+      getExposed()?.quickApprove();
+      expect(confirm).not.toHaveBeenCalled();
+      getExposed()?.focusReject();
+      await nextTick();
+      container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    } else {
+      expect(options.find((o) => o.value === 'hide')?.disabled).toBe(false);
+      expect(options.find((o) => o.value === 'delete')?.disabled).toBe(false);
+      getExposed()?.quickApprove();
+    }
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalledWith(kind === 'appeal'
+      ? 'page.moderation.dismissUnverifiedAppeal'
+      : 'page.moderation.dismissUnverifiedReport'));
     expect(decisions).toHaveLength(0);
-
-    // Moderator can still hide the content despite broken image.
-    actionSelect.value = 'hide';
-    actionSelect.dispatchEvent(new Event('change'));
-    await nextTick();
-    const submitBtn = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    expect(submitBtn.disabled).toBe(false);
-    submitBtn.click();
-
+    container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     await vi.waitFor(() => expect(decisions).toHaveLength(1));
-    expect(decisions[0]).toMatchObject({
-      decision: { action: 'hide', object_id: 'community:post-1' },
-    });
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(decisions[0]).toMatchObject({ decision: { action: 'dismiss' } });
   });
 
-  it('blocks restore on appeal tasks while images are unverified', async () => {
+  it.each(['hide', 'delete'])('allows %s without dismiss confirmation when a report image fails', async (action) => {
     const task = makeTask({
-      submission: {
-        evidence: [],
-        kind: 'appeal',
-        object_id: 'community:post-1',
-        reason: 'appeal reason',
-      },
+      submission: { evidence: [], kind: 'report', object_id: 'community:post-1', reason: 'spam' },
     });
-    const entry = makeEntry({ state: 'removed', images: ['img-broken'] });
-
+    const decisions: unknown[] = [];
     server.use(
       http.get('/api/v1/moderation/tasks/task-1', () => HttpResponse.json(task)),
-      http.get('/api/v1/community/admin/entries/post-1', () => HttpResponse.json(entry)),
-      http.get('/api/v1/community/media/:refId', () =>
-        HttpResponse.json({ code: 'unavailable' }, { status: 503 }),
-      ),
+      http.get('/api/v1/community/admin/entries/post-1', () =>
+        HttpResponse.json(makeEntry({ images: ['img-broken'] }))),
+      http.post('/api/v1/moderation/tasks/task-1/decisions', async ({ request }) => {
+        decisions.push(await request.json());
+        return HttpResponse.json({ ...task, state: 'applied', revision: 3 });
+      }),
     );
-
-    const { container, getExposed } = mountPanel();
-
-    await vi.waitFor(() => {
-      expect(container.querySelector('[data-testid="community-image-error"]')).not.toBeNull();
-    });
-
-    const actionSelect = container.querySelector<HTMLSelectElement>('#community-moderation-action')!;
-    const options = [...actionSelect.options];
-    expect(options.find((o) => o.value === 'restore')?.disabled).toBe(true);
-    expect(options.find((o) => o.value === 'dismiss')?.disabled).toBe(true);
-    getExposed()?.quickApprove();
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    const { container } = mountPanel();
+    await vi.waitFor(() => expect(container.querySelector('img[data-ref-id]')).not.toBeNull());
+    dispatchImageDecode(container, 'img-broken', 'error');
+    const select = container.querySelector<HTMLSelectElement>('#community-moderation-action')!;
+    select.value = action;
+    select.dispatchEvent(new Event('change'));
     await nextTick();
+    container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await vi.waitFor(() => expect(decisions).toHaveLength(1));
+    expect(decisions[0]).toMatchObject({ decision: { action, object_id: 'community:post-1' } });
+    expect(confirm).not.toHaveBeenCalled();
   });
 
   it('renders attachments in deterministic order and localizes zone, channel, boya methods and stages', async () => {
@@ -530,12 +496,6 @@ describe('community admin moderation & contract remediation', () => {
     server.use(
       http.get('/api/v1/moderation/tasks/task-1', () => HttpResponse.json(task)),
       http.get('/api/v1/community/admin/entries/post-1', () => HttpResponse.json(entry)),
-      http.get('/api/v1/community/media/:refId', () =>
-        new HttpResponse(new Uint8Array([137, 80, 78, 71]), {
-          status: 200,
-          headers: { 'Content-Type': 'image/png' },
-        }),
-      ),
     );
 
     const { container } = mountPanel();
@@ -577,6 +537,9 @@ describe('community admin moderation & contract remediation', () => {
       expect(locale.page.moderation.communityImageError).toBeTruthy();
       expect(locale.page.moderation.communityImageRetry).toBeTruthy();
       expect(locale.page.moderation.communityImagesUnverified).toBeTruthy();
+      expect(locale.page.moderation.dismissUnverifiedAppeal).toBeTruthy();
+      expect(locale.page.moderation.dismissUnverifiedReport).toBeTruthy();
+      expect(locale.page.errors.write_response_unrecognized).toBeTruthy();
       expect(locale.page.errors.invalid_input).toBeTruthy();
     }
   });

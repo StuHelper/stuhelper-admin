@@ -388,6 +388,7 @@
       "network": "The connection failed or timed out. Valid input is kept; please try again.",
       "timeout": "The service took too long to respond. Please try again.",
       "cancelled": "The request was cancelled.",
+      "write_response_unrecognized": "The write response was not recognized. The change may have taken effect. Do not resubmit. Refresh the page to check the result.",
       "incompatible": "The service response could not be read. Refresh the page and try again.",
       "unavailable": "The service or a required dependency is temporarily unavailable. Please try again later.",
       "module_unavailable": "The service behind this feature is not enabled or not available.",
@@ -792,7 +793,9 @@
       "communityImageLoading": "Loading image…",
       "communityImageError": "Failed to load image for verification.",
       "communityImageRetry": "Retry image",
-      "communityImagesUnverified": "Publish, restore, and dismiss actions are blocked while any image is loading or failed to load; hide and delete remain available."
+      "communityImagesUnverified": "Some images are loading or failed to load. You can publish or restore content only after all images load.",
+      "dismissUnverifiedAppeal": "Some images have not been reviewed. Dismissing this appeal may permanently delete the media files. Dismiss the appeal?",
+      "dismissUnverifiedReport": "Some images have not been reviewed. Dismissing this report will keep those images public. Dismiss the report?"
     },
     "catalog": {
       "title": "Course and teacher records",

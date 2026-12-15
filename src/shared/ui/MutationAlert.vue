@@ -5,7 +5,6 @@ import { Alert, Button } from 'ant-design-vue';
 
 import { useErrorText } from './messages';
 
-// Outcome of a write. An unknown outcome only offers a retry of the original request.
 defineProps<{
   busy: boolean;
   error: string;
@@ -19,7 +18,14 @@ const errorText = useErrorText();
 
 <template>
   <Alert
-    v-if="uncertain"
+    v-if="error === 'write_response_unrecognized'"
+    type="warning"
+    show-icon
+    :message="t('page.errors.write_response_unrecognized')"
+    role="alert"
+  />
+  <Alert
+    v-else-if="uncertain"
     type="warning"
     show-icon
     :message="t('page.common.uncertain')"

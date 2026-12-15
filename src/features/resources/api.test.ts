@@ -53,10 +53,13 @@ it('releases a known rejected mutation and clears private state even for non-JSO
 })
 
 it('rejects incompatible response shapes and retains unknown write outcomes', async () => {
-  const api = new ResourcesApi(new Http(async () => Response.json({ ...category, revision: 'wrong' })))
+  const fetcher = vi.fn(async () => Response.json({ ...category, revision: 'wrong' }))
+  const api = new ResourcesApi(new Http(fetcher))
   const mutation = new Mutation()
-  await expect(mutation.run('create', draft, (body, key) => api.putCategory('exam', body, key))).rejects.toMatchObject({ code: 'incompatible', uncertain: true })
+  await expect(mutation.run('create', draft, (body, key) => api.putCategory('exam', body, key))).rejects.toMatchObject({ code: 'write_response_unrecognized', uncertain: true })
   expect(mutation.uncertain).toBe(true)
+  await expect(mutation.retry()).rejects.toMatchObject({ code: 'write_response_unrecognized' })
+  expect(fetcher).toHaveBeenCalledTimes(1)
 })
 
 it('passes current host credentials and cancellation on every request', async () => {

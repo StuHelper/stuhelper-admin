@@ -150,6 +150,6 @@ describe('teacher homepage request reads', () => {
         { action: 'reject', expected_revision: pending.revision },
         'key-1',
       ),
-    ).rejects.toMatchObject({ code: 'incompatible', uncertain: true });
+    ).rejects.toMatchObject({ code: 'write_response_unrecognized', uncertain: true });
   });
 });
