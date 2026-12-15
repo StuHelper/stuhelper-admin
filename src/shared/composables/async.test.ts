@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { computed, effectScope, ref, watch } from 'vue';
+import { buildApiError } from '@stuhelper/sdk/errors';
+import { computed, effectScope, nextTick, ref, watch } from 'vue';
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -496,6 +497,177 @@ describe('TanStack Vue Query scoped loaders (useScopedQuery / useScopedInfiniteQ
 });
 
 describe('scoped query ownership', () => {
+  it('keeps authorized data during a structured 403 Guard challenge', async () => {
+    const challenge = buildApiError(403, {
+      code: 'forbidden',
+      subcode: 'challenge_required',
+      challenge: {
+        nonce: 'fixture-nonce', level: 'L1', provider: 'tencent_captcha',
+        captcha_app_id: 'example', category: 'review.read', expires_at: '2030-01-01T00:00:00Z',
+      },
+    });
+    expect(challenge.isChallengeRequired).toBe(true);
+    const scope = effectScope();
+    const queryClient = createAdminQueryClient();
+    const key = ['member', 'school', 'guard'];
+    const onDenied = vi.fn();
+    queryClient.setQueryData(key, 'authorized');
+    const detail = scope.run(() => useScopedQuery(() => key, async () => { throw challenge; },
+      { queryClient, keepData: true, onDenied }))!;
+    await detail.reload();
+    expect(detail.error.value).toBe('challenge_required');
+    expect(onDenied).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(key)).toBe('authorized');
+    expect(detail.data.value).toBe('authorized');
+    scope.stop();
+  });
+
+  it('does not replay a cached denial when returning to a previous filter', async () => {
+    const scope = effectScope();
+    const filter = ref('a');
+    const onDenied = vi.fn();
+    const load = vi.fn(async () => {
+      if (filter.value === 'a') throw new ApiError('forbidden', false, 403);
+      return 'allowed';
+    });
+    const detail = scope.run(() => useScopedQuery(() => ['member', 'school', filter.value], load, { onDenied }))!;
+    await detail.reload();
+    expect(onDenied).toHaveBeenCalledOnce();
+    filter.value = 'b';
+    await detail.reload();
+    expect(detail.data.value).toBe('allowed');
+    filter.value = 'a';
+    await nextTick();
+    expect(detail.error.value).toBe('forbidden');
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(onDenied).toHaveBeenCalledOnce();
+    await detail.reload();
+    expect(onDenied).toHaveBeenCalledTimes(2);
+    scope.stop();
+  });
+
+  it.each([401, 403])('keeps data on transient reload and background errors until a live %i', async status => {
+    const scope = effectScope();
+    const queryClient = createAdminQueryClient();
+    const key = ['member', 'school', 'detail'];
+    const onDenied = vi.fn();
+    const denial = new ApiError(status === 401 ? 'unauthenticated' : 'forbidden', false, status);
+    const load = vi.fn()
+      .mockRejectedValueOnce(new ApiError('network'))
+      .mockRejectedValueOnce(new ApiError('unavailable', false, 503))
+      .mockRejectedValueOnce(denial);
+    queryClient.setQueryData(key, 'authorized');
+    const detail = scope.run(() => useScopedQuery(() => key, load, {
+      queryClient, immediate: true, staleTime: Infinity, keepData: true, onDenied,
+    }))!;
+    await detail.reload();
+    expect(detail.error.value).toBe('network');
+    expect(detail.data.value).toBe('authorized');
+    await queryClient.refetchQueries({ queryKey: key });
+    expect(detail.error.value).toBe('unavailable');
+    expect(detail.data.value).toBe('authorized');
+    expect(onDenied).not.toHaveBeenCalled();
+    await queryClient.refetchQueries({ queryKey: key });
+    expect(detail.error.value).toBe(denial.code);
+    expect(detail.data.value).toBeUndefined();
+    expect(queryClient.getQueryData(key)).toBeUndefined();
+    expect(onDenied).toHaveBeenCalledExactlyOnceWith(denial);
+    scope.stop();
+  });
+
+  it('notifies each active observer of a shared denial after clearing the cache', async () => {
+    const scope = effectScope();
+    const queryClient = createAdminQueryClient();
+    const key = ['member', 'school', 'shared'];
+    const load = vi.fn().mockRejectedValue(new ApiError('forbidden', false, 403));
+    const first = vi.fn(() => queryClient.getQueryData(key));
+    const second = vi.fn(() => queryClient.getQueryData(key));
+    const idle = vi.fn();
+    queryClient.setQueryData(key, 'authorized');
+    scope.run(() => {
+      const options = { queryClient, immediate: true, staleTime: Infinity };
+      useScopedQuery(() => key, load, { ...options, onDenied: first });
+      useScopedQuery(() => key, load, { ...options, onDenied: second });
+      useScopedQuery(() => key, load, { queryClient, onDenied: idle });
+    });
+    await queryClient.refetchQueries({ queryKey: key });
+    expect(load).toHaveBeenCalledOnce();
+    for (const callback of [first, second]) {
+      expect(callback).toHaveBeenCalledOnce();
+      expect(callback).toHaveReturnedWith(undefined);
+    }
+    expect(idle).not.toHaveBeenCalled();
+    scope.stop();
+  });
+
+  it('clears only the denied cache entry and preserves the error for retry', async () => {
+    const queryClient = createAdminQueryClient();
+    const scope = effectScope();
+    const key = ['member', 'school', 'detail'];
+    const sibling = [...key, 'other'];
+    queryClient.setQueryData(sibling, 'other');
+    const onDenied = vi.fn(() => queryClient.getQueryData(key));
+    const load = vi.fn().mockResolvedValueOnce('private')
+      .mockRejectedValueOnce(new ApiError('forbidden', false, 403))
+      .mockResolvedValueOnce('fresh');
+    const detail = scope.run(() => useScopedQuery(() => key, load, { queryClient, keepData: true, onDenied }))!;
+    await detail.reload();
+    await detail.reload();
+    expect(onDenied).toHaveBeenCalledOnce();
+    expect(onDenied).toHaveReturnedWith(undefined);
+    expect(detail.error.value).toBe('forbidden');
+    expect(queryClient.getQueryData(key)).toBeUndefined();
+    expect(queryClient.getQueryData(sibling)).toBe('other');
+    await detail.reload();
+    expect(detail.data.value).toBe('fresh');
+    scope.stop();
+  });
+
+  it('drops superseded denials for detail and list requests even when loaders ignore abort', async () => {
+    const queryClient = createAdminQueryClient();
+    const scope = effectScope();
+    const onDenied = vi.fn();
+    let rejectStale!: (error: ApiError) => void;
+    const stale = new Promise<never>((_, reject) => { rejectStale = reject; });
+    const options = { queryClient, onDenied, keepData: true, keepRows: true };
+    const detail = scope.run(() => useScopedQuery(() => ['member', 'school', 'detail'],
+      vi.fn().mockReturnValueOnce(stale).mockResolvedValue('new'), options))!;
+    const list = scope.run(() => useScopedInfiniteQuery(() => ['member', 'school', 'list'],
+      vi.fn().mockReturnValueOnce(stale).mockResolvedValue({ items: ['new'], next: '' }), options))!;
+    const old = [detail.reload(), list.reload()];
+    await Promise.all([detail.reload(), list.reload()]);
+    rejectStale(new ApiError('unauthenticated', false, 401));
+    await Promise.all(old);
+    expect(onDenied).not.toHaveBeenCalled();
+    expect(detail.data.value).toBe('new');
+    expect(list.items.value).toEqual(['new']);
+    scope.stop();
+  });
+
+  it('keeps placeholders only across filters of the same principal and school', async () => {
+    const scope = effectScope();
+    const prefix = ref(['one', 'school']);
+    const filter = ref('a');
+    const key = () => [...prefix.value, filter.value];
+    const detail = scope.run(() => useScopedQuery(key, async () => 'private', { keepData: true }))!;
+    const list = scope.run(() => useScopedInfiniteQuery(key, async () => ({ items: ['private'], next: 'p2' }), { keepRows: true }))!;
+    await Promise.all([detail.reload(), list.reload()]);
+    filter.value = 'b';
+    await nextTick();
+    expect(detail.data.value).toBe('private');
+    expect(list.items.value).toEqual(['private']);
+    expect(list.next.value).toBe('');
+    for (const next of [['one', 'other'], ['two', 'school']]) {
+      prefix.value = next;
+      await nextTick();
+      expect(detail.data.value).toBeUndefined();
+      expect(list.items.value).toEqual([]);
+      expect(detail.isPlaceholderData.value).toBe(false);
+      expect(list.isPlaceholderData.value).toBe(false);
+    }
+    scope.stop();
+  });
+
   it.each(['list', 'detail'])('keeps a shared %s request alive when one observer leaves', async (kind) => {
     const client = createAdminQueryClient();
     const one = effectScope();
@@ -527,7 +699,9 @@ describe('scoped query ownership', () => {
       .mockRejectedValueOnce(new ApiError('network'))
       .mockRejectedValueOnce(new ApiError('forbidden', false, status))
       .mockResolvedValueOnce({ items: ['fresh'], next: '' });
-    const page = scope.run(() => useScopedInfiniteQuery(() => ['member', 'school', 'list'], request, { onDenied: denied }))!;
+    const queryClient = createAdminQueryClient();
+    const key = ['member', 'school', 'list'];
+    const page = scope.run(() => useScopedInfiniteQuery(() => key, request, { queryClient, onDenied: denied }))!;
     try {
       await page.reload();
       expect(page.error.value).toBe('network');
@@ -537,6 +711,7 @@ describe('scoped query ownership', () => {
       expect(page.next.value).toBe('p2');
       await page.loadMore();
       expect(denied).toHaveBeenCalledOnce();
+      expect(queryClient.getQueryData(key)).toBeUndefined();
       expect(page.items.value).toEqual([]);
       expect(page.next.value).toBe('');
       await page.reload();

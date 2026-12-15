@@ -447,6 +447,12 @@
       "tests/e2e/lookup.spec.mjs#catalog is optional for self in one school and clears when the search target changes"
     ],
     "CACHE-SCOPE-01": [
+      "src/shared/composables/async.test.ts#does not replay a cached denial when returning to a previous filter",
+      "src/shared/composables/async.test.ts#keeps data on transient reload and background errors until a live %i",
+      "src/shared/composables/async.test.ts#notifies each active observer of a shared denial after clearing the cache",
+      "src/shared/composables/async.test.ts#clears only the denied cache entry and preserves the error for retry",
+      "src/shared/composables/async.test.ts#drops superseded denials for detail and list requests even when loaders ignore abort",
+      "src/shared/composables/async.test.ts#keeps placeholders only across filters of the same principal and school",
       "src/shared/composables/async.test.ts#ends pagination when a cursor returns to an earlier page",
       "src/shared/composables/async.test.ts#shares an in-flight next page across repeated requests",
       "src/app/queryClient.test.ts#clears all cached queries on account logout or switch and clears previous school scope on school switch"
@@ -493,6 +499,7 @@
       "src/features/verification/SchoolSelect.test.ts#debounces embedded school search and clears obsolete candidates before a retry or a denial"
     ],
     "CLIENT-08": [
+      "src/shared/composables/async.test.ts#keeps authorized data during a structured 403 Guard challenge",
       "src/shared/api/http.test.ts#does not revoke an admin session for a structured guard challenge"
     ],
     "CLIENT-12": [

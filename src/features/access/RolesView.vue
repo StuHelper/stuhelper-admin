@@ -81,7 +81,7 @@ const selectedUser = shallowRef<UserMatch>();
 const chosenScope = ref(0);
 const lookupResult = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "access", "RolesView", "lookupResult"], async (signal) => {
   const target = selectedUser.value?.account;
-  if (!target) return;
+  if (!target) return null;
   return { target, effective: await api.effective(target, signal) };
 });
 const effective = computed(() => lookupResult.data.value?.effective);

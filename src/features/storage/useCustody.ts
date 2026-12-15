@@ -10,7 +10,7 @@ import { useMutation as useTanstackMutation, useQueryClient } from '@tanstack/vu
 import { computed, getCurrentInstance, inject, nextTick, onScopeDispose, readonly, ref, shallowRef } from 'vue';
 
 import { createAdminQueryClient } from '#/app/queryClient';
-import { UNDEFINED_DATA, useScopedQuery } from '#/shared/composables/async';
+import { useScopedQuery } from '#/shared/composables/async';
 import { useQueryScope } from '#/shared/query';
 import { sessionKey, useCustodyClient } from '#/shared/session';
 
@@ -76,8 +76,7 @@ export function useCustody(
     if (failure.code === 'unauthenticated' || failure.code === 'forbidden') {
       denied.value = true;
       recovery.value = null;
-      void queryClient.cancelQueries({ queryKey: listKey.value, exact: true });
-      queryClient.setQueryData(listKey.value, UNDEFINED_DATA);
+      listQuery.clear();
     }
     if (failure.code === 'unauthenticated') session?.invalidate();
   }
@@ -106,7 +105,7 @@ export function useCustody(
     }
     return (query) => {
       const page = query.state.data;
-      if (!page || page === (UNDEFINED_DATA as unknown as CustodyPage) || !page.items.some((item) => item.state === 'pending')) {
+      if (!page || !page.items.some((item) => item.state === 'pending')) {
         return false;
       }
       return 5000;

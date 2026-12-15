@@ -65,7 +65,7 @@ const status = useScopedQuery(
   (s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', "academic", "TeacherSitesView", "status"], (signal) =>
     school.value
       ? api.teacherRefresh(school.value, signal)
-      : Promise.resolve(undefined),
+      : Promise.resolve(null),
   {
     onDenied: () => {
       known.value = undefined;

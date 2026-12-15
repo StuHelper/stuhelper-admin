@@ -16,7 +16,6 @@ import {
 } from '@stuhelper/sdk/query-keys';
 import * as v from 'valibot';
 import { computed, getCurrentInstance, inject, type ComputedRef, type InjectionKey } from 'vue';
-import { useRoute } from 'vue-router';
 
 import { ApiError } from './api/errors';
 import { queryScopeKey } from './scope-key';
@@ -30,29 +29,21 @@ export function formatScopeKey(scope: QueryScope): string {
 
 /** Reactive (actorPrincipalId, effectiveSchoolId) scope used as the top-level tuple of every Admin QueryKey. */
 export function useQueryScope(): ComputedRef<QueryScope> {
-  const hasInstance = Boolean(getCurrentInstance());
-  if (hasInstance) {
-    const provided = inject(queryScopeKey, undefined);
-    if (provided) return provided;
-  }
+  const instance = getCurrentInstance();
+  if (!instance) return computed(() => ({ principalId: null, schoolId: null }));
+  const provided = inject(queryScopeKey, undefined);
+  if (provided) return provided;
+
+  // Standalone mounts may provide only the session and router.
+  const router = instance.appContext.config.globalProperties.$router;
   let session: SessionStore | undefined;
-  if (hasInstance) {
-    try {
-      session = inject(sessionKey, undefined);
-    } catch {
-      // Isolated unit test mocked #/shared/session without sessionKey.
-    }
-  }
-  let route: ReturnType<typeof useRoute> | undefined;
-  if (hasInstance) {
-    try {
-      route = useRoute();
-    } catch {
-      route = undefined;
-    }
+  try {
+    session = inject(sessionKey, undefined);
+  } catch {
+    // Isolated unit tests can mock the session module without sessionKey.
   }
   return computed<QueryScope>(() => {
-    const rawSchool = route?.query.school;
+    const rawSchool = router?.currentRoute.value.query.school;
     const schoolId = typeof rawSchool === 'string' && rawSchool.trim() ? rawSchool.trim() : null;
     return {
       principalId: session?.session.value?.profile.id ?? null,
@@ -107,11 +98,6 @@ interface ScopedBatchPool {
   teacherReviews: ReturnType<typeof createReviewSummaryBatcher>;
 }
 
-function combineSignals(a: AbortSignal, b?: AbortSignal): AbortSignal {
-  if (!b) return a;
-  return AbortSignal.any([a, b]);
-}
-
 export interface AdminBatchers {
   catalogObjects: { fetch: (id: string) => Promise<CatalogBatchObject | null> };
   publicProfiles: { fetch: (id: string) => Promise<PublicProfileBatchSummary | null> };
@@ -136,17 +122,19 @@ export function createAdminBatchers(
   function getPool(getScope: () => QueryScope): ScopedBatchPool {
     const key = formatScopeKey(getScope());
     const existing = pools.get(key);
-    if (existing && !existing.controller.signal.aborted) return existing;
+    if (existing) return existing;
 
     const sdk = getSdk();
     const controller = new AbortController();
+    const poolSignal = (signal?: AbortSignal) =>
+      signal ? AbortSignal.any([controller.signal, signal]) : controller.signal;
     const pool: ScopedBatchPool = {
       controller,
       catalog: createCatalogObjectBatcher(async (ids, signal) => {
         const data = await sdk.call(
           sdk.catalog.client.GET('/api/v1/catalog/objects/lookup', {
             params: { query: { ids: ids.join(',') } },
-            signal: combineSignals(controller.signal, signal),
+            signal: poolSignal(signal),
           }),
         );
         return parseOrThrow<{ items: CatalogBatchObject[]; missing_ids?: string[] }>(
@@ -158,7 +146,7 @@ export function createAdminBatchers(
         const data = await sdk.call(
           sdk.profiles.client.GET('/api/v1/profiles/lookup', {
             params: { query: { ids: ids.join(',') } },
-            signal: combineSignals(controller.signal, signal),
+            signal: poolSignal(signal),
           }),
         );
         return parseOrThrow<{ items: PublicProfileBatchSummary[]; missing_ids?: string[] }>(
@@ -170,7 +158,7 @@ export function createAdminBatchers(
         const data = await sdk.call(
           sdk.reviews.client.GET('/api/v1/reviews/summaries', {
             params: { query: { kind: 'course', ids: ids.join(',') } },
-            signal: combineSignals(controller.signal, signal),
+            signal: poolSignal(signal),
           }),
         );
         return parseOrThrow<{ items: ReviewBatchSummary[] }>(reviewSummariesSchema, data);
@@ -179,7 +167,7 @@ export function createAdminBatchers(
         const data = await sdk.call(
           sdk.reviews.client.GET('/api/v1/reviews/summaries', {
             params: { query: { kind: 'teacher', ids: ids.join(',') } },
-            signal: combineSignals(controller.signal, signal),
+            signal: poolSignal(signal),
           }),
         );
         return parseOrThrow<{ items: ReviewBatchSummary[] }>(reviewSummariesSchema, data);
@@ -198,19 +186,11 @@ export function createAdminBatchers(
 
   function bindScope(getScope: () => QueryScope): AdminBatchers {
     return {
-      catalogObjects: {
-        fetch: (id) => getPool(getScope).catalog.fetch(id),
-      },
-      publicProfiles: {
-        fetch: (id) => getPool(getScope).profiles.fetch(id),
-      },
-      courseSummaries: {
-        fetch: (id) => getPool(getScope).courseReviews.fetch(id),
-      },
-      teacherSummaries: {
-        fetch: (id) => getPool(getScope).teacherReviews.fetch(id),
-      },
-      forScope: (overrideScope) => bindScope(overrideScope),
+      catalogObjects: { fetch: (id) => getPool(getScope).catalog.fetch(id) },
+      publicProfiles: { fetch: (id) => getPool(getScope).profiles.fetch(id) },
+      courseSummaries: { fetch: (id) => getPool(getScope).courseReviews.fetch(id) },
+      teacherSummaries: { fetch: (id) => getPool(getScope).teacherReviews.fetch(id) },
+      forScope: bindScope,
       reset,
     };
   }

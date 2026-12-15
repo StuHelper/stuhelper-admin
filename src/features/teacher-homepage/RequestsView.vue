@@ -83,13 +83,13 @@ const detail = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'gl
 
 const controls = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'teacher-homepage', 'RequestsView', 'controls', selectedId.value, detail.data.value?.teacher_id ?? ''], async (signal) => {
   const teacher = detail.data.value?.teacher_id;
-  if (!teacher) return undefined;
+  if (!teacher) return null;
   return profile.getControls(school.value, teacher, signal);
 }, { onDenied: readDenied });
 
 const photo = useScopedQuery((s) => [s.principalId ?? 'anon', s.schoolId ?? 'global', 'teacher-homepage', 'RequestsView', 'photo', selectedId.value], async (signal) => {
   const contentType = detail.data.value?.value?.photo?.content_type;
-  if (!contentType) return undefined;
+  if (!contentType) return null;
   return api.photo(school.value, selectedId.value, contentType, signal);
 }, { onDenied: readDenied, structuralSharing: false });
 const photoUrl = ref('');
