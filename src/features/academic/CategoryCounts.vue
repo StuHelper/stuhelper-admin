@@ -12,6 +12,7 @@ import { useFormat } from '#/shared/format';
 import { useErrorText } from '#/shared/ui/messages';
 
 import { type QueueSummary, useAcademicAdmin } from './api';
+import { communityKinds } from './communityKinds';
 import { violationCategories } from './violationCategories';
 
 /**
@@ -54,7 +55,6 @@ const rows = computed(() => {
   const counts = summary.value?.by_category ?? {};
   return violationCategories.filter((code) => (counts[code] ?? 0) > 0).map((code) => ({ code, count: counts[code] ?? 0 }));
 });
-const communityKinds = ['community_post', 'community_comment', 'boya_material'] as const;
 const communityRows = computed(() => {
   const counts = summary.value?.by_content_kind;
   if (!counts) return [];

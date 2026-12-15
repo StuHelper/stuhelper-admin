@@ -602,6 +602,54 @@ test('the resource policy fixes manual review and previews blocked terms before 
   await expect.poll(() => writes[0]).toMatchObject({ kind: 'resource', mode: 'pending', blocked_terms: ['sample term'] });
 });
 
+test('overview opens all waiting community kinds and paginates only unfinished kinds', async ({ page }, info) => {
+  await schoolSession(page);
+  await mockCatalogSchool(page);
+  const all = catalogue(info);
+  const kinds = ['community_post', 'community_comment', 'boya_material'];
+  const queries = [];
+  await page.route('**/api/v1/admin/overview**', (route) => route.fulfill({ json: {
+    generated_at: '2026-12-12T00:00:00Z', degraded_modules: [], pending_community: 4,
+    pending_verifications: 3, pending_student_verifications: 1, pending_teacher_verifications: 2,
+  } }));
+  const summary = queueSummary({ waiting: 4 });
+  Object.assign(summary.by_content_kind, { course: 0, community_post: 1, community_comment: 2, boya_material: 1 });
+  await page.route('**/api/v1/moderation/tasks/summary**', route => route.fulfill({ json: summary }));
+  await page.route('**/api/v1/moderation/tasks/page**', route => {
+    const params = new URL(route.request().url()).searchParams;
+    const kind = params.get('content_kind');
+    const after = params.get('after');
+    queries.push({ kind, after, school: params.get('school_id'), state: params.get('state') });
+    const id = after || kind;
+    const task = { ...makeTask(id, `community:${id}`), content_kind: kind };
+    return route.fulfill({ json: {
+      items: [task],
+      next_cursor: kind === 'community_comment' && !after ? 'comment-2' : '',
+    } });
+  });
+  await page.goto(`${base}/?lang=${info.project.metadata.locale}&school=school`);
+  const grid = page.getByTestId('overview-todo-grid');
+  await expect(grid.getByText(all.overview.todo.studentVerification, { exact: true })).toBeVisible();
+  await expect(grid.getByText(all.overview.todo.teacherVerification, { exact: true })).toBeVisible();
+  await expect(grid.getByText(all.overview.todo.verification, { exact: true })).toHaveCount(0);
+  expect(queries).toEqual([]);
+  await grid.getByText(all.overview.todo.community, { exact: true }).click();
+  await expect(page).toHaveURL(/\/moderation\/queue\?state=waiting&type=community&school=school$/);
+  await expect(page.locator('.moderation-filters')).toContainText(all.moderation.kind.community);
+  const rows = page.locator('tr[data-row-key]');
+  await expect(rows).toHaveCount(3);
+  for (const kind of kinds) {
+    await expect(rows.filter({ hasText: all.moderation.kind[kind] })).toHaveCount(1);
+    expect(queries).toContainEqual({ kind, after: null, school: 'school', state: 'waiting' });
+  }
+  await page.getByRole('button', { name: all.common.loadMore, exact: true }).click();
+  await expect(rows).toHaveCount(4);
+  await expect(rows.filter({ hasText: all.moderation.kind.community_comment })).toHaveCount(2);
+  expect(queries).toHaveLength(4);
+  expect(queries[3]).toEqual({ kind: 'community_comment', after: 'comment-2', school: 'school', state: 'waiting' });
+  await expect(page.getByRole('button', { name: all.common.loadMore, exact: true })).toHaveCount(0);
+});
+
 test('community report opens its own panel and offers only report decisions', async ({ page }, info) => {
   await schoolSession(page);
   await mockCatalogSchool(page);

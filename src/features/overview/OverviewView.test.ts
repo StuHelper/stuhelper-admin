@@ -11,6 +11,7 @@ import { createAdminQueryClient } from '#/app/queryClient';
 import { createSessionStore, sessionKey } from '#/shared/session';
 import { createShellState, shellStateKey } from '#/shared/shell-state';
 
+import type { AdminOverview } from './api';
 import OverviewView from './OverviewView.vue';
 
 vi.mock('vue-i18n', async (importOriginal) => {
@@ -75,63 +76,120 @@ const sessionPayload = {
   },
 };
 
-describe('OverviewView community pending card', () => {
-  it('uses a distinct icon for pending_community and links to community_post moderation queue', async () => {
-    server.use(
-      http.get('/api/v1/auth/session', () => HttpResponse.json(sessionPayload)),
-      http.get('/api/v1/admin/overview', () =>
-        HttpResponse.json({
-          generated_at: '2026-12-12T00:00:00Z',
-          pending_reviews: 4,
-          pending_community: 3,
-          degraded_modules: [],
-        }),
-      ),
-    );
+async function mountOverview(counts: Partial<AdminOverview>, url = '/?school=buaa') {
+  server.use(
+    http.get('/api/v1/auth/session', () => HttpResponse.json(sessionPayload)),
+    http.get('/api/v1/admin/overview', () =>
+      HttpResponse.json({
+        generated_at: '2026-12-12T00:00:00Z',
+        degraded_modules: [],
+        ...counts,
+      }),
+    ),
+  );
 
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: [
-        { path: '/', component: OverviewView },
-        { path: '/moderation/queue', component: { render: () => null } },
-      ],
-    });
-    await router.push('/?school=buaa');
-    await router.isReady();
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: OverviewView },
+      ...[
+        '/moderation/queue', '/catalog/teacher-sites/matching', '/catalog/teacher-sites/requests',
+        '/system/closures', '/verification', '/verification/teachers',
+      ].map((path) => ({ path, component: { render: () => null } })),
+    ],
+  });
+  await router.push(url);
+  await router.isReady();
 
-    const store = createSessionStore(fetch);
-    await store.reload();
+  const store = createSessionStore(fetch);
+  await store.reload();
 
-    const root = document.createElement('div');
-    document.body.append(root);
-    const app = createApp({ render: () => h(RouterView) });
-    app.use(router);
-    app.use(VueQueryPlugin, { queryClient: createAdminQueryClient() });
-    app.provide(shellStateKey, createShellState());
-    app.provide(sessionKey, store);
-    app.mount(root);
-    cleanups.push(() => {
-      app.unmount();
-      root.remove();
-    });
+  const root = document.createElement('div');
+  document.body.append(root);
+  const app = createApp({ render: () => h(RouterView) });
+  app.use(router);
+  app.use(VueQueryPlugin, { queryClient: createAdminQueryClient() });
+  app.provide(shellStateKey, createShellState());
+  app.provide(sessionKey, store);
+  app.mount(root);
+  cleanups.push(() => {
+    app.unmount();
+    root.remove();
+  });
 
-    await vi.waitFor(() => {
-      expect(root.textContent).toContain('page.overview.todo.community');
-    });
+  const selector = '[data-testid="overview-todo-grid"] a';
+  await vi.waitFor(() => expect(root.querySelector(selector)).not.toBeNull());
+  const links = [...root.querySelectorAll<HTMLAnchorElement>(selector)];
+  function card(key: string) {
+    return links.find((link) => link.querySelector('span')?.textContent === `page.overview.todo.${key}`);
+  }
+  function expectCard(key: string, count: number, href: string) {
+    expect(card(key)?.querySelector('p')?.textContent).toBe(String(count));
+    expect(card(key)?.getAttribute('href')).toBe(href);
+  }
+  return { card, expectCard, links, router };
+}
 
-    const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-testid="overview-todo-grid"] a')];
-    const moderationLink = links.find((a) => a.textContent?.includes('page.overview.todo.moderation'));
-    const communityLink = links.find((a) => a.textContent?.includes('page.overview.todo.community'));
-
-    expect(moderationLink?.getAttribute('href')).toBe('/moderation/queue?state=waiting&school=buaa');
-    expect(communityLink?.getAttribute('href')).toBe(
-      '/moderation/queue?state=waiting&type=community_post&school=buaa',
-    );
-
+describe('OverviewView pending queues', () => {
+  it('links pending_community to the combined waiting queue with a distinct icon', async () => {
+    const { card, expectCard, router } = await mountOverview({ pending_reviews: 4, pending_community: 3 });
+    expectCard('moderation', 4, '/moderation/queue?state=waiting&school=buaa');
+    expectCard('community', 3, '/moderation/queue?state=waiting&type=community&school=buaa');
+    const moderationLink = card('moderation');
+    const communityLink = card('community');
     const moderationIconHtml = moderationLink?.querySelector('svg')?.innerHTML ?? '';
     const communityIconHtml = communityLink?.querySelector('svg')?.innerHTML ?? '';
     expect(moderationIconHtml).not.toBe('');
     expect(communityIconHtml).not.toBe('');
     expect(communityIconHtml).not.toBe(moderationIconHtml);
+
+    communityLink!.click();
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/moderation/queue'));
+    expect(router.currentRoute.value.query).toEqual({ state: 'waiting', type: 'community', school: 'buaa' });
+  });
+
+  it('shows each authorized profile, homepage and actionable deletion queue', async () => {
+    const { expectCard, links } = await mountOverview({
+      pending_avatars: 0,
+      pending_nicknames: 2,
+      pending_teacher_homepage_matches: 3,
+      pending_teacher_homepage_requests: 4,
+      pending_teacher_homepage_complaints: 5,
+      pending_account_deletions: 6,
+    });
+    expect(links).toHaveLength(6);
+    expectCard('avatars', 0, '/moderation/queue?tab=avatars&school=buaa');
+    expectCard('nicknames', 2, '/moderation/queue?tab=nicknames&school=buaa');
+    expectCard('teacherHomepageMatches', 3, '/catalog/teacher-sites/matching?school=buaa');
+    expectCard('teacherHomepageRequests', 4, '/catalog/teacher-sites/requests?school=buaa');
+    expectCard('teacherHomepageComplaints', 5, '/moderation/queue?state=waiting&type=teacher_homepage&school=buaa');
+    expectCard('accountDeletions', 6, '/system/closures?actionable=1');
+  });
+
+  it('replaces the aggregate with separate student and teacher verification queues', async () => {
+    const { expectCard, card, links } = await mountOverview({
+      pending_verifications: 7,
+      pending_student_verifications: 4,
+      pending_teacher_verifications: 3,
+    });
+    expect(links).toHaveLength(2);
+    expectCard('studentVerification', 4, '/verification?school=buaa');
+    expectCard('teacherVerification', 3, '/verification/teachers?school=buaa');
+    expect(card('verification')).toBeUndefined();
+  });
+
+  it.each([
+    ['pending_student_verifications', 'studentVerification', '/verification'],
+    ['pending_teacher_verifications', 'teacherVerification', '/verification/teachers'],
+  ])('shows only %s when the other split count is missing, including zero', async (field, key, path) => {
+    const { expectCard, links } = await mountOverview({ pending_verifications: 9, [field]: 0 }, '/');
+    expect(links).toHaveLength(1);
+    expectCard(key, 0, path);
+  });
+
+  it('keeps the original verification link when both split counts are absent', async () => {
+    const { expectCard, links } = await mountOverview({ pending_verifications: 7 });
+    expect(links).toHaveLength(1);
+    expectCard('verification', 7, '/verification?school=buaa');
   });
 });

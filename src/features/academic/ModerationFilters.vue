@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useMediaQuery } from '@vueuse/core';
 import { Button, Card, DatePicker, Form, FormItem, Select } from 'ant-design-vue';
 import { useDateTimeInput, wallTimeFormat } from '#/shared/date-time-input';
+import { communityKinds } from './communityKinds';
 import { violationCategories } from './violationCategories';
 import type { useModerationRows } from './moderationRows';
 
@@ -31,7 +32,7 @@ const contentKindOptions = computed(() => {
     label: t(`page.moderation.kind.${value}`),
   }));
   if (props.mode === 'queue') {
-    for (const value of ['community_post', 'community_comment', 'boya_material']) {
+    for (const value of ['community', ...communityKinds]) {
       options.push({ value, label: t(`page.moderation.kind.${value}`) });
     }
     options.push({ value: 'teacher_homepage', label: t('page.teacherHomepage.moderation.kind') });

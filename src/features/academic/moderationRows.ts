@@ -3,6 +3,7 @@ import { useOptionalRouteQuery } from '#/shared/route-query';
 import { useDateTimeInput } from '#/shared/date-time-input';
 import { useScopedInfiniteQuery } from '#/shared/composables/async';
 import { type AdminEntry, type Task, useAcademicAdmin, pageSize } from './api';
+import { communityKinds } from './communityKinds';
 
 export function useModerationRows(props: { mode: 'queue' | 'content' }, school: Ref<string>, onDenied: () => void) {
   const api = useAcademicAdmin();
@@ -88,6 +89,22 @@ export function useModerationRows(props: { mode: 'queue' | 'content' }, school: 
         after,
         limit: pageSize,
       };
+      if (query.content_kind === 'community') {
+        // The API accepts one kind per request. Keep a cursor only for each unfinished kind.
+        const cursors = new URLSearchParams(after);
+        const kinds = communityKinds.filter((kind) => !after || cursors.has(kind));
+        const pages = await Promise.all(kinds.map(async (kind) => {
+          const page = await api.taskPage({
+            ...query, content_kind: kind, after: cursors.get(kind) ?? '',
+          }, signal);
+          return { kind, page };
+        }));
+        const next = new URLSearchParams();
+        for (const { kind, page } of pages) {
+          if (page.next_cursor) next.set(kind, page.next_cursor);
+        }
+        return { items: pages.flatMap(({ page }) => page.items), next: next.toString() };
+      }
       if (query.content_kind === 'teacher_homepage') {
         const page = await api.taskPage(query, signal);
         return { items: page.items, next: page.next_cursor };

@@ -96,7 +96,7 @@ test('a rules manager saves a draft, previews seven days, publishes and rolls ba
       return route.fulfill({ json: {
         id: 'fixture-preview', draft_revision: 8, base_revision: 3,
         sample_start: start, sample_end: stamp,
-        levels: Array.from({ length: 5 }, (_, level) => ({ level, accounts: level === 2 ? 11 : 0 })),
+        levels: Array.from({ length: 5 }, (_, level) => ({ level, requests: level === 2 ? 37 : 0, accounts: level === 2 ? 11 : 0 })),
         rules: [impact],
       } });
     }

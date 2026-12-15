@@ -4,7 +4,35 @@ import { codePointMaxLength, codePointMinLength, hasUniqueItems, isDateTime, isU
 
 export const s_AdminModuleHealth: v.GenericSchema = v.object({ "id": v.string(), "state": v.string(), "health": v.string(), "ready": v.boolean() });
 export const s_AdminNavigation: v.GenericSchema = v.object({ "all": v.boolean(), "paths": v.pipe(v.array(v.pipe(v.string(), codePointMaxLength(128), v.regex(new RegExp("^/[a-z0-9/-]*$", "u")))), v.maxLength(64), v.check(hasUniqueItems)) });
-export const s_AdminOverview: v.GenericSchema = v.object({ "school_id": v.optional(v.string()), "generated_at": v.pipe(v.string(), v.check(isDateTime)), "pending_reviews": v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0))), "pending_community": v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0))), "pending_resources": v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0))), "pending_verifications": v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0))), "pending_feedback": v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0))), "pending_refunds": v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0))), "pending_open_apps": v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0))), "open_guard_cases": v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0))), "blocked_storage_jobs": v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0))), "outbox_dead_letters": v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0))), "oldest_pending_at": v.optional(v.pipe(v.string(), v.check(isDateTime))), "guard_tide_mode": v.optional(v.string()), "modules": v.optional(v.pipe(v.array(v.lazy(() => s_AdminModuleHealth)), v.maxLength(1000))), "degraded_modules": v.pipe(v.array(v.string()), v.maxLength(1000)) });
+
+const optionalOverviewCount = v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0)));
+export const s_AdminOverview: v.GenericSchema = v.object({
+  "school_id": v.optional(v.string()),
+  "generated_at": v.pipe(v.string(), v.check(isDateTime)),
+  "pending_reviews": optionalOverviewCount,
+  "pending_community": optionalOverviewCount,
+  "pending_resources": optionalOverviewCount,
+  "pending_avatars": optionalOverviewCount,
+  "pending_nicknames": optionalOverviewCount,
+  "pending_account_deletions": optionalOverviewCount,
+  "pending_teacher_homepage_matches": optionalOverviewCount,
+  "pending_teacher_homepage_requests": optionalOverviewCount,
+  "pending_teacher_homepage_complaints": optionalOverviewCount,
+  "pending_student_verifications": optionalOverviewCount,
+  "pending_teacher_verifications": optionalOverviewCount,
+  "pending_verifications": optionalOverviewCount,
+  "pending_feedback": optionalOverviewCount,
+  "pending_refunds": optionalOverviewCount,
+  "pending_open_apps": optionalOverviewCount,
+  "open_guard_cases": optionalOverviewCount,
+  "blocked_storage_jobs": optionalOverviewCount,
+  "outbox_dead_letters": optionalOverviewCount,
+  "oldest_pending_at": v.optional(v.pipe(v.string(), v.check(isDateTime))),
+  "guard_tide_mode": v.optional(v.string()),
+  "modules": v.optional(v.pipe(v.array(v.lazy(() => s_AdminModuleHealth)), v.maxLength(1000))),
+  "degraded_modules": v.pipe(v.array(v.string()), v.maxLength(1000)),
+});
+
 export const s_AdminSchoolOption: v.GenericSchema = v.object({ "id": v.pipe(v.string(), codePointMinLength(1), codePointMaxLength(128)), "name": v.pipe(v.string(), codePointMinLength(1), codePointMaxLength(200)) });
 export const s_AdminSchoolOptions: v.GenericSchema = v.object({ "items": v.pipe(v.array(v.lazy(() => s_AdminSchoolOption)), v.maxLength(1000)), "default_school_id": v.pipe(v.string(), codePointMinLength(1), codePointMaxLength(128)) });
 export const s_AdminUserAccountDomain: v.GenericSchema = v.object({ "authorized": v.boolean(), "degraded": v.optional(v.boolean()), "status": v.optional(v.picklist(["active","closed","not_found"])), "active_sessions": v.optional(v.pipe(v.number(), v.finite(), v.safeInteger(), v.minValue(0))) });

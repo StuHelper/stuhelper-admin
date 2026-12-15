@@ -4,6 +4,8 @@ import { billingSchemas } from './schemas/billing';
 import { catalogSchemas } from './schemas/catalog';
 import { communitySchemas } from './schemas/community';
 import { groupsSchemas } from './schemas/groups';
+import { guardSchemas } from './schemas/guard';
+import { information_querySchemas } from './schemas/information-query';
 import { legalSchemas } from './schemas/legal';
 import { mediaSchemas } from './schemas/media';
 import { platformSchemas } from './schemas/platform';
@@ -11,6 +13,37 @@ import { reviewsSchemas } from './schemas/reviews';
 import { sessionSchemas } from './schemas/session';
 import { verificationSchemas } from './schemas/verification';
 import { parseSchema } from './validate';
+
+it.each([
+  'pending_avatars', 'pending_nicknames', 'pending_account_deletions',
+  'pending_teacher_homepage_matches', 'pending_teacher_homepage_requests', 'pending_teacher_homepage_complaints',
+  'pending_student_verifications', 'pending_teacher_verifications',
+])('retains %s as an optional nonnegative integer', (field) => {
+  const parse = parseSchema(sessionSchemas, 'AdminOverview');
+  const overview = { generated_at: '2026-12-12T00:00:00Z', degraded_modules: [] };
+  expect(parse(overview)).toEqual(overview);
+  expect(parse({ ...overview, [field]: 0 })).toEqual({ ...overview, [field]: 0 });
+  for (const invalid of [-1, 1.5, '2', null]) {
+    expect(() => parse({ ...overview, [field]: invalid })).toThrow('incompatible');
+  }
+});
+
+it('validates preview requests and retains optional policy metadata', () => {
+  const preview = parseSchema(guardSchemas, 'PolicyPreviewLevel');
+  const level = { level: 1, accounts: 2 };
+  expect(preview({ ...level, requests: 3 })).toEqual({ ...level, requests: 3 });
+  expect(() => preview(level)).toThrow('incompatible');
+  expect(() => preview({ ...level, requests: -1 })).toThrow('incompatible');
+  const audit = {
+    sequence: 1, lane: 'rules', revision: 1, action: 'publish', actor: 'admin',
+    emergency_approved: true, recorded_at: '2026-12-12T00:00:00Z',
+  };
+  expect(parseSchema(guardSchemas, 'PolicyAuditEntry')(audit)).toEqual(audit);
+  const group = { platform: 'official', group_id: 'g', school: 's', policy_revision: '4' };
+  const parseGroup = parseSchema(information_querySchemas, 'AuthorizedBotGroup');
+  expect(parseGroup(group)).toEqual(group);
+  expect(() => parseGroup({ ...group, policy_revision: '01' })).toThrow('incompatible');
+});
 
 it('strips additive fields from read responses and nested objects but validates known fields', () => {
   const parse = parseSchema(communitySchemas, 'AdminEntry');

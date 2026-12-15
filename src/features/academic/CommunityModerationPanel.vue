@@ -31,12 +31,12 @@ import { stateColor } from '#/shared/ui/state-color';
 import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 
 import { useAcademicAdmin } from './api';
+import { isCommunityKind } from './communityKinds';
 import TaskPollNotice from './TaskPollNotice.vue';
 import { useTaskPoll } from './useTaskPoll';
 import { violationCategories } from './violationCategories';
 
 type ModerationAction = 'delete' | 'dismiss' | 'hide' | 'publish' | 'restore';
-const communityKinds = new Set(['community_post', 'community_comment', 'boya_material']);
 
 const props = defineProps<{ schoolId: string; taskId: string }>();
 const emit = defineEmits<{
@@ -88,7 +88,7 @@ const taskQuery = useScopedQuery(
   async (signal) => {
     const record = await api.task(props.taskId, signal);
     if (record.school_id !== props.schoolId) throw new ApiError('forbidden');
-    if (!record.content_kind || !communityKinds.has(record.content_kind)) {
+    if (!isCommunityKind(record.content_kind)) {
       throw new ApiError('incompatible');
     }
     const objectId = record.submission.object_id;
@@ -117,7 +117,7 @@ const taskValid = computed(() => {
   if (!record) return false;
   return (
     record.school_id === props.schoolId &&
-    Boolean(record.content_kind && communityKinds.has(record.content_kind)) &&
+    isCommunityKind(record.content_kind) &&
     Boolean(rawId.value)
   );
 });

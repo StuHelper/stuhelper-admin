@@ -281,6 +281,8 @@
       "tests/e2e/moderation-categories.spec.mjs#academic queue filters fit within the viewport in both writing directions"
     ],
     "MOD-09": [
+      "tests/e2e/moderation.spec.mjs#overview opens all waiting community kinds and paginates only unfinished kinds",
+      "tests/e2e/overview-workbench.spec.mjs#overview opens the selected avatar or nickname tab for profile reviewers",
       "tests/e2e/overview.spec.mjs#overview loads all authorized counts via one aggregated request, hides unauthorized cards, and recovers partial degradation",
       "tests/e2e/overview-workbench.spec.mjs#overview hides unauthorized todos, retries partial degradation, and toggles module health details"
     ],

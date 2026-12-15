@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { createStandaloneApp } from '../../../tests/support/query-app';
-import { h, nextTick } from 'vue';
+import { h } from 'vue';
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -33,11 +33,11 @@ describe('shared host transport', () => {
     } }).provide(hostFetchKey, fetcher);
     app.mount(document.createElement('div'));
     try {
-      for (let n = 0; n < 20; n++) await Promise.resolve();
-      await nextTick();
       if (!custody || !contributions) throw new Error('fixture not mounted');
-      expect(custody.data.value).not.toBeNull();
-      expect(contributions.data.value).not.toBeNull();
+      await vi.waitFor(() => {
+        expect(custody!.data.value).not.toBeNull();
+        expect(contributions!.data.value).not.toBeNull();
+      });
       expect(network.mock.calls.map(([url]) => String(url))).toEqual(expect.arrayContaining([
         expect.stringContaining('/api/v1/storage/custody/operations'),
         expect.stringContaining('/api/v1/storage-contributions/operations'),
