@@ -11,6 +11,7 @@ import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import { useLeaveGuard } from '#/shared/composables/leave';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 
 import { useProfileScreening } from './api';
 const _instanceId = useId();
@@ -125,6 +126,7 @@ async function retry() {
               :options="outcomes"
               :virtual="false"
               @change="changed"
+              @keydown.esc="stopExpandedSelectEscape"
             />
           </FormItem>
         </fieldset>

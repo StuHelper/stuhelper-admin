@@ -23,6 +23,7 @@ import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { isReviewShortcut } from '#/shared/ui/reviewShortcuts';
 import { stateColor } from '#/shared/ui/state-color';
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 
 import { useAcademicAdmin } from '../academic/api';
 import { useCampusId } from '../academic/campus';
@@ -561,7 +562,7 @@ const columns = computed(() => [
         <TaskPollNotice v-if="selected.state === 'decided' && poller.needsRefresh.value" @refresh="poller.refresh" />
         <Form v-if="selected.state === 'waiting' || deciding.uncertain.value" layout="vertical" @submit.prevent="decide">
           <FormItem :label="t('page.moderation.action')" html-for="reviewview-field-2">
-            <Select id="reviewview-field-2" ref="decisionAction" v-model:value="action" :disabled="busy" :options="allowedActions.map((value) => ({ value, label: t(`page.resources.reviewActions.${value}`) }))" />
+            <Select id="reviewview-field-2" ref="decisionAction" v-model:value="action" :disabled="busy" :options="allowedActions.map((value) => ({ value, label: t(`page.resources.reviewActions.${value}`) }))" @keydown.esc="stopExpandedSelectEscape" />
           </FormItem>
           <FormItem :label="t('page.moderation.category')" html-for="reviewview-field-decision-category">
             <Select
@@ -573,6 +574,7 @@ const columns = computed(() => [
               :options="categoryOptions"
               :placeholder="t('page.moderation.uncategorized')"
               :disabled="busy"
+              @keydown.esc="stopExpandedSelectEscape"
             />
           </FormItem>
           <MutationAlert :busy="deciding.busy.value" :error="deciding.error.value" :uncertain="deciding.uncertain.value" :success="success" @retry="retryDecision" />

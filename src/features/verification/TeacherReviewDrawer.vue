@@ -6,6 +6,7 @@ import type { ActionState } from '#/shared/composables/async';
 import MaterialPreview from '#/shared/ui/MaterialPreview.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import { stopExpandedSelectEscape, useDatePickerEscape } from '#/shared/ui/popupEscape';
 import type { Application, Schemas, TeacherForm } from './api';
 import type { Picture } from './material-preview';
 
@@ -36,6 +37,7 @@ const emit = defineEmits<{
   retry: [];
 }>();
 const { t } = useI18n();
+const { onOpenChange: onExpiryOpenChange, ...expiryKeys } = useDatePickerEscape();
 const errorText = useErrorText();
 </script>
 
@@ -115,9 +117,11 @@ const errorText = useErrorText();
             "
             :not-found-content="t('page.teacherVerification.noTeachers')"
             @search="emit('search', $event)"
+            @keydown.esc="stopExpandedSelectEscape"
           />
         </FormItem>
         <FormItem
+          v-bind="expiryKeys"
           :label="t('page.verification.expiresAt')"
           :extra="t('page.teacherVerification.expiryHint')"
           html-for="teacher-expiry"
@@ -128,6 +132,7 @@ const errorText = useErrorText();
             show-time
             value-format="YYYY-MM-DDTHH:mm:ssZ"
             :disabled="locked"
+            @open-change="onExpiryOpenChange"
           />
         </FormItem>
       </Form>

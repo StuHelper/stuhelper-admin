@@ -149,6 +149,25 @@ test('the resource review drawer close button uses the interface language', asyn
   await expect(handle).toBeFocused();
 });
 
+test('Escape closes the expanded review select before the drawer', async ({ page }, info) => {
+  await schoolSession(page);
+  await routes(page, fixture());
+  await page.goto(`${base}/resources/reviews?lang=${info.project.metadata.locale}`);
+  const trigger = page.getByRole('button', { name: catalogue(info).common.open, exact: true });
+  await trigger.click();
+  const drawer = page.locator('.ant-drawer-open');
+  const action = drawer.locator('#reviewview-field-2');
+  await action.press('ArrowDown');
+  await expect(action).toHaveAttribute('aria-expanded', 'true');
+  await action.press('Escape');
+  await expect(action).toHaveAttribute('aria-expanded', 'false');
+  await expect(action).toBeFocused();
+  await expect(page.locator('.ant-modal-confirm')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 test('resource review focuses the rejection action and waits for confirmation before moving', async ({ page }, info) => {
   const { common, moderation } = catalogue(info);
   const state = fixture();

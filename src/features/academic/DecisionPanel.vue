@@ -28,6 +28,7 @@ import { ApiError, errorCode } from '#/shared/api/errors';
 import { useScopedQuery, useMutation } from '#/shared/composables/async';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 import DecisionSummary from './DecisionSummary.vue';
 
 import { useAcademicAdmin } from './api';
@@ -440,6 +441,7 @@ v-if="data.data.value?.teachers === undefined" type="warning" show-icon
                   label: t(`page.moderation.actions.${value}`),
                 }))
               "
+              @keydown.esc="stopExpandedSelectEscape"
             />
           </FormItem>
           <p v-if="action" class="text-muted-foreground -mt-2 mb-4 text-sm">
@@ -459,6 +461,7 @@ v-if="data.data.value?.teachers === undefined" type="warning" show-icon
                   value: item.id,
                   label: item.name,
                 }))"
+                @keydown.esc="stopExpandedSelectEscape"
               />
             </FormItem>
             <Space class="mb-4" wrap>
@@ -507,6 +510,7 @@ v-if="data.data.value?.teachers === undefined" type="warning" show-icon
               :options="categoryOptions"
               :placeholder="t('page.moderation.uncategorized')"
               :disabled="busy || uncertain"
+              @keydown.esc="stopExpandedSelectEscape"
             />
           </FormItem>
           <MutationAlert

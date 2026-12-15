@@ -184,6 +184,7 @@
       "tests/e2e/review-workbench.spec.mjs#the dark resource review action has readable default, focus and hover text",
       "tests/e2e/review-workbench.spec.mjs#the light pending tag meets contrast in the resource and moderation queues",
       "tests/e2e/review-workbench.spec.mjs#the resource review drawer close button uses the interface language",
+      "tests/e2e/review-workbench.spec.mjs#Escape closes the expanded review select before the drawer",
       "tests/e2e/review-workbench.spec.mjs#resource review renders a PDF page, warns above 15 MiB, applies a decision and advances across tasks"
     ],
     "CM-01": [

@@ -17,6 +17,7 @@ import { useFormat } from '#/shared/format';
 import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 
 import { minorText, newBillingConfigId, parseMinor, rewardObjectTypes, useBillingAdmin } from './api';
 import { durationEditor, secondsPerDay, useDurationLabel } from './duration';
@@ -350,7 +351,7 @@ const ruleColumns = computed(() => [
             <NumericDraft :before="original?.limit" id="billing-config-limit" v-model:value="form.limit" :minimum="1" :disabled="locked" />
           </FormItem>
           <FormItem :label="t('billingReward.scope')" html-for="billing-config-scope">
-            <Select id="billing-config-scope" v-model:value="form.scope" :aria-label="t('billingReward.scope')" :options="ruleScopes" :disabled="locked || form.scope === 'legacy'" />
+            <Select id="billing-config-scope" v-model:value="form.scope" :aria-label="t('billingReward.scope')" :options="ruleScopes" :disabled="locked || form.scope === 'legacy'" @keydown.esc="stopExpandedSelectEscape" />
           </FormItem>
           <Alert v-if="form.scope === 'legacy'" class="mb-4" type="info" show-icon :message="t('billingReward.legacyNotice')" />
           <Alert class="mb-4" type="info" show-icon :message="t('page.billing.config.ruleNotice')" />

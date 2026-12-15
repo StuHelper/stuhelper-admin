@@ -23,6 +23,7 @@ import { useFormat } from '#/shared/format';
 import LoadState from '#/shared/ui/LoadState.vue';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
 import { stateColor } from '#/shared/ui/state-color';
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 
 import { useAcademicAdmin } from './api';
 import TaskPollNotice from './TaskPollNotice.vue';
@@ -245,6 +246,7 @@ function decided(result: Task) {
               :disabled="locked"
               :options="actions"
               :placeholder="t('page.common.choose')"
+              @keydown.esc="stopExpandedSelectEscape"
             />
           </FormItem>
           <p v-if="action" class="text-muted-foreground -mt-2 mb-4 text-sm">
@@ -260,6 +262,7 @@ function decided(result: Task) {
               :disabled="locked"
               :options="categoryOptions"
               :placeholder="t('page.moderation.uncategorized')"
+              @keydown.esc="stopExpandedSelectEscape"
             />
           </FormItem>
           <Button

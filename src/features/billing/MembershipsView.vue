@@ -23,6 +23,7 @@ import AdminPage from '#/shared/ui/AdminPage.vue';
 import LoadState from '#/shared/ui/LoadState.vue';
 import { useErrorText } from '#/shared/ui/messages';
 import MutationAlert from '#/shared/ui/MutationAlert.vue';
+import { stopExpandedSelectEscape } from '#/shared/ui/popupEscape';
 
 import { minorText, newBillingConfigId, parseMinor, useBillingAdmin } from './api';
 import { durationEditor, secondsPerDay, useDurationLabel } from './duration';
@@ -443,11 +444,11 @@ const columns = computed(() => [
           <legend class="px-1 text-sm">{{ t('page.billing.memberships.rule', { index: format.number(index + 1) }) }}</legend>
           <label class="flex min-w-48 flex-1 flex-col gap-1 text-sm">
             {{ t('page.billing.memberships.directory') }}
-            <TreeSelect v-model:value="row.directory" :tree-data="tree" allow-clear tree-default-expand-all :placeholder="t('page.billing.memberships.anyDirectory')" :disabled="coverLocked" :aria-label="t('page.billing.memberships.directory')" />
+            <TreeSelect v-model:value="row.directory" :tree-data="tree" allow-clear tree-default-expand-all :placeholder="t('page.billing.memberships.anyDirectory')" :disabled="coverLocked" :aria-label="t('page.billing.memberships.directory')" @keydown.esc="stopExpandedSelectEscape" />
           </label>
           <label class="flex min-w-48 flex-1 flex-col gap-1 text-sm">
             {{ t('page.billing.memberships.category') }}
-            <Select v-model:value="row.category" allow-clear :placeholder="t('page.billing.memberships.anyCategory')" :options="categories.map((item) => ({ value: item.id, label: categoryName(item.id) }))" :disabled="coverLocked" :aria-label="t('page.billing.memberships.category')" />
+            <Select v-model:value="row.category" allow-clear :placeholder="t('page.billing.memberships.anyCategory')" :options="categories.map((item) => ({ value: item.id, label: categoryName(item.id) }))" :disabled="coverLocked" :aria-label="t('page.billing.memberships.category')" @keydown.esc="stopExpandedSelectEscape" />
           </label>
           <Button danger :disabled="coverLocked" @click="removeRule(index)">{{ t('page.billing.memberships.removeRule') }}</Button>
         </fieldset>
